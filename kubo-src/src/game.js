@@ -277,7 +277,70 @@ function L9() {                                                    // финал
     .go("large", 2.4, 3.2).arc(3, 1.4).coin(-1.5, 0.8).coin(1.5, 0.8).coin(-1.5, -0.8).coin(1.5, -0.8).flag(0, 1.3).cloud(0, -24, 0, 8);
   return { name: "Последний остров", par: 110, sky: "gold", spawn: [0, 0.5, 1], yaw: 0, ents: r.e, tip: "Финал: мигающие мосты, батуты и карусели подряд" };
 }
-const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9];
+function L10() {
+  const r = route(0, 0.5, 0);
+  r.start("round").coin(0, -1)
+    .go("fall", 1.6, -0.4, -0.3).coin()
+    .go("fall", 1.5, -0.4, 0.6).coin()
+    .go("bounce", 1.5, -0.4, -0.3)
+    .at("round", 0, 2.3, -19).arc(2, 1.5);
+  // Между причалами 3.5 м по краям. Напрямую быстрее; боковая дуга ведёт за монетами.
+  r.at("plat", -3.8, 2.5, -22).coin()
+    .at("med", -5.4, 2.8, -26).coin(-0.8).coin(0.8).block("qb", -1, 0.7)
+    .at("round", 0, 2.3, -27.5).coin(0, -1);
+  r.go("fall", 1.6, -0.5, 0.55).coin()
+    .go("fall", 1.6, -0.6, -0.25).coin()
+    .go("bounce", 1.5, -0.5, -0.3)
+    .go("med", 2.0, 3.0).arc(3, 1.5)
+    .go("large", 2.0, 0.5, -0.45).coin(-1, 0).flag(0, -1.2);
+  return { name: "Бухта контрабандистов", par: 32, sky: "day", spawn: [0, 0.5, 1], yaw: 0, ents: r.e,
+    tip: "Между круглыми причалами можно перепрыгнуть напрямую.<br>За монетами и бонусным блоком сверни налево" };
+}
+function L11() {
+  const r = route(0, 0.5, 0);
+  r.start("round").coin(0, -1)
+    .go("blink", 1.6, 0.1, 0, null, BL(3.0, 1.2)).coin()
+    .go("med", 1.7, 0.2)
+    .go("plat", 1.8, 0, 0, { ax: 0, ay: 2.4, az: 0, per: 4.4 })
+    .go("round", 1.8, 2.6).coin(-1, 0).coin(1, 0);
+  // Верхняя галерея: три последовательных огня, затем спуск по ломающимся ступеням.
+  r.go("blink", 1.6, 0.2, Math.PI / 2, null, BL(3.2, 1.6, 0)).coin()
+    .go("blink", 1.6, 0.2, 0, null, BL(3.2, 1.6, 3.5)).coin()
+    .go("blink", 1.6, 0.2, 0, null, BL(3.2, 1.6, 2.2)).coin()
+    .go("round", 1.6, 0).block("qb", 0, -1.2)
+    .go("fall", 1.5, -0.8, Math.PI / 2).coin()
+    .go("fall", 1.5, -0.8, 0.3).coin()
+    .go("fall", 1.5, -0.8, -0.6).coin()
+    .go("bounce", 1.5, -0.5, 0.3)
+    .go("large", 2.1, 3.0).arc(3, 1.5).flag(0, 1);
+  return { name: "Часовая галерея", par: 35, sky: "dusk", spawn: [0, 0.5, 1], yaw: 0, ents: r.e,
+    tip: "С лифта виден ритм трёх огней.<br>Дождись первого и переходи мост вслед за светом" };
+}
+function L12() {
+  const r = route(0, 0.5, 0);
+  r.start("round").coin(0, -1)
+    .go("plat", 1.7).coin()
+    .go("bounce", 1.5, -0.3)
+    .go("med", 1.8, 2.8).arc(2, 1.5)
+    .go("bounce", 1.5, -0.3)
+    .go("round", 1.8, 2.9).arc(2, 1.5).coin(0, -1);
+  // Карусель переводит игрока на соседнюю гряду; обратно пойдём уже над стартом.
+  const { z, top } = r.S;
+  for (const phase of [0, Math.PI]) {
+    r.at("plat", 7.8, top + 0.2, z, { orbit: 4.4, cx: 7.8, cz: z, per: 8.0, phase });
+  }
+  r.at("round", 15.6, top + 0.5, z).coin(0, 1)
+    .go("plat", 1.8, 0, Math.PI, { ax: 0, ay: 2.5, az: 0, per: 4.6 })
+    .go("med", 1.8, 2.8).coin(-0.8).coin(0.8)
+    .go("fall", 1.6, 0.2, 0.35).coin()
+    .go("fall", 1.6, 0.2, 0.4).coin()
+    .go("round", 1.8, 0.1, 0.4).block("qb", 0, 1.1)
+    .at("bounce", 2.0, 9.0, -5.7)
+    .at("large", 0, 12.0, 0).arc(3, 1.6).flag(0, 1.2);
+  return { name: "Маяк над облаками", par: 42, sky: "gold", spawn: [0, 0.5, 1], yaw: 0, ents: r.e,
+    tip: "Финиш прямо над стартом. Поднимись на облаках,<br>пересядь на карусель и вернись к маяку сверху" };
+}
+const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12];
 
 // ================= Мир =================
 let world = null, level = null, levelIdx = 0;
