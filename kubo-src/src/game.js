@@ -11,10 +11,13 @@ const store = {
 const SOUNDS = ["coin", "jump", "land", "break", "fall", "walking"];
 const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
 // ================= Звук =================
-let actx = null, buffers = {}, muted = store.get("muted", false), stepSrc = null, stepGain = null;
+let actx = null, outputGain = null, buffers = {}, muted = store.get("muted", false), stepSrc = null, stepGain = null;
 async function initAudio() {
   if (actx) { if (actx.state === "suspended") actx.resume(); return; }
   try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  outputGain = actx.createGain();
+  outputGain.gain.value = muted ? 0 : 1;
+  outputGain.connect(actx.destination);
   for (const s of SOUNDS) {
     try { const k = "sounds/" + s + ".mp3"; const ab = A ? b64buf(A[k]) : await (await fetch(k)).arrayBuffer(); buffers[s] = await actx.decodeAudioData(ab); } catch (e) {}
   }
@@ -23,13 +26,13 @@ function sfx(name, rate = 1, vol = 0.7) {
   if (muted || !actx || !buffers[name]) return;
   const s = actx.createBufferSource(), g = actx.createGain();
   s.buffer = buffers[name]; s.playbackRate.value = rate * (0.95 + Math.random() * 0.1); g.gain.value = vol;
-  s.connect(g).connect(actx.destination); s.start();
+  s.connect(g).connect(outputGain); s.start();
 }
 function steps(on, rate) {
   if (!actx || !buffers.walking) return;
   if (!stepSrc) {
     stepSrc = actx.createBufferSource(); stepGain = actx.createGain(); stepGain.gain.value = 0;
-    stepSrc.buffer = buffers.walking; stepSrc.loop = true; stepSrc.connect(stepGain).connect(actx.destination); stepSrc.start();
+    stepSrc.buffer = buffers.walking; stepSrc.loop = true; stepSrc.connect(stepGain).connect(outputGain); stepSrc.start();
   }
   stepGain.gain.setTargetAtTime(on && !muted ? 0.35 : 0, actx.currentTime, 0.05);
   stepSrc.playbackRate.value = rate;
@@ -442,7 +445,7 @@ let joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, cam = { id: null, lx: 0, ly: 0
 let camYaw = 0, camPitch = 0.42, camDist = 10;
 window.addEventListener("keydown", e => {
   keys[e.code] = true;
-  if ((e.code === "Space" || e.code === "KeyW" && false) && !e.repeat) { e.preventDefault(); pressJump(); }
+  if (state === "play" && e.code === "Space" && !e.repeat) { e.preventDefault(); pressJump(); }
   if (e.code === "Escape" && state === "play") pause();
 });
 window.addEventListener("keyup", e => { keys[e.code] = false; });
@@ -727,7 +730,7 @@ function start(i) {
   camPos.set(player.p.x + Math.sin(camYaw) * 12, player.p.y + 7, player.p.z + Math.cos(camYaw) * 12); camLook.copy(player.p);
   toast(`<div style="font-size:26px">${level.name}</div><div style="font-size:15px;font-weight:600;margin-top:4px">${level.tip}</div>`, 4);
 }
-function pause() { if (state !== "play") return; state = "pause"; steps(false, 1); show("pauseS"); $("bSound").textContent = "Звук: " + (muted ? "выкл" : "вкл"); }
+function pause() { if (state !== "play") return; state = "pause"; steps(false, 1); show("pauseS"); }
 function win() {
   if (state !== "play") return;
   state = "win"; steps(false, 1); sfx("coin", 0.8); sfx("coin", 1.2);
@@ -751,7 +754,20 @@ $("pause").onclick = pause;
 $("bResume").onclick = () => { state = "play"; show(null); };
 $("bRestart").onclick = () => start(levelIdx);
 $("bMenu").onclick = menu;
-$("bSound").onclick = () => { muted = !muted; store.set("muted", muted); $("bSound").textContent = "Звук: " + (muted ? "выкл" : "вкл"); };
+function updateSoundButtons() {
+  for (const button of [$("bMenuSound"), $("bSound")]) {
+    button.textContent = muted ? "Звук: выкл" : "Звук: вкл";
+    button.setAttribute("aria-pressed", String(!muted));
+  }
+}
+function toggleSound() {
+  muted = !muted;
+  store.set("muted", muted);
+  if (outputGain) outputGain.gain.value = muted ? 0 : 1;
+  updateSoundButtons();
+}
+$("bMenuSound").onclick = $("bSound").onclick = toggleSound;
+updateSoundButtons();
 $("bNext").onclick = () => { if (levelIdx < LEVELS.length - 1) start(levelIdx + 1); else menu(); };
 $("bAgain").onclick = () => start(levelIdx);
 $("bCredits").onclick = () => show("creditsS");

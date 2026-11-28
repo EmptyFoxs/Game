@@ -19,7 +19,7 @@
   #coins small { font-size: 18px; opacity: .85; }
   #timer { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font: 800 22px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums;
            background: rgba(70,50,140,.28); padding: 5px 12px; border-radius: 14px; }
-  #pause { position: absolute; top: 12px; right: 12px; width: 48px; height: 48px; border-radius: 16px; border: 0; pointer-events: auto;
+  #pause { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); padding: 0 14px; height: 48px; border-radius: 16px; border: 0; pointer-events: auto;
            background: rgba(70,50,140,.35); color: #fff; font: 900 20px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   #toast { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); font: 800 20px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center;
            opacity: 0; transition: opacity .3s; width: 92vw; }
@@ -90,6 +90,17 @@
   #loading .bar { background: rgba(255,255,255,.12); height: 6px; } #loading .bar div { background: linear-gradient(90deg, #c98f35, #ffe2a3); }
   #fade { background: #0b0e16; }
   /* Длинный список прокручивается внутри карточки */
+  #menu h1 { margin-bottom: 18px; }
+  #menu .card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  #menu .level-nav, #menu .menu-actions { flex: none; }
+  .menu-actions { display: flex; gap: 8px; }
+  .menu-actions button { flex: 1; min-height: 44px; padding: 8px; }
+  @media (max-height: 480px) {
+    #menu { padding: 8px; }
+    #menu h1 { font-size: 28px; margin-bottom: 6px; }
+    #menu h1 span { margin-top: 2px; }
+    #menu .card { padding: 8px 12px; }
+  }
   .level-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 15px system-ui, sans-serif; }
   .level-nav button { min-height: 44px; padding: 6px 12px; border: 1px solid #897650; border-radius: 10px;
                       color: #ffe2a3; background: #282932; cursor: pointer; font: inherit; }
@@ -109,7 +120,7 @@
 <div id="hud">
   <div id="coins" class="shadowtxt"><img alt=""><span id="cn">0</span><small id="ct">/0</small></div>
   <div id="timer" class="shadowtxt">0:00.0</div>
-  <button id="pause" aria-label="Пауза">❚❚</button>
+  <button id="pause" aria-label="Меню паузы">Меню</button>
   <div id="toast" class="shadowtxt"></div>
 </div>
 <div id="fade"></div>
@@ -121,14 +132,17 @@
 </div>
 
 <div id="menu" class="screen">
-  <h1 class="shadowtxt" style="margin-bottom:18px">Кубо<span>Небесные острова</span></h1>
+  <h1 class="shadowtxt">Кубо<span>Небесные острова</span></h1>
   <div class="card">
     <div class="level-nav">
       <span id="levelCount"></span>
       <button type="button" id="bLevelRange" aria-controls="levels" hidden></button>
     </div>
     <div id="levels"></div>
-    <button class="btn alt" id="bCredits">Об игре и авторах</button>
+    <div class="menu-actions">
+      <button class="btn alt" type="button" id="bMenuSound">Звук: вкл</button>
+      <button class="btn alt" type="button" id="bCredits">Об игре</button>
+    </div>
   </div>
 </div>
 
