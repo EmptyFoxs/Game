@@ -697,6 +697,17 @@ function toast(html, dur = 1.6) { $("toast").innerHTML = html; $("toast").classL
 function flashFade() { const f = $("fade"); f.style.opacity = 0.8; setTimeout(() => f.style.opacity = 0, 160); }
 const fmtT = s => { const m = Math.floor(s / 60), r = s - m * 60; return m + ":" + (r < 10 ? "0" : "") + r.toFixed(1); };
 
+// Первые девять островов образуют исходный маршрут.
+const firstExtraLevel = 9;
+function showLevelRange(extrasOnly) {
+  const list = $("levels");
+  Array.from(list.children).forEach((button, i) => { button.hidden = extrasOnly && i < firstExtraLevel; });
+  list.scrollTop = 0;
+  const control = $("bLevelRange");
+  control.hidden = LEVELS.length <= firstExtraLevel;
+  control.textContent = extrasOnly ? "Все уровни" : `Уровни ${firstExtraLevel + 1}–${LEVELS.length}`;
+  control.onclick = () => showLevelRange(!extrasOnly);
+}
 function menu() {
   state = "menu"; hudOn(false); show("menu");
   const prog = store.get("prog", {}), wrap = $("levels"); wrap.innerHTML = "";
@@ -708,6 +719,8 @@ function menu() {
     b.onclick = () => start(i);
     wrap.appendChild(b);
   });
+  $("levelCount").textContent = `Всего уровней: ${LEVELS.length}`;
+  showLevelRange(LEVELS.length > firstExtraLevel && new URLSearchParams(location.search).get("levels") === "extra");
 }
 function start(i) {
   initAudio(); buildLevel(i); state = "play"; show(null); hudOn(true);
