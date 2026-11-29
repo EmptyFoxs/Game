@@ -35,6 +35,11 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+        playRelease {
+            initWith release
+            matchingFallbacks = ['release']
+            signingConfig = null
+        }
     }
 }
 

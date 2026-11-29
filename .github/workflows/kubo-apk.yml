@@ -79,3 +79,42 @@ jobs:
           else
             gh release create apk Kubo.apk --title "Кубо для Android — версия ${VERSION}" --notes "$NOTES"
           fi
+
+      - name: Собрать Android App Bundle для Google Play
+        working-directory: kubo-app/android
+        env:
+          KUBO_VERSION_CODE: ${{ github.run_number }}
+          KUBO_VERSION_NAME: 2.${{ github.run_number }}
+        run: ./gradlew --no-daemon :app:bundlePlayRelease
+
+      - name: Подготовить пакет Google Play
+        id: play
+        env:
+          STORE_BASE64: ${{ secrets.KUBO_PLAY_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KUBO_PLAY_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ vars.KUBO_PLAY_KEY_ALIAS || 'upload' }}
+        run: |
+          set -euo pipefail
+          bundle=kubo-app/android/app/build/outputs/bundle/playRelease/app-playRelease.aab
+          if [[ -z "$STORE_BASE64" && -z "$STORE_PASSWORD" ]]; then
+            cp "$bundle" Kubo-play-unsigned.aab
+            echo 'name=Kubo-play-unsigned' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          : "${STORE_BASE64:?Missing KUBO_PLAY_KEYSTORE_BASE64}"
+          : "${STORE_PASSWORD:?Missing KUBO_PLAY_KEYSTORE_PASSWORD}"
+          umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/kubo-upload.XXXXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$STORE_BASE64" | base64 --decode > "$keystore"
+          jarsigner -keystore "$keystore" -storetype PKCS12 -storepass:env STORE_PASSWORD \
+            -signedjar Kubo-play.aab "$bundle" "$KEY_ALIAS"
+          jarsigner -verify Kubo-play.aab
+          echo 'name=Kubo-play' >> "$GITHUB_OUTPUT"
+
+      - name: Сохранить Android App Bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.play.outputs.name }}
+          path: ${{ steps.play.outputs.name }}.aab
+          if-no-files-found: error
