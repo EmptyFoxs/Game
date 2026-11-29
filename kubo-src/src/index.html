@@ -92,6 +92,8 @@
   /* Длинный список прокручивается внутри карточки */
   #menu h1 { margin-bottom: 18px; }
   #menu .card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  #bContinue[hidden] { display: none; }
+  #bContinue { flex: none; padding: 8px; min-height: 44px; margin: 0 0 4px; }
   #menu .level-nav, #menu .menu-actions { flex: none; }
   .menu-actions { display: flex; gap: 8px; }
   .menu-actions button { flex: 1; min-height: 44px; padding: 8px; }
@@ -134,6 +136,7 @@
 <div id="menu" class="screen">
   <h1 class="shadowtxt">Кубо<span>Небесные острова</span></h1>
   <div class="card">
+    <button type="button" class="btn" id="bContinue" hidden>Продолжить</button>
     <div class="level-nav">
       <span id="levelCount"></span>
       <button type="button" id="bLevelRange" aria-controls="levels" hidden></button>
@@ -172,6 +175,7 @@
 <div id="creditsS" class="screen">
   <div class="card credits">
     <h2>Об игре</h2>
+    <p><b>Разработчик:</b> EmptyFoxs</p>
     <p><b>Графика:</b> модели героя, предметов и фонаря, текстуры камня, скал, дерева и металла построены кодом в Blender специально для этой игры; острова, небо, облака и трава создаются на лету.</p>
     <p><b>Звуки:</b> Kenney — «Starter Kit 3D Platformer», kenney.nl, лицензия CC0.</p>
     <p><b>3D-движок:</b> three.js, лицензия MIT.</p>

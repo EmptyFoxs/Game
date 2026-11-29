@@ -343,7 +343,60 @@ function L12() {
   return { name: "Маяк над облаками", par: 42, sky: "gold", spawn: [0, 0.5, 1], yaw: 0, ents: r.e,
     tip: "Финиш прямо над стартом. Поднимись на облаках,<br>пересядь на карусель и вернись к маяку сверху" };
 }
-const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12];
+function L13() {
+  const r = route(0, 0.5, 0);
+  r.start("round").coin(0, -1)
+    .go("plat", 1.7, -0.4).coin()
+    .go("med", 2.0, 0, 0, { ax: 1.8, ay: 0, az: 0, per: 4.8 })
+    .go("round", 1.7, 0).coin(1);
+  const pier = { ...r.S };
+  // Прямой прыжок вниз ведёт на нижний причал; налево уходит высокая дуга к грузу.
+  r.at("med", -4.8, pier.top + 0.9, pier.z - 2.2).arc(2).coin(-0.8)
+    .at("plat", -5.1, pier.top + 1.2, pier.z - 6.4).coin()
+    .at("round", 0, pier.top - 0.4, pier.z - 8.1).coin(0, -1);
+  r.go("fall", 1.5, 0.1, 0.5).coin()
+    .go("plat", 1.6, 0.1, -0.2, { ax: 1.6, ay: 0, az: 0, per: 4.4 })
+    .go("round", 1.7, 0.3).block("qb", -1.2, 0.4)
+    .go("plat", 1.6, 0, -0.5, { ax: 0, ay: 2.3, az: 0, per: 4.6 })
+    .go("med", 1.8, 2.4).coin()
+    .go("large", 2.0, 0.3).flag(0, -1);
+  return { name: "Затопленный порт", water: true, sky: "day", par: 36, spawn: [0, 0.5, 1], yaw: 0, ents: r.e,
+    tip: "С причала прыгай прямо вниз или сверни налево за монетами над водой" };
+}
+function L14() {
+  const r = route(0, 0.5, 0);
+  r.start("round").coin(0, -1);
+  // Каждая пара кабин ходит вокруг своей оси. На стыках колец есть фонари.
+  for (const [dx, dz, period] of [[0, -1, 8], [1, 0, 6.8], [0, 1, 8.6]]) {
+    const { x, z, top } = r.S, cx = x + dx * 8.0, cz = z + dz * 8.0;
+    for (const phase of [0, Math.PI]) {
+      r.at("plat", cx, top + 0.45, cz, { cx, cz, orbit: 4.5, per: period, phase });
+    }
+    r.at("round", cx + dx * 8.0, top + 1.1, cz + dz * 8.0).coin(0.9, -0.6);
+  }
+  r.go("bounce", 1.6, -0.3, Math.PI / 2)
+    .go("large", 2.0, 2.7).arc(3, 1.4).flag(1, 0);
+  return { name: "Обсерватория", sky: "dusk", par: 42, spawn: [0, 0.5, 1], yaw: 0, ents: r.e,
+    tip: "Три орбиты идут с разной скоростью. Дождись кабины у края и сойди к следующему фонарю" };
+}
+function L15() {
+  const r = route(0, 0.5, 0);
+  r.start("round").coin(0, -1)
+    .go("fall", 1.6, 0.1, -0.55).coin()
+    .go("fall", 1.6, 0.1, -0.3).coin()
+    .go("round", 1.7, 0.3, 0.55).coin()
+    .go("bounce", 1.5, -0.4, 1.1)
+    .go("med", 1.9, 2.8).arc(2, 1.5)
+    .go("blink", 1.7, 0.2, 0.6, null, BL(3.4, 1.3)).coin()
+    .go("round", 1.8, 0.2, 0.6).coin()
+    .go("plat", 1.8, 0.1, 0.7, { ax: 0, ay: 2.3, az: 0, per: 4.4 })
+    .go("med", 1.8, 2.4).coin()
+    .go("med", 1.6, 0, 0, { ax: 2.0, ay: 0, az: 0, per: 5.6 }, { airship: true });
+  r.e.push({ t: "flag", x: r.S.x, y: r.S.top, z: r.S.z, onDeck: true });
+  return { name: "Последний рейс", sky: "gold", par: 36, spawn: [0, 0.5, 1], yaw: -1.1, ents: r.e,
+    tip: "Дирижабль ещё у причала! Поднимись к верхней пристани и прыгни на палубу" };
+}
+const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15];
 
 // ================= Мир =================
 let world = null, level = null, levelIdx = 0;
@@ -362,6 +415,29 @@ let lamps = [], lifts = [], cpLight = null, sea = null;
 function occ(o) { o.traverse(c => { if (c.isMesh && (c.userData.body || !c.userData.flame && !c.userData.glass && c.visible && !/__glow$/.test(c.name))) { c.userData.occ = 1; if (LIGHT.on) c.castShadow = false; } }); return o; }
 function addLamp(parent, x, y, z, scale, ped, rot) { const p = occ(inst(ped)); p.position.set(x, y, z); parent.add(p); const L = makeLamp(scale); L.obj.position.set(x, y + (ped === "ped_big" ? 0.72 : 0.38), z); L.obj.rotation.y = rot; occ(L.obj); parent.add(L.obj); lamps.push(L); return L; }
 
+const harborWater = new THREE.MeshStandardMaterial({ color: 0x328d9b, roughness: 0.32, metalness: 0.22, flatShading: true });
+const shipPaint = new THREE.MeshStandardMaterial({ color: 0xb45231, roughness: 0.78 });
+const shipWood = new THREE.MeshStandardMaterial({ color: 0x9b6536, roughness: 0.85 });
+const shipBrass = new THREE.MeshStandardMaterial({ color: 0xf3cb79, metalness: 0.45, roughness: 0.4 });
+function makeAirship(tp) {
+  const ship = new THREE.Group();
+  function part(geometry, material, x, y, z) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.userData.own = true; mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.position.set(x, y, z); ship.add(mesh); return mesh;
+  }
+  part(new THREE.BoxGeometry(tp.w, 0.22, tp.w), shipWood, 0, tp.h - 0.11, 0);
+  part(new THREE.SphereGeometry(1, 20, 10), shipWood, 0, tp.h - 0.44, 0).scale.set(1.46, 0.55, 2.05);
+  part(new THREE.SphereGeometry(1, 28, 16), shipPaint, 0, 5.0, 0).scale.set(1.9, 1.65, 3.45);
+  for (const z of [-1.5, 0, 1.5]) {
+    const k = Math.sqrt(1 - (z / 3.45) ** 2);
+    part(new THREE.TorusGeometry(1, 0.036, 8, 32), shipBrass, 0, 5.0, z).scale.set(1.92 * k, 1.67 * k, 1);
+  }
+  for (const x of [-1.36, 1.36]) for (const z of [-1.12, 1.12]) {
+    part(new THREE.CylinderGeometry(0.035, 0.035, 3.8, 6), shipBrass, x, 2.3, z);
+  }
+  return ship;
+}
 function buildLevel(i) {
   if (world) { scene.remove(world); world.traverse(o => { if (o.geometry && o.userData.own) o.geometry.dispose(); }); }
   world = new THREE.Group(); scene.add(world);
@@ -373,11 +449,18 @@ function buildLevel(i) {
   for (const en of level.ents) {
     if (en.t === "coin") { const m = inst("coin"); m.position.set(en.x, en.y, en.z); world.add(m); coins.push({ m, x: en.x, y: en.y, z: en.z, got: false }); coinTotal++; continue; }
     if (en.t === "flag") { const m = new THREE.Group(); m.position.set(en.x, en.y, en.z); world.add(m); const Lm = addLamp(m, 0, 0, 0, 2.3, "ped_big", 1.2); Lm.set(true); Lm.halo.scale.setScalar(0.6);
-      const pl = new THREE.PointLight(0xffa24a, 26, 14, 1.8); pl.position.set(0, 1.1, 0); m.add(pl); flag = { x: en.x, y: en.y, z: en.z, m, lamp: Lm }; continue; }
+      const pl = new THREE.PointLight(0xffa24a, 26, 14, 1.8); pl.position.set(0, 1.1, 0); m.add(pl);
+      flag = { x: en.x, y: en.y, z: en.z, m, lamp: Lm };
+      if (en.onDeck) {
+        flag.deck = colliders[colliders.length - 1];
+        m.traverse(o => { if (o.userData.occ) { delete o.userData.occ; o.castShadow = true; } });
+      }
+      continue; }
     if (en.t === "bigcloud") { const m = new THREE.Group(); for (let k = 0; k < 9; k++) { const c = makeCloud(k, en.s * (2.2 + R() * 1.6), 1.15); c.position.set((R() - 0.5) * en.s * 1.2, k * en.s * 0.42, (R() - 0.5) * en.s * 1.2); m.add(c); }
       m.position.set(en.x, en.y, en.z); world.add(m); decor.push({ m, by: en.y, sp: 0.3, ph: 0 }); continue; }
     const tp = T[en.t]; let m; const seed = Math.round(en.x * 7 + en.z * 13 + en.y * 31 + i * 101);
-    if (en.mv && (en.t === "plat" || en.t === "med")) { m = inst("lift"); const k = tp.w / 2; m.scale.set(k, 1, k); lifts.push(m); }
+    if (en.airship) m = makeAirship(tp);
+    else if (en.mv && (en.t === "plat" || en.t === "med")) { m = inst("lift"); const k = tp.w / 2; m.scale.set(k, 1, k); lifts.push(m); }
     else if (tp.blink) { m = inst("lift"); const k = tp.w / 2; m.scale.set(k, 1, k); m.material = m.material.clone(); m.material.transparent = true; m.material.color.setRGB(0.80, 0.62, 1.25); if (m.userData.glow) m.userData.glow.material.emissive.setRGB(0.62, 0.25, 1.0); }   // фиолетовая — чтобы отличалась от лифта
     else if (tp.bounce) m = makeBouncer(tp.r, tp.h, seed + 5);
     else if (tp.r) { m = makeIsland({ r: tp.r, h: tp.h, seed, grass: true }); const rin = m.userData.rin;
@@ -399,12 +482,25 @@ function buildLevel(i) {
   if (tufts.length) world.add(makeGrass(tufts));
   const bb = new THREE.Box3(); colliders.forEach(c => bb.expandByPoint(new THREE.Vector3(c.x, c.y, c.z)));
   const ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), span = Math.max(sz.x, sz.z);
+  if (level.water) {
+    const surface = new THREE.PlaneGeometry(190, 190, 76, 76);
+    surface.rotateX(-Math.PI / 2);
+    const points = surface.attributes.position;
+    for (let j = 0; j < points.count; j++) {
+      points.setY(j, 0.14 * Math.sin(points.getX(j) * 0.8 + points.getZ(j) * 0.45));
+    }
+    surface.computeVertexNormals();
+    const water = new THREE.Mesh(surface, harborWater);
+    water.userData.own = true; water.receiveShadow = true;
+    water.position.set(ctr.x, bb.min.y - 0.85, ctr.z);
+    world.add(water);
+  }
   for (let k = 0; k < 22; k++) { const m = makeCloud(k, 9 + R() * 16, 1.15); const a = R() * 6.28, r = span * 0.5 + 16 + R() * 60;
     m.position.set(ctr.x + Math.cos(a) * r, ctr.y - 6 + R() * 30, ctr.z + Math.sin(a) * r); world.add(m); decor.push({ m, by: m.position.y, sp: 0.15 + R() * 0.25, ph: R() * 6 }); }
   sea = makeCloudSea(bb.min.y - 17); sea.position.set(ctr.x, 0, ctr.z); world.add(sea);
   for (let k = 0; k < 16; k++) { const m = makeCloud(k, 22 + R() * 26, 1.12); const a = R() * 6.28, r = span * 0.5 + 30 + R() * 150; m.position.set(ctr.x + Math.cos(a) * r, bb.min.y - 9 + R() * 4, ctr.z + Math.sin(a) * r); world.add(m); }
   farIslands(world, ctr, 40 + i);
-  level.lowest = bb.min.y - 12;
+  level.lowest = bb.min.y - (level.water ? 1.05 : 12);
   checkpoint = { x: level.spawn[0], y: level.spawn[1], z: level.spawn[2] };
   timeT = 0; coinN = 0; deaths = 0;
   world.add(player.root); resetPlayer(true);
@@ -527,6 +623,10 @@ function updatePlatforms(dt) {
     c.dx = c.x - px; c.dy = c.y - py; c.dz = c.z - pz;
     if (!(c.tp.falling && c.fallT >= 0 && c.fallT < 0.55) && !c.tp.blink) c.m.position.set(c.x, c.y, c.z);
   }
+  if (flag && flag.deck) {
+    flag.x = flag.deck.x; flag.y = colTop(flag.deck); flag.z = flag.deck.z;
+    flag.m.position.set(flag.x, flag.y, flag.z);
+  }
   for (const c of colliders) if (!c.alive && c.respawn !== undefined) {
     c.respawn -= dt; if (c.respawn <= 0) { delete c.respawn; c.alive = true; c.m.visible = true; c.x = c.ox; c.y = c.oy; c.z = c.oz; c.fallT = -1; c.vy = 0; c.m.position.set(c.x, c.y, c.z); c.m.scale.setScalar(0.01); }
   }
@@ -605,7 +705,7 @@ function step(dt) {
   // монеты
   for (const k of coins) if (!k.got && Math.hypot(p.x - k.x, (p.y + 0.45) - k.y, p.z - k.z) < 0.85) collect(k);
   // флаг
-  if (flag && Math.hypot(p.x - flag.x, p.z - flag.z) < 1.1 && Math.abs(p.y - flag.y) < 1.5) win();
+  if (flag && (!flag.deck || P.ground === flag.deck) && Math.hypot(p.x - flag.x, p.z - flag.z) < 1.1 && Math.abs(p.y - flag.y) < 1.5) win();
   // падение
   if (p.y < level.lowest) { deaths++; sfx("fall"); flashFade(); resetPlayer(false); }
 }
@@ -718,10 +818,17 @@ function menu() {
     const lv = fn(), pr = prog[i], unlocked = i === 0 || prog[i - 1];
     const b = document.createElement("button"); b.className = "btn lvl" + (i ? " alt" : "");
     b.disabled = !unlocked;
-    b.innerHTML = `<span>${i + 1}. ${lv.name}<small>${pr ? "лучшее: " + fmtT(pr.best) : unlocked ? "не пройден" : "🔒 закрыт"}</small></span><span class="st">${pr ? "★".repeat(pr.stars) + "☆".repeat(3 - pr.stars) : ""}</span>`;
+    b.innerHTML = `<span>${i + 1}. ${lv.name}<small>${pr ? "лучшее: " + fmtT(pr.best) : unlocked ? "не пройден" : `Пройди уровень ${i}`}</small></span><span class="st">${pr ? "★".repeat(pr.stars) + "☆".repeat(3 - pr.stars) : ""}</span>`;
     b.onclick = () => start(i);
     wrap.appendChild(b);
   });
+  const next = LEVELS.findIndex((_, i) => !prog[i]);
+  const resume = $("bContinue");
+  resume.hidden = next <= 0;
+  if (next > 0) {
+    resume.textContent = `Продолжить — ${next + 1}. ${LEVELS[next]().name}`;
+    resume.onclick = () => start(next);
+  }
   $("levelCount").textContent = `Всего уровней: ${LEVELS.length}`;
   showLevelRange(LEVELS.length > firstExtraLevel && new URLSearchParams(location.search).get("levels") === "extra");
 }
