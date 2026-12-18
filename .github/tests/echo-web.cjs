@@ -7,9 +7,9 @@ async function check(webgl) {
   const browser = await chromium.launch({
     headless: false,
     executablePath: process.env.CHROME_BIN,
-    args: webgl ? ['--use-angle=gl'] : ['--disable-webgl']
+    args: webgl ? ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] : ['--disable-webgl']
   });
-  const page = await browser.newPage({ viewport: { width: 768, height: 432 } });
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
   const errors = [];
   await page.route('**/*', r => r.request().url().startsWith(url) ? r.continue() : r.abort());
   page.on('console', msg => {
@@ -17,7 +17,7 @@ async function check(webgl) {
     if (webgl && /SCRIPT ERROR|Parse Error|SHADER ERROR|Aborted\(/i.test(msg.text())) errors.push(msg.text());
   });
   page.on('pageerror', err => errors.push(err.message));
-  const capture = name => page.screenshot({timeout: 90000, path: process.env.RUNNER_TEMP + '/screens/' + name + '.png'});
+  const capture = name => page.screenshot({timeout: 125000, path: process.env.RUNNER_TEMP + '/screens/' + name + '.png'});
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
     if (!webgl) {
@@ -36,7 +36,8 @@ async function check(webgl) {
     // The status element disappears before the first 3D frame. Check for the
     // teal start button, then the red health bar and the central pause menu.
     async function waitFrame(label, matches) {
-      const until = Date.now() + 105000;
+      console.log("Waiting for",label);
+      const until = Date.now() + 135000;
       while (Date.now() < until) {
         assert.deepEqual(errors, []);
         const img = PNG.sync.read(await capture(label));
