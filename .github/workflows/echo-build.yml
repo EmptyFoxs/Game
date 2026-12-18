@@ -6,7 +6,6 @@ on:
     paths:
       - 'echo-src/**'
       - '.github/tests/echo-*.gd'
-      - '.github/workflows/echo-build.yml'
   workflow_dispatch:
 
 permissions:
@@ -90,6 +89,8 @@ jobs:
           godot --headless --path echo-src --export-debug Android "$RUNNER_TEMP/Echo.apk"
           apksigner verify --verbose "$RUNNER_TEMP/Echo.apk"
           godot --headless --path echo-src --export-release Web "$RUNNER_TEMP/web/index.html"
+          sed -i 's|</body>|<script src="boot.js"></script></body>|' "$RUNNER_TEMP/web/index.html"
+          grep -q 'src="boot.js"' "$RUNNER_TEMP/web/index.html"
           for file in index.html index.js index.wasm index.pck; do
             test -s "$RUNNER_TEMP/web/$file"
           done

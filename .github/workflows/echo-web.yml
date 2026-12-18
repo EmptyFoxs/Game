@@ -1,0 +1,45 @@
+name: Echo · Проверка браузерной игры
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'echo/boot.js'
+      - 'echo/index.html'
+      - '.github/tests/echo-web.cjs'
+      - '.github/workflows/echo-web.yml'
+  workflow_run:
+    workflows: ['Echo · Android и Web']
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Проверить локальную копию экспорта в Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/qa" playwright-core@1.55.1 pngjs@7.0.0
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          mkdir -p "$RUNNER_TEMP/screens"
+          python3 -m http.server 8134 --bind 127.0.0.1 --directory echo &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node .github/tests/echo-web.cjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: echo-browser
+          path: ${{ runner.temp }}/screens/
+          retention-days: 3
