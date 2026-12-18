@@ -1,10 +1,13 @@
-Kay Lousberg, KayKit Adventurers Character Pack 1.0, CC0.
+The four suits of armour, helmets, weapons, shields, cloaks and their surface maps
+were modelled for this project. The GLBs include a proportion-adjusted human rig,
+grounded feet, inverse-kinematic grips and additional joints for cloak movement.
+
+Motion sources (CC0), adapted and retargeted for these models
+
+Kay Lousberg, KayKit Adventurers Character Pack 1.0
 https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
-Knight model and motion clips. See Adventures-LICENSE.txt.
+Knight rig and base motion clips. See Adventures-LICENSE.txt.
 
-Kay Lousberg, KayKit Skeletons Character Pack 1.0, CC0.
+Kay Lousberg, KayKit Skeletons Character Pack 1.0
 https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0
-Skeleton Minion, Rogue and Warrior models, crossbow, axe, blade, shield and motion clips.
-See Skeletons-LICENSE.txt.
-
-For this game the animation libraries were trimmed and equipment attached to the hand sockets.
+Minion, Rogue and Warrior rigs and base motion clips. See Skeletons-LICENSE.txt.

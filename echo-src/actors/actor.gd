@@ -6,16 +6,25 @@ const MODELS := {
 	"archer": preload("res://actors/archer.glb"),
 	"boss": preload("res://actors/boss.glb")
 }
-const SCALES := {"hero": 0.91, "knight": 0.97, "archer": 0.90, "boss": 1.37}
+const SCALES := {"hero": 1.0, "knight": 0.985, "archer": 0.965, "boss": 1.36}
 const SLASHES := ["1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Chop"]
 const OTHER_CLIPS := {"run": "Running_A", "dodge": "Dodge_Forward", "block": "Block", "hit": "Hit_A", "dead": "Death_A"}
+const STATURE := [Vector3.ONE, Vector3(.94,1.075,.97), Vector3(1.11,.813,1.07)]
+const CLOTH := [Color("b51e30"), Color("2866b4"), Color("17805c")]
+const PLATE := [Color("a6afb6"), Color("51496c"), Color("947864")]
+const TRIM := [Color("e9ad51"), Color("a2bde5"), Color("f3dba6")]
+const EDGE := [Color("e0dbc7"), Color("afa6d6"), Color("ffead6")]
+const RUNES := [Color("ffb952"), Color("80ecff"), Color("ffd6bc")]
+const SHIELD_SIZE := [1.13, .91, .76]
+const SWORD_SHAPE := [Vector3.ONE, Vector3(.9,.96,1.0), Vector3(.66,1.13,.86)]
 
 var _kind: String
 var _model: Node3D
 var _rig: Skeleton3D
 var _anim: AnimationPlayer
-var _head_id: int
-var _cape: MeshInstance3D
+var _mantle: int
+var _hem: int
+var _lift := 0.0
 var _state := ""
 var _elapsed := 0.0
 var _progress := 0.0
@@ -23,10 +32,17 @@ var _combo := -1
 var _time := 0.0
 var _clip := ""
 var _impact := 0.0
-var _head_scale := Vector3.ONE
 var _flash := 0.0
 var _glint: StandardMaterial3D
 var _parts: Array[MeshInstance3D] = []
+var _garb := {}
+var _blade_light: ShaderMaterial
+var _rune: StandardMaterial3D
+var _job := -1
+var _head := -1
+var _sword := -1
+var _shield := -1
+var _helmet_shape := Vector3.ONE
 
 func setup(kind: String) -> void:
 	_kind = kind
@@ -39,63 +55,55 @@ func setup(kind: String) -> void:
 	_model.rotation.y = PI
 	_model.scale = Vector3.ONE * SCALES[kind]
 	_rig = _model.find_child("Skeleton3D", true, false)
-	_head_id = _rig.find_bone("head")
-	_head_scale = Vector3.ONE * (0.82 if kind == "boss" else 0.71)
+	_mantle = _rig.find_bone("mantle")
+	_hem = _rig.find_bone("hem")
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for node in _model.find_children("*", "MeshInstance3D", true, false):
 		_parts.append(node)
-		if node.name == &"Skeleton_Crossbow":
-			node.rotation.y = PI / 2
-		if node.name == &"Knight_Cape" or node.name == &"Skeleton_Rogue_Cape":
-			_cape = node
-			if kind == "hero":
-				node.material_override = _dye(Color("#c42233"), 0.11)
-				node.scale = Vector3(1.13, 1.1, 1.04)
-		if node.name.ends_with("_Eyes"):
-			node.material_override = _dye(Color("#ff6f24"), 2.5)
-		if node.name == &"1H_Sword":
-			_add_inlay(node)
-		if node.name == &"Skeleton_Warrior_Helmet":
-			_add_crown(node)
 	_time = fmod(get_instance_id() * .37, TAU)
 	pose(0.0, "idle", 0.0)
 
-func _dye(color: Color, energy: float) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.emission_enabled = true
-	material.emission = color
-	material.emission_energy_multiplier = energy
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
+# The GLB shares its textures and materials across all instances. Duplicate
+# only the five materials that can change, once per playable avatar.
+func outfit(race:int, job:int, dye:int) -> void:
+	if _kind != "hero" or not _rig:
+		return
+	if _garb.is_empty():
+		_head = _rig.find_bone("head")
+		_sword = _rig.find_bone("weapon")
+		_shield = _rig.find_bone("handslot.l")
+		for part in _parts:
+			for i in part.mesh.get_surface_count():
+				var key:String = part.mesh.surface_get_name(i)
+				if key not in ["Cloth","Plate","Inlay","Edge","Rune"]:
+					continue
+				if not _garb.has(key):
+					_garb[key] = part.mesh.surface_get_material(i).duplicate()
+				part.set_surface_override_material(i, _garb[key])
+		_rune = _garb["Rune"]
+		_blade_light = ShaderMaterial.new()
+		_blade_light.shader = preload("res://actors/blade_light.gdshader")
+	race = clampi(race,0,STATURE.size()-1)
+	_job = clampi(job,0,PLATE.size()-1)
+	_model.scale = STATURE[race]
+	# Compensate the helmet for the shorter torso so it stays round in close-up.
+	_helmet_shape = Vector3.ONE / _model.scale
+	_garb["Cloth"].albedo_color = CLOTH[clampi(dye,0,CLOTH.size()-1)]
+	_garb["Plate"].albedo_color = PLATE[_job]
+	_garb["Inlay"].albedo_color = TRIM[_job]
+	_garb["Edge"].albedo_color = EDGE[_job]
+	_rune.albedo_color = RUNES[_job]
+	_rune.emission = RUNES[_job]
+	_rune.emission_energy_multiplier = 3.0 if _job == 1 else .68
+	_rune.next_pass = _blade_light if _job == 1 else null
+	_fit_equipment()
 
-func _add_inlay(sword: MeshInstance3D) -> void:
-	var crystal := _dye(Color("#44e3ee"), 2.0)
-	var gem := PrismMesh.new()
-	gem.size = Vector3(.047, .83, .112)
-	gem.material = crystal
-	var instance := MeshInstance3D.new()
-	instance.mesh = gem
-	instance.position.y = .78
-	sword.add_child(instance)
-
-func _add_crown(helmet: MeshInstance3D) -> void:
-	var bronze := _dye(Color("#b87f41"), .10)
-	bronze.metallic = .45
-	for i in range(-2,3):
-		var spike := CylinderMesh.new()
-		spike.radial_segments = 5
-		spike.rings = 0
-		spike.height = .51 - .065 * abs(i)
-		spike.top_radius = .006
-		spike.bottom_radius = .117
-		spike.material = bronze
-		var point := MeshInstance3D.new()
-		point.mesh = spike
-		point.position = Vector3(.232*i, 1.131 - .05*abs(i), .27-.037*i*i)
-		point.rotation.z = -.142*i
-		helmet.add_child(point)
+func _fit_equipment() -> void:
+	var size:float = SHIELD_SIZE[_job]
+	_rig.set_bone_pose_scale(_head, _helmet_shape)
+	_rig.set_bone_pose_scale(_sword, SWORD_SHAPE[_job])
+	_rig.set_bone_pose_scale(_shield, Vector3(size,size,1))
 
 func _select_clip(state: String) -> String:
 	if state == "idle":
@@ -153,11 +161,18 @@ func pose(delta: float, state: String, progress: float) -> void:
 	var step := minf(delta, at)
 	_anim.seek(at-step, false)
 	_anim.advance(step)
-	_rig.set_bone_pose_scale(_head_id, _head_scale)
-	if _cape:
-		var lift := .34 if state == "run" else .08
-		_cape.rotation.x = lerpf(_cape.rotation.x, lift + .052*sin(_time*7.5), minf(1.0, delta*16.0))
-		_cape.rotation.z = .038*sin(_time*5.5)
+	if _job >= 0:
+		_fit_equipment()
+		if _job == 1:
+			_rune.emission_energy_multiplier = 2.8 + .6 * sin(_time*3.0) + (sin(phase*PI)*2.2 if state == "attack" else 0.0)
+	if _kind != "knight":
+		var target := .31 if state == "run" else .015
+		if state == "dodge":
+			target = .56 * sin(progress * PI)
+		_lift = lerpf(_lift, target, 1.0 - exp(-delta * 9.0))
+		var wave := .024 * sin(_time * 4.33) if state != "dead" else 0.0
+		_rig.set_bone_pose_rotation(_mantle, Quaternion(Vector3.RIGHT, _lift * .29 + wave))
+		_rig.set_bone_pose_rotation(_hem, Quaternion(Vector3.RIGHT, _lift + wave * 2.0))
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash-delta)
 		_glint.albedo_color = Color(1.0, .68, .36, _flash*4.0)

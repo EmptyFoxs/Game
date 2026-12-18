@@ -1,4 +1,4 @@
-name: Echo · Android и Web
+name: Echo · Android Vulkan
 
 on:
   push:
@@ -6,11 +6,11 @@ on:
     paths:
       - 'echo-src/**'
       - '.github/tests/echo-*.gd'
+      - '.github/workflows/echo-build.yml'
   workflow_dispatch:
 
 permissions:
   contents: write
-  pages: write
 
 concurrency:
   group: echo-build-main
@@ -44,12 +44,16 @@ jobs:
           unzip -q Godot_v4.8-stable_linux.x86_64.zip
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/data" >> "$GITHUB_ENV"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/config" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/cache" >> "$GITHUB_ENV"
+          echo "ECHO_PREVIEWS=$RUNNER_TEMP/previews" >> "$GITHUB_ENV"
           templates="$RUNNER_TEMP/data/godot/export_templates/4.8.stable"
           mkdir -p "$templates"
           unzip -qj Godot_v4.8-stable_export_templates.tpz templates/version.txt \
-            'templates/android_*.apk' 'templates/web_nothreads_*.zip' -d "$templates"
+            'templates/android_*.apk' -d "$templates"
 
-      - name: Настроить Android SDK и временный ключ тестовой сборки
+      - name: Настроить Android SDK
         shell: bash
         run: |
           set -euo pipefail
@@ -57,9 +61,6 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0'
           fi
           echo "$ANDROID_HOME/build-tools/36.1.0" >> "$GITHUB_PATH"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/echo-debug.keystore" -storepass android \
-            -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
           mkdir -p "$RUNNER_TEMP/config/godot"
           cat > "$RUNNER_TEMP/config/godot/editor_settings-4.8.tres" <<SETTINGS
           [gd_resource type="EditorSettings" format=3]
@@ -67,95 +68,95 @@ jobs:
           [resource]
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/debug_keystore = "$RUNNER_TEMP/echo-debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
           SETTINGS
 
-      - name: Собрать и проверить APK и браузерную версию
+      - name: Проверить создание героя, управление, сохранения и все три класса
         shell: bash
-        env:
-          XDG_DATA_HOME: ${{ runner.temp }}/data
-          XDG_CONFIG_HOME: ${{ runner.temp }}/config
-          XDG_CACHE_HOME: ${{ runner.temp }}/cache
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/web"
-          godot --headless --path echo-src --import
+          godot --headless --path echo-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
           for suite in echo-touch echo-smoke; do
-            timeout 90s godot --headless --path echo-src --script "$PWD/.github/tests/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
-            if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
-          done
-          godot --headless --path echo-src --export-debug Android "$RUNNER_TEMP/Echo.apk"
-          apksigner verify --verbose "$RUNNER_TEMP/Echo.apk"
-          godot --headless --path echo-src --export-release Web "$RUNNER_TEMP/web/index.html"
-          sed -i 's|</body>|<script src="boot.js"></script></body>|' "$RUNNER_TEMP/web/index.html"
-          grep -q 'src="boot.js"' "$RUNNER_TEMP/web/index.html"
-          for file in index.html index.js index.wasm index.pck; do
-            test -s "$RUNNER_TEMP/web/$file"
+            timeout 120s godot --headless --path echo-src --script "$PWD/.github/tests/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
+            if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
           done
 
-      - name: Снять игровые кадры Godot через OpenGL
+      - name: Собрать, подписать и проверить Android APK
         shell: bash
-        continue-on-error: true
         env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          XDG_DATA_HOME: ${{ runner.temp }}/data
-          XDG_CONFIG_HOME: ${{ runner.temp }}/config
-          XDG_CACHE_HOME: ${{ runner.temp }}/cache
-          ECHO_PREVIEWS: ${{ runner.temp }}/web
+          ECHO_STORE: ${{ secrets.ECHO_TEST_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ECHO_TEST_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ECHO_TEST_PASSWORD }}
         run: |
           set -euo pipefail
-          timeout 150s xvfb-run -a -s '-screen 0 1920x1080x24' godot --path echo-src --audio-driver Dummy --fixed-fps 30 --rendering-driver opengl3 --script "$PWD/.github/tests/echo-preview.gd"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/echo-test.keystore"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          if [[ -n "$ECHO_STORE" ]]; then
+            test -n "$GODOT_ANDROID_KEYSTORE_RELEASE_USER"
+            test -n "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"
+            printf %s "$ECHO_STORE" | base64 --decode > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+            echo "SIGNING=Постоянная тестовая подпись." >> "$GITHUB_ENV"
+          else
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER=echotest
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(openssl rand -hex 24)"
+            keytool -genkeypair -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" \
+              -storepass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD -keypass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD \
+              -alias echotest -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=EmptyFoxs Android Test"
+            echo "SIGNING=Временная подпись. Следующий APK с другой подписью потребует удаления этой тестовой версии и её локальных сохранений." >> "$GITHUB_ENV"
+          fi
+          godot --headless --path echo-src --export-release Android "$RUNNER_TEMP/Echo.apk"
+          apksigner verify --verbose "$RUNNER_TEMP/Echo.apk"
+          zipalign -c -P 16 4 "$RUNNER_TEMP/Echo.apk"
+          aapt2 dump badging "$RUNNER_TEMP/Echo.apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "name='io.github.emptyfoxs.echo.vulkan'" "$RUNNER_TEMP/badging.txt"
+          grep -F 'android.hardware.vulkan.version' "$RUNNER_TEMP/badging.txt"
+          grep -E "native-code: .*arm64-v8a" "$RUNNER_TEMP/badging.txt"
+          unzip -tq "$RUNNER_TEMP/Echo.apk"
+          cd "$RUNNER_TEMP"
+          sha256sum Echo.apk | tee Echo.apk.sha256
 
-      - name: Обновить игру на сайте
-        id: site
+      - name: Проверить рендер Mobile на Vulkan и снять кадры из движка
         shell: bash
         run: |
           set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          for attempt in 1 2 3; do
-            git fetch --depth=1 origin main
-            if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- echo-src .github/workflows/echo-build.yml; then
-              echo "Исходники уже обновились. Публикацию выполнит новая сборка."
-              exit 0
-            fi
-            git switch --detach FETCH_HEAD
-            mkdir -p echo
-            cp -R "$RUNNER_TEMP/web/." echo/
-            git add -f -- echo/
-            if git diff --cached --quiet -- echo/; then
-              echo "ready=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            git commit -m "Эхо павшего мира · Web из ${GITHUB_SHA::7}" -- echo/
-            if git push origin HEAD:main; then
-              echo "ready=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done
-          exit 1
+          mkdir -p "$ECHO_PREVIEWS"
+          if ! compgen -G '/usr/share/vulkan/icd.d/lvp*.json' >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y mesa-vulkan-drivers
+          fi
+          export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp*.json' -print -quit)"
+          test -s "$VK_DRIVER_FILES"
+          export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
+          timeout 360s xvfb-run -a -s '-screen 0 1920x1080x24' godot --path echo-src --audio-driver Dummy --fixed-fps 30 \
+            --rendering-method mobile --rendering-driver vulkan --script "$PWD/.github/tests/echo-preview.gd" 2>&1 | tee "$RUNNER_TEMP/render.log"
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/render.log"; then exit 1; fi
+          for scene in hero attributes identity court bridge boss pause title; do test -s "$ECHO_PREVIEWS/$scene.png"; done
 
-      - name: Опубликовать тестовый APK
-        if: steps.site.outputs.ready == 'true'
+      - name: Обновить тестовую сборку Android
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
         run: |
           set -euo pipefail
-          title='Эхо павшего мира · Android 0.1'
-          notes="Тестовая сборка из ${GITHUB_SHA::7}. Каждый запуск создаёт временный ключ. Для обновления потребуется удалить предыдущую тестовую сборку, при этом её локальные сохранения будут потеряны."
+          git fetch --depth=1 origin main
+          if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- echo-src .github/workflows/echo-build.yml '.github/tests/echo-*.gd'; then
+            echo "Исходники уже обновились. Публикацию выполнит новая сборка."
+            exit 0
+          fi
+          title='Эхо павшего мира · Android 0.2 · Мост забвения'
+          notes="EmptyFoxs · Сборка [${GITHUB_SHA::7}](https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA) · Godot 4.8 Mobile / Vulkan.
+
+          Установите **Echo.apk**. Это отдельное приложение «Эхо · Мост забвения». Старую версию 0.1 можно оставить на телефоне.
+
+          Выберите расу и класс, распределите 25 очков или нажмите «Под класс». После выбора имени нажмите «Войти в мир», затем «К смотрителю». В меню паузы отображаются драйвер, FPS и настройки графики.
+
+          $SIGNING
+
+          Кадры сняты в Godot на программном Vulkan, без эмуляции производительности телефона."
+          assets=("$RUNNER_TEMP/Echo.apk" "$RUNNER_TEMP/Echo.apk.sha256" "$ECHO_PREVIEWS"/*.png)
           if gh release view echo-apk >/dev/null 2>&1; then
-            gh release upload echo-apk "$RUNNER_TEMP/Echo.apk" --clobber
+            gh release upload echo-apk "${assets[@]}" --clobber
             gh release edit echo-apk --title "$title" --notes "$notes"
           else
-            gh release create echo-apk "$RUNNER_TEMP/Echo.apk" --target "$GITHUB_SHA" --prerelease --title "$title" --notes "$notes"
+            gh release create echo-apk "${assets[@]}" --target "$GITHUB_SHA" --prerelease --title "$title" --notes "$notes"
           fi
-
-      - name: Запросить пересборку GitHub Pages
-        if: steps.site.outputs.ready == 'true'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

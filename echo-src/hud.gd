@@ -7,14 +7,21 @@ const ART = [preload("res://icon0.webp"),preload("res://icon1.webp"),
 	preload("res://icon4.webp"),preload("res://icon5.webp")]
 const KEYMAP = [KEY_F,KEY_E,KEY_SPACE,KEY_Q,KEY_R]
 const SHORTCUTS = ["F","E","Пробел","Q","R"]
-const GOLD = Color("dfb878")
-const IVORY = Color("fff0ce")
-const INK = Color("08121a")
+const SKILLS = ["Удар мечом","Парирование","Перекат","Эхо","Лечение"]
+const STORY_BACK = {"prologue":"title","letter":"victory"}
+const GOLD = Color("d5ac6a")
+const BRASS = Color("85633c")
+const HIGHLIGHT = Color("ffe4a3")
+const IVORY = Color("f9eacf")
+const INK = Color("0d0c0d")
 const BLUE = Color("94eeee")
 const RADII = [66,47,48,47,39]
 const OFFSETS = [Vector2(130,125),Vector2(102,266),Vector2(272,97),Vector2(232,218),Vector2(366,165)]
 
 var game
+var creator = preload("res://creator.gd").new()
+var rotate_id := -20
+var rotate_start := 0.0
 var zones := {}
 var zone_page := ""
 var stick_id := -20
@@ -23,10 +30,23 @@ var stick_base := Vector2.ZERO
 var held := {}
 var touch := false
 var hover := Vector2(-999,-999)
-var clock := 0.0
+var cover:Texture2D
+var leather:Texture2D
 var vignette:=GradientTexture2D.new()
 
 func _ready():
+	creator.setup(self)
+	if ResourceLoader.exists("res://cover.webp"):
+		cover=load("res://cover.webp")
+	# Fine grained hide under the brass inlay. Bake it once into a small tile.
+	var grain:=FastNoiseLite.new()
+	grain.seed=97621
+	grain.frequency=.22
+	grain.noise_type=FastNoiseLite.TYPE_CELLULAR
+	grain.cellular_return_type=FastNoiseLite.RETURN_DISTANCE2_SUB
+	var tile:=grain.get_image(128,128)
+	leather=ImageTexture.create_from_image(tile)
+	texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
 	vignette.fill=GradientTexture2D.FILL_RADIAL
 	vignette.fill_from=Vector2(.5,.48)
 	vignette.fill_to=Vector2(1,.98)
@@ -35,11 +55,12 @@ func _ready():
 	vignette.gradient=Gradient.new()
 	vignette.gradient.offsets=PackedFloat32Array([0,.46,.73,1])
 	vignette.gradient.colors=PackedColorArray([Color("08102000"),Color("08102000"),Color("07112432"),Color("050919a5")])
-	touch=DisplayServer.is_touchscreen_available()
+	touch=OS.has_feature("mobile") or OS.get_environment("ECHO_QA")=="1" or (OS.has_feature("web") and DisplayServer.is_touchscreen_available())
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	process_mode=PROCESS_MODE_ALWAYS
 
 func release_all():
+	rotate_id=-20
 	stick_id=-20
 	held.clear()
 	stick=Vector2.ZERO
@@ -50,8 +71,9 @@ func release_all():
 	game.target=null
 	game.destination=null
 
-func _process(delta):
-	clock+=delta
+func _process(_delta):
+	if game.page=="create":
+		creator.name_field.visible=creator.step==2 and size.x>=size.y
 	if game.page=="" and game.hp>0:
 		if size.x<size.y:
 			game.command("pause")
@@ -65,6 +87,9 @@ func _process(delta):
 func _input(event):
 	if size.x<size.y:return
 	if event is InputEventKey:
+		if game.page=="create":
+			if event.pressed and event.keycode==KEY_ESCAPE:creator.back()
+			return
 		if event.echo:return
 		var key=event.physical_keycode if event.physical_keycode else event.keycode
 		if event.pressed and key==KEY_ESCAPE:
@@ -72,9 +97,10 @@ func _input(event):
 			elif game.page=="pause":game.command("resume")
 			elif game.page=="help":game.command("pause")
 			elif game.page=="confirm":game.command("title")
+			elif STORY_BACK.has(game.page):read_page(STORY_BACK[game.page])
 		elif event.pressed and key==KEY_ENTER:
 			match game.page:
-				"title":game.command("continue" if game.checkpoint else "new")
+				"title":game.command("continue" if game.has_save else "new")
 				"pause":game.command("resume")
 				"dead":game.command("retry")
 		elif game.page=="" and KEYMAP.has(key):
@@ -88,9 +114,12 @@ func _input(event):
 	elif event is InputEventScreenDrag:
 		drag(event.index,event.position)
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		if event.device==InputEvent.DEVICE_ID_EMULATION:return
+		touch=false
 		if event.pressed:press(-1,event.position)
 		else:lift(-1)
 	elif event is InputEventMouseMotion:
+		if event.device==InputEvent.DEVICE_ID_EMULATION:return
 		hover=event.position
 		drag(-1,event.position)
 
@@ -102,14 +131,29 @@ func press(id:int,pos:Vector2):
 	if game.page!=zone_page:return
 	for cmd in zones:
 		if zones[cmd].has_point(pos):
-			game.command(cmd)
+			if game.page=="create":
+				if cmd!="name_input":game.sound.play("ui")
+				creator.press(cmd)
+			elif cmd=="quit":get_tree().quit()
+			elif STORY_BACK.has(cmd):read_page(cmd)
+			elif cmd=="back":read_page(STORY_BACK[game.page])
+			elif cmd=="meet_marker":game.command("meet")
+			else:game.command(cmd)
 			return
+	if game.page=="create":
+		if creator.name_field.has_focus():creator.name_field.release_focus()
+		if pos.x<size.x*.49:
+			rotate_id=id
+			rotate_start=pos.x
+		return
 	if game.page!="" or game.hp<=0:return
 	for i in range(5):
-		if pos.distance_to(size-OFFSETS[i])<RADII[i]+10:
+		var hit:bool=pos.distance_to(size-OFFSETS[i])<RADII[i]+10 if touch else skill_rect(i).grow_individual(4,4,4,22).has_point(pos)
+		if hit:
 			trigger(id,i)
 			return
-	if stick_id==-20 and pos.x<320 and pos.y>size.y-315:
+	if not touch and Rect2(size.x*.5-194,size.y-108,388,108).has_point(pos):return
+	if touch and stick_id==-20 and pos.x<320 and pos.y>size.y-315:
 		stick_id=id
 		stick_base=Vector2(159,size.y-157)
 		if pos.distance_to(stick_base)>112:stick_base=pos
@@ -118,11 +162,15 @@ func press(id:int,pos:Vector2):
 	game.tap(pos)
 
 func drag(id:int,pos:Vector2):
+	if id==rotate_id and game.page=="create":
+		game.turn_preview((pos.x-rotate_start)*.012)
+		rotate_start=pos.x
 	if stick_id==id:
 		stick=((pos-stick_base)/75.0).limit_length(1.0)
 		game.move_dir=stick.rotated(-game.YAW)
 
 func lift(id:int):
+	if id==rotate_id:rotate_id=-20
 	if id==stick_id:
 		stick_id=-20
 		stick=Vector2.ZERO
@@ -134,7 +182,7 @@ func lift(id:int):
 func words(s:String,at:Vector2,px:int,col:=IVORY,font:Font=BODY,align:=0.5):
 	var w:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
 	var pos:=(at+Vector2(-w*align,(font.get_ascent(px)-font.get_descent(px))*.5)).round()
-	draw_string_outline(font,pos,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,4,Color(0,.015,.04,col.a*.58))
+	draw_string_outline(font,pos,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,3,Color(.015,.008,.001,col.a*.64))
 	draw_string(font,pos,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,col)
 
 func grad(box:Rect2,a:Color,b:Color,vertical:=false):
@@ -147,30 +195,61 @@ func grad(box:Rect2,a:Color,b:Color,vertical:=false):
 func gem(p:Vector2,r:float,col:Color):
 	draw_colored_polygon(PackedVector2Array([p+Vector2.UP*r,p+Vector2.RIGHT*r,p+Vector2.DOWN*r,p+Vector2.LEFT*r]),col)
 
+func bevel(box:Rect2,c:float)->PackedVector2Array:
+	var p:=box.position
+	var q:=box.end
+	return PackedVector2Array([p+Vector2(c,0),Vector2(q.x-c,p.y),Vector2(q.x,p.y+c),
+		q-Vector2(0,c),q-Vector2(c,0),Vector2(p.x+c,q.y),Vector2(p.x,q.y-c),p+Vector2(0,c)])
+
+func rim(box:Rect2,c:float,hi:Color,lo:Color):
+	var corners:=bevel(box,c)
+	for i in 8:
+		draw_line(corners[i],corners[(i+1)%8],hi if i in [0,1,6,7] else lo,1.2,true)
+
+func draw_leather(bg:Rect2,alpha:=.05):
+	grad(bg,Color("181614"),Color("09090a"),true)
+	draw_texture_rect(leather,bg,true,Color(.9,.73,.55,alpha))
+
 func linework(p:Vector2,length:float):
 	for side in [-1,1]:
 		var end:=p+Vector2(side*length,0)
-		draw_line(p+Vector2(side*12,0),end,Color(GOLD,.65),1.3,true)
-		gem(end,2.8,GOLD)
-	gem(p,8,GOLD)
-	gem(p,5,INK)
-	gem(p,2,IVORY)
+		var tail:=p+Vector2(side*17,0)
+		draw_line(tail,end,Color(GOLD,.68),1.0,true)
+		draw_line(tail+Vector2(0,4),tail+Vector2(side*length*.45,0),Color(BRASS,.84),1.0,true)
+		gem(end,2.6,GOLD)
+		gem(tail,3.4,BRASS)
+	gem(p,9,BRASS)
+	gem(p,7,INK)
+	gem(p,4,HIGHLIGHT)
 
 func button(cmd:String,s:String,center:Vector2,w:=354.0,primary:=false,h:=61.0):
 	var b:=Rect2(center-Vector2(w,h)*.5,Vector2(w,h))
 	zones[cmd]=b
 	var hot:=b.has_point(hover) and not touch
-	var fill:=Color("14616b") if primary else Color("172332")
-	if hot:fill=fill.lightened(.13)
-	draw_rect(b.grow(3),Color(INK,.66))
-	grad(b,fill,fill.darkened(.57),true)
-	draw_rect(b,IVORY if hot or primary else Color(GOLD,.61),false,1.5)
+	draw_colored_polygon(bevel(b.grow(4),10),Color(INK,.85))
+	var fill:=b.grow(-3)
+	var top:=Color("f1d097") if primary else Color("2c2621")
+	var low:=Color("b98748") if primary else Color("131112")
+	if hot:
+		top=top.lightened(.13)
+		low=low.lightened(.08)
+	grad(fill,top,low,true)
+	draw_texture_rect(leather,fill,true,Color(.41,.22,.11,.16 if primary else .1))
+	rim(b,9,HIGHLIGHT if hot or primary else BRASS,BRASS if primary else Color("57432f"))
+	rim(fill.grow(-3),4,BRASS if primary else Color(BRASS,.31),Color(IVORY,.48 if primary else .06))
+	for side in [-1,1]:
+		var p:=center+Vector2(side*(w*.5-25),0)
+		if primary or hot:
+			gem(p,6,Color("725337") if primary else GOLD)
+			gem(p,3,HIGHLIGHT if primary else INK)
+			draw_line(p-Vector2(side*9,0),p-Vector2(side*26,0),BRASS,1.0)
 	if primary:
-		draw_rect(b.grow(-4),Color(GOLD,.38),false,1)
-		for side in [-1,1]:
-			gem(center+Vector2(side*w*.5,0),8,GOLD)
-			gem(center+Vector2(side*w*.5,0),4,INK)
-	words(s,center,25 if primary else 22,IVORY if hot or primary else Color("e7d7bb"))
+		var px:=31
+		var width:=TITLE.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+		var base:=(center+Vector2(-width*.5,(TITLE.get_ascent(px)-TITLE.get_descent(px))*.5-1)).round()
+		draw_string(TITLE,base+Vector2.DOWN,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color(IVORY,.56))
+		draw_string(TITLE,base,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color("281809"))
+	else:words(s,center,22,HIGHLIGHT if hot else IVORY)
 
 func medallion(p:Vector2,r:float,icon:int,border:=GOLD):
 	draw_circle(p+Vector2(0,3),r+6,Color(INK,.57),true,-1,true)
@@ -180,17 +259,21 @@ func medallion(p:Vector2,r:float,icon:int,border:=GOLD):
 	for n in range(48):
 		var v:=Vector2.from_angle(TAU*n/48.0)
 		points.append(p+v*r)
-		uv.append(v*.51+Vector2(.5,.5))
+		uv.append(v*.49+Vector2(.5,.5))
 	draw_polygon(points,PackedColorArray([Color.WHITE]),uv,ART[icon])
 	draw_circle(p,r+1,border,false,2.5,true)
 	draw_arc(p,r+5,-2.7,-.46,28,Color(IVORY,.7),1.4,true)
 
 func menu_icon(cmd:String,p:Vector2):
 	zones[cmd]=Rect2(p-Vector2(35,35),Vector2(70,70))
-	draw_circle(p,28,Color(INK,.88),true,-1,true)
-	draw_circle(p,28,Color(GOLD,.85),false,1.5,true)
+	var hot:bool=zones[cmd].has_point(hover) and not touch
+	var radius:=26 if touch else 21
+	var box:=Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2)
+	draw_colored_polygon(bevel(box,7),Color(INK,.78))
+	rim(box,7,HIGHLIGHT if hot else GOLD,BRASS)
 	if cmd=="pause":
-		for x in [-8,3]:draw_rect(Rect2(p+Vector2(x,-10),Vector2(5,20)),IVORY)
+		for x in [-7,3]:draw_rect(Rect2(p+Vector2(x,-9),Vector2(4,18)),IVORY)
+		if not touch:words("Esc",p+Vector2(0,34),14,IVORY)
 	else:
 		draw_rect(Rect2(p+Vector2(-13,-5),Vector2(8,10)),IVORY)
 		draw_colored_polygon(PackedVector2Array([p+Vector2(-9,-4),p+Vector2(0,-11),p+Vector2(0,11),p+Vector2(-9,4)]),IVORY)
@@ -199,59 +282,151 @@ func menu_icon(cmd:String,p:Vector2):
 		else:
 			for r in [7,13]:draw_arc(p,r,-.81,.81,12,IVORY,2.3,true)
 
+func read_page(page:String):
+	# Return to the existing scene without spawning a new stage or saving.
+	game.sound.play("ui")
+	game.panel(page)
+
+func story_link(cmd:String,s:String,p:Vector2):
+	var half:=114 if cmd=="letter" else 88
+	var box:=Rect2(p-Vector2(half,27),Vector2(half*2,54))
+	zones[cmd]=box
+	var hot:=box.has_point(hover) and not touch
+	var tint:=HIGHLIGHT if hot else GOLD
+	var text_w:=BODY.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
+	var at:=p-Vector2(text_w*.5+15,0)
+	draw_colored_polygon(bevel(box.grow(-4),6),Color(INK,.82 if hot else .46))
+	gem(at,11,tint)
+	gem(at,9,INK)
+	gem(at,5,BLUE)
+	words(s,p+Vector2(17,0),21,tint)
+	if hot:draw_line(p+Vector2(12-half,22),p+Vector2(half-12,22),BRASS,1.0)
+
+func cover_art():
+	if cover:
+		var source:=cover.get_size()
+		var region:=size/maxf(size.x/source.x,size.y/source.y)
+		# Keep the subject on the right visible on narrower tablets.
+		var start:=(source-region)*Vector2(.78,.38)
+		draw_texture_rect_region(cover,Rect2(Vector2.ZERO,size),Rect2(start,region))
+		draw_texture_rect(vignette,Rect2(Vector2.ZERO,size),false)
+
 func title_screen():
-	var x:=minf(size.x*.27,470.0)
+	var x:=roundf(minf(size.x*.27,470.0))
 	var y:=size.y*.5
-	grad(Rect2(0,0,x*2.42,size.y),Color(INK,.98),Color(INK,0))
-	grad(Rect2(0,0,x*1.95,size.y),Color(INK,.88),Color(INK,0))
-	grad(Rect2(0,size.y-180,size.x,180),Color(INK,0),Color(INK,.72),true)
-	words("E M P T Y F O X S",Vector2(x,y-248),18,GOLD)
-	linework(Vector2(x,y-208),135)
-	words("ЭХО",Vector2(x,y-126),124,IVORY,TITLE)
-	words("ПАВШЕГО МИРА",Vector2(x,y-34),57,GOLD,TITLE)
-	linework(Vector2(x,y+26),212)
-	words("Глава I   /   Мост забвения",Vector2(x,y+71),23,IVORY)
-	if game.checkpoint:
-		button("continue","Продолжить",Vector2(x,y+155),352,true)
-		button("confirm","Новая игра",Vector2(x,y+234))
-	else:button("new","Начать игру",Vector2(x,y+166),352,true,70)
-	menu_icon("sound",Vector2(size.x-65,58))
-	words("EmptyFoxs    /    0.1",Vector2(42,size.y-32),16,Color(IVORY,.77),BODY,0.0)
+	cover_art()
+	grad(Rect2(0,0,x*2.55,size.y),Color(INK,.96),Color(INK,0))
+	grad(Rect2(0,0,x*1.63,size.y),Color(INK,.65),Color(INK,0))
+	grad(Rect2(0,size.y-168,size.x,168),Color(INK,0),Color(INK,.74),true)
+	words("E M P T Y F O X S",Vector2(x,y-261),16,GOLD)
+	linework(Vector2(x,y-225),123)
+	words("ЭХО",Vector2(x,y-143),139,IVORY,TITLE)
+	words("ПАВШЕГО МИРА",Vector2(x,y-43),57,Color("e6c38e"),TITLE)
+	linework(Vector2(x,y+10),218)
+	words("Глава I   ·   Мост забвения",Vector2(x,y+58),27,IVORY,TITLE)
+	var action:="continue" if game.has_save else "new"
+	button(action,"Продолжить" if game.has_save else "Начать игру",Vector2(x,y+154),352,true,64)
+	if game.has_save:button("confirm","Новая игра",Vector2(x,y+229),352,false,56)
+	var links_y:=y+(292 if game.has_save else 226)
+	story_link("prologue","У врат",Vector2(x,links_y))
+	menu_icon("sound",Vector2(size.x-57,51))
+	words("EmptyFoxs     ·     v0.2",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
 
 func modal(page:String):
 	var c:=size*.5
-	var wide:=page in ["perks","help"]
-	var w:=1048 if wide else 555
+	var w:=1048 if page in ["perks","help","oath","lore","sheet"] else (910 if STORY_BACK.has(page) else 650)
+	if page=="prologue":cover_art()
 	draw_rect(Rect2(Vector2.ZERO,size),Color(INK,.65))
 	var bg:=Rect2(c-Vector2(w*.5,290),Vector2(w,580))
-	draw_rect(bg,Color(INK,.96))
-	draw_rect(bg,Color(GOLD,.87),false,1.6)
-	draw_rect(bg.grow(-7),Color(GOLD,.31),false)
-	var titles={"pause":"Пауза","help":"Управление","confirm":"Новая игра","dead":"Героиня пала","victory":"Мост освобождён","perks":"Выбери дар"}
+	draw_colored_polygon(bevel(bg.grow(7),24),Color(INK,.93))
+	draw_leather(bg)
+	rim(bg,19,GOLD,BRASS)
+	rim(bg.grow(-7),16,Color(BRASS,.54),Color(BRASS,.44))
+	for corner in [bg.position,bg.end,Vector2(bg.position.x,bg.end.y),Vector2(bg.end.x,bg.position.y)]:
+		var p:Vector2=corner+(c-corner).sign()*Vector2(18,18)
+		gem(p,5,BRASS)
+		gem(p,2,HIGHLIGHT)
+	var titles={"pause":"Пауза","help":"Управление","confirm":"Новая игра","dead":"Поражение",
+		"oath":"Смотритель Ирвен","lore":"Память моста","sheet":"Персонаж",
+		"victory":"Мост освобождён","perks":"Выбери дар","prologue":"У врат","letter":"Память камня"}
 	words(titles.get(page,"Пауза"),c+Vector2(0,-210),54,IVORY,TITLE)
 	linework(c+Vector2(0,-157),199)
 	match page:
+		"prologue":
+			words("У моста лежит расколотый Камень воскрешения.",c+Vector2(0,-111),24)
+			words("Хранитель врат указал на дальний берег.",c+Vector2(0,-76),24)
+			words("— Видишь стража? В его нагруднике застрял осколок.",c+Vector2(0,-15),30,IVORY,TITLE)
+			words("Верни его мне.",c+Vector2(0,24),31,HIGHLIGHT,TITLE)
+			words("Стоило мне коснуться рукояти, страж опустил топор,",c+Vector2(0,83),23)
+			words("прикрывая левое колено.",c+Vector2(0,116),23)
+			words("Туда я всегда наношу первый удар.",c+Vector2(0,157),24,GOLD)
+			button("back","Назад",c+Vector2(0,222),274,false,54)
+		"letter":
+			words("Осколок из нагрудника Хранителя лежит на ладони.",c+Vector2(0,-111),24)
+			words("На тёплом камне одна за другой вспыхнули руны.",c+Vector2(0,-76),24)
+			words("«Я — твоё Эхо.",c+Vector2(0,-18),33,HIGHLIGHT,TITLE)
+			words("В день твоего первого воскрешения мы разделились.",c+Vector2(0,23),30,IVORY,TITLE)
+			words("Мне досталось охранять этот мост».",c+Vector2(0,63),30,IVORY,TITLE)
+			words("За воротами меня окликнули сразу с двух сторон.",c+Vector2(0,118),23)
+			words("Оба голоса были моими.",c+Vector2(0,157),24,GOLD)
+			button("back","Назад",c+Vector2(0,222),274,false,54)
+		"oath":
+			words("Тебя здесь уже хоронили, "+game.build.hero_name+".",c+Vector2(0,-101),34,HIGHLIGHT,TITLE)
+			words("А теперь ты стоишь передо мной, и колокол опять звонит.",c+Vector2(0,-46),25)
+			words("За мостом тебя ждёт Хранитель. В его доспехе застрял",c+Vector2(0,3),25)
+			words("осколок Камня воскрешения. Верни его, пока не стемнело.",c+Vector2(0,40),25)
+			words("Задание    ·    Осколок в нагруднике",c+Vector2(0,115),24,GOLD)
+			button("lore","Почему я здесь?",c+Vector2(-198,203),362,false,70)
+			button("accept","Принять задание",c+Vector2(196,203),380,true,70)
+		"lore":
+			words("Камень помнил всех, кто ступал на этот мост.",c+Vector2(0,-103),30,HIGHLIGHT,TITLE)
+			words("Когда он раскололся, часть воспоминаний ожила.",c+Vector2(0,-41),25)
+			words("Теперь за тобой идёт Эхо. Оно повторит твои удары,",c+Vector2(0,3),25)
+			words("если призвать его в нужную секунду.",c+Vector2(0,42),25)
+			words("В бою коснись песочных часов после серии атак.",c+Vector2(0,117),22,GOLD)
+			button("oath","Вернуться",c+Vector2(0,209),335,true,65)
+		"sheet":
+			var b=game.build
+			words(b.hero_name+"    ·    "+b.RACES[b.race]+"    ·    "+b.JOBS[b.job],c+Vector2(0,-111),29,HIGHLIGHT,TITLE)
+			for i in 5:
+				words(b.LABELS[i],c+Vector2(-408,-46+i*45),23,IVORY,BODY,0.0)
+				words(str(b.stats[i]),c+Vector2(-144,-46+i*45),25,BLUE,BODY,1.0)
+			words("Здоровье   %d / %d"%[ceili(game.hp),game.max_hp],c+Vector2(204,-45),22)
+			words("Мана   %d / %d"%[floori(game.mana),game.max_mana],c+Vector2(204,0),22)
+			words("Осколок в нагруднике" if game.quest_taken else "Найди смотрителя",c+Vector2(204,81),27,GOLD,TITLE)
+			words(game.NAMES[game.stage] if game.quest_taken else "Южный двор",c+Vector2(204,126),22)
+			button("pause","Назад",c+Vector2(0,218),308,false,58)
 		"pause":
-			button("resume","Продолжить",c+Vector2(0,-94),358,true)
-			button("sound","Звук   /   "+("выкл." if game.muted else "вкл."),c+Vector2(0,-18))
-			button("shadows","Тени   /   "+("вкл." if game.shadows else "выкл."),c+Vector2(0,58))
-			button("help","Управление",c+Vector2(0,134))
-			button("title","В главное меню",c+Vector2(0,210))
+			words("%s    ·    %d FPS    ·    v0.2"%[game.renderer,Engine.get_frames_per_second()],c+Vector2(0,-123),18,BLUE)
+			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
+			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
+			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)
+			button("quality","Графика   ·   "+["Экономия","Баланс","Качество"][game.quality],c+Vector2(0,84),492,false,60)
+			button("sheet","Персонаж",c+Vector2(-128,154),236,false,60)
+			button("help","Управление",c+Vector2(128,154),236,false,60)
+			button("title","В главное меню",c+Vector2(0,224),492,false,60)
 		"help":
 			var rows=[
-				"Стик слева или WASD    /    Движение. Коснись земли, чтобы идти.",
-				"Меч (F)    /    Удерживай для серии ударов или коснись врага.",
-				"Щит (E)    /    Парируй в момент удара. Стрела полетит обратно.",
-				"Рывок (Пробел)    /    Укажи направление или отскочи назад.",
-				"Эхо (Q)    /    Твой двойник повторит последние три секунды.",
-				"Зелье (R)    /    Восстанови до 74 единиц здоровья."]
+				"Для движения используй стик или коснись земли." if touch else "Для движения используй WASD, стрелки или щелчок по земле.",
+				"Заклинание за 8 маны. Без маны в ход идёт меч." if game.build.job==1 else "Выбери врага или удерживай кнопку для серии ударов.",
+				"Встреть удар щитом. Так можно и вернуть стрелу лучнику." if touch else "Щит или правая кнопка мыши. Отражает и стрелы.",
+				"Укажи направление или отскочи назад.",
+				"Двойник повторит последние три секунды твоего боя.",
+				"Восстанови до 74 единиц здоровья."]
 			for i in range(rows.size()):
-				var p:=c+Vector2(-440,-107+54*i)
-				if i>0:medallion(p,20,i-1)
-				words(rows[i],p+Vector2(42,0),22,IVORY,BODY,0.0)
-			button("pause","Назад",c+Vector2(0,209))
+				var p:=c+Vector2(-440,-107+(54 if touch else 46)*i)
+				if i>0:medallion(p,19,i-1)
+				var key:String="Движение" if i==0 else (SKILLS[i-1] if touch else SHORTCUTS[i-1])
+				if i==1 and game.build.job==1:key="Тёмный удар"
+				words(key,p+Vector2(38,0),19,GOLD,BODY,0.0)
+				words(rows[i],p+Vector2(197,0),20,IVORY,BODY,0.0)
+			if not touch:
+				var hint:="Колесо мыши меняет масштаб   ·   0 возвращает исходный вид"
+				if OS.has_feature("windows") and not OS.has_feature("web"):hint+="   ·   F11 на весь экран"
+				words(hint,c+Vector2(0,166),19,GOLD)
+			button("pause","Назад",c+Vector2(0,209 if touch else 227))
 		"perks":
-			var descriptions=[["Урон меча","+24%"],["Полный урон эха","Раз в 8 секунд"],["Каждое попадание","+4,5 здоровья"]]
+			var descriptions=[["Урон атак","+24%"],["Полный урон эха","Раз в 8 секунд"],["Каждое попадание","+4,5 здоровья"]]
 			for i in range(3):
 				var p:=c+Vector2((i-1)*320,0)
 				medallion(p+Vector2(0,-47),66,[0,3,4][i])
@@ -261,27 +436,95 @@ func modal(page:String):
 				button(cmd,game.OPTIONS[i],p+Vector2(0,199),271,true)
 				zones[cmd]=Rect2(p-Vector2(145,131),Vector2(290,365))
 		"confirm","dead","victory":
-			var msg:="Прогресс главы будет сброшен."
-			var btn:="Начать заново"
+			var msg:="Новый герой заменит сохранение при входе в мир."
+			var btn:="Создать героя"
 			if page=="dead":
 				msg="Возвращение в бой с полным здоровьем"
 				btn="Повторить бой"
 			elif page=="victory":
 				msg="Глава I завершена"
 				btn="Пройти ещё раз"
-			medallion(c+Vector2(0,-67),53,5 if page=="dead" else 3)
-			words(msg,c+Vector2(0,32),22,GOLD)
+			if page=="victory":
+				medallion(c+Vector2(0,-91),39,3)
+				words(msg,c+Vector2(0,-12),22,GOLD)
+				story_link("letter","Память камня",c+Vector2(0,42))
+			else:
+				medallion(c+Vector2(0,-67),53,5 if page=="dead" else 3)
+				words(msg,c+Vector2(0,32),20,GOLD)
 			button("retry" if page=="dead" else "new",btn,c+Vector2(0,120),360,true)
 			button("title","Отмена" if page=="confirm" else "В главное меню",c+Vector2(0,200))
 
 func bar(p:Vector2,w:float,ratio:float):
-	draw_rect(Rect2(p-Vector2(2,2),Vector2(w+4,20)),GOLD)
-	draw_rect(Rect2(p,Vector2(w,16)),Color("24101b"))
+	var track:=Rect2(p,Vector2(w,14))
+	draw_rect(track.grow(4),Color(INK,.97))
+	draw_rect(track.grow(2),Color("49261c"))
+	draw_rect(track,Color("1c1010"))
+	draw_line(p-Vector2(3,2),p+Vector2(w+3,-2),GOLD,1.2)
+	draw_line(p+Vector2(-3,16),p+Vector2(w+3,16),BRASS,1.2)
 	if ratio>0:
-		grad(Rect2(p,Vector2(w*ratio,16)),Color("f94b3a"),Color("921330"),true)
-		draw_line(p+Vector2(0,1),p+Vector2(w*ratio,1),Color("ffb088"),1.4)
+		var extent:=w*ratio
+		grad(Rect2(p,Vector2(extent,14)),Color("de3c26"),Color("790621"),true)
+		draw_line(p+Vector2(0,1),p+Vector2(extent,1),Color("f6875c"),1.3)
+		draw_line(p+Vector2(extent-1,1),p+Vector2(extent-1,13),Color("f4bc7d"),1.3)
+	for i in range(1,4):
+		var tick:=p+Vector2(w*i*.25,0)
+		draw_line(tick,tick+Vector2(0,3),Color(INK,.8),1.0)
+		draw_line(tick+Vector2(0,11),tick+Vector2(0,14),Color(INK,.8),1.0)
+	for x in [-4,w+4]:
+		gem(p+Vector2(x,7),9,BRASS)
+		gem(p+Vector2(x,7),6,INK)
+		gem(p+Vector2(x,7),3,GOLD)
+
+func skill_rect(i:int)->Rect2:
+	return Rect2(roundf(size.x*.5)+(i-2)*72-30,size.y-94,60,60)
+
+func desktop_skills():
+	var c:=Vector2(roundf(size.x*.5),size.y-61)
+	var bg:=Rect2(c-Vector2(190,45),Vector2(380,98))
+	draw_colored_polygon(bevel(bg.grow(4),12),Color(INK,.62))
+	draw_leather(bg,.11)
+	rim(bg,10,GOLD,BRASS)
+	rim(bg.grow(-4),8,Color(BRASS,.58),Color(BRASS,.37))
+	for side in [-1,1]:
+		var at:=c+Vector2(side*190,0)
+		gem(at,10,BRASS)
+		gem(at,8,INK)
+		gem(at,4,HIGHLIGHT)
+		draw_line(at+Vector2(side*11,0),at+Vector2(side*56,0),Color(GOLD,.7),1.0)
+		draw_line(at+Vector2(side*11,3),at+Vector2(side*44,0),Color(BRASS,.9),1.0,true)
+		gem(at+Vector2(side*59,0),3,BRASS)
+	for i in 5:
+		var slot:=skill_rect(i)
+		var p:=slot.get_center()
+		var hot:=slot.grow_individual(4,4,4,22).has_point(hover)
+		var pressed:=held.values().has(i)
+		var cd:float=game.cooldown[i]
+		var unavailable:bool=cd>0 or (i==4 and game.potions==0)
+		var edge:=HIGHLIGHT if hot or pressed else Color("ad8650")
+		draw_colored_polygon(bevel(slot.grow(3),6),Color("050505"))
+		draw_texture_rect(ART[i],slot.grow(-4 if pressed else -1),false)
+		rim(slot.grow(2),6,edge,Color("604222"))
+		rim(slot,5,Color("4f3723"),edge)
+		if unavailable:
+			var duration:float=[1,.97,1.38,8 if game.gift==1 else 12,1.6][i]
+			var t:=clampf(cd/duration,0,1) if cd>0 else 1.0
+			draw_rect(Rect2(slot.position+Vector2.DOWN*slot.size.y*(1.0-t),Vector2(slot.size.x,slot.size.y*t)),Color(INK,.79))
+			if cd>0:words("%.1f"%cd if cd<2 else str(ceili(cd)),p,21,IVORY)
+		if i==4:
+			var tag:=p+Vector2(19,-18)
+			draw_circle(tag,11,Color(INK,.94),true,-1,true)
+			words(str(game.potions),tag,16,GOLD)
+		words(SHORTCUTS[i],p+Vector2(0,41),15,HIGHLIGHT if pressed or hot else IVORY)
+		if hot:
+			var tooltip:=Rect2(p-Vector2(95,86),Vector2(190,38))
+			draw_colored_polygon(bevel(tooltip,6),Color(INK,.93))
+			rim(tooltip,6,BRASS,BRASS)
+			words(SKILLS[i],tooltip.get_center(),18,IVORY)
 
 func controls():
+	if not touch:
+		desktop_skills()
+		return
 	var p:=Vector2(159,size.y-157) if stick_id==-20 else stick_base
 	draw_circle(p,99,Color(INK,.29),true,-1,true)
 	draw_circle(p,94,Color(IVORY,.46),false,2,true)
@@ -304,37 +547,56 @@ func controls():
 				var duration:float=[1,.97,1.38,8 if game.gift==1 else 12,1.6][i]
 				draw_arc(p,r,-PI*.5,-PI*.5+TAU*(1-t/duration),42,BLUE,3.6,true)
 				words("%.1f"%t if t<2 else str(ceili(t)),p,25)
+		if i==0 and game.build.job==1 and game.mana>=game.SPELL_COST:
+			draw_arc(p,r+5,0,TAU,50,Color("c699ff"),3.2,true)
+			gem(p+Vector2(0,-r),8,Color("b99dfb"))
 		if i==4:
 			var tag:=p+Vector2(-30,-26)
 			draw_circle(tag,16,INK)
 			words(str(game.potions),tag,20)
-		if not touch:
-			var q:=p+Vector2(0,r)
-			var w:=77 if i==2 else 34
-			draw_rect(Rect2(q-Vector2(w*.5,14),Vector2(w,28)),Color(INK,.95))
-			words(SHORTCUTS[i],q,17,IVORY)
+
 
 func battle():
 	if game.red>0:draw_rect(Rect2(Vector2.ZERO,size),Color(.8,0,0,minf(game.red,.23)))
-	grad(Rect2(0,0,512,132),Color(INK,.9),Color(INK,0))
-	bar(Vector2(114,62),244,clampf(game.hp/game.MAX_HP,0,1))
-	medallion(Vector2(75,69),44,5)
-	words("Стражница",Vector2(134,36),22,IVORY,BODY,0.0)
-	words(str(ceili(maxf(game.hp,0)))+" / 150",Vector2(361,37),18,IVORY,BODY,1.0)
-	words(str(game.stage+1)+" / 4    "+game.NAMES[game.stage],Vector2(132,103),20,GOLD,BODY,0.0)
+	grad(Rect2(0,0,size.x,148),Color(INK,.77),Color(INK,0),true)
+	grad(Rect2(0,size.y-138,size.x,138),Color(INK,0),Color(INK,.36),true)
+	bar(Vector2(90,62),222,clampf(game.hp/game.max_hp,0,1))
+	medallion(Vector2(60,61),35,5,BRASS)
+	var hero_name:String=game.build.hero_name
+	var name_px:=mini(25,floori(3100.0/maxf(1,TITLE.get_string_size(hero_name,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x)))
+	words(hero_name,Vector2(99,38),name_px,IVORY,TITLE,0.0)
+	words("%d / %d"%[ceili(maxf(game.hp,0)),game.max_hp],Vector2(316,40),16,IVORY,BODY,1.0)
+	var y:=97
+	if game.build.job==1:
+		draw_rect(Rect2(91,83,220,10),Color("181726"))
+		grad(Rect2(91,83,220*game.mana/game.max_mana,10),Color("5279c4"),Color("91dfff"))
+		words(str(floori(game.mana)),Vector2(326,87),15,BLUE,BODY,0.0)
+		y+=16
+	var quest:bool=game.keeper!=null
+	words("Встреча со смотрителем" if quest else str(game.stage+1)+" / 4    "+game.NAMES[game.stage],Vector2(94,y),17,GOLD,BODY,0.0)
+	if quest:
+		var pin:Vector2=game.camera.unproject_position(game.keeper.position+Vector3.UP*2.39)
+		if Rect2(Vector2(100,117),size-Vector2(200,240)).has_point(pin):
+			gem(pin,24,BRASS)
+			gem(pin,21,INK)
+			words("!",pin,27,HIGHLIGHT)
+			zones["meet_marker"]=Rect2(pin-Vector2(49,42),Vector2(98,172))
+		button("meet","К смотрителю",Vector2(size.x*.5,size.y-86),308,true,68)
 	if game.stage==3 and game.foes.size()>0:
 		var boss=game.foes[0]
-		grad(Rect2(size.x*.5-220,0,440,96),Color(INK,.71),Color(INK,0),true)
-		words("Хранитель",Vector2(size.x*.5,35),31,IVORY,TITLE)
+		words("Хранитель",Vector2(size.x*.5,35),32,IVORY,TITLE)
 		bar(Vector2(size.x*.5-202,62),404,clampf(float(boss.hp)/boss.maximum,0,1))
-		gem(Vector2(size.x*.5,71),6,GOLD)
-	menu_icon("pause",Vector2(size.x-64,58))
-	menu_icon("sound",Vector2(size.x-143,58))
+	menu_icon("pause",Vector2(size.x-57,51))
+	menu_icon("sound",Vector2(size.x-130,51))
 	if game.notice_time>0:
-		var p:=Vector2(size.x*.5,138 if game.stage==3 else 59)
-		var w:=BODY.get_string_size(game.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
-		draw_rect(Rect2(p-Vector2(w*.5+24,23),Vector2(w+48,46)),Color(INK,.83))
-		words(game.notice,p,22,IVORY)
+		var p:=Vector2(size.x*.5,120 if game.stage==3 else 53)
+		var px:=21 if touch else 19
+		var w:=BODY.get_string_size(game.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+		var opacity:=clampf(game.notice_time*3.5,0,1)
+		var banner:=Rect2(p-Vector2(w*.5+23,20),Vector2(w+46,40))
+		draw_colored_polygon(bevel(banner,12),Color(INK,.68*opacity))
+		for side in [-1,1]:gem(p+Vector2(side*(w*.5+19),0),3,Color(GOLD,opacity))
+		words(game.notice,p,px,Color(IVORY,opacity))
 	controls()
 
 func _draw():
@@ -346,6 +608,7 @@ func _draw():
 		medallion(size*.5-Vector2(0,163),93,5)
 		words("Поверни экран",size*.5+Vector2(0,49),90,IVORY,TITLE)
 		words("Для игры нужен горизонтальный режим",size*.5+Vector2(0,155),41,GOLD)
+	elif game.page=="create":creator.paint()
 	elif game.page=="title":title_screen()
 	elif game.page=="":battle()
 	else:modal(game.page)

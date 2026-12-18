@@ -9,7 +9,20 @@ const FORWARD := Vector2(0,-1)
 const YAW := 0.56
 const SAVE := "user://bridge.cfg"
 var save_path := "user://smoke.cfg" if OS.get_environment("ECHO_QA")=="1" else SAVE
-const MAX_HP := 150.0
+const Character = preload("res://character.gd")
+const SPELL_COST := 8.0
+const KEEPER_POS := Vector2(1.2,12.05)
+var build = Character.new()
+var draft = Character.new()
+var has_save := false
+var quest_taken := false
+var keeper
+var preview_yaw := -.33
+var max_hp := 150.0
+var max_mana := 100.0
+var mana := 0.0
+var cast := false
+var bolts: Array = []
 const OPTIONS := ["Солнце","Луна","Гроза"]
 const NAMES := ["У ворот", "Каменный мост", "Зал клятв", "Хранитель"]
 var camera := Camera3D.new()
@@ -35,7 +48,7 @@ var muted := false
 var shadows := true
 var sun := DirectionalLight3D.new()
 var elapsed := 0.0
-var hp := MAX_HP
+var hp := max_hp
 var potions := 3
 var combo := 0
 var last_hit := -8.0
@@ -60,7 +73,19 @@ var notice_time := 0.0
 var boss_enraged := false
 var play_time := 0.0
 var camera_target := Vector3.ZERO
+var lens := 1.0
+var zoom_to := 1.0
 var fade_out := 0.0
+var renderer := ""
+var quality := 1
+
+func tune_rendering():
+	# Draw the HUD at native resolution. Only reduce resolution of the 3D world.
+	var height := maxi(1,DisplayServer.window_get_size().y)
+	var target_h:float = [720.0,1080.0,1440.0][quality]
+	get_viewport().scaling_3d_scale = minf(1.0,target_h/height) if OS.has_feature("android") else 1.0
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if quality==0 else Viewport.MSAA_2X
+	Engine.max_fps = 30 if quality==0 else 60
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -72,6 +97,18 @@ func _ready():
 		saved_gift=cfg.get_value("story","gift",-1)
 		muted=cfg.get_value("game","muted",false)
 		shadows=cfg.get_value("game","shadow",true)
+		quality=clampi(cfg.get_value("game","quality",1),0,2)
+		has_save=build.read_save(cfg)
+		quest_taken=cfg.get_value("story","quest",false) or checkpoint>0
+	if not has_save:
+		build=Character.new()
+		build.preset()
+		checkpoint=0
+		saved_gift=-1
+		quest_taken=false
+	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
+	tune_rendering()
+	get_viewport().size_changed.connect(tune_rendering)
 	sound.set_enabled(not muted)
 	add_child(sound)
 	add_child(Abbey.new())
@@ -87,17 +124,66 @@ func _ready():
 	hud.game=self
 	layer.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if has_save:
+		spawn_stage(0)
+		panel("title")
+		update_camera(1.0)
+	else:
+		begin_creation()
+
+func begin_creation():
+	draft=Character.new()
+	preview_yaw=-.33
 	spawn_stage(0)
-	page="title"
-	update_camera(1.0)
+	for child in units.get_children():
+		if child!=hero:child.hide()
+	panel("create")
+	hud.creator.open()
+	preview_build()
+
+func turn_preview(radians:float):
+	preview_yaw=wrapf(preview_yaw+radians,-PI,PI)
+	aim(hero,Vector2(sin(YAW+preview_yaw),cos(YAW+preview_yaw)))
+
+func preview_build():
+	hero.outfit(draft.race,draft.job,draft.dye)
+	turn_preview(0)
+	update_portrait()
+
+func update_portrait():
+	var ratio:float=get_viewport().get_visible_rect().size.aspect()
+	var across:=Vector3(cos(YAW),0,-sin(YAW))
+	var away:=Vector3(sin(YAW),0,cos(YAW))
+	var dist:=5.58
+	var focus:Vector3=hero.position+Vector3.UP*(.82 if draft.race==2 else 1.04)
+	focus+=across*(.46*dist*tan(deg_to_rad(camera.fov*.5))*ratio)
+	camera.position=focus+away*dist+Vector3.UP*.72
+	camera.look_at(focus)
+
+func approach_keeper():
+	if not is_instance_valid(keeper) or page!="":return
+	destination=KEEPER_POS
+	target=null
+	ring(KEEPER_POS,1.08,Color("ffd691"),.65)
 
 func setup_lighting():
 	var env:=Environment.new()
 	env.background_mode=Environment.BG_COLOR
 	env.background_color=Color("8195a7")
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("91bdfb")
-	env.ambient_light_energy=.265
+	env.ambient_light_color=Color("a1bfdf")
+	env.ambient_light_energy=.31
+	var overcast:=ProceduralSkyMaterial.new()
+	overcast.sky_top_color=Color("233449")
+	overcast.sky_horizon_color=Color("bccad6")
+	overcast.ground_horizon_color=Color("928376")
+	overcast.ground_bottom_color=Color("222224")
+	overcast.sky_energy_multiplier=.68
+	overcast.sun_angle_max=6.0
+	var sky_texture:=Sky.new()
+	sky_texture.sky_material=overcast
+	env.sky=sky_texture
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure=1.0
 	env.fog_enabled=true
@@ -107,8 +193,8 @@ func setup_lighting():
 	sky.environment=env
 	add_child(sky)
 	sun.rotation_degrees=Vector3(-34,-51,0)
-	sun.light_color=Color("ffce93")
-	sun.light_energy=.76
+	sun.light_color=Color("ffd699")
+	sun.light_energy=.86
 	sun.shadow_enabled=shadows
 	sun.shadow_opacity=.9
 	sun.shadow_bias=.024
@@ -117,15 +203,15 @@ func setup_lighting():
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
 	var rim:=DirectionalLight3D.new()
-	rim.light_color=Color("87d9fa")
-	rim.light_energy=.145
+	rim.light_color=Color("a5d4ee")
+	rim.light_energy=.21
 	rim.rotation_degrees=Vector3(-25,145,0)
 	add_child(rim)
 	add_child(camera)
 	camera.current=true
 	camera.near=.18
 	camera.far=100
-	camera.fov=33.0
+	camera.fov=32.0
 	camera.keep_aspect=Camera3D.KEEP_HEIGHT
 	# A short, soft contact shadow keeps the feet grounded even without dynamic shadows.
 	var shadow:=StandardMaterial3D.new()
@@ -145,6 +231,9 @@ func setup_lighting():
 
 func save_game():
 	var config:=ConfigFile.new()
+	if has_save:build.write(config)
+	config.set_value("story","quest",quest_taken)
+	config.set_value("game","quality",quality)
 	config.set_value("story","stage",checkpoint)
 	config.set_value("story","gift",saved_gift)
 	config.set_value("game","muted",muted)
@@ -218,18 +307,29 @@ func spawn_stage(index:int):
 	ghost=null
 	echo_time=0
 	stage=index
-	hp=MAX_HP
+	keeper=null
+	cast=false
+	bolts.clear()
+	max_hp=build.health()
+	max_mana=build.mana()
+	mana=max_mana
+	hp=max_hp
 	potions=3
 	hero=make_actor("hero",Vector2(0,[15.0,8.0,-6.7,-8.4][stage]))
+	hero.outfit(build.race,build.job,build.dye)
 	face=FORWARD
 	aim(hero,face)
 	var light:=OmniLight3D.new()
-	light.light_color=Color("6adfff")
-	light.light_energy=.35
+	light.light_color=Color("bccde2")
+	light.light_energy=.49
 	light.omni_range=3.5
 	light.position=Vector3(0,1.5,0)
 	hero.add_child(light)
-	if stage==0:
+	if stage==0 and not quest_taken:
+		keeper=make_actor("hero",KEEPER_POS)
+		keeper.outfit(0,0,2)
+		aim(keeper,KEEPER_POS.direction_to(xz(hero.position)))
+	elif stage==0:
 		spawn_enemy("knight",-2.3,10.5)
 		spawn_enemy("knight",2.3,9.45)
 		spawn_enemy("archer",-.5,7.6)
@@ -265,26 +365,55 @@ func spawn_stage(index:int):
 	hero.pose(.01,"idle",0)
 
 func panel(name:String):
+	if page=="create" and name!="create":hud.creator.close()
 	hud.release_all()
 	page=name
-	get_tree().paused=page in ["pause","help","perks","confirm"]
+	visible=hud.cover==null or name not in ["title","prologue"]
+	get_tree().paused=page in ["pause","help","perks","confirm","oath","lore","sheet"]
 	hud.queue_redraw()
 
 func command(cmd:String):
 	sound.play("ui")
 	match cmd:
 		"new":
+			begin_creation()
+		"enter":
+			if page!="create" or not draft.valid():return
+			draft.hero_name=draft.clean_name(draft.hero_name)
+			build=draft
+			has_save=true
+			quest_taken=false
 			gift=-1
 			checkpoint=0
 			saved_gift=-1
 			save_game()
 			spawn_stage(0)
 			panel("")
-			note("Щит в момент удара оглушает врага",3)
+			update_camera(1.0)
+			note("Мост забвения   ·   Южный двор",2.8)
+		"meet":approach_keeper()
+		"oath","lore":
+			if keeper!=null:panel(cmd)
+		"accept":
+			if page!="oath" or keeper==null:return
+			quest_taken=true
+			save_game()
+			spawn_stage(0)
+			grace=1.4
+			panel("")
+			update_camera(1.0)
+			note("Верни осколок Камня воскрешения",3)
 		"continue","retry":
+			if not has_save:return
 			gift=saved_gift
 			spawn_stage(checkpoint)
 			panel("")
+			update_camera(1.0)
+		"quality":
+			quality=(quality+1)%3
+			tune_rendering()
+			save_game()
+		"sheet":panel("sheet")
 		"pause","perks","help","confirm":panel(cmd)
 		"resume":panel("")
 		"sound":
@@ -312,9 +441,10 @@ func next_stage():
 	checkpoint=stage
 	saved_gift=gift
 	potions=mini(4,potions+1)
-	hp=minf(MAX_HP,hp+48)
+	hp=minf(max_hp,hp+48)
 	save_game()
 	hud.release_all()
+	bolts.clear()
 	for old in foes:old.node.queue_free()
 	foes.clear()
 	arrows.clear()
@@ -334,7 +464,7 @@ func next_stage():
 		var bx:=0.0 if hero.position.distance_to(Vector3(0,0,-15))>4.3 else (-5.0 if hero.position.x>0 else 5.0)
 		spawn_enemy("boss",bx,-15)
 		sound.play("boss")
-		note("Хранитель пробуждается",2.5)
+		note("Верни осколок Камня воскрешения",2.5)
 		grace=2.25
 		ring(Vector2(bx,-15),3.5,Color("ff8a36"),1.8)
 
@@ -343,8 +473,16 @@ func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and page=="" and hp>0:panel("pause")
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		if page=="title":get_tree().quit()
+		elif page=="create":
+			if hud.creator.name_field.has_focus():hud.creator.name_field.release_focus()
+			else:hud.creator.back()
+		elif page=="lore":panel("oath")
+		elif page=="sheet":panel("pause")
 		elif page=="pause":panel("")
 		elif page=="help":panel("pause")
+		elif page=="prologue":panel("title")
+		elif page=="letter":panel("victory")
+		elif page=="confirm":panel("title")
 		elif page=="" and hp>0:panel("pause")
 
 func nearest(limit:float):
@@ -358,6 +496,9 @@ func nearest(limit:float):
 	return best
 
 func tap(pos:Vector2):
+	if keeper!=null and pos.distance_to(camera.unproject_position(keeper.position+Vector3.UP))<95:
+		approach_keeper()
+		return
 	var origin:=camera.project_ray_origin(pos)
 	var ray:=camera.project_ray_normal(pos)
 	var dest:=xz(origin-ray*origin.y/ray.y)
@@ -377,15 +518,18 @@ func tap(pos:Vector2):
 
 func action(i:int):
 	if page!="" or hp<=0:return
+	if i==0 and keeper!=null:
+		approach_keeper()
+		return
 	if i==0:
 		buffer=.28
 		attack_held=true
 		return
 	if cooldown[i]>0:return
 	if i==4:
-		if potions==0 or hp>=MAX_HP:return
+		if potions==0 or hp>=max_hp:return
 		potions-=1
-		hp=minf(hp+74,MAX_HP)
+		hp=minf(hp+74,max_hp)
 		cooldown[4]=1.6
 		sound.play("heal")
 		ring(xz(hero.position),1.6,Color("88ffbd"),.5)
@@ -398,11 +542,9 @@ func action(i:int):
 		ghost_frames=history.duplicate()
 		echo_time=ghost_frames.back().time-ghost_frames.front().time
 		ghost=make_actor("hero",ghost_frames.front().p)
-		var aura:=StandardMaterial3D.new()
-		aura.albedo_color=Color(.17,.89,1,.45)
-		aura.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		aura.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		aura.cull_mode=BaseMaterial3D.CULL_DISABLED
+		ghost.outfit(build.race,build.job,build.dye)
+		var aura:=ShaderMaterial.new()
+		aura.shader=preload("res://actors/spirit.gdshader")
 		for part in ghost.find_children("*","MeshInstance3D",true,false):
 			if part.name!="Contact":part.material_override=aura
 		ring(xz(ghost.position),2.75,Color("68fbff"),.56)
@@ -431,6 +573,8 @@ func action(i:int):
 		aim(hero,face)
 
 func begin_swing(enemy):
+	cast=build.job==1 and mana>=SPELL_COST and enemy!=null
+	if cast:mana-=SPELL_COST
 	combo=(combo+1)%3 if elapsed-last_hit<1.02 else 0
 	last_hit=elapsed
 	buffer=0
@@ -438,11 +582,11 @@ func begin_swing(enemy):
 	aim(hero,face)
 	state="attack"
 	phase=0
-	length_sec=[.42,.46,.63][combo]
+	length_sec=(.64 if cast else [.42,.46,.63][combo])/build.attack_speed()
 	sound.play("heavy" if combo==2 else "swing")
 
 func strike(p:Vector2,d:Vector2,chain:int,echo:=false):
-	var power:float=[26.0,30.0,53.0][chain]
+	var power:float=[26.0,30.0,53.0][chain]*build.damage(false)
 	var color:=Color("8dfaff")
 	if chain==2:color=Color("ffe193")
 	if echo:
@@ -456,7 +600,39 @@ func strike(p:Vector2,d:Vector2,chain:int,echo:=false):
 		if off.length()>radius+(.63 if f.kind=="boss" else .25):continue
 		if d.dot(off.normalized())<(-.49 if chain==2 else .02):continue
 		damage_foe(f,power*(1.24 if gift==0 else 1.0),off.normalized(),chain==2)
-		if gift==2:hp=minf(MAX_HP,hp+4.5)
+		if gift==2:hp=minf(max_hp,hp+4.5)
+
+func launch_spell(p:Vector2,dir:Vector2,chain:int,is_echo:bool):
+	var damage:float=(40.0 if chain==2 else 28.0)*build.damage(true)
+	if is_echo and gift!=1:damage*=.72
+	if gift==0:damage*=1.24
+	bolts.append({"p":p+dir*.27,"dir":dir,"left":9.2,"damage":damage,"echo":is_echo,"heavy":chain==2})
+	ring(p,.82,Color("b094ed"),.32)
+	sound.play("arrow")
+
+func update_spells(dt:float):
+	for i in range(bolts.size()-1,-1,-1):
+		var bolt=bolts[i]
+		var previous:Vector2=bolt.p
+		var travel:=minf(dt*16.,bolt.left)
+		bolt.p+=bolt.dir*travel
+		bolt.left-=travel
+		var victim=null
+		var nearest_dist:=INF
+		for f in foes:
+			if f.dead:continue
+			var center:=xz(f.node.position)
+			var closest:=Geometry2D.get_closest_point_to_segment(center,previous,bolt.p)
+			if center.distance_to(closest)>(1.05 if f.kind=="boss" else .66):continue
+			if previous.distance_squared_to(center)<nearest_dist:
+				victim=f
+				nearest_dist=previous.distance_squared_to(center)
+		if victim!=null:
+			damage_foe(victim,bolt.damage,bolt.dir,bolt.heavy)
+			if gift==2:hp=minf(max_hp,hp+4.5)
+			ring(xz(victim.node.position),1.33,Color("bf99ff"),.34)
+			bolts.remove_at(i)
+		elif bolt.left<=0:bolts.remove_at(i)
 
 func damage_foe(f,amount:float,dir:Vector2,strong:=false):
 	if f.dead:return
@@ -488,9 +664,10 @@ func update_hero(dt:float):
 		phase=minf(1,phase+dt/length_sec)
 		if state=="dodge":move_unit(hero,face*dt*9.7)
 		if state=="attack":
-			if phase<.36:move_unit(hero,face*dt*2.6)
+			if phase<.36 and not cast:move_unit(hero,face*dt*2.6)
 			if old<.43 and phase>=.43:
-				strike(xz(hero.position),face,combo)
+				if cast:launch_spell(xz(hero.position),face,combo,false)
+				else:strike(xz(hero.position),face,combo)
 				landed=true
 		if phase>=1:state="idle"
 	if state=="idle" or state=="run":
@@ -500,10 +677,11 @@ func update_hero(dt:float):
 			target=null
 		if target!=null and target.dead:target=null
 		var chosen=target
-		if chosen==null and (attack_held or buffer>0):chosen=nearest(7)
+		if chosen==null and (attack_held or buffer>0):chosen=nearest(9)
 		var wants:=attack_held or buffer>0 or target!=null
 		var range_limit:=1.92
 		if chosen!=null and chosen.kind=="boss":range_limit=2.38
+		if build.job==1 and mana>=SPELL_COST:range_limit=8.5
 		if wants and chosen!=null and p.distance_to(xz(chosen.node.position))>range_limit:
 			if travel.length()<.13:travel=direction_to(p,xz(chosen.node.position))
 		elif wants:
@@ -517,12 +695,12 @@ func update_hero(dt:float):
 				state="run"
 				face=travel.normalized()
 				aim(hero,face)
-				move_unit(hero,travel.limit_length(1)*dt*5.45)
+				move_unit(hero,travel.limit_length(1)*dt*5.45*build.pace())
 				if elapsed>step_time:
 					step_time=elapsed+.29
 					sound.play("step")
 	hero.pose(dt,state,phase)
-	history.append({"time":elapsed,"p":xz(hero.position),"face":face,"state":state,"progress":phase,"strike":landed,"combo":combo})
+	history.append({"time":elapsed,"p":xz(hero.position),"face":face,"state":state,"progress":phase,"strike":landed,"combo":combo,"cast":cast})
 	while history.size()>1 and elapsed-history[0].time>3.05:history.pop_front()
 
 func update_ghost(dt:float):
@@ -533,7 +711,9 @@ func update_ghost(dt:float):
 		ghost.position=floor_pos(frame.p)
 		aim(ghost,frame.face)
 		ghost.pose(dt,frame.state,frame.progress)
-		if frame.strike:strike(frame.p,frame.face,frame.combo,true)
+		if frame.strike:
+			if frame.cast:launch_spell(frame.p,frame.face,frame.combo,true)
+			else:strike(frame.p,frame.face,frame.combo,true)
 	if ghost_frames.is_empty():
 		ring(xz(ghost.position),1.5,Color("82f7ff"),.36)
 		ghost.queue_free()
@@ -724,7 +904,8 @@ func update_camera(dt:float):
 	var ratio:float=get_viewport().get_visible_rect().size.aspect()
 	var right:=Vector3(cos(YAW),0,-sin(YAW))
 	var away:=Vector3(sin(YAW),0,cos(YAW))
-	var point:Vector3=hero.position+Vector3(0,.36,-1.65)
+	lens=lerpf(lens,zoom_to,1.0-exp(-dt*11.0))
+	var point:Vector3=hero.position+Vector3(0,.56,-1.18*lens)
 	if title:
 		point=hero.position+Vector3(0,.97,0)-right*clampf(.96*ratio,1.26,2.15)
 	camera_target=camera_target.lerp(point,1.0-exp(-dt*8.3))
@@ -733,7 +914,7 @@ func update_camera(dt:float):
 	else:point=camera_target
 	var offset:Vector3=away*16.0+Vector3.UP*14.0
 	if title:offset=away*7.75+Vector3.UP*4.35
-	else:offset*=clampf(1.47/maxf(.5,ratio),1,1.33)
+	else:offset*=.814*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
 	camera.position=point+offset
 	camera.look_at(point)
 
@@ -758,9 +939,21 @@ func step(dt:float):
 	grace-=dt
 	for i in cooldown.size():cooldown[i]=maxf(0,cooldown[i]-dt)
 	invulnerable-=dt
+	mana=minf(max_mana,mana+dt*(2+build.stats[3]))
+	if hp>0:hp=minf(max_hp,hp+dt*.1*build.stats[3])
 	update_hero(dt)
+	if keeper!=null:
+		var away_from_keeper:=xz(hero.position)-KEEPER_POS
+		aim(keeper,away_from_keeper)
+		keeper.pose(dt,"idle",0)
+		if away_from_keeper.length()<1.78:
+			aim(hero,-away_from_keeper)
+			hero.pose(dt,"idle",0)
+			panel("oath")
+		return
 	buffer=maxf(0,buffer-dt)
 	update_ghost(dt)
+	update_spells(dt)
 	for f in foes:update_foe(f,dt)
 	update_arrows(dt)
 	if hp<=0:return
@@ -781,7 +974,10 @@ func step(dt:float):
 
 func _process(delta:float):
 	var dt:=minf(.075,delta)
-	if page=="title":
+	if page=="create":
+		hero.pose(dt,"idle",0)
+		update_portrait()
+	elif page=="title":
 		aim(hero,Vector2(.06,1.0))
 		hero.pose(dt,"idle",0)
 		for f in foes:f.node.pose(dt,"idle",0)

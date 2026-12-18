@@ -1,0 +1,7 @@
+Photogrammetry textures from Poly Haven, CC0 1.0, https://polyhaven.com/license
+Colour, ambient occlusion / roughness / metallic, and OpenGL normal maps, transcoded to WebP.
+
+Rock Tile Floor · Charlotte Baglioni · https://polyhaven.com/a/rock_tile_floor
+Mossy Rock · Rob Tuytel · https://polyhaven.com/a/mossy_rock
+Castle Brick 01 · Rob Tuytel · https://polyhaven.com/a/castle_brick_01
+Monastery Stone Floor · Amal Kumar · https://polyhaven.com/a/monastery_stone_floor

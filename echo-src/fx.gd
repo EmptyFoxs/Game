@@ -1,197 +1,394 @@
 extends Control
 
-# Project from the same world coordinates and active camera as the combat checks.
 const FONT = preload("res://inter.ttf")
-const GOLD := Color("ffda87")
-const ICE := Color("6ceaff")
-const HOT := Color("ff6a42")
-const INK := Color("110f16")
+const INK := Color("100f11")
+const BRASS := Color("d3ae72")
+const PEARL := Color("f4e6ca")
+const SPIRIT := Color("9ccbc9")
+const COPPER := Color("ec9055")
+
+# A floor-bound burn, evaluated in metres so the feather doesn't grow on a boss attack.
+# The leading edge reaches the actual hit boundary on the animation's contact frame.
+const BRAND := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
+uniform sampler2D grain : repeat_enable, filter_linear;
+uniform vec2 origin;
+uniform vec2 aim;
+uniform float reach;
+uniform float progress;
+uniform int style;
+uniform vec3 tint;
+varying vec2 stone;
+void vertex(){
+	stone = (MODEL_MATRIX * vec4(VERTEX,1.0)).xz;
+}
+void fragment(){
+	vec2 v = stone - origin;
+	float radius = length(v);
+	float along = dot(aim,v);
+	float r = reach - radius;
+	float t = progress;
+	float p = smoothstep(0.0, 0.15, t);
+	float rim = r;
+	float wave = radius - reach * t;
+	float border = abs(stone.y)<6.0 ? 3.24 : (stone.y>0.0 ? 8.95 : 10.95);
+	float bank = (1.0-smoothstep(border-.10,border,abs(stone.x))) *
+		smoothstep(-24.0,-23.8,stone.y) * (1.0-smoothstep(19.8,20.0,stone.y));
+	if(style==0){
+		rim = min(r,along-0.380925*radius);
+	} else if(style==2){
+		rim = 0.036-abs(v.x*aim.y-v.y*aim.x);
+		wave = along-reach*t;
+		bank *= smoothstep(.2,.55,along)*(1.0-smoothstep(reach-.65,reach,along));
+	}
+	float veins = texture(grain,stone*.12).r;
+	float fleck = texture(grain,stone*.45 + vec2(0.0,t*.09)).r;
+	float noise = 0.63*veins + 0.37*fleck;
+	float ash = smoothstep(.33,.72,noise);
+	float edge = abs(rim+.065*(fleck-.5));
+	float fire = 1.0-smoothstep(.008,.048,edge);
+	float heat = (1.0-smoothstep(.015,.32,edge))*(.24+.76*ash);
+	float surge = (1.0-smoothstep(.01,.28,abs(wave+.17*(noise-.5)))) * smoothstep(-.05,.12,rim);
+	float body = smoothstep(-.03,.13,rim)*(.09+.15*ash+.06*t);
+	float flare = (.18+.82*t*t)*surge;
+	float alpha = body + .43*heat + .53*fire + .39*flare;
+	float light = .18*heat + fire*(.39+.25*t+.2*ash) + .45*flare;
+	vec3 rgb = mix(vec3(.46,.075,.027),tint,clamp(light*1.5+.17*ash,0.,1.));
+	if(style==2){
+		alpha = (.27*heat+.40*fire+.32*(1.0-smoothstep(.025,.055,edge)))*
+			(.65+.35*t)+.48*(1.-smoothstep(.0,.6,abs(wave)))*heat;
+		light += .47*(1.-smoothstep(.0,.6,abs(wave)))*heat;
+	} else if(style==3){
+		alpha = (.76*fire+.58*heat)*(.43+.57*ash)*(1.-t*t);
+		rgb = tint;
+		p=1.;
+	}
+	rgb = mix(rgb,vec3(1.,.91,.69),smoothstep(.53,1.18,light)*.83);
+	ALBEDO = OUTPUT_IS_SRGB ? rgb : pow(rgb,vec3(2.2));
+	ALPHA = clamp(alpha*bank*p,0.,.96);
+}
+"""
+
 var game
 var cam: Camera3D
+var sigil := Shader.new()
+var grain := NoiseTexture2D.new()
+var plane := PlaneMesh.new()
+var marks: Array[MeshInstance3D] = []
+var used := 0
+var ribbons := ImmediateMesh.new()
+var silk := StandardMaterial3D.new()
+var shine := GradientTexture2D.new()
+var trail := PackedVector3Array()
+var echo_id := 0
+var recent_hp := {}
+var clock := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	plane.size = Vector2(2,2)
+	sigil.code = BRAND
+	var noise := FastNoiseLite.new()
+	noise.frequency = .09
+	noise.fractal_octaves = 3
+	grain.width = 256
+	grain.height = 256
+	grain.noise = noise
+	grain.seamless = true
+	shine.width = 64
+	shine.height = 64
+	shine.fill = GradientTexture2D.FILL_RADIAL
+	shine.fill_from = Vector2(.5,.5)
+	shine.fill_to = Vector2(1,.5)
+	shine.gradient = ramp([0,.12,.37,.7,1],[1,.68,.28,.06,0])
+	var feather := GradientTexture1D.new()
+	feather.width = 128
+	feather.gradient = ramp([0,.09,.16,.28,.52,1],[0,.62,1,.36,.12,0])
+	silk.albedo_texture = feather
+	silk.vertex_color_use_as_albedo = true
+	silk.vertex_color_is_srgb = true
+	silk.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	silk.cull_mode = BaseMaterial3D.CULL_DISABLED
+	silk.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	silk.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	silk.render_priority = 2
+	var strokes := MeshInstance3D.new()
+	strokes.mesh = ribbons
+	strokes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(strokes)
 
-func _process(_dt: float) -> void:
+func ramp(knots: Array, alpha: Array) -> Gradient:
+	var gradient := Gradient.new()
+	var colors := PackedColorArray()
+	for a in alpha: colors.append(Color(1,1,1,a))
+	gradient.offsets = PackedFloat32Array(knots)
+	gradient.colors = colors
+	return gradient
+
+func _process(dt: float) -> void:
 	queue_redraw()
+	used = 0
+	ribbons.clear_surfaces()
+	if game != null and game.page == "" and is_instance_valid(game.hero):
+		cam = game.camera
+		clock += dt
+		for f in game.foes:
+			if f.dead: continue
+			if f.wind > f.duration*.34:
+				var t := clampf((1.-f.wind/f.duration)/.66,0.,1.)
+				var style := 2 if f.style=="shot" else (1 if f.style=="smash" else 0)
+				burn(game.xz(f.node.position),f.dir,f.reach,style,t,COPPER)
+		for e in game.effects:
+			var t := clampf(1.-e.life/e.max,0.,1.)
+			if e.type == "slash":
+				stroke(e.p,e.dir,e.radius,e.side,t,pigment(e.color))
+			elif e.type == "ring":
+				burn(e.p,Vector2.DOWN,e.radius*(1.-.91*pow(1.-t,2.6)),3,t,pigment(e.color))
+		if game.state == "block":
+			stroke(game.xz(game.hero.position),game.face,1.,0,game.phase,BRASS if game.phase<=.58 else SPIRIT,true)
+		if is_instance_valid(game.ghost): echo_trail(dt)
+		if recent_hp.size()>12: recent_hp.clear()
+	else:
+		if game != null and game.page == "title" and not recent_hp.is_empty(): recent_hp.clear()
+	for i in range(used,marks.size()): marks[i].visible = false
 
-func project(p: Vector2, height := 0.07) -> Vector2:
+func pigment(tint: Color) -> Color:
+	if tint.b > tint.r: return SPIRIT if tint.r<.45 else Color("c1d1d4")
+	if tint.g > tint.r: return Color("a7c896")
+	return COPPER if tint.g<.7 else BRASS
+
+func burn(p: Vector2, axis: Vector2, radius: float, style: int, t: float, tint: Color) -> void:
+	if radius<=.01: return
+	if used==marks.size():
+		var next := MeshInstance3D.new()
+		var paint := ShaderMaterial.new()
+		paint.shader = sigil
+		paint.set_shader_parameter("grain",grain)
+		next.mesh = plane
+		next.material_override = paint
+		next.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(next)
+		marks.append(next)
+	var mark := marks[used]
+	used += 1
+	mark.visible = true
+	var mat: ShaderMaterial = mark.material_override
+	mat.set_shader_parameter("origin",p)
+	mat.set_shader_parameter("aim",axis)
+	mat.set_shader_parameter("reach",radius)
+	mat.set_shader_parameter("progress",t)
+	mat.set_shader_parameter("style",style)
+	mat.set_shader_parameter("tint",Vector3(tint.r,tint.g,tint.b))
+	var center := p
+	var extents := Vector3(radius+.36,1,radius+.36)
+	var basis := Basis.IDENTITY
+	if style==2:
+		center += axis*radius*.5
+		extents = Vector3(.39,1,radius*.5)
+		basis = Basis(Vector3.UP,axis.angle_to(Vector2.DOWN))
+	mark.transform = Transform3D(basis.scaled_local(extents),Vector3(center.x,.069,center.y))
+
+# Each strip has a narrow, feathered leading edge, with the width tapering at both ends.
+func span(a: Vector3, b: Vector3, tint: Color) -> void:
+	ribbons.surface_set_color(tint)
+	ribbons.surface_set_uv(Vector2(0,.5))
+	ribbons.surface_add_vertex(a)
+	ribbons.surface_set_uv(Vector2(1,.5))
+	ribbons.surface_add_vertex(b)
+
+func stroke(p: Vector2, dir: Vector2, reach: float, side: int, t: float, tint: Color, shield:=false) -> void:
+	var sense := 1. if side==0 else -1.
+	var sweep := 1.76 if reach>2.5 else 1.24
+	var fade := pow(1.-t,.74)
+	var start := -.88+sweep*.83*(1.-pow(1.-t,2))
+	ribbons.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,silk)
+	for i in 33:
+		var u := i/32.
+		var bell := sin(u*PI)
+		var angle := (start+(u-.35)*sweep*1.46)*sense
+		if shield: angle = (u-.5)*2.73
+		var v := dir.rotated(angle)
+		var radius := reach*(.75+.19*t+.055*u)
+		var h := .97 + sense*(.37-.68*u) + .12*bell
+		var delta := (.04+.27*bell)*fade
+		if shield:
+			h = .68+.37*bell
+			radius = .96
+			delta = .095+.15*bell
+		var normal := Vector3(v.x,0,v.y)
+		var point := Vector3(p.x,h,p.y)+normal*radius
+		var edge := (normal+Vector3.UP*.39)*delta
+		span(point+edge*.16,point-edge*.84,Color(tint,bell*fade*(.39+.54*u)))
+	ribbons.surface_end()
+
+func echo_trail(dt: float) -> void:
+	var id: int = game.ghost.get_instance_id()
+	if echo_id != id:
+		echo_id = id
+		trail.clear()
+	var p: Vector3 = game.ghost.position
+	trail.append(p)
+	var count := clampi(roundi(.28/maxf(.001,dt)),4,30)
+	while trail.size()>count: trail.remove_at(0)
+	if trail.size()<3 or trail[0].distance_to(p)<.09: return
+	ribbons.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,silk)
+	for i in trail.size():
+		var u := float(i)/(trail.size()-1)
+		var v := trail[i]+Vector3.UP*(.94+.14*sin(clock*7.+u*5.))
+		span(v,v-Vector3.UP*(.18+.56*u),Color(SPIRIT,.34*u))
+	ribbons.surface_end()
+
+func project(p: Vector2, height := .07) -> Vector2:
 	return cam.unproject_position(Vector3(p.x,height,p.y))
 
-func arc_points(p: Vector2, radius: float, direction:=0.0, half_span:=PI, height:=0.07) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	var steps := ceili(half_span*11)
-	for i in steps+1:
-		var angle := direction + half_span*(2.0*i/steps-1.0)
-		points.append(project(p + Vector2.from_angle(angle)*radius,height))
-	return points
-
-func halo(p: Vector2, radius: float, color: Color, thickness := 2.0) -> void:
-	var points := arc_points(p, radius)
-	draw_polyline(points,Color(color,color.a*.19),thickness+6.0,true)
-	draw_polyline(points,color,thickness,true)
+func glow(p: Vector2, radius: float, tint: Color, opacity: float) -> void:
+	var half_size := Vector2.ONE*radius
+	draw_texture_rect(shine,Rect2(p-half_size,half_size*2),false,Color(tint,opacity))
 
 func _draw() -> void:
-	if game == null or game.page != "" or game.hero == null:
-		return
+	if game == null or game.page != "" or not is_instance_valid(game.hero): return
 	cam = game.camera
 	var hero: Vector2 = game.xz(game.hero.position)
+	var visible_area := Rect2(Vector2.ZERO,size).grow(-52.)
 	var visible_foe := false
-	var visible_area := Rect2(Vector2.ZERO,size).grow(-48.0)
+	cinders()
+	for e in game.effects:
+		if e.type=="sparks" and not cam.is_position_behind(game.floor_pos(e.p)):
+			sparks(e,clampf(1.-e.life/e.max,0.,1.))
+	for shot in game.bolts:
+		var head:=project(shot.p,1.09)
+		var tail:=project(shot.p-shot.dir*1.35,.98)
+		var tint:=Color("80fafa") if shot.echo else Color("bf83ff")
+		for j in 9:
+			var t:=j*.125
+			var particle:=tail.lerp(head,t)
+			glow(particle,6+15*t,tint,.46*t)
+			draw_circle(particle,t*4.5,Color(tint,.24+.68*t),true,-1,true)
+		glow(head,45 if shot.heavy else 32,tint,.9)
+		draw_circle(head,5.5,Color("fdf1fe"),true,-1,true)
+	for a in game.arrows:
+		if cam.is_position_in_frustum(game.floor_pos(a.p)+Vector3.UP): bolt(a)
 	for f in game.foes:
-		if f.dead or cam.is_position_behind(f.node.position):
-			continue
+		if f.dead or cam.is_position_behind(f.node.position): continue
 		var p: Vector2 = game.xz(f.node.position)
-		var head := project(p, 2.1)
-		if visible_area.has_point(project(p,.95)):
-			visible_foe = true
-		if f.wind > f.duration*.34:
-			threat(f,p)
+		if visible_area.has_point(project(p,.95)): visible_foe = true
+		if f.kind != "boss": health(f,project(p,2.21).round())
 		if game.target == f:
-			var r := 1.29 if f.kind == "boss" else .81
-			for n in 4:
-				var bracket := arc_points(p,r,n*PI*.5+game.elapsed*.6,.57)
-				draw_polyline(bracket,INK,4.0,true)
-				draw_polyline(bracket,GOLD,2.0,true)
-		if f.kind != "boss":
-			var w := 55.0 if f.kind=="knight" else 47.0
-			var bar := Rect2(head-Vector2(w*.5,2),Vector2(w,4))
-			draw_rect(bar.grow(2.0),Color(INK,.86))
-			draw_rect(bar.grow(2.0),Color(GOLD,.58) if game.target == f else Color(INK,.6),false,1)
-			bar.size.x *= clampf(float(f.hp)/f.maximum,0.0,1.0)
-			draw_rect(bar,Color("ee5947") if f.stun<=0 else GOLD)
-		if f.stun > .14:
-			for n in 3:
-				var a: float = game.elapsed*6+n*TAU/3.0
-				var center := head + Vector2(17*cos(a),4*sin(a)-14)
-				draw_line(center-Vector2(0,4),center+Vector2(0,4),GOLD,2.2,true)
-				draw_line(center-Vector2(3,0),center+Vector2(3,0),GOLD,1.8,true)
+			var rad := 1.21 if f.kind=="boss" else .71
+			for side in [-1.,1.]:
+				var angle: float = -cam.rotation.y+PI*.5*(1.+side)
+				var edge := PackedVector2Array()
+				for k in 12:
+					edge.append(project(p+Vector2.from_angle(angle+(k-5.5)*.11)*rad))
+				draw_polyline(edge,Color(INK,.58),3.4,true)
+				draw_polyline(edge,Color(BRASS,.83),1.4,true)
+				glow(edge[5],10.,BRASS,.37)
 	if not visible_foe:
-		var next = game.nearest(120.0)
-		if next != null:
-			guide(hero,game.xz(next.node.position))
-	if game.state == "block":
-		var perfect: bool = game.phase <= .58
-		var shield := arc_points(hero,1.0,game.face.angle(),1.43,.96)
-		var tint := GOLD if perfect else ICE
-		draw_polyline(shield,Color(tint,.24),14.0,true)
-		draw_polyline(shield,tint,3.4,true)
-		draw_polyline(shield,Color.WHITE,1.6,true)
-	elif game.state == "dodge":
-		halo(hero,.7,Color(ICE,.58*(1.0-game.phase)))
-	if is_instance_valid(game.ghost):
-		halo(game.xz(game.ghost.position),.69,Color(ICE,.65))
-	for arrow in game.arrows:
-		if cam.is_position_in_frustum(game.floor_pos(arrow.p)+Vector3.UP):
-			projectile(arrow)
-	for effect in game.effects:
-		if cam.is_position_behind(game.floor_pos(effect.p)):
-			continue
-		var age := clampf(1.0-effect.life/effect.max,0.0,1.0)
-		match effect.type:
-			"slash": slash(effect,age)
-			"sparks": sparks(effect,age)
-			"ring":
-				var radius: float = effect.radius*(1.0-.93*pow(1.0-age,2.4))
-				halo(effect.p,radius,Color(effect.color,1.0-age),1.0+3.0*(1.0-age))
+		var next = game.nearest(120.)
+		if next != null: guide(hero,game.xz(next.node.position))
 	for info in game.floating:
-		var t := clampf(1.0-info.life/.72,0.0,1.0)
-		var alpha := clampf(info.life*4.5,0.0,1.0)
-		var pos := project(info.p,2.3)+Vector2(-160+16*sin(t*PI),-50*sqrt(t))
-		var font_size := 22+roundi(maxf(0.0,1.0-t*4)*11)
-		draw_string_outline(FONT,pos,info.text,HORIZONTAL_ALIGNMENT_CENTER,320,font_size,4,Color(INK,.91*alpha))
-		draw_string(FONT,pos,info.text,HORIZONTAL_ALIGNMENT_CENTER,320,font_size,Color(info.color,alpha))
+		var t := clampf(1.-info.life/.72,0.,1.)
+		var alpha := clampf(info.life*4.,0.,1.)
+		var text: String = info.text
+		var damage := text.begins_with("−")
+		var numeric := text.is_valid_int() or damage
+		var tint := Color("ffa28b") if damage else (PEARL if numeric else SPIRIT)
+		var lift := 38.*(1.-pow(1.-t,2.1))
+		var pos := project(info.p,2.30)+Vector2(-160.+(12. if damage else -8.)*t,-6.-lift)
+		var font_size := 19 if numeric else 17
+		if numeric and not damage and text.to_int()>=50: font_size=22
+		draw_string_outline(FONT,pos,text,HORIZONTAL_ALIGNMENT_CENTER,320,font_size,3,Color(INK,.86*alpha))
+		draw_string(FONT,pos,text,HORIZONTAL_ALIGNMENT_CENTER,320,font_size,Color(tint,alpha))
 
 func guide(hero: Vector2, goal: Vector2) -> void:
 	var dir: Vector2 = game.direction_to(hero,goal)
+	if dir.length_squared()<.01: return
 	var p := project(hero)
 	var u := p.direction_to(project(hero+dir))
 	var v := u.orthogonal()
-	for i in 2:
-		var tip := p + u * (119 + i*13 + sin(game.elapsed*4)*5)
-		var mark := PackedVector2Array([tip-u*9+v*10,tip,tip-u*9-v*10])
-		draw_polyline(mark,Color(INK,.75),6.0,true)
-		draw_polyline(mark,Color(GOLD,.63+i*.32),3.0,true)
+	var tip := p + u*(162.+sin(clock*3.)*3.)
+	var base := tip-u*23.
+	draw_colored_polygon(PackedVector2Array([tip,base-v*8.,base+u*6.,base+v*8.]),Color(INK,.85))
+	draw_colored_polygon(PackedVector2Array([tip,base-v*7.,base+u*8.]),PEARL)
+	draw_colored_polygon(PackedVector2Array([tip,base+v*7.,base+u*8.]),BRASS)
+	glow(tip,14.,BRASS,.52)
 
-func threat(f: Dictionary, p: Vector2) -> void:
-	var t := clampf((1.0-f.wind/f.duration)/.66,0.0,1.0)
-	var hot := HOT.lerp(Color("ffdda1"),pow(t,4.0))
-	var reach: float = f.reach
-	var dir: Vector2 = f.dir
-	if reach < 0.1:
-		return
-	if f.style == "shot":
-		var start := project(p,.91)
-		var end := project(p+dir*reach,.91)
-		draw_line(start,end,Color(HOT,.15),8,true)
-		draw_line(start,end,Color(HOT,.53),1.6,true)
-		draw_line(start,start.lerp(end,t),hot,2.2,true)
-		draw_circle(start.lerp(end,t),3.5,hot)
-		return
-	var area: bool = f.style == "smash"
-	var half_angle := PI if area else 1.18
-	var edge := arc_points(p,reach,dir.angle(),half_angle)
-	var fill := edge.duplicate()
-	if area:
-		fill.resize(fill.size()-1)
-	else:
-		fill.append(project(p))
-		edge.append(project(p))
-		edge.append(edge[0])
-	draw_colored_polygon(fill,Color(Color("ff2d1c") if area else HOT,.09+.15*t))
-	draw_polyline(edge,Color(INK,.4),4.0,true)
-	draw_polyline(edge,Color(hot,.72),2.0,true)
-	var front := arc_points(p,reach*(.1+.9*t),dir.angle(),half_angle)
-	draw_polyline(front,Color(hot,.26),8.0,true)
-	draw_polyline(front,hot,1.5+1.7*t,true)
-	if area:
-		for i in 12:
-			var axis := Vector2.from_angle(i*TAU/12)
-			draw_line(project(p+axis*(reach-.28)),project(p+axis*reach),hot,2.5,true)
+func health(f: Dictionary, center: Vector2) -> void:
+	var width := 62. if f.kind=="knight" else 54.
+	var current := clampf(float(f.hp)/f.maximum,0.,1.)
+	var key: int = f.node.get_instance_id()
+	var was: float = recent_hp.get(key,current)
+	var after := move_toward(was,current,get_process_delta_time()*.64)
+	recent_hp[key] = maxf(after,current)
+	var active: bool = game.target==f
+	var metal := BRASS if active else Color("937955")
+	var bar := Rect2(center-Vector2(width*.5,2),Vector2(width,4))
+	draw_rect(bar.grow(2),Color(INK,.86))
+	draw_rect(bar.grow(1),Color(metal,.86),false,1.)
+	draw_rect(bar,Color("270f10"))
+	bar.size.x = width*after
+	draw_rect(bar,Color("e6b686"))
+	bar.size.x = width*current
+	draw_rect(bar,Color("b4362d"))
+	bar.size.y = 1.
+	draw_rect(bar,Color("ed7958"))
+	if f.stun>.14:
+		glow(center,16.,BRASS,.7)
+		draw_line(center+Vector2(-12,-7),center+Vector2(12,-7),PEARL,1.,true)
+		draw_colored_polygon(PackedVector2Array([center+Vector2(0,-11),center+Vector2(-3,-7),center+Vector2(0,-4),center+Vector2(3,-7)]),BRASS)
 
-func projectile(a: Dictionary) -> void:
-	var color := ICE if a.reflected else Color("ff903b")
-	var tip := project(a.p,.99)
-	var tail := project(a.p-a.dir*1.01,.99)
+# Project the steel head, wood, split vanes and ember from the same moving tip as hit detection.
+func bolt(a: Dictionary) -> void:
+	var tint := SPIRIT if a.reflected else COPPER
+	var tip := project(a.p,1.)
+	var tail := project(a.p-a.dir*.86,1.)
 	var axis := tail.direction_to(tip)
-	draw_line(tail,tip,Color(color,.19),12,true)
-	draw_line(tail,tip,color,4,true)
-	draw_line(tail.lerp(tip,.3),tip,Color("fffce5"),1.8,true)
-	if axis.length_squared()>.9:
-		var fin := axis.orthogonal()*4.9
-		draw_colored_polygon(PackedVector2Array([tip+axis*6,tip-axis*7+fin,tip-axis*7-fin]),color.lightened(.4))
-
-func slash(e: Dictionary, t: float) -> void:
-	var hand := 1.0 if e.side==0 else -1.0
-	var dir: Vector2 = e.dir
-	var sweep := 1.92 if e.radius>2.5 else 1.42
-	var path := PackedVector2Array()
-	var back := PackedVector2Array()
-	var factor := pow(1.0-t,.68)
-	for i in 29:
-		var u := float(i)/28
-		var angle := dir.angle()+hand*sweep*(u*1.7-.99+t*.61)
-		var spoke := Vector2.from_angle(angle)
-		var r: float = e.radius*(.81+t*.20+u*.06)
-		var h := .82+.34*(.5-u)*hand
-		path.append(project(e.p+spoke*r,h))
-		var band := .015+.37*sin(u*PI)*factor
-		back.append(project(e.p+spoke*(r-band),h))
-	draw_polyline(path,Color(e.color,.25*factor),10*factor+1.0,true)
-	back.reverse()
-	var ribbon := path.duplicate()
-	ribbon.append_array(back)
-	draw_colored_polygon(ribbon,Color(e.color,.78*factor))
-	draw_polyline(path,Color(Color.WHITE,factor),1+1.9*factor,true)
+	if axis.length_squared()<.95: return
+	var fin := axis.orthogonal()*clampf(tip.distance_to(tail)*.09,2.8,5.)
+	var neck := tip-axis*fin.length()*3.
+	draw_line(tail,neck,Color(INK,.89),3.7,true)
+	draw_line(tail,neck,Color("c9a370"),1.5,true)
+	for side in [-1.,1.]:
+		var vane: Vector2 = tail+fin*side
+		draw_colored_polygon(PackedVector2Array([tail,vane,vane+axis*6.,tail+axis*11.]),tint.darkened(.25))
+		var wing: Vector2 = neck+fin*side-axis*3.
+		draw_colored_polygon(PackedVector2Array([tip,neck,wing]),tint.lightened(.48) if side>0 else tint)
+	draw_line(tail-axis*13.,tail+axis*4.,Color(tint,.44),1.3,true)
+	glow(tip,17.,tint,.77)
+	draw_line(tip-axis*4.,tip,PEARL,1.7,true)
 
 func sparks(e: Dictionary, t: float) -> void:
-	var center := project(e.p,1.12)
-	for i in 11:
-		var angle: float = 2.4*i+e.p.x*3.7
+	var p: Vector2 = e.p
+	var tint := COPPER if e.color.g<.9 else PEARL
+	var seed_angle := p.x*14.1+p.y*2.43
+	var heat := pow(1.-t,1.38)
+	glow(project(p,1.08),46.,tint,heat*.58)
+	for i in 15:
+		var angle := seed_angle+i*2.4
+		var speed := .38+.63*absf(sin(angle*7.4))
+		var age := minf(1.,t/speed)
+		if age>=1.: continue
 		var dir := Vector2.from_angle(angle)
-		var length_px := 27.0+fmod(i*29.0,40.0)
-		var point := center + dir*length_px*sqrt(t) + Vector2(0,39*t*t-23*t)
-		var tail := point-dir*(1.0-t)*14.0
-		draw_line(tail,point,Color(e.color,(1-t)*.3),5.0,true)
-		draw_line(tail,point,Color(e.color.lightened(.38),1.0-t),1.9,true)
+		var distance := speed*age*(1.98-.62*age)
+		var y := 1.06+(.41+.69*sin(angle*5.2))*age-.91*age*age
+		if y<.07: continue
+		var end := project(p+dir*distance,y)
+		var tail := project(p+dir*(distance-.15*heat),y+.16*(age-.49)*heat)
+		glow(end,7.*speed,tint,.46*heat)
+		draw_line(tail,end,Color(tint.lerp(PEARL,heat),1.-age),.76+.76*speed,true)
+
+# Slow, world-anchored particles drift with the breeze instead of following the camera.
+func cinders() -> void:
+	for i in 86:
+		var phase := fposmod(i*.618+clock*(.086+.037*sin(i*17.)),1.)
+		var p := Vector2(fposmod(i*7.71,19.)-10.,fposmod(i*4.19,44.)-24.)
+		p += Vector2(phase*3.+sin(clock*.62+i),.6*cos(clock*.79+i))
+		var height := .12+phase*(2.9+sin(i*31.))
+		if not cam.is_position_in_frustum(Vector3(p.x,height,p.y)): continue
+		var point := project(p,height)
+		var alpha := sin(phase*PI)*(.47+.27*sin(clock*3.1+i))
+		var light := BRASS if i%4 else COPPER
+		glow(point,6.,light,alpha*.47)
+		draw_line(point,point+Vector2(.64,-1.38),Color(light,alpha),1.,true)
