@@ -36,7 +36,7 @@ jobs:
           python3 -m http.server 8134 --bind 127.0.0.1 --directory echo &
           server=$!
           trap 'kill "$server"' EXIT
-          node .github/tests/echo-web.cjs
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node .github/tests/echo-web.cjs
       - uses: actions/upload-artifact@v7
         if: always()
         with:
