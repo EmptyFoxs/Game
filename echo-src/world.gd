@@ -77,6 +77,7 @@ var lens := 1.0
 var zoom_to := 1.0
 var fade_out := 0.0
 var renderer := ""
+var play_fps := 0
 var quality := 1
 
 func tune_rendering():
@@ -151,12 +152,16 @@ func preview_build():
 	update_portrait()
 
 func update_portrait():
+	if get_viewport().get_visible_rect().size.y < 1:return
 	var ratio:float=get_viewport().get_visible_rect().size.aspect()
 	var across:=Vector3(cos(YAW),0,-sin(YAW))
 	var away:=Vector3(sin(YAW),0,cos(YAW))
-	var dist:=5.58
 	var focus:Vector3=hero.position+Vector3.UP*(.82 if draft.race==2 else 1.04)
-	focus+=across*(.46*dist*tan(deg_to_rad(camera.fov*.5))*ratio)
+	var viewport_w:float=maxf(1,get_viewport().get_visible_rect().size.x)
+	var axis:float=hud.creator.portrait_axis(viewport_w)/viewport_w
+	# Leave room for the outstretched blade even on 4:3 screens.
+	var dist:=5.58*maxf(1.,.46/maxf(.1,axis*ratio))
+	focus+=across*((1.-2.*axis)*Vector2(dist,.72).length()*tan(deg_to_rad(camera.fov*.5))*ratio)
 	camera.position=focus+away*dist+Vector3.UP*.72
 	camera.look_at(focus)
 
@@ -365,6 +370,7 @@ func spawn_stage(index:int):
 	hero.pose(.01,"idle",0)
 
 func panel(name:String):
+	if name=="pause" and page=="":play_fps=Engine.get_frames_per_second()
 	if page=="create" and name!="create":hud.creator.close()
 	hud.release_all()
 	page=name

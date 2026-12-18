@@ -397,7 +397,7 @@ func modal(page:String):
 			words(game.NAMES[game.stage] if game.quest_taken else "Южный двор",c+Vector2(204,126),22)
 			button("pause","Назад",c+Vector2(0,218),308,false,58)
 		"pause":
-			words("%s    ·    %d FPS    ·    v0.2"%[game.renderer,Engine.get_frames_per_second()],c+Vector2(0,-123),18,BLUE)
+			words("%s    ·    %d FPS в игре    ·    v0.2"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
 			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
 			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)
@@ -420,10 +420,6 @@ func modal(page:String):
 				if i==1 and game.build.job==1:key="Тёмный удар"
 				words(key,p+Vector2(38,0),19,GOLD,BODY,0.0)
 				words(rows[i],p+Vector2(197,0),20,IVORY,BODY,0.0)
-			if not touch:
-				var hint:="Колесо мыши меняет масштаб   ·   0 возвращает исходный вид"
-				if OS.has_feature("windows") and not OS.has_feature("web"):hint+="   ·   F11 на весь экран"
-				words(hint,c+Vector2(0,166),19,GOLD)
 			button("pause","Назад",c+Vector2(0,209 if touch else 227))
 		"perks":
 			var descriptions=[["Урон атак","+24%"],["Полный урон эха","Раз в 8 секунд"],["Каждое попадание","+4,5 здоровья"]]

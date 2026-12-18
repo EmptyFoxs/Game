@@ -37,6 +37,12 @@ func press_button(cmd:String):
 func create_by_touch():
 	var h=game.hud
 	check(game.page=="create" and h.creator.step==0,"Open creator")
+	var edge:float=h.creator.center.x-h.creator.width*.5-38.
+	check(h.zones["spin_right"].end.x<edge,"Portrait controls clear of card frame")
+	game.update_portrait()
+	var projected:Vector2=game.camera.unproject_position(game.hero.position+Vector3.UP*1.04)
+	print("Portrait x ",projected.x," expected ",h.creator.portrait_axis(h.size.x))
+	check(absf(projected.x-h.creator.portrait_axis(h.size.x))<2,"Portrait camera and controls aligned")
 	var angle:float=game.preview_yaw
 	await press_button("spin_right")
 	check(not is_equal_approx(angle,game.preview_yaw),"Rotate preview")

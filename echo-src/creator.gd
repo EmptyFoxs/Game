@@ -1,7 +1,7 @@
 extends RefCounted
 
 const STEPS = ["Раса и класс", "Характеристики", "Имя и облик"]
-const RACE_BONUS = ["+5% ко всему урону", "+25 маны", "+25 здоровья"]
+const RACE_BONUS = ["+5% к урону мечом и магией", "+25 маны", "+25 здоровья"]
 const JOB_BONUS = ["+30 здоровья", "Сгусток тьмы за 8 маны, затем меч", "+20% к скорости атак"]
 const DETAILS = [
 	"+4% к урону мечом",
@@ -141,15 +141,26 @@ func _card(rect:Rect2, selected:bool):
 		h.gem(rect.position + Vector2(rect.size.x * .5, 0), 7, h.GOLD)
 		h.gem(rect.position + Vector2(rect.size.x * .5, 0), 4, h.HIGHLIGHT)
 
+func panel_width(view_width:float) -> float:
+	return clampf(view_width*.5-62,578,710)
+
+func panel_center(view_width:float) -> float:
+	return roundf(minf(view_width*.741,view_width-panel_width(view_width)*.5-82))
+
+func portrait_axis(view_width:float) -> float:
+	# Centre the 3D actor and controls in the space left of the card frame.
+	var right_limit:=panel_center(view_width)-panel_width(view_width)*.5-38
+	return roundf(minf(view_width*.27,right_limit*.5))
+
 func _preview():
 	var profile = h.game.draft
-	var x:float = roundf(h.size.x * .27)
+	var x:=portrait_axis(h.size.x)
 	var y:float = h.size.y
 	h.grad(Rect2(0, 0, h.size.x, 132), Color("080808dd"), Color("08080800"), true)
 	h.grad(Rect2(0, y - 195, h.size.x, 195), Color("08080800"), Color("050506fa"), true)
 	h.words("Создание героя", Vector2(x, 43), 42, h.IVORY, h.TITLE)
 	h.linework(Vector2(x, 78), 140)
-	var margin := minf(x * .64, 260)
+	var margin := minf(x * .72, 260)
 	var pivot := Vector2(x, y - 94)
 	for s in [-1, 1]:
 		var p := pivot + Vector2(margin * s, 0)
@@ -305,8 +316,8 @@ func _identity():
 	h.words("Уровень 1", center + Vector2(0, 172), 20, TEAL, h.BODY, 0.0)
 
 func paint():
-	width = clampf(h.size.x * .5 - 62, 578, 710)
-	center = Vector2(minf(h.size.x * .741, h.size.x - width / 2 - 82), h.size.y * .5).round()
+	width = panel_width(h.size.x)
+	center = Vector2(panel_center(h.size.x), h.size.y * .5).round()
 	_preview()
 	_frame()
 	match step:
