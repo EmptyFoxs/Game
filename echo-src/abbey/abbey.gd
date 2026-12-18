@@ -35,8 +35,8 @@ func _ready() -> void:
 	texture.noise = noise
 	texture.seamless = true
 	var ramp := Gradient.new()
-	ramp.colors = PackedColorArray([Color("b3b1b0"), Color("e4e0da"), Color("ffffff")])
-	ramp.offsets = PackedFloat32Array([0.05,0.38,0.87])
+	ramp.colors = PackedColorArray([Color("64656c"), Color("cdc9bc"), Color("ffffff")])
+	ramp.offsets = PackedFloat32Array([0.12,0.43,0.83])
 	texture.color_ramp = ramp
 	weathered.albedo_texture = texture
 	for i in ARCHITECTURE.get_surface_count():
@@ -102,6 +102,24 @@ func _create_braziers() -> void:
 	flames.use_colors = true
 	flames.mesh = cone
 	flames.instance_count = BRAZIERS.size() * 9
+	var glow := GradientTexture2D.new()
+	glow.width=128
+	glow.height=128
+	glow.fill=GradientTexture2D.FILL_RADIAL
+	glow.fill_from=Vector2(.5,.5)
+	glow.fill_to=Vector2(1,.5)
+	glow.gradient=Gradient.new()
+	glow.gradient.offsets=PackedFloat32Array([0,.12,.31,.62,1])
+	glow.gradient.colors=PackedColorArray([Color("fff198cc"),Color("ffb43991"),Color("ff7a2867"),Color("f6531826"),Color("eb430700")])
+	var glow_mat:=StandardMaterial3D.new()
+	glow_mat.albedo_texture=glow
+	glow_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow_mat.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+	glow_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow_mat.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
+	var halo:=QuadMesh.new()
+	halo.material=glow_mat
+	halo.size=Vector2(2.52,2.52)
 	var effect := MultiMeshInstance3D.new()
 	effect.multimesh = flames
 	effect.name = "Fire"
@@ -113,6 +131,11 @@ func _create_braziers() -> void:
 			if j == 0:
 				color = Color("fff3a9")
 			flames.set_instance_color(BRAZIERS.find(place)*9+j, color)
+		var flare:=MeshInstance3D.new()
+		flare.mesh=halo
+		flare.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flare.position=Vector3(place.x,2.40,place.y)
+		add_child(flare)
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(place.x,2.52,place.y)
 		lamp.light_color = Color("ff9f44")
@@ -131,7 +154,7 @@ func _animate_flames() -> void:
 		var pt: Vector2 = BRAZIERS[i]
 		var base := Vector3(pt.x,2.05,pt.y)
 		var time := elapsed*5.3+i*17.8
-		lights[i].light_energy = 3.55 + 0.43*sin(time) + 0.17*cos(time*2.7)
+		lights[i].light_energy = 2.6 + 0.31*sin(time) + 0.14*cos(time*2.7)
 		for j in 9:
 			var phase := time*1.6 + 1.7*j
 			var outward := Vector3(cos(j*1.59),0,sin(j*1.59))

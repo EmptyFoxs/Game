@@ -37,15 +37,17 @@ func run():
 		return
 	game.spawn_stage(1)
 	game.hero.position.z=2.55
-	game.foes[0].node.position.z=0.35
+	game.foes[0].node.position.z=1.4
 	game.camera_target=game.hero.position
 	game.update_camera(1.0)
 	game.target=game.foes[0]
+	for i in 4:game.step(1./30)
 	if not await frame("bridge", Vector2i(1600,720)):
 		quit(1)
 		return
 	game.spawn_stage(3)
-	game.hero.position.z=-10
+	game.hero.position.z=-12.3
+	for i in 28:game.step(1./30)
 	game.camera_target=game.hero.position
 	game.update_camera(1.0)
 	if not await frame("boss", Vector2i(1600,720)):

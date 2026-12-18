@@ -24,8 +24,17 @@ var held := {}
 var touch := false
 var hover := Vector2(-999,-999)
 var clock := 0.0
+var vignette:=GradientTexture2D.new()
 
 func _ready():
+	vignette.fill=GradientTexture2D.FILL_RADIAL
+	vignette.fill_from=Vector2(.5,.48)
+	vignette.fill_to=Vector2(1,.98)
+	vignette.width=256
+	vignette.height=144
+	vignette.gradient=Gradient.new()
+	vignette.gradient.offsets=PackedFloat32Array([0,.46,.73,1])
+	vignette.gradient.colors=PackedColorArray([Color("08102000"),Color("08102000"),Color("07112432"),Color("050919a5")])
 	touch=DisplayServer.is_touchscreen_available()
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	process_mode=PROCESS_MODE_ALWAYS
@@ -315,6 +324,7 @@ func battle():
 	words(str(game.stage+1)+" / 4    "+game.NAMES[game.stage],Vector2(132,103),20,GOLD,BODY,0.0)
 	if game.stage==3 and game.foes.size()>0:
 		var boss=game.foes[0]
+		grad(Rect2(size.x*.5-220,0,440,96),Color(INK,.71),Color(INK,0),true)
 		words("Хранитель",Vector2(size.x*.5,35),31,IVORY,TITLE)
 		bar(Vector2(size.x*.5-202,62),404,clampf(float(boss.hp)/boss.maximum,0,1))
 		gem(Vector2(size.x*.5,71),6,GOLD)
@@ -328,6 +338,7 @@ func battle():
 	controls()
 
 func _draw():
+	draw_texture_rect(vignette,Rect2(Vector2.ZERO,size),false)
 	zones.clear()
 	zone_page=game.page
 	if size.x<size.y:

@@ -13,6 +13,7 @@ const MAX_HP := 150.0
 const OPTIONS := ["Солнце","Луна","Гроза"]
 const NAMES := ["У ворот", "Каменный мост", "Зал клятв", "Хранитель"]
 var camera := Camera3D.new()
+var shadow_mesh := PlaneMesh.new()
 var sound := Sound.new()
 var hud
 var units := Node3D.new()
@@ -95,35 +96,52 @@ func setup_lighting():
 	env.background_mode=Environment.BG_COLOR
 	env.background_color=Color("8195a7")
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("b6cef1")
-	env.ambient_light_energy=.69
+	env.ambient_light_color=Color("91bdfb")
+	env.ambient_light_energy=.265
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure=1.14
+	env.tonemap_exposure=1.0
 	env.fog_enabled=true
 	env.fog_light_color=Color("6e859c")
 	env.fog_density=.0045
 	var sky:=WorldEnvironment.new()
 	sky.environment=env
 	add_child(sky)
-	sun.rotation_degrees=Vector3(-41,-42,0)
-	sun.light_color=Color("ffdfa5")
-	sun.light_energy=1.35
+	sun.rotation_degrees=Vector3(-34,-51,0)
+	sun.light_color=Color("ffce93")
+	sun.light_energy=.76
 	sun.shadow_enabled=shadows
-	sun.shadow_opacity=.78
+	sun.shadow_opacity=.9
+	sun.shadow_bias=.024
+	sun.shadow_normal_bias=.75
 	sun.directional_shadow_max_distance=47
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
 	var rim:=DirectionalLight3D.new()
 	rim.light_color=Color("87d9fa")
-	rim.light_energy=.36
+	rim.light_energy=.145
 	rim.rotation_degrees=Vector3(-25,145,0)
 	add_child(rim)
 	add_child(camera)
 	camera.current=true
 	camera.near=.18
 	camera.far=100
-	camera.fov=36.5
+	camera.fov=33.0
 	camera.keep_aspect=Camera3D.KEEP_HEIGHT
+	# A short, soft contact shadow keeps the feet grounded even without dynamic shadows.
+	var shadow:=StandardMaterial3D.new()
+	shadow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	shadow.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	shadow.render_priority=-2
+	var ao:=GradientTexture2D.new()
+	ao.fill=GradientTexture2D.FILL_RADIAL
+	ao.fill_from=Vector2(.5,.5)
+	ao.fill_to=Vector2(1,.5)
+	ao.gradient=Gradient.new()
+	ao.gradient.offsets=PackedFloat32Array([0,.18,.45,.75,1])
+	ao.gradient.colors=PackedColorArray([Color("0b0921d9"),Color("0a0c20ba"),Color("0a102075"),Color("08101a22"),Color("07081200")])
+	shadow.albedo_texture=ao
+	shadow_mesh.material=shadow
+	shadow_mesh.size=Vector2(1.92,1.64)
 
 func save_game():
 	var config:=ConfigFile.new()
@@ -167,6 +185,13 @@ func make_actor(kind:String,p:Vector2):
 	var unit=Actor.new()
 	units.add_child(unit)
 	unit.setup(kind)
+	var contact:=MeshInstance3D.new()
+	contact.name="Contact"
+	contact.mesh=shadow_mesh
+	contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	contact.position=Vector3(0,.052,0)
+	if kind=="boss":contact.scale=Vector3(1.69,1,1.69)
+	unit.add_child(contact)
 	unit.position=floor_pos(p)
 	aim(unit,Vector2.DOWN)
 	return unit
@@ -200,7 +225,7 @@ func spawn_stage(index:int):
 	aim(hero,face)
 	var light:=OmniLight3D.new()
 	light.light_color=Color("6adfff")
-	light.light_energy=.72
+	light.light_energy=.35
 	light.omni_range=3.5
 	light.position=Vector3(0,1.5,0)
 	hero.add_child(light)
@@ -378,7 +403,8 @@ func action(i:int):
 		aura.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 		aura.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		aura.cull_mode=BaseMaterial3D.CULL_DISABLED
-		for part in ghost.find_children("*","MeshInstance3D",true,false):part.material_override=aura
+		for part in ghost.find_children("*","MeshInstance3D",true,false):
+			if part.name!="Contact":part.material_override=aura
 		ring(xz(ghost.position),2.75,Color("68fbff"),.56)
 		sound.play("echo")
 		return
@@ -700,13 +726,13 @@ func update_camera(dt:float):
 	var away:=Vector3(sin(YAW),0,cos(YAW))
 	var point:Vector3=hero.position+Vector3(0,.36,-1.65)
 	if title:
-		point=hero.position+Vector3(0,1.08,0)-right*clampf(1.46*ratio,1.5,3.4)
+		point=hero.position+Vector3(0,.97,0)-right*clampf(.96*ratio,1.26,2.15)
 	camera_target=camera_target.lerp(point,1.0-exp(-dt*8.3))
 	if shake>.002:
 		point=camera_target+Vector3(randf_range(-shake,shake),randf_range(-shake,shake),0)
 	else:point=camera_target
 	var offset:Vector3=away*16.0+Vector3.UP*14.0
-	if title:offset=away*10.25+Vector3.UP*6.05
+	if title:offset=away*7.75+Vector3.UP*4.35
 	else:offset*=clampf(1.47/maxf(.5,ratio),1,1.33)
 	camera.position=point+offset
 	camera.look_at(point)
@@ -756,7 +782,7 @@ func step(dt:float):
 func _process(delta:float):
 	var dt:=minf(.075,delta)
 	if page=="title":
-		aim(hero,Vector2(.13,1.0))
+		aim(hero,Vector2(.06,1.0))
 		hero.pose(dt,"idle",0)
 		for f in foes:f.node.pose(dt,"idle",0)
 		update_camera(dt)
