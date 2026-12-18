@@ -1,0 +1,7 @@
+.godot/
+*.keystore
+*.jks
+*.apk
+*.aab
+*.import
+*.uid

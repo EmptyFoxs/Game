@@ -1,0 +1,10 @@
+Kay Lousberg, KayKit Adventurers Character Pack 1.0, CC0.
+https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
+Knight model and motion clips. See Adventures-LICENSE.txt.
+
+Kay Lousberg, KayKit Skeletons Character Pack 1.0, CC0.
+https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0
+Skeleton Minion, Rogue and Warrior models, crossbow, axe, blade, shield and motion clips.
+See Skeletons-LICENSE.txt.
+
+For this game the animation libraries were trimmed and equipment attached to the hand sockets.
