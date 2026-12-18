@@ -9,8 +9,49 @@ a.g:active{transform:scale(.98)}
 .i{font-size:46px;width:64px;height:64px;display:grid;place-items:center;background:rgba(255,255,255,.12);border-radius:16px;flex:none}
 b{font-size:19px;display:block;margin-bottom:4px} span{opacity:.75;font-size:14px;line-height:1.35}
 footer{margin-top:auto;padding-top:24px;opacity:.55;font-size:12px;text-align:center;max-width:440px}
+
+.echo{box-sizing:border-box;width:min(440px,100%);margin:0 0 14px;padding:18px;border:1px solid #d9b37a;border-radius:20px;background:radial-gradient(ellipse at top left,#70283270,transparent 57%),radial-gradient(ellipse at top right,#04758b55,transparent 65%),linear-gradient(160deg,#0b1622,#10131d);box-shadow:0 8px 24px #05091140}
+.echo header{display:flex;align-items:center;gap:16px}
+.echo header img{display:block;width:clamp(68px,21vw,94px);height:auto;border-radius:16px;box-shadow:0 0 0 1px #ffd68c80,0 6px 14px #0a0e19aa}
+.echo small{display:block;font-size:12px;line-height:1.45;color:#c8d8e1}
+.echo .episode{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:#eed597}
+.echo h2{margin:5px 0;color:#fff5df;font:700 clamp(23px,6.1vw,28px)/1.08 Georgia,serif;text-wrap:balance}
+.echo .scene{margin-top:14px;width:100%;aspect-ratio:20/9;border-radius:12px;display:block;object-fit:cover;background:#132533}
+.echo p{margin:12px 0;font-size:14px;line-height:1.48;color:#e6eaf1}
+.echo nav{display:flex;gap:10px}
+.echo a{flex:auto;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:46px;border-radius:12px;color:#211a17;font-size:15px;font-weight:700;text-decoration:none;background:linear-gradient(150deg,#ffe8ab,#ebbb75)}
+.echo a+a{color:#b5f1f3;border:1px solid #52929d;background:#18313a}
+.echo a:hover{filter:brightness(1.1)}
+.echo a:active{transform:scale(.98)}
+.echo a:focus-visible{outline:3px solid white;outline-offset:3px}
+.echo .hint{margin-top:10px;text-align:center;text-wrap:balance}
+@media(max-width:389px){
+  .echo{padding:14px}
+  .echo header,.echo nav{gap:10px}
+  .echo a{gap:5px;font-size:14px}
+  .echo .episode{font-size:10px;letter-spacing:.06em}
+}
+@media(max-width:319px){.echo nav{flex-direction:column}}
 </style></head><body>
 <h1>🎮 Игры</h1>
+<article class="echo" aria-labelledby="echo-title">
+  <header>
+    <img src="echo-src/icon.png" alt="" width="94" height="94">
+    <div>
+      <small class="episode">Демо · Мост забвения</small>
+      <h2 id="echo-title">Эхо павшего мира</h2>
+      <small>Изометрическая 3D-RPG на Godot</small>
+      <small>Разработчик EmptyFoxs</small>
+    </div>
+  </header>
+  <img class="scene" src="echo/bridge.png" alt="Бой на мосту над рекой. Кадр из игры.">
+  <p>Отрази стрелу щитом и призови двойника. Он повторит твои удары за последние три секунды.</p>
+  <nav aria-label="Эхо павшего мира">
+    <a href="echo/" aria-label="Играть в Эхо павшего мира в браузере"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1 15 8 3 15Z"/></svg>Играть</a>
+    <a href="https://github.com/EmptyFoxs/Game/releases/download/echo-apk/Echo.apk" aria-label="Скачать тестовый APK Эхо павшего мира для Android"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 2v9M5 7l4 4 4-4M2 12v4h14v-4"/></svg>Скачать APK</a>
+  </nav>
+  <small class="hint">Играй горизонтально. Для обновления тестового APK потребуется переустановка со сбросом сохранений.</small>
+</article>
 <a class="g" href="kubo/"><div class="i">☁️</div><div><b>Кубо: Небесные острова</b><span>3D-платформер с реалистичной графикой и запечённым трассированным светом: пятнадцать уровней, батуты, карусели, мигающие мосты</span></div></a>
 <a class="g" href="https://github.com/EmptyFoxs/Game/releases/download/apk/Kubo.apk"><div class="i">📲</div><div><b>Кубо для Android</b><span>Скачать приложение (APK): ставится на телефон и работает без интернета</span></div></a>
 <a class="g" href="lantern/"><div class="i">🏮</div><div><b>Последний фонарь</b><span>Сюжетная 3D-RPG: отряд из четырёх героев, пошаговые бои, четыре финала</span></div></a>
@@ -19,5 +60,5 @@ footer{margin-top:auto;padding-top:24px;opacity:.55;font-size:12px;text-align:ce
 <a class="g" href="korona/"><div class="i">👑</div><div><b>Корона Сольмара</b><span>Ты король. 8 недель до прихода вражеского флота</span></div></a>
 <a class="g" href="ventik/"><div class="i">🌀</div><div><b>Вентик</b><span>Пролети между воздуховодами</span></div></a>
 <a class="g" href="kubo-classic/"><div class="i">🧸</div><div><b>Кубо — первая версия</b><span>Тот же платформер с прежней мультяшной графикой</span></div></a>
-<footer>Модели KayKit (Kay Lousberg, kaylousberg.com, CC0), Kenney (kenney.nl, CC0), RobotExpressive (Quaternius, CC0), Fox (PixelMannen CC0; анимации tomkranis, CC BY 4.0). Движок three.js (MIT).</footer>
+<footer>Модели KayKit (Kay Lousberg, kaylousberg.com, CC0), Kenney (kenney.nl, CC0), RobotExpressive (Quaternius, CC0), Fox (PixelMannen CC0; анимации tomkranis, CC BY 4.0). Движки three.js (MIT) и Godot (MIT).</footer>
 </body></html>
