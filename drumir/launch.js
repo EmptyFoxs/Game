@@ -3,7 +3,7 @@ const start=document.getElementById('start'),meter=document.getElementById('prog
 const touch=navigator.maxTouchPoints>0;
 const guideDialog=document.getElementById('guide');
 document.getElementById('guide-open').addEventListener('click',()=>{
-  if(typeof guideDialog.showModal!=='function'){window.open('map.png?v=080','_blank','noopener');return}
+  if(typeof guideDialog.showModal!=='function'){window.open('map.png?v=090','_blank','noopener');return}
   guideDialog.showModal();
   guideDialog.scrollTop=0;
 });
@@ -44,7 +44,7 @@ start.onclick=async()=>{
       onExit:()=>{location.replace('../')}});
     await Promise.all([
       engine.init('index').then(()=>{core=1;update()}),
-      downloadParts('packs',64487852,'a148ed834bca035288981f644433cab3c93b14ca70b9b752f56d563141edb74c',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
+      downloadParts('packs',64834444,'735858b31b09c2eaf6bbc782cc647f2c28a7d27de8911e03d40688a18e42915b',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
     ]);
     await engine.start();
     if(guideDialog.open)guideDialog.close();

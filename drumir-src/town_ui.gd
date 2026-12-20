@@ -25,7 +25,7 @@ func street():
 			if at.distance_to(now)>1:h.draw_dashed_line(at,now,Color("ffe7a99a"),2.6,9)
 			at=now
 	var in_range:String=t.nearest()
-	var occupied:=[Rect2(27,104,235,130),Rect2(s.x-278,105,260,134)]
+	var occupied:=[Rect2(27,104,280,245),Rect2(s.x-278,105,260,202)]
 	h.button("world_open","Открытый мир",Vector2(s.x-153,136),250,true,59)
 	h.button("gear_open","Снаряжение",Vector2(s.x-153,203),250,false,55)
 	h.button("trail_map","Кампания",Vector2(148,136),223,false,56)

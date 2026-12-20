@@ -201,7 +201,7 @@ func _city_icon(h,pt:Vector2,col:Color,r:float):
 	h.draw_rect(Rect2(pt+Vector2(-1,2),Vector2(3,4)),NIGHT)
 
 func _hub_icon(h,i:int,pt:Vector2,col:Color,r:float):
-	if i<w.data.PORT_START:
+	if not w.data.port(i):
 		_city_icon(h,pt,col,r)
 		return
 	var light:Color=AMBER if w.tales.lit(i) else col
@@ -215,18 +215,23 @@ func _hub_icon(h,i:int,pt:Vector2,col:Color,r:float):
 		h.draw_line(pt+Vector2(-7,-5),pt+Vector2(7,-5),AMBER,1.3,true)
 	h.gem(pt+Vector2(0,-5),2.7,light)
 
-# Printed names belong to the old chart. Anchor new names to the island seals,
+# Printed names belong to the old chart. Anchor new names to the map seals,
 # and keep their tappable areas separate from quest and player markers.
-const PLATES=[Vector2(0,-1),Vector2(-1,0),Vector2(1,0),Vector2(-1,0),Vector2(1,0),Vector2(0,-1)]
+const PLATES=[Vector2(0,-1),Vector2(-1,0),Vector2(1,0),Vector2(-1,0),Vector2(1,0),Vector2(0,-1),
+	Vector2(-1,-.28),Vector2.DOWN,Vector2.UP,Vector2.DOWN,Vector2.DOWN,Vector2(1,-.83),Vector2(0,1.14),Vector2(.7,1),Vector2.DOWN]
 func _port_label(h,i:int,p:Vector2,here:Vector2,pin:Vector2,goal):
 	var selected:=_picked==i
 	var name:String=w.hub_name(i)
-	var px:=16 if _magnify==0 else 19
-	var span:float=h.BODY.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+18.
-	var size:=Vector2(span,px+9.)
+	var compact:bool=_magnify==0 and i>=w.data.PORT_END
+	var lines:PackedStringArray=name.split(" ",false,1) if compact else PackedStringArray([name])
+	var px:=15 if compact else (16 if _magnify==0 else 19)
+	var span:=0.
+	for line in lines:
+		span=maxf(span,h.BODY.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x)
+	var size:=Vector2(span+12. if compact else span+18.,38. if compact else px+9.)
 	var dir:Vector2=PLATES[i-w.data.PORT_START]
 	for v in [dir,-dir,Vector2.DOWN,Vector2.UP,Vector2.LEFT,Vector2.RIGHT]:
-		var gap:=16.
+		var gap:=14. if compact else 16.
 		if selected:gap=25.+clampf((pin-p).dot(v),0.,14.)
 		var box:=Rect2((p+v*(size*.5+Vector2.ONE*gap)-size*.5).round(),size)
 		if not _chart_box.grow(-5.).encloses(box):continue
@@ -243,10 +248,11 @@ func _port_label(h,i:int,p:Vector2,here:Vector2,pin:Vector2,goal):
 				blocked=true
 				break
 		if blocked:continue
-		var hue:=AMBER if selected or w.tales.lit(i) else (BLUE if w.visited(i) else PAPER)
+		var hue:=AMBER if selected or (w.data.port(i) and w.tales.lit(i)) else (BLUE if w.visited(i) else PAPER)
 		h.draw_colored_polygon(h.bevel(box,6.),Color("051423dc"))
 		h.rim(box,6.,Color(hue,.56),Color(BRASS,.43))
-		h.words(name,box.get_center(),px,hue)
+		for j in lines.size():
+			h.words(lines[j],box.get_center()+Vector2(0,17.*(j-(lines.size()-1)*.5)),px,hue)
 		_port_labels[i]=box
 		break
 
@@ -317,7 +323,7 @@ func _lineup(h,box:Rect2):
 		if w.visited(i):seen+=1
 	var dist:=ceili(here.distance_to(_point))
 	var near_hub:=_point.distance_to(w.center(_picked))<.6
-	var ferry:bool=_picked>=w.data.PORT_START or w.region(here)>=w.data.PORT_START
+	var ferry:bool=w.data.port(_picked) or w.data.port(w.region(here))
 	var low:int=w.level(_picked)
 	var current:int=g.town.level()
 	var land:=_terrain(_point)
@@ -334,9 +340,9 @@ func _lineup(h,box:Rect2):
 	h.words("Открыто  %d / %d"%[seen,w.count()],Vector2(right,y+29),18,dim,h.BODY,1.)
 	_divider(h,Vector2(x,y+55),width*.46)
 	_fit(h,region,Vector2(x,y+90),width,36,PAPER,true)
-	if not land:band="Лодка"
+	if not land:band=g.stable.ship_kind()
 	var tag:="Открыто" if w.visited(_picked) else "Не посещено"
-	if _picked>=w.data.PORT_START and near_hub:
+	if w.data.port(_picked) and near_hub:
 		tag="Маяк горит" if w.tales.lit(_picked) else "Маяк погас"
 	match _focus:
 		Focus.QUEST_SITE:tag="Задание"
@@ -373,7 +379,7 @@ func _lineup(h,box:Rect2):
 		var msg:="Для поездки выбери поселение на карте"
 		if _focus==Focus.QUEST_SITE:msg=w.tales.detail()
 		elif _focus==Focus.DEN:msg="Хранитель повержен. Логово временно пустует." if w.packs.boss_down(_picked) else "Запасись зельями перед боем с хранителем"
-		elif not land:msg="Лодка появится у берега сама"
+		elif not land:msg="Судно появится у берега само"
 		elif near_hub:
 			if not w.visited(_picked):msg="Посети это место, чтобы открыть паром" if ferry else "Посети этот город, чтобы открыть караван"
 			elif w.center(_picked).distance_to(here)<=16.:msg="Ты в этом поселении"
@@ -577,7 +583,7 @@ func _stats(h,area:int):
 	if w.sail():
 		name="Открытое море"
 		danger=BLUE
-		tag="Лодка"
+		tag=g.stable.ship_kind()
 	var plate:=Rect2(22,126,310,38)
 	_badge(h,plate,Color("071017ac"),Color(BRASS,.5))
 	_fit(h,name,Vector2(36,145),216.,20,PAPER,false,0.)

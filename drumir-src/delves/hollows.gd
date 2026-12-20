@@ -1,0 +1,163 @@
+extends RefCounted
+
+# A detached floor owns its complete geometry. No path, height or prop comes
+# from the outside biome. Free the parent to release a whole loaded level.
+const Plan=preload("res://delves/strata.gd")
+const Mason=preload("res://delves/mason.gd")
+const Surface=preload("res://delves/slate.gdshader")
+const Brick=preload("res://abbey/stone/castle_brick_01_diff.webp")
+const Stone=preload("res://abbey/stone/mossy_rock_diff.webp")
+const Grain=preload("res://abbey/stone/rock_tile_floor_diff.webp")
+const Tile=preload("res://abbey/stone/monastery_stone_floor_diff.webp")
+const Bark=preload("res://abbey/wild/forest_floor_diff.webp")
+const Wood=preload("res://abbey/wild/weathered_planks_diff.webp")
+const Relief=preload("res://abbey/stone/mossy_rock_nor_gl.webp")
+var _portcullis:MeshInstance3D
+var _material:ShaderMaterial
+var _timer:=0.
+var _grain:Texture2D
+var _lids:={}
+var _relic:MeshInstance3D
+var _traps:Array[MeshInstance3D]=[]
+var _lamps:Array=[]
+var _flame:OmniLight3D
+var _switch:MeshInstance3D
+
+func floors(region:int)->int:
+	return Plan.BOOK[region][1].split("|").size()
+func name_of(region:int)->String:
+	return Plan.BOOK[region][0]
+
+func _mesh(root:Node3D,model:ArrayMesh,label:String)->MeshInstance3D:
+	var part:=MeshInstance3D.new()
+	part.name=label
+	part.mesh=model
+	part.material_override=_material
+	part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(part)
+	return part
+
+func build(root:Node3D,region:int,level:int)->Dictionary:
+	_timer=0.
+	_lids.clear()
+	_traps.clear()
+	var map=Plan.new(region,clampi(level,0,floors(region)-1))
+	_material=ShaderMaterial.new()
+	_material.shader=Surface
+	_material.set_shader_parameter("bricks",Brick)
+	_material.set_shader_parameter("rock",Stone)
+	_material.set_shader_parameter("floor_map",Bark if map.theme=="grove" else (Tile if map.natural or map.mine else Grain))
+	_material.set_shader_parameter("plank",Wood)
+	_material.set_shader_parameter("relief",Relief)
+	_material.set_shader_parameter("magma",map.theme=="ember")
+	_material.set_shader_parameter("woodland",map.theme=="grove")
+	var builder=Mason.new()
+	builder.draw(map)
+	if not _grain:
+		var noise:=FastNoiseLite.new()
+		noise.seed=4759
+		noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.frequency=.037
+		noise.fractal_octaves=4
+		var field:=noise.get_seamless_image(192,192)
+		field.generate_mipmaps()
+		_grain=ImageTexture.create_from_image(field)
+	_material.set_shader_parameter("cave",map.natural or map.mine)
+	_material.set_shader_parameter("grain",_grain)
+	_material.set_shader_parameter("glow",builder.bake())
+	_lamps=builder.lights
+	_halation(root)
+	_mesh(root,builder.finish(),"Галереи")
+	_portcullis=_mesh(root,Mason.new().grille(),"Решётка")
+	var v:Vector2=map.result.gate.get_center()
+	_portcullis.position=Vector3(v.x,0,v.y)
+	_switch=_mesh(root,Mason.new().handle(),"Рычаг")
+	var lid:=Mason.new().lid()
+	for s in map.result.sites:
+		match s.key:
+			"secret":_switch.position=Vector3(s.pos.x,.67,s.pos.y)
+			"relic":
+				_relic=_mesh(root,Mason.new().relic(),"Реликвия")
+				_relic.position=Vector3(s.pos.x,1.58,s.pos.y)
+				_relic.hide()
+			"chest","chest2":
+				var top:=_mesh(root,lid,s.key)
+				top.position=Vector3(s.pos.x,.63,s.pos.y)+Vector3(.0,.0,-.36).rotated(Vector3.UP,.49)
+				top.rotation.y=.49
+				_lids[s.key]=top
+	var spikes:=Mason.new().spikes()
+	for p in map.result.traps:
+		var hazard:=_mesh(root,spikes,"Ловушка%d"%_traps.size())
+		hazard.position=Vector3(p.x,0,p.y)
+		_traps.append(hazard)
+	_switch.rotation.z=-.66
+	_flame=OmniLight3D.new()
+	_flame.name="Свет фонаря"
+	_flame.omni_range=4.2
+	_flame.omni_attenuation=1.5
+	root.add_child(_flame)
+	tick(.0,map.result.start)
+	return map.result
+
+func unlock():
+	if is_instance_valid(_relic):_relic.show()
+	if is_instance_valid(_portcullis):_portcullis.hide()
+	if is_instance_valid(_switch):_switch.rotation.z=.66
+
+func take(key:String):
+	if key=="relic" and is_instance_valid(_relic):_relic.hide()
+	if _lids.has(key) and is_instance_valid(_lids[key]):_lids[key].rotation.x=-1.85
+
+func disarm(i:int):
+	if i>=0 and i<_traps.size() and is_instance_valid(_traps[i]):_traps[i].hide()
+
+func tick(dt:float,focus:Vector2):
+	if not is_instance_valid(_flame):return
+	_timer+=dt
+	if _relic.visible:
+		_relic.position.y=1.58+.086*sin(_timer*2.7)
+		_relic.rotation.y=_timer
+	_material.set_shader_parameter("focus",focus)
+	var best:=64.
+	var selected:=-1
+	for i in _lamps.size():
+		var d:=focus.distance_squared_to(_lamps[i][0])
+		if d<best:
+			best=d
+			selected=i
+	if selected<0:
+		_flame.light_energy=0.
+		return
+	var near:Array=_lamps[selected]
+	var p:Vector2=near[0]
+	_flame.position=Vector3(p.x,1.57,p.y)
+	_flame.light_color=near[1]
+	_flame.light_energy=(.47+.072*sin(_timer*7.8)+.052*sin(_timer*9.9))*(1.-smoothstep(13.,44.,best))
+
+
+# Reuse the same additive lamp pass as the surface, batched into one draw.
+func _halation(root:Node3D):
+	var sparks:=MultiMesh.new()
+	sparks.transform_format=MultiMesh.TRANSFORM_3D
+	sparks.use_custom_data=true
+	sparks.mesh=QuadMesh.new()
+	sparks.instance_count=_lamps.size()
+	var visible:=0
+	for lamp in _lamps:
+		if lamp[3]<=.0:continue
+		var point:=Vector3(lamp[0].x,lamp[3],lamp[0].y)
+		var hue:Color=lamp[1]
+		hue.a=.0
+		sparks.set_instance_transform(visible,Transform3D(Basis.IDENTITY,point))
+		sparks.set_instance_custom_data(visible,hue)
+		visible+=1
+	sparks.visible_instance_count=visible
+	var pass_material:=ShaderMaterial.new()
+	pass_material.shader=preload("res://wild/terrain/lantern.gdshader")
+	pass_material.set_shader_parameter("strength",.63)
+	var node:=MultiMeshInstance3D.new()
+	node.name="Огоньки"
+	node.multimesh=sparks
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.material_override=pass_material
+	root.add_child(node)

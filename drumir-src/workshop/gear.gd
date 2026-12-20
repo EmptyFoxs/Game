@@ -140,11 +140,13 @@ func apply():
 	if not is_instance_valid(g.hero) or g.hero._job<0:return
 	g.hero.outfit(g.build.race,g.build.job,g.build.dye)
 	_models.dress(g.hero,worn)
+	g.life.dress(g.hero)
 
 # Called just after Actor.outfit(draft.*) on character creation.
 # The equipped pieces remain in the saved game if creation is cancelled.
 func clear_preview():
 	if is_instance_valid(g.hero):_models.dress(g.hero,[0,0,0,0])
+	g.life.dress(g.hero,true)
 
 func _select(place:int):
 	trying=true
@@ -190,6 +192,7 @@ func _make_or_wear():
 			if key==PEARL:pearls-=recipe[key]
 			else:materials[key]-=recipe[key]
 		made[index]=tier
+		g.emit_event("craft",g.locals.area(),str(slot))
 		notice="Создано и надето • "+item_name(slot,id)
 	_change(id)
 

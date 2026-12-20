@@ -5,14 +5,17 @@ extends RefCounted
 const Models=preload("res://wild/places/models.gd")
 const Harbours=preload("res://wild/places/harbours.gd")
 const SHAFT=preload("res://wild/places/beam.gdshader")
-const PORT=21
+const Geo=preload("res://wild/geo.gd")
+# New mainland settlements reuse the coats of arms, roofs and stonework
+# of related cultures. The settlement layout and its collision stay unique.
+const PATRONS=[2,7,13,10,0,5,16,15,18]
 const STEP_BACK=1.62
 const WALL=preload("res://city/district.gdshader")
 const STONE=preload("res://abbey/stone/castle_brick_01_diff.webp")
 const RELIEF=preload("res://abbey/stone/castle_brick_01_nor_gl.webp")
 const TIMBER=preload("res://abbey/wild/weathered_planks_diff.webp")
 const PORES=preload("res://abbey/stone/rock_tile_floor_diff.webp")
-const CITIES=[0,3,5,9,10,11,14,16,18,21,22,23,24,25,26]
+const CITIES=[0,3,5,9,10,11,14,16,18,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]
 const PLANS=[
 	"spire cottage stall croft hall bastion cottage spire stall cottage banner pavilion",
 	"stockade tent tent stall pit stockade ruin banner",
@@ -40,7 +43,16 @@ const PLANS=[
 	"prism pavilion geode stall stars prism spire pavilion cottage geode barge banner",
 	"pavilion tree lotus stall tree temple cottage lotus tree croft banner barge",
 	"belfry cottage stall barge bastion hall spire belfry cottage stockade banner tent",
-	"vent bastion ruin stall forge vent bastion shrine pit stockade barge banner"
+	"vent bastion ruin stall forge vent bastion shrine pit stockade barge banner",
+	"bastion hall forge stall bastion bastion stockade spire stockade cottage banner forge",
+	"hall spire croft stall bastion spire cottage mill pavilion cottage banner tent",
+	"geode shrine ruin tree tree geode geode tree stockade tree",
+	"spire bastion forge shrine pit spire ruin bastion pit forge banner stockade",
+	"hall mill pavilion stall spire bastion cottage tree croft cottage banner croft",
+	"temple tree shrine pavilion tree spire hall tree croft tree banner stall",
+	"stars geode stall pavilion temple spire stars shrine tree geode banner cottage",
+	"bastion spire pavilion forge hall bastion spire shrine ruin stockade banner cottage",
+	"shrine temple pavilion stall stars temple shrine stars shrine hall banner shrine"
 ]
 # Quadrants avoid the four axial streets. A district has civic buildings on the
 # north frontage, a second ring of workshops and low roofs near the camera.
@@ -76,11 +88,15 @@ func _init():
 func set_focus(p:Vector2):
 	_material.set_shader_parameter("focus",p)
 
+func _style(id:int)->int:
+	return PATRONS[id-Geo.PORT_END] if id>=Geo.PORT_END else id
+
 func _piece(root:Node3D,id:int,kind:String,p:Vector2,rot:=0.,scale:=1.):
-	var key:=str(id)+"/"+kind
+	var style:=_style(id)
+	var key:=str(style)+"/"+kind
 	if not _bank.has(key):
-		var builder=Harbours.new() if id>=PORT or kind=="flotsam" else Models.new()
-		_bank[key]=builder.mesh(id,kind)
+		var builder=Harbours.new() if style>=Geo.PORT_START or kind=="flotsam" else Models.new()
+		_bank[key]=builder.mesh(style,kind)
 	var inst:=MeshInstance3D.new()
 	inst.mesh=_bank[key]
 	inst.material_override=_material
@@ -123,7 +139,7 @@ func build(id:int,parent:Node3D)->Array:
 	# Keep hit radii smaller than the approach distance, including the hero.
 	var solids:Array=[Vector3(-4.,2.,.54),Vector3(-4.,-3.,.35),Vector3(4.,-2.,.54)]
 	parent.set_meta("district",id)
-	if id>=PORT:solids.append(Vector3(0,-7.-STEP_BACK,1.10))
+	if _style(id)>=Geo.PORT_START:solids.append(Vector3(0,-7.-STEP_BACK,1.10))
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=41791+931*id
 	if id in CITIES:
@@ -134,7 +150,7 @@ func build(id:int,parent:Node3D)->Array:
 			solids.push_back(Vector3(2.92*s,0,.812))
 	else:
 		_piece(parent,id,"hearth",Vector2.ZERO)
-		_lantern(parent,"circle" if id in Models.WELLS else "hearth")
+		_lantern(parent,"circle" if _style(id) in Models.WELLS else "hearth")
 	var layout=PLANS[id].split(" ")
 	for i in layout.size():
 		var kind:String=layout[i]
@@ -209,7 +225,7 @@ func set_lit(holder:Node3D,lit:bool):
 # projecting end of the pier have solid edges on the water side.
 func pier(data,k:Vector2i,section:Node3D,spec:Array)->Array:
 	var i:int=data.CELLS.find(k+Vector2i.RIGHT)
-	if i<PORT:return []
+	if not data.port(i):return []
 	var origin:=Vector2(k)*48.
 	var at:=Vector2(19,Harbours.PIER_Z)
 	while at.x> -15. and data.land(origin+at):at.x-=.35

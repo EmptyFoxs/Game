@@ -171,6 +171,7 @@ func guardian_down(t,i:int):
 func _light(t,i:int):
 	if not unlocked(i):return
 	lit_mask|=1<<(i-START)
+	t.g.emit_event("beacon",i)
 	_next()
 	t.g.gear.add_pearl(3 if i==LAST else 1)
 	t.g.ring(t.point(lamp(i)),2.8,Color("79f6fc"),.9)

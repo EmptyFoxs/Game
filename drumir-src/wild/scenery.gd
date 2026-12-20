@@ -7,6 +7,7 @@ const EARTH = preload("res://wild/terrain/earth.gdshader")
 const SCATTER = preload("res://wild/terrain/scatter.gdshader")
 const DRIFT = preload("res://wild/terrain/drift.gdshader")
 const HALF := 24.
+const Outcrops = preload("res://delves/outcrops.gd")
 # (natural soil tint, snow cover), (masonry, clinker), (wetland, leaf litter).
 # Always derive the shared vertices at cell edges from both neighbours.
 const TINT := [
@@ -57,15 +58,17 @@ var _coast := false
 var _land := PackedByteArray()
 var _world := Vector2.ZERO
 var _zone := 0
+var _area := -1
 var _hub := false
 var _specials := []
 
-func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array) -> Array:
+func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array, area:int = -1, entry:=Vector2(-8.6,0)) -> Array:
 	if _meshes.is_empty():
 		_setup()
 	_world = Vector2(parent.position.x,parent.position.z)
 	_zone = clampi(id,0,11)
 	_hub = hub
+	_area = area
 	_specials = specials
 	_blocked = []
 	_rng.seed = seed_id*65537+_zone*17737+1601
@@ -73,6 +76,7 @@ func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array) -> Arra
 	_mask.fill(Color.WHITE)
 	_survey()
 	_riverbanks()
+	Outcrops.populate(self,_area,entry)
 	_scatter()
 	_groundcover()
 	_surface(parent)
@@ -137,6 +141,8 @@ func _floor_template() -> Dictionary:
 	# corners average all four. Diagonal boundaries have identical colours.
 	var neighbours := _adjacent()
 	var key := PackedByteArray(neighbours).hex_encode()
+	var profile:Array=Outcrops.SOIL.get(_area,[])
+	if not profile.is_empty():key+="/"+str(_area)
 	if _surfaces.has(key):
 		return _surfaces[key]
 	var vertices := PackedVector3Array()
@@ -164,6 +170,11 @@ func _floor_template() -> Dictionary:
 					col += TINT[index]*weight
 					uv += HARD[index]*weight
 					uv2 += SOFT[index]*weight
+			# Geology fades to the shared edge interpolation at the boundary.
+			if not profile.is_empty():
+				var blend:=1.-smoothstep(15.,24.,maxf(absf(x),absf(z)))
+				col=col.lerp(profile[0],blend)
+				uv.x=lerpf(uv.x,profile[1],blend)
 			colors.append(col)
 			hard.append(uv)
 			soft.append(uv2)
@@ -229,6 +240,8 @@ func _surface(parent:Node3D) -> void:
 	var surface := _base.duplicate() as ShaderMaterial
 	surface.set_shader_parameter("contact",ImageTexture.create_from_image(_mask))
 	surface.set_shader_parameter("town",_hub)
+	if _hub and Outcrops.SOIL.has(_area):
+		surface.set_shader_parameter("road_cover",Outcrops.SOIL[_area][2])
 	floor_node.material_override = surface
 	floor_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(floor_node)
@@ -380,8 +393,9 @@ func _riverbanks() -> void:
 func _scatter() -> void:
 	var desired:int = [28,22,21,19,30,37,32,17,29,25,24,24][_zone]
 	if _hub: desired = roundi(desired*.65)
+	if Outcrops.LANDSCAPES.has(_area):desired=maxi(4,desired-(7 if _hub else 11))
 	# Two column bases, with enough room to walk under the arch.
-	if not _hub and _zone in [2,3,8]:
+	if not _hub and _zone in [2,3,8] and _area not in [13,29]:
 		_arc()
 	if not _hub and _zone==1:
 		_tracks()
@@ -449,6 +463,10 @@ func _scatter() -> void:
 
 func _feature(i:int) -> String:
 	# The first prop is a local landmark. Later props follow the biome.
+	match _area:
+		13:return "Ridge" if i%3 else "Quartz"
+		29:return "Gnarled" if i%6==4 else ("Needle" if i%3 else "Ridge")
+		30:return "Ridge" if i%3 else ("Furnace" if i%2 else "Brazier")
 	if i==0:
 		return ["Cart","Cart","Bell","Throne","Runestone","Bell","Needle","Cart","Needle","Skiff","Furnace","Glacier"][_zone]
 	var x:=_rng.randf()

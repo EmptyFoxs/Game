@@ -75,6 +75,8 @@ var _head := -1
 var _sword := -1
 var _shield := -1
 var _helmet_shape := Vector3.ONE
+var _seated := false
+var _regular_model := Transform3D.IDENTITY
 
 func change_species(species:String, boss:bool):
 	# A creature replaces the humanoid rig, retaining its world transform,
@@ -93,6 +95,7 @@ func change_species(species:String, boss:bool):
 	if shadow:shadow.scale*=1.17 if species=="marsh" else 1.08
 
 func setup(kind: String) -> void:
+	if _seated:_dismount()
 	if is_instance_valid(creature):
 		creature.free()
 		creature=null
@@ -156,6 +159,7 @@ func setup(kind: String) -> void:
 
 # Keep textures shared. A wardrobe change must not recolour another actor.
 func outfit(race: int, job: int, dye: int) -> void:
+	if _seated:_dismount()
 	if _kind != "hero" or not _rig:
 		return
 	job = clampi(job, 0, PROFESSIONS.size() - 1)
@@ -418,7 +422,19 @@ func _react(delta: float, state: String) -> void:
 		for part in _parts:
 			part.material_overlay = _glint if _flash > 0.0 else null
 
+func _dismount() -> void:
+	_seated=false
+	_model.transform=_regular_model
+	var shadow=get_node_or_null("Contact")
+	if shadow:
+		shadow.visible=true
+		shadow.scale=Vector3.ONE
+
 func pose(delta: float, state: String, progress: float, chain: int = -1, is_magic: bool = false) -> void:
+	if _seated:_dismount()
+	_animate(delta,state,progress,chain,is_magic)
+
+func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -> void:
 	if creature:
 		creature.update(delta,state,progress)
 		return
@@ -467,6 +483,7 @@ func pose(delta: float, state: String, progress: float, chain: int = -1, is_magi
 	if _kind == "boss" and state == "attack":
 		_steady_axe(phase)
 	_react(delta, state)
+	if _seated:return
 	if _job >= 0:
 		_fit_equipment()
 		if _job == 1:
@@ -484,3 +501,70 @@ func pose(delta: float, state: String, progress: float, chain: int = -1, is_magi
 		var wave := .019 * sin(_time * 4.33) if state != "dead" else 0.0
 		_rig.set_bone_pose_rotation(_mantle, Quaternion(Vector3.RIGHT, _lift * .29 + wave))
 		_rig.set_bone_pose_rotation(_hem, Quaternion(Vector3.RIGHT, _lift + wave * 2.0))
+
+# Seat axes match the actor's collider: -Z is forward. Transforming the
+# skinned body, rather than its collider, keeps movement and range on land.
+func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.) -> void:
+	if not is_instance_valid(_rig) or _job<0:return
+	_gait_weight=0.
+	_taking_step=false
+	# Cancel crossfades at the water's edge. A last running key should never
+	# contribute to the rider's hips or transfer a foot strike to the oars.
+	if not _seated:
+		_clip=_select_clip("idle",0,false)
+		_anim.play(_clip,0.)
+		_regular_model=_model.transform
+		_seated=true
+	_animate(dt,"idle",0.,-1,false)
+	stepped=false
+	var tall:float=_regular_model.basis.get_scale().y
+	_rig.set_bone_pose_scale(_head,_helmet_shape)
+	_model.transform=seat*Transform3D(_regular_model.basis,Vector3(0,-.812*tall,0))
+	_rig.set_bone_pose_position(_root,Vector3.ZERO)
+	_rig.set_bone_pose_rotation(_root,Quaternion.IDENTITY)
+	_rig.set_bone_pose_position(_hips,Vector3(0,.812,0))
+	_rig.set_bone_pose_rotation(_hips,Quaternion.IDENTITY)
+	_rig.set_bone_pose_rotation(_spine,Quaternion(Vector3.RIGHT,(.18 if riding else .1)+.018*sway))
+	_rig.set_bone_pose_rotation(_chest,Quaternion(Vector3.UP,sway*.035))
+	_rig.set_bone_pose_rotation(_head,Quaternion(Vector3.RIGHT,-.09)*Quaternion(Vector3.UP,sin(_time*1.2)*.08))
+	var align:=Quaternion(Vector3.RIGHT,PI)
+	for i in 2:
+		var side:=1. if i==0 else -1.
+		var leg:=_legs[i]
+		var thigh:=Vector3(.269*side,-.206,.29) if riding else Vector3(.075*side,-.035,.436)
+		var lower:=Vector3(.062*side,-.37,-.185) if riding else Vector3(.028*side,-.415,.08)
+		var q:=Quaternion(Vector3.DOWN,thigh.normalized())*align
+		var shin:=Quaternion(Vector3.DOWN,lower.normalized())*align
+		_rig.set_bone_pose_rotation(leg[0],q)
+		_rig.set_bone_pose_rotation(leg[1],q.inverse()*shin)
+		_rig.set_bone_pose_rotation(leg[2],shin.inverse()*Quaternion(Vector3.UP,.14*side)*Quaternion(Vector3.RIGHT,2.38))
+		_rig.set_bone_pose_rotation(leg[3],_rig.get_bone_rest(leg[3]).basis.get_rotation_quaternion())
+		var grip:=Vector3(.15*side,.31,.52) if riding else Vector3(.208*side*cos(.28*sway),.325-.208*side*sin(.28*sway),.51)
+		var hand:=grip/_model.scale+Vector3.UP*.812
+		_reach_handle(".l" if i==0 else ".r",side,hand)
+	if _mantle>=0:_rig.set_bone_pose_rotation(_mantle,Quaternion(Vector3.RIGHT,.16+.08*speed+.028*sway))
+	if _hem>=0:_rig.set_bone_pose_rotation(_hem,Quaternion(Vector3.RIGHT,.23+.275*speed+.05*sway))
+	# Free both hands, retaining item IDs and the original attachments.
+	for joint in [_sword,_shield]:
+		if joint>=0:_rig.set_bone_pose_scale(joint,Vector3.ONE*.0001)
+	if is_instance_valid(_stave_light):_stave_light.light_energy=0.
+	var contact=get_node_or_null("Contact")
+	if contact:
+		contact.visible=riding
+		contact.scale=Vector3(1.37,1.,2.05)
+
+func _reach_handle(tag:String,side:float,target:Vector3):
+	var shoulder:=_rig.find_bone("upperarm"+tag)
+	var elbow:=_rig.find_bone("lowerarm"+tag)
+	if shoulder<0 or elbow<0:return
+	var upper:=_rig.get_bone_global_pose(shoulder)
+	var fore:=_rig.get_bone_global_pose(elbow)
+	var a:=.307
+	var b:=.352
+	var arm:=upper.origin.direction_to(target)
+	var d:=clampf(upper.origin.distance_to(target),.12,a+b-.001)
+	var projection:=(a*a+d*d-b*b)/(2.*d)
+	var pole:=Vector3(side*.48,-1.,-.12).slide(arm).normalized()
+	var mid:=upper.origin+arm*projection+pole*sqrt(maxf(0.,a*a-projection*projection))
+	_set_orientation(shoulder,Basis(Quaternion(upper.basis.y.normalized(),upper.origin.direction_to(mid)))*upper.basis)
+	_set_orientation(elbow,Basis(Quaternion(fore.basis.y.normalized(),mid.direction_to(target)))*fore.basis)

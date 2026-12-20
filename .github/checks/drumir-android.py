@@ -7,7 +7,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests" / "drumir"))
 from web import Frame
 
-package = "io.github.emptyfoxs.echo.gnolltest"
+package = "io.github.emptyfoxs.drumir"
 output = Path("smoke")
 output.mkdir(exist_ok=True)
 
@@ -51,7 +51,7 @@ def run():
     installed = adb("install", "-r", "game.apk", timeout=180)
     assert "Success" in installed, installed
     version = adb("shell", "pm", "list", "packages", "--show-versioncode", package)
-    assert package in version and "versionCode:12" in version, version
+    assert package in version and "versionCode:13" in version, version
     print(version)
     time.sleep(6)
     adb("logcat", "-c")

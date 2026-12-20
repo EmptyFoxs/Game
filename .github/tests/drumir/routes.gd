@@ -20,7 +20,7 @@ func start():
 	var elapsed:=0
 	var seacount:=0
 	var sea_legs:=0
-	var classic:=[4,9,14,13,12,15,16,6,11,17,19,18,2,5,8,10,20,3,7,1,0]
+	var classic:=[4,9,32,30,14,13,29,12,15,16,27,6,11,17,19,34,18,2,5,8,10,20,35,3,31,7,33,1,28,0]
 	var voyage:=[21,26,24,22,23,25,0]
 	var shore_checks:=0
 	for i in classic+voyage:
@@ -36,14 +36,14 @@ func start():
 				g.update_camera(1.)
 				await process_frame
 			if w.travel_target==null:break
-		if i>=w.data.PORT_START and seacount>before:sea_legs+=1
+		if w.data.port(i) and seacount>before:sea_legs+=1
 		if w.pos().distance_to(goal)>1. or not w.known.has(i) or w.sail():
 			failures.append(i)
 			print("FAIL ",i," ",w.pos()," -> ",goal," ",g.notice," status=",g.state," terrain=",w.sail())
 			break
 		else:print("reached ",i,"  ",w.pos()," boat ",seacount," nodes ",get_node_count())
 		await process_frame
-		if i>=w.data.PORT_START:
+		if w.data.port(i):
 			var den:Vector2=w.packs.lair(i)
 			for destination in [goal+Vector2(-39,4.85),goal+Vector2(0,-7),den]:
 				w.enter(goal+w.START)
@@ -63,7 +63,7 @@ func start():
 			w.enter(goal)
 			await process_frame
 	if shore_checks!=18:failures.append("Missing harbour, beacon or lair test")
-	if w.count()!=27 or w.known.size()!=w.count() or sea_legs!=6 or w.pos().distance_to(w.center(0))>1.:
+	if w.count()!=36 or w.known.size()!=w.count() or sea_legs!=6 or w.pos().distance_to(w.center(0))>1.:
 		failures.append("Incomplete island circuit or missing return to town")
 	print("RESULT: ",w.known.size()," discoveries, island crossings ",sea_legs,", shore routes ",shore_checks,", failures ",failures," seconds ",elapsed/30," at sea ",seacount/30)
 	g.queue_free()

@@ -2,6 +2,7 @@ extends RefCounted
 
 var g
 var active:=false
+var gates=preload("res://journey/gates.gd").new()
 var data=preload("res://wild/geo.gd").new()
 var sea=preload("res://wild/water.gd").new()
 var climate=preload("res://wild/climate.gd").new()
@@ -148,6 +149,7 @@ func unload():
 	focus=""
 func enter(at:Vector2,resuming:=false):
 	if not inside(at):at=START
+	g.locals.saved=false
 	g.trail.resume_trail=false
 	g.spawn_stage(0,false,false,true)
 	saved=true
@@ -166,6 +168,7 @@ func enter(at:Vector2,resuming:=false):
 		loc=nearest_free(at,.4)
 		g.hero.position=g.floor_pos(loc)
 	sea.update(g,loc,not data.land(loc),0.)
+	g.stable.tick(0.)
 	places.set_focus(loc)
 	check_area(loc)
 	if resuming:
@@ -194,7 +197,7 @@ func travel_cost(i:int)->int:
 func travel(i:int):
 	var price:=travel_cost(i)
 	if price<0 or g.town.data.silver<price:return
-	var ferry:bool=i>=data.PORT_START or region(pos())>=data.PORT_START
+	var ferry:bool=data.port(i) or data.port(region(pos()))
 	g.town.data.silver-=price
 	waypoint=null
 	last_hp=g.hp/g.max_hp
@@ -210,11 +213,13 @@ func check_area(p:Vector2):
 	var i:=region(p)
 	if i!=last_area:
 		last_area=i
-		g.note(hub_name(i)+"   ·   Ур. %d–%d"%[level(i),mini(40,level(i)+4)],2.)
+		g.emit_event("reach",i)
+		if not sail():g.note(hub_name(i)+"   ·   Ур. %d–%d"%[level(i),mini(40,level(i)+4)],2.)
 	if p.distance_squared_to(center(i))<15.*15.:
 		marker=i
 		if not visited(i):
 			known[i]=true
+			g.emit_event("visit",i)
 			var xp:=65+level(i)*4
 			gain(xp,5,[])
 			g.note("Открыто   ·   %s    +%d опыта"%[hub_name(i),xp],3.)
@@ -292,6 +297,7 @@ func build_chunk(k:Vector2i):
 		things.append(s)
 		spec.append(t.pos-c)
 	if hub:
+		gates.anchors(self,i,c,spec,things)
 		var service_pos=[Vector2(-4,2),Vector2(4,-2),Vector2(-4,-3),Vector2.ZERO,Vector2(0,-5)]
 		for n in (5 if i==0 else 3):
 			var q:Vector2=service_pos[n]
@@ -328,7 +334,7 @@ func build_chunk(k:Vector2i):
 			var local:Vector2=[Vector2(1.6,7.8),Vector2(3.2,9.),Vector2(-2,8.5)][j]
 			spec.append(local)
 			things.append({"key":"starter"+str(j),"pos":c+local,"kind":data.KINDS[j],"title":data.LABELS[j],"slot":j})
-	var blocks:Array=scenery.build(biome(i),seed_id,section,hub,spec)
+	var blocks:Array=scenery.build(biome(i),seed_id,section,hub,spec,i,g.locals.DEPTH)
 	blocks.append_array(jetty)
 	if hub:blocks.append_array(places.build(i,section))
 	climate.chunk(section,i,hub)
@@ -342,7 +348,8 @@ func spawn_site(k:Vector2i,item:Dictionary):
 	tile.root.add_child(holder)
 	holder.position=g.floor_pos(item.pos-Vector2(k)*CELL)
 	var kind:String=item.kind
-	if kind=="npc":
+	if kind in ["door","depth"]:gates.build(self,item,holder,tile.solid)
+	elif kind=="npc":
 		var unit=Npc.new()
 		holder.add_child(unit)
 		unit.setup(item.get("model","citizen"))
@@ -392,12 +399,15 @@ func use(selected:=""):
 	if focus.is_empty() or g.hp<=0 or g.page!="":return
 	stop_walk()
 	var s:Dictionary=objs[focus]
-	if s.has("quest"):
+	if s.kind in ["door","depth"]:
+		g.locals.enter(s.area,"city" if s.kind=="door" else "dungeon")
+	elif s.has("quest"):
 		tales.use(s.key)
 	elif s.kind=="flotsam":
 		if not sail():return
 		depleted[s.key]=travel_time+SALVAGE_TIME
 		g.gear.add_pearl(s.pearls)
+		g.emit_event("salvage",region(s.pos))
 		gain(12,0,[])
 		g.sound.play("loot")
 		g.ring(s.pos,1.08,Color("66f4d8"),.66)
@@ -406,6 +416,7 @@ func use(selected:=""):
 		var n:int=s.slot
 		var quantity:=1+int(n<4)+int(trade.gather_bonus())
 		g.gear.materials[n]+=quantity
+		g.emit_event("gather",region(s.pos),str(n))
 		depleted[s.key]=travel_time+RESPAWN[n]
 		gain(6+n*2,0,[])
 		g.sound.play("loot")
@@ -604,6 +615,7 @@ func tick(dt:float):
 	stream(p)
 	places.set_focus(p)
 	sea.update(g,p,not data.land(p),dt)
+	g.stable.tick(dt)
 	climate.update(dt)
 	check_area(p)
 	since_scan-=dt
@@ -640,6 +652,10 @@ func marker_overlay(h):
 		var font_size:=17
 		var length:float=h.BODY.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+24.
 		var rect:=Rect2(pt-Vector2(length*.5,15),Vector2(length,30))
+		if rect.position.y<285 and (rect.position.x<325 or rect.end.x>h.size.x-185):
+			if it.kind!="npc":continue
+			pt.y=305.
+			rect.position.y=290.
 		if atlas.obscured(h,rect):continue
 		var covered:=false
 		for taken in occupied:

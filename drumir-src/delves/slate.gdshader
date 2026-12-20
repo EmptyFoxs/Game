@@ -1,0 +1,137 @@
+shader_type spatial;
+render_mode cull_disabled, fog_disabled, specular_schlick_ggx;
+
+// Geometry is built once on entry. The red/green/blue channels of the small
+// light field store local torch and mineral glows. Alpha stores contact shade.
+uniform sampler2D bricks : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D rock : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D floor_map : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D plank : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform sampler2D glow : repeat_disable, filter_linear;
+uniform vec2 focus;
+uniform bool magma=false;
+uniform bool woodland=false;
+uniform bool cave=false;
+varying vec3 world;
+varying vec3 axis;
+varying vec3 eye;
+varying vec3 tint;
+void vertex(){
+    if(UV.x>9.5){
+        float swing=.15*sin(TIME*3.14159);
+        VERTEX.x+=(1.79-VERTEX.y)*swing;
+        VERTEX.y+=(1.79-VERTEX.y)*swing*swing*.5;
+    }
+    world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+    eye=MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
+    axis=mat3(MODEL_MATRIX)*NORMAL;
+    tint=OUTPUT_IS_SRGB?COLOR.rgb*.87:COLOR.rgb*COLOR.rgb;
+}
+void fragment(){
+    vec3 p=world;
+    float mat=UV.x;
+    vec3 n=normalize(axis);
+    if(p.y>.46){
+        // Keep the hero, nearby opponents and the base of walls legible in
+        // narrow passages. No transparent sorting and no extra render pass.
+        vec3 start=vec3(focus.x,1.04,focus.y);
+        vec3 v=p-start;
+        vec3 ray=eye-start;
+        float t=dot(v,ray)/max(dot(ray,ray),.1);
+        vec3 delta=v-t*ray;
+        if(t>.02 && t<1.){
+            float d=dot(delta,delta);
+            float mask=smoothstep(.46,.93,p.y)*(1.-smoothstep(.59,1.67,d));
+            if(fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<mask)discard;
+        }
+    }
+    vec3 ns=abs(n);
+    bool top=ns.y>max(ns.x,ns.z);
+    vec2 uv=top?p.xz:(ns.z>ns.x?vec2(p.x,-p.y):vec2(p.z,-p.y));
+    vec4 lights=texture(glow,p.xz/54.+.5);
+    float ao=lights.a;
+    vec3 local=lights.rgb;
+    float depth=.20;
+    float rough=.82;
+    float metal=0.;
+    float specular=.25;
+    vec2 slope=texture(relief,uv*.39).xy*2.-1.;
+    vec3 body=tint;
+    vec3 lamp=vec3(0.);
+    float stone=OUTPUT_IS_SRGB?1.19:2.41;
+    if(mat<.5){
+        body*=texture(bricks,uv*.39).rgb*stone;
+    }else if(mat<1.5){
+        body*=texture(plank,uv*.52).rgb*stone*1.1;
+        depth=.12;
+    }else if(mat<2.5 || mat>9.5){
+        metal=.63;
+        rough=.29;
+        depth=.03;
+        lamp=tint*.045;
+    }else if(mat<3.5){
+        body*=texture(rock,uv*.36).rgb*stone;
+        depth=.43;
+    }else if(mat<4.5){
+        float pulse=.9+.21*sin(TIME*4.9+p.x*4.+p.y*6.)+.07*sin(p.z*5.+TIME*10.);
+        lamp=tint*(OUTPUT_IS_SRGB?.97:1.75)*pulse;
+        depth=0.;
+    }else if(mat<5.5){
+        rough=.19;
+        metal=.29;
+        depth=.07;
+        lamp=tint*(.14+.07*sin(TIME*1.59+p.z+p.y*2.1));
+    }else if(mat<6.5){
+        depth=.04;
+    }else if(mat<7.5){
+        // The floor shimmers near seepage and becomes dry in central aisles.
+        float patch=texture(grain,p.xz*.147).r;
+        vec3 chips=texture(rock,uv*.29).rgb;
+        vec3 paving=texture(floor_map,uv*.235).rgb;
+        float coverage=woodland?.73:clamp(ao*ao*.8+(patch-.45)*(cave?1.8:.35),.0,1.);
+        body*=mix(chips,paving,coverage)*stone*(.59+.47*patch);
+        if(cave)body*=vec3(.85,.96,1.);
+        rough=.38+ao*.36;
+        depth=.34;
+    }else if(mat<8.5){
+        vec2 drift=TIME*vec2(.014,.028);
+        vec2 field=p.xz*vec2(.094,.13);
+        float eddy=texture(grain,field+drift).r-.5;
+        float fold=texture(grain,field.yx*1.35-drift.yx+eddy*.49).r-.5;
+        vec2 bent=field+vec2(fold,eddy)*.39;
+        float curl=texture(grain,bent*vec2(1.33,2.7)+drift).r-.5;
+        float ripple=texture(grain,bent.yx*vec2(3.1,2.6)-drift).r-.5;
+        slope=vec2(eddy+.68*curl,fold+ripple);
+        float crest=curl+ripple*.45+eddy*.36;
+        float foam=smoothstep(.22,.40,crest+max(.0,ao-.24)*.67);
+        float vein=1.-smoothstep(.01,.08,abs(fold+eddy*.65+curl*.21));
+        vec3 fire=mix(vec3(.25,.023,.013),tint,clamp(.65+crest*1.7,.0,1.));
+        body=magma?fire*.59:tint*(.47+.43*eddy+.3*fold);
+        lamp=magma?(fire*.91+vein*vec3(.39,.21,.019)):body*(.34+curl*.4)+foam*vec3(.19,.36,.45);
+        float shade=smoothstep(.04,.25,ao+eddy*.16);
+        body*=shade;
+        lamp*=shade;
+        rough=magma?.81:.27;
+        specular=magma?.0:.26*shade;
+        metal=magma?.0:.25*shade;
+        depth=.75;
+    }else{
+        body*=texture(rock,uv*.21).rgb*.39;
+        specular=0.;
+        depth=.36;
+    }
+    vec3 tangent=top || ns.z>ns.x ? vec3(1.,0.,0.) : vec3(0.,0.,1.);
+    vec3 bitan=top ? vec3(0.,0.,1.) : vec3(0.,1.,0.);
+    NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*(tangent*slope.x+bitan*slope.y)*depth);
+    float fade=smoothstep(.22,.91,p.y);
+    float lightfall=1.-.67*smoothstep(2.45,5.75,p.y);
+    float reach=1.-.96*smoothstep(4.5,15.,length(p.xz-focus));
+    ALBEDO=body*mix(.49,.81,ao)*lightfall*reach;
+    ROUGHNESS=rough;
+    METALLIC=metal;
+    SPECULAR=specular;
+    AO=mix(.37,1.,max(ao,fade));
+    EMISSION=(lamp+body*local*1.19*lightfall+local*.025)*reach;
+}

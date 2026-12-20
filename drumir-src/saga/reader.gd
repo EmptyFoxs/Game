@@ -1,0 +1,285 @@
+extends "res://wild/tales/panel.gd"
+
+const BOOK=preload("res://saga/volumes.gd")
+const ICON=[3,0,4,5,1,2,8,6,7]
+const SUBTITLES={"lights":"Световой замок","bridge":"Переправа","runes":"Порядок знаков","mind":"Найди ответ","vow":"Твоё решение","read":"Последний шаг"}
+const DIM=Color("c0b9a6")
+const PAPER=Color("141717")
+const JADE=Color("76c8b3")
+const GOLDEN=Color("ebcc8e")
+
+func _accent(b:int)->Color:
+	return Color(BOOK.COLORS[b])
+
+func _plate(h,box:Rect2,accent:Color):
+	h.draw_leather(box,.07)
+	h.grad(box,Color(accent,.08),Color(BACK,.32),true)
+	h.rim(box,9,Color(accent,.76),Color(h.BRASS,.82))
+	h.rim(box.grow(-6),5,Color(accent,.25),Color(accent,.2))
+
+func _card(h,saga,b:int,p:Vector2):
+	var box:=Rect2(p,Vector2(220,148))
+	var sel:bool=b==saga.selected
+	var cmd:="saga_book"+str(b)
+	h.zones[cmd]=box
+	var hot:bool=box.has_point(h.hover) and not h.touch
+	var done:int=saga.completed(b)
+	var current:bool=b==saga.book(saga.current())
+	var open:bool=current or done>0
+	var color:=_accent(b)
+	var edge:=color if open or sel else color.darkened(.25)
+	h.draw_rect(box.grow(3),Color(BACK,.67))
+	h.draw_leather(box,.13)
+	h.grad(box,Color(color,.37 if sel or hot else (.18 if open else .07)),Color(BACK,.25),true)
+	h.rim(box,7,h.HIGHLIGHT if sel else Color(edge,.63),edge if sel else h.BRASS)
+	h.rim(box.grow(-6),4,Color(edge,.5 if sel else .16),Color(edge,.13))
+	h.draw_rect(Rect2(p+Vector2(7,7),Vector2(7,134)),Color(color,.42 if sel else .2))
+	for y in [22,26,118,122]:
+		h.draw_rect(Rect2(p+Vector2(5,y),Vector2(12,2)),edge)
+	h.words(BOOK.ROMAN[b],p+Vector2(46,27),27,edge,h.TITLE)
+	h.draw_line(p+Vector2(73,28),p+Vector2(181,28),Color(edge,.5),1.)
+	h.gem(p+Vector2(188,28),6,edge)
+	if not sel:h.gem(p+Vector2(188,28),4,h.INK)
+	_fit(h,BOOK.TITLES[b],p.x+116,p.y+65,187,h.IVORY if open or sel else DIM,h.TITLE,29)
+	for j in BOOK.STEPS:
+		var dot:=p+Vector2(61+22*j,101)
+		h.gem(dot,6,edge if j<done else Color(edge,.5))
+		if j>=done:h.gem(dot,4,PAPER)
+	var status:="Завершена" if done==BOOK.STEPS else ("Глава %d"%(done+1) if open else "Впереди")
+	if current and saga.receipt:status="Итог главы"
+	h.words(status,p+Vector2(116,124),17,edge if open or sel else DIM)
+
+func _shelf(h,saga,p:Vector2):
+	var b:int=saga.selected
+	var c:=_accent(b)
+	var id:int=saga.book(saga.current())
+	var current:=id==b
+	var done:int=saga.completed(b)
+	var valid:=current or done>0
+	h.words("К Н И Ж Н А Я   К А М П А Н И Я",p+Vector2(640,28),16,h.GOLD)
+	h.words("Играть, чтобы жить",p+Vector2(640,73),52,h.IVORY,h.TITLE)
+	if not current:h.button("saga_book"+str(id),"К текущей книге",p+Vector2(165,60),250)
+	elif saga.active:h.button("saga_pause","Отложить",p+Vector2(165,60),250)
+	for i in BOOK.TITLES.size():
+		_card(h,saga,i,p+Vector2(38+(i%3)*232,122+floori(i/3.)*160))
+	var aside:=p+Vector2(745,122)
+	_plate(h,Rect2(aside,Vector2(497,468)),c)
+	h.medallion(aside+Vector2(65,64),35,ICON[b],c)
+	h.words("Книга "+BOOK.ROMAN[b],aside+Vector2(121,42),18,c,h.BODY,0.)
+	_fit(h,BOOK.TAGS[b],aside.x+121,aside.y+75,348,h.IVORY,h.TITLE,32,0.)
+	_bar(h,aside+Vector2(30,120),437)
+	_paragraph(h,BOOK.INTRO[b],aside+Vector2(30,144),437,188)
+	var line:String="После книги «"+BOOK.TITLES[maxi(0,b-1)]+"»"
+	if valid:line="Завершено глав   %d  /  %d"%[done,BOOK.STEPS]
+	_fit(h,line,aside.x+249,aside.y+353,438,c,h.BODY,20)
+	var at:=aside+Vector2(249,413)
+	if current:
+		var action:="Продолжить"
+		if saga.receipt:action="Итог главы"
+		elif saga.finished():action="Эпилог"
+		elif done==0 and not saga.active:action="Начать книгу"
+		h.button("saga_play",action,at,402,true,66)
+	elif valid:h.button("saga_history","Открыть записи",at,402,true,66)
+	else:h.words("Книга ещё закрыта",at,24,DIM)
+	_footer(h,saga,p)
+	if current and done>0:h.button("saga_history","Записи книги",p+Vector2(1045,654),322)
+	else:h.words("Пройдено  %d  /  %d"%[saga.answers.size(),saga.TOTAL],p+Vector2(1045,654),22,h.GOLD)
+
+func _footer(h,saga,p:Vector2):
+	_bar(h,p+Vector2(54,606),1172)
+	h.words(saga.ally(),p+Vector2(52,654),27,h.IVORY,h.TITLE,0.)
+	h.gem(p+Vector2(369,654),6,h.GOLD)
+	h.words(saga.score(),p+Vector2(400,654),21,GOLDEN,h.BODY,0.)
+
+func _left(h,saga,i:int,p:Vector2):
+	var ch:Array=BOOK.CHAPTERS[i]
+	var c:=_accent(saga.book(i))
+	_plate(h,Rect2(p,Vector2(526,468)),c)
+	h.medallion(p+Vector2(59,60),32,ICON[saga.book(i)],c)
+	_fit(h,ch[1],p.x+112,p.y+47,386,h.IVORY,h.TITLE,31,0.)
+	_fit(h,saga.g.wild.hub_name(ch[3][1]),p.x+112,p.y+79,386,c,h.BODY,19,0.)
+	_bar(h,p+Vector2(30,116),466)
+	var echo:String=saga.echo(i)
+	if saga.view=="chapter" and saga.scout==3:echo="Разведка завершена. Отряд прошёл без боя."
+	var label:="Ранее в пути"
+	if echo=="" and BOOK.VOICE.has(i):
+		label=ch[1]
+		echo="— "+BOOK.VOICE[i]
+	var text:String=ch[2].replace("{имя}",saga.g.build.hero_name)
+	_paragraph(h,text,p+Vector2(30,143),465,190 if not echo.is_empty() else 272)
+	if not echo.is_empty():
+		h.words(label,p+Vector2(30,353),18,c,h.BODY,0.)
+		_paragraph(h,echo,p+Vector2(30,378),465,70)
+
+func _objective(h,saga,p:Vector2):
+	var count:="   %d / %d"%[saga.count,saga.needed()] if saga.goal()[0] in ["kill","gather"] else ""
+	if BOOK.SCOUT.has(saga.current()):
+		h.button("saga_fight","Сражение",p+Vector2(190,51),245,saga.scout==0)
+		h.button("saga_scout","Разведка",p+Vector2(468,51),245,saga.scout==1)
+	else:h.words("Задание",p+Vector2(329,52),23,h.GOLD)
+	_fit(h,saga.destination()+count,p.x+329,p.y+115,592,h.IVORY,h.TITLE,43)
+	_fit(h,saga.where(),p.x+329,p.y+168,592,JADE,h.BODY,23)
+	_bar(h,p+Vector2(55,207),548)
+	_paragraph(h,saga.instructions(),p+Vector2(55,232),548,111)
+	if saga.assisted():
+		var ally:="Мира соберёт один образец." if saga.bond()==0 else "Ветераны возьмут одного противника."
+		h.words(ally,p+Vector2(329,348),20,JADE)
+	h.button("saga_go","В путь",p+Vector2(329,410),409,true,69)
+
+func _result(h,saga,i:int,p:Vector2,history:bool):
+	var e:Array=saga.scene(i)
+	var choice:int=saga.answers[i]
+	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
+	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	_fit(h,head,p.x+329,p.y+51,586,h.HIGHLIGHT,h.TITLE,35)
+	_bar(h,p+Vector2(45,93),568)
+	_paragraph(h,body,p+Vector2(45,124),568,170)
+	if history:
+		h.words("Запись  %d  /  %d"%[i%BOOK.STEPS+1,saga.completed(saga.book(i))],p+Vector2(329,328),21,JADE)
+		if i%BOOK.STEPS>0:h.button("saga_prev","Раньше",p+Vector2(178,406),258)
+		if i%BOOK.STEPS+1<saga.completed(saga.book(i)):h.button("saga_forward","Дальше",p+Vector2(480,406),258)
+		return
+	var prize:="Награда уже получена"
+	if saga.awarded:
+		prize="+%d опыта     +%d серебра"%[saga.xp(i),saga.silver(i)]
+		var loot:String=saga.reward(i,choice)
+		if loot!="":prize+="     +"+loot
+	_fit(h,prize,p.x+329,p.y+330,572,JADE,h.BODY,23)
+	var btn:="Следующая глава"
+	if saga.finished():btn="Эпилог"
+	elif i%BOOK.STEPS==BOOK.STEPS-1:btn="К следующей книге"
+	h.button("saga_next",btn,p+Vector2(329,407),446,true,68)
+
+func _tile(h,saga,n:int,label:String,p:Vector2,w:float,height:=62.0,enabled:=true):
+	var r:=Rect2(p-Vector2(w,height)*.5,Vector2(w,height))
+	var hint:bool=n==saga.suggested
+	if enabled:h.zones["saga_pick"+str(n)]=r
+	var active:bool=enabled and r.has_point(h.hover) and not h.touch
+	var edge:=JADE if hint else (GOLDEN if active else Color("8d744c"))
+	if not enabled:edge=edge.darkened(.55)
+	var top:=Color("2a655c") if hint else (Color("534330") if active else Color("302b25"))
+	h.grad(r,top if enabled else Color("131b1c"),Color("141312"),true)
+	h.rim(r,6,edge,Color(edge,.66))
+	if hint:h.rim(r.grow(-4),4,edge,edge)
+	_fit(h,label,p.x,p.y,w-18,h.IVORY if enabled else DIM,h.BODY,23)
+
+func _bridge(h,saga,e:Array,p:Vector2):
+	var state:int=saga.state
+	var side:=int(bool(state&8))
+	for k in 2:
+		var names:=[]
+		for n in 3:
+			if int(bool(state&(1<<n)))==k:names.append(e[2][n])
+		var pos:=p+Vector2(170+k*318,182)
+		var title:="Здесь" if k==0 else "Цель"
+		if k==side:title+="   ·   ты"
+		h.words(title,pos,20,JADE if k==side else h.GOLD)
+		_fit(h,"   ·   ".join(names) if not names.is_empty() else "Пусто",pos.x,pos.y+35,285,h.IVORY,h.BODY,21)
+	h.gem(p+Vector2(329,201),7,h.GOLD)
+	for n in 4:
+		var enabled:=n==3 or int(bool(state&(1<<n)))==side
+		_tile(h,saga,n,"Без груза" if n==3 else e[2][n],p+Vector2(94+157*n,290),147,73,enabled)
+
+func _lights(h,saga,p:Vector2):
+	for n in 9:
+		var pos:=p+Vector2(153+99*(n%3),165+floori(n/3.)*68)
+		var on:=bool(saga.state&(1<<n))
+		var hint:bool=saga.suggested==n
+		var r:=Rect2(pos-Vector2(45,30),Vector2(90,60))
+		h.zones["saga_pick"+str(n)]=r
+		h.grad(r,Color("d9a64a") if on else Color("263338"),Color("79512e") if on else BACK,true)
+		h.rim(r,7,JADE if hint else h.BRASS,JADE if hint else Color(h.BRASS,.66))
+		h.gem(pos,16,h.HIGHLIGHT if on else Color("5e7779"))
+		if not on:h.gem(pos,12,BACK)
+		if hint:
+			h.rim(r.grow(-4),4,JADE,JADE)
+			h.draw_circle(pos,22.,JADE,false,3.,true)
+	h.words("Зажги все",p+Vector2(505,176),20,h.GOLD)
+	h.words("Нажатие",p+Vector2(505,218),19,DIM)
+	h.words("меняет знак",p+Vector2(505,244),19,DIM)
+	h.words("и соседей",p+Vector2(505,270),19,DIM)
+	h.words("по кресту",p+Vector2(505,296),19,DIM)
+
+func _encounter(h,saga,p:Vector2):
+	var e:Array=saga.encounter()
+	var kind:String=e[0]
+	h.words("Донесение разведки" if saga.scout==2 else SUBTITLES[kind],p+Vector2(329,38),31,h.HIGHLIGHT,h.TITLE)
+	if kind=="vow":
+		for n in 2:
+			var at:=p+Vector2(329,137+166*n)
+			var line:="Забота   ·   2 льна" if n==0 else "Дозор   ·   1 кристалл"
+			if saga.current()==saga.BOND:line+="   ·   "+("Помощь при сборе" if n==0 else "Помощь в бою")
+			h.words(line,at,21,JADE if n==0 else GOLDEN)
+			_tile(h,saga,n,e[1+2*n],at+Vector2(0,59),455,73)
+		return
+	if kind=="read":
+		h.medallion(p+Vector2(329,196),72,ICON[saga.book(saga.current())])
+		h.button("saga_pick0",e[1],p+Vector2(329,351),508,true,70)
+		return
+	var allowed:={"mind":115,"lights":68,"runes":110,"bridge":93}
+	_paragraph(h,e[1],p+Vector2(30,65),598,allowed[kind])
+	match kind:
+		"mind":
+			for n in 3:_tile(h,saga,n,e[2][n],p+Vector2(329,214+69*n),510)
+		"lights":_lights(h,saga,p)
+		"bridge":_bridge(h,saga,e,p)
+		"runes":
+			for n in 4:
+				var pos:=p+Vector2(94+n*157,221)
+				h.gem(pos,15,JADE if n<saga.state else h.BRASS)
+				if n>=saga.state:h.gem(pos,12,BACK)
+				else:h.words(str(n+1),pos,16,h.IVORY)
+				_tile(h,saga,n,e[2][n],pos+Vector2(0,73),147,73)
+	if saga.message!="":
+		if kind=="mind":_fit(h,saga.message,p.x+225,p.y+422,387,JADE,h.BODY,19)
+		else:_fit(h,saga.message,p.x+329,p.y+356,590,JADE,h.BODY,19)
+	if kind!="mind":h.button("saga_reset","Сначала",p+Vector2(191,418),222)
+	h.button("saga_hint","Подсказка",p+Vector2(531 if kind=="mind" else 467,418),190 if kind=="mind" else 222)
+
+func _chapter(h,saga,p:Vector2):
+	var history:bool=saga.view=="diary"
+	var i:int=saga.diary if history else saga.current()
+	var b:int=saga.book(i)
+	h.button("saga_shelf" if not history else "saga_back","Все книги",p+Vector2(165,60),250)
+	var head:="%s. %s    ·    Глава %d из %d"%[BOOK.ROMAN[b],BOOK.TITLES[b],i%BOOK.STEPS+1,BOOK.STEPS]
+	_fit(h,head,p.x+640,p.y+29,660,_accent(b),h.BODY,20)
+	_fit(h,BOOK.CHAPTERS[i][0],p.x+640,p.y+78,665,h.IVORY,h.TITLE,44)
+	_left(h,saga,i,p+Vector2(38,122))
+	var right:=p+Vector2(584,122)
+	_plate(h,Rect2(right,Vector2(658,468)),_accent(b))
+	if history or saga.receipt:_result(h,saga,i,right,history)
+	elif not saga.ready():_objective(h,saga,right)
+	else:_encounter(h,saga,right)
+	_footer(h,saga,p)
+	if history:h.words("Записи разведчика",p+Vector2(1045,654),24,h.GOLD)
+	else:
+		var seen:bool=saga.current()<saga.paid
+		var line:="Итог главы" if saga.receipt else ("Повторное прохождение" if seen else "+%d опыта   ·   +%d серебра"%[saga.xp(i),saga.silver(i)])
+		_fit(h,line,p.x+1048,p.y+654,350,JADE,h.BODY,21)
+
+func _ending(h,saga,p:Vector2):
+	var check:bool=saga.view=="confirm"
+	h.button("saga_shelf","Все книги",p+Vector2(165,60),250)
+	h.words("Эпилог",p+Vector2(640,60),51,h.IVORY,h.TITLE)
+	_plate(h,Rect2(p+Vector2(130,124),Vector2(1020,455)),_accent(8))
+	for n in 9:
+		h.medallion(p+Vector2(288+88*n,192),28,ICON[n],_accent(n))
+	h.words("Начать новый путь?" if check else saga.ending(),p+Vector2(640,280),45,h.HIGHLIGHT,h.TITLE)
+	var body:String="Записи и решения девяти книг заменятся новым прохождением. Герой сохранит уровень, имущество и награды. За повторные главы наград нет." if check else saga.epilogue()
+	_paragraph(h,body,p+Vector2(206,331),866,136)
+	if check:
+		h.button("saga_back","Отмена",p+Vector2(432,514),342)
+		h.button("saga_again","Начать заново",p+Vector2(840,514),342,true)
+	else:h.button("saga_repeat","Пройти ещё раз",p+Vector2(640,514),398)
+	_footer(h,saga,p)
+
+func draw(h,saga):
+	var p:Vector2=h.size*.5-Vector2(640,360)
+	h.draw_rect(Rect2(Vector2.ZERO,h.size),Color(BACK,.91))
+	h.draw_leather(Rect2(p+Vector2(16,8),Vector2(1248,704)),.045)
+	h.rim(Rect2(p+Vector2(16,8),Vector2(1248,704)),13,h.BRASS,Color("473b2b"))
+	h.button("saga_close","К игре",p+Vector2(1115,60),250)
+	match saga.view:
+		"chapter","diary":_chapter(h,saga,p)
+		"ending","confirm":_ending(h,saga,p)
+		_:_shelf(h,saga,p)

@@ -2,12 +2,15 @@ extends RefCounted
 # Project the painter's chart to a metric grid. Town centres coincide with chunk origins.
 const ORIGIN=Vector2(750,470)
 const PORT_START=21
+const PORT_END=27 # exclusive, mainland regions resume after the islands
 const NAMES=["Ясный город","Холм Гнолов","Костяная крепость","Потерянный город","Зелёный лес","Лесной замок","Мрачная долина","Фронтир","Дикий лес","Соляные топи","Терракотовый каньон","Крепость Серебро","Рудники Эльдорадо","Пещеры Арха","Фритаун","Тёмные земли","Изначальный город","Долина Страха","Первохрам","Мёртвые земли","Склеп Хроноса",
-	"Пенный причал","Медная бухта","Остров стекла","Сад прилива","Белый дозор","Чёрный мыс"]
+	"Пенный причал","Медная бухта","Остров стекла","Сад прилива","Белый дозор","Чёрный мыс",
+	"Серый Бастион","Замок Котов","Каменный лес","Цитадель Асмодея","Южный замок","Крепость Йаванны","Нефритовый Столб","Цитадель Стоединого","Город Тысячи Статуй"]
 const CELLS=[Vector2i(0,0),Vector2i(6,1),Vector2i(9,-2),Vector2i(2,10),Vector2i(-4,1),Vector2i(12,0),Vector2i(2,-4),Vector2i(0,6),Vector2i(14,3),Vector2i(-5,3),Vector2i(11,6),Vector2i(3,-7),Vector2i(-14,-6),Vector2i(-13,-2),Vector2i(-12,2),Vector2i(-6,-5),Vector2i(-3,-4),Vector2i(9,-6),Vector2i(9,-4),Vector2i(15,-7),Vector2i(13,10),
-	Vector2i(-9,5),Vector2i(-8,-9),Vector2i(-6,-8),Vector2i(-7,12),Vector2i(11,-10),Vector2i(-6,9)]
-const LEVELS=[1,5,9,12,2,15,18,21,24,28,32,36,19,12,7,23,17,26,29,34,38,4,9,14,19,25,32]
-const BIOMES=[0,1,2,3,4,5,6,7,8,9,10,11,1,3,0,6,3,8,5,2,3,9,1,3,4,11,10]
+	Vector2i(-9,5),Vector2i(-8,-9),Vector2i(-6,-8),Vector2i(-7,12),Vector2i(11,-10),Vector2i(-6,9),
+	Vector2i(0,-6),Vector2i(3,1),Vector2i(-16,-3),Vector2i(-15,6),Vector2i(-2,9),Vector2i(-5,6),Vector2i(9,2),Vector2i(13,-4),Vector2i(7,8)]
+const LEVELS=[1,5,9,12,2,15,18,21,24,28,32,36,19,12,7,23,17,26,29,34,38,4,9,14,19,25,32,8,11,14,24,26,28,31,34,38]
+const BIOMES=[0,1,2,3,4,5,6,7,8,9,10,11,1,3,0,6,3,8,5,2,3,9,1,3,4,11,10,2,7,8,10,0,5,4,6,3]
 const COLORS=[Color("b8ad7a"),Color("c58555"),Color("968e88"),Color("bd8643"),Color("78ad60"),Color("82bc8f"),Color("9d92ad"),Color("dcac60"),Color("548a5c"),Color("5eb6ac"),Color("e0815d"),Color("c5e1fc")]
 const RESOURCES=[[1,3,0],[0,4,2],[0,2,3],[4,3,0],[1,2,3],[1,3,4],[4,2,5],[2,1,0],[2,1,5],[3,4,1],[0,4,5],[4,0,5]]
 const LABELS=["Руда","Древесина","Шкуры","Лён","Кристалл","Эссенция"]
@@ -30,16 +33,18 @@ func _init():
 func world(px:Vector2)->Vector2:return (px-ORIGIN)*1.2
 func pixel(p:Vector2)->Vector2:return ORIGIN+p/1.2
 func center(i:int)->Vector2:return anchors[i]
+func port(i:int)->bool:return i>=PORT_START and i<PORT_END
 func region(p:Vector2)->int:
 	var closest:=0
 	var dist:=INF
-	for i in PORT_START:
+	for i in CELLS.size():
+		if port(i):continue
 		var d:=p.distance_squared_to(anchors[i])
 		if d<dist:
 			dist=d
 			closest=i
 	var shore:=closest
-	for i in range(PORT_START,CELLS.size()):
+	for i in range(PORT_START,PORT_END):
 		var d:=p.distance_squared_to(anchors[i])
 		if d<dist:
 			dist=d

@@ -12,6 +12,7 @@ uniform sampler2D blades : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D contact : repeat_disable, filter_linear;
 uniform bool town;
+uniform float road_cover = 1.;
 uniform float rainfall = 0.;
 varying float beach;
 varying vec2 world;
@@ -58,7 +59,7 @@ void fragment(){
         float fray = wear*2.7 + .25*(grit-.5);
         float lane = 1.-smoothstep(1.46,2.77,axis+fray);
         float yard = 1.-smoothstep(8.15,15.2,radius+fray*1.37);
-        road = max(yard,lane*(1.-smoothstep(19.2,23.89,radius)));
+        road = max(yard,lane*(1.-smoothstep(19.2,23.89,radius))) * road_cover;
         float cart = 1.-smoothstep(.028,.158,abs(axis-1.11+.18*wear));
         vec3 dust = mix(soil,tile, (.10+.6*stone)*smoothstep(.21,.76,broad+mid*.26));
         bed = mix(bed,dust*vec3(1.42,1.19,.97)*(1.-cart*.28),road);

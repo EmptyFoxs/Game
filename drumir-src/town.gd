@@ -54,8 +54,8 @@ func level()->int:
 	return rank
 
 func apply_bonus():
-	g.weapon_bonus=.12*data.weapon+.067*(level()-1)+g.gear.power()+g.wild.trade.power()
-	g.armor_bonus=.09*data.armor+.04*data.prayer+g.gear.armor()
+	g.weapon_bonus=g.life.power()+.12*data.weapon+.067*(level()-1)+g.gear.power()+g.wild.trade.power()
+	g.armor_bonus=g.life.armor()+.09*data.armor+.04*data.prayer+g.gear.armor()
 
 func award_wave():
 	var bit:int=1<<g.stage
@@ -85,6 +85,12 @@ func set_area(city:bool):
 	speaker=""
 	reply=""
 	autosave=0.
+	if not city and is_instance_valid(root):
+		root.hide()
+		root.queue_free()
+		root=null
+		npcs.clear()
+		walkers.clear()
 	if city and not is_instance_valid(root):
 		root=load("res://city/city.gd").new()
 		g.add_child(root)

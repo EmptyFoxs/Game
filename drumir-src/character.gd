@@ -10,6 +10,7 @@ const NAMES := [
 	["Гран", "Рунна", "Борек", "Зорин", "Хельда", "Гримвар", "Финна", "Дарг"]
 ]
 const BUDGET := 25
+const MAX_NAME := 14
 const BUILDS := [[10, 1, 3, 2, 9], [3, 11, 0, 6, 5], [7, 1, 10, 2, 5]]
 var race := 1
 var job := 1
@@ -39,7 +40,7 @@ func clean_name(value:String) -> String:
 		var n := ch.unicode_at(0)
 		if n >= 32 and n != 127 and (n < 0x200b or n > 0x206f) and n != 0xfeff:
 			clean += ch
-	return clean.left(14).strip_edges()
+	return clean.left(MAX_NAME).strip_edges()
 
 func valid() -> bool:
 	if race < 0 or race >= RACES.size() or job < 0 or job >= JOBS.size() or dye < 0 or dye >= DYES.size():

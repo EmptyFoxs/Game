@@ -16,79 +16,59 @@ const TEAL = Color("9cccca")
 
 var h
 var step := 0
-var name_field := LineEdit.new()
+var keyboard=preload("res://profiles/keyboard.gd").new()
+var name_field:LineEdit=keyboard.field
 var center := Vector2.ZERO
 var width := 0.0
 
 func setup(hud):
-	h = hud
-	name_field.name = "HeroName"
-	name_field.placeholder_text = "Введи имя"
-	name_field.max_length = 14
-	name_field.virtual_keyboard_enabled = true
-	name_field.virtual_keyboard_show_on_focus = true
-	name_field.select_all_on_focus = true
-	name_field.keep_editing_on_text_submit = false
-	name_field.add_theme_font_override("font", h.BODY)
-	name_field.add_theme_font_size_override("font_size", 26)
-	name_field.add_theme_color_override("font_color", h.IVORY)
-	name_field.add_theme_color_override("caret_color", h.GOLD)
-	name_field.add_theme_color_override("selection_color", Color("715330"))
-	for state in ["normal", "focus"]:
-		name_field.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	name_field.text_changed.connect(_name_changed)
-	name_field.text_submitted.connect(_name_submitted)
-	name_field.hide()
-	h.add_child(name_field)
+	h=hud
+	keyboard.setup(hud)
 
-func _name_changed(value:String):
-	h.game.draft.hero_name = h.game.draft.clean_name(value)
+func editing()->bool:
+	return keyboard.active
 
-func _name_submitted(value:String):
-	_name_changed(value)
-	_finish_name()
-
-func _finish_name():
-	if name_field.has_focus():
-		name_field.unedit()
-		name_field.release_focus()
-	name_field.text = h.game.draft.hero_name
+func sync_field():
+	keyboard.sync()
+	if h.game.profiles.transfer.opened:
+		h.game.profiles.transfer.input.visible=h.game.page=="profiles" and h.size.x>=h.size.y
 
 func open():
-	step = 0
-	name_field.hide()
-	name_field.text = h.game.draft.hero_name
+	step=0
+	if editing():keyboard.cancel()
+	name_field.text=h.game.draft.hero_name
 
 func close():
-	if name_field.has_focus():
-		name_field.unedit()
-		name_field.release_focus()
+	if editing():keyboard.cancel()
 	name_field.hide()
 
 func back():
-	if name_field.has_focus():
-		_finish_name()
-	elif step > 0:
-		step -= 1
-		name_field.hide()
+	if editing():
+		keyboard.cancel()
+	elif step>0:
+		step-=1
 		h.zones.clear()
 	else:
 		h.game.command("title")
 
+func _named(value:String):
+	h.game.draft.hero_name=value
+
 func press(cmd:String):
 	var profile = h.game.draft
-	if cmd == "name_input":
-		# Android touch events do not emulate left clicks in this project.
-		if not name_field.has_focus():
-			name_field.grab_focus()
-			name_field.edit()
-			name_field.select_all()
+	if editing():
+		keyboard.press(cmd)
 		return
-	if cmd == "prev":
+	if cmd=="open_heroes":
+		h.game.command("title")
+		h.game.command("profiles")
+		return
+	if cmd=="name_input":
+		keyboard.open(profile.hero_name,_named)
+		return
+	if cmd=="prev":
 		back()
 		return
-	if name_field.has_focus():
-		_finish_name()
 	var i := cmd.right(1).to_int()
 	if cmd.begins_with("origin"):
 		profile.race = i
@@ -119,7 +99,6 @@ func press(cmd:String):
 					h.zones.clear()
 					if step == 2:
 						name_field.text = profile.hero_name
-						name_field.show()
 			"enter":
 				if step == 2 and profile.valid():
 					h.game.command("enter")
@@ -161,6 +140,8 @@ func _preview():
 	h.grad(Rect2(0, y - 195, h.size.x, 195), Color("08080800"), Color("050506fa"), true)
 	h.words("Создание героя", Vector2(x, 43), 42, h.IVORY, h.TITLE)
 	h.linework(Vector2(x, 78), 140)
+	if step==0 and not h.game.has_save:
+		h.button("open_heroes","Перенести героя", Vector2(x, 132), 276, false, 57)
 	var margin := minf(x * .72, 260)
 	var pivot := Vector2(x, y - 94)
 	for s in [-1, 1]:
@@ -289,14 +270,18 @@ func _identity():
 	var right := center.x + width / 2
 	var y := center.y - 199
 	h.words("Имя", Vector2(left, y), 31, h.GOLD, h.TITLE, 0.0)
-	h.words("До %d знаков" % name_field.max_length, Vector2(right, y), 18, DIM, h.BODY, 1.0)
+	h.words("Коснись имени для ввода", Vector2(right, y), 19, TEAL, h.BODY, 1.0)
 	var field := Rect2(left, y + 28, width - 209, 64)
 	h.zones["name_input"] = field
 	h.draw_rect(field, Color("0c0c0f"))
-	h.rim(field, 7, h.HIGHLIGHT if name_field.has_focus() else h.BRASS, h.BRASS)
-	name_field.position = field.position + Vector2(14, 1)
-	name_field.size = field.size - Vector2(28, 2)
-	h.button("rollname", "Другое имя", Vector2(right - 96, y + 60), 192, false, 64)
+	h.rim(field, 7, h.GOLD, h.BRASS)
+	_label(profile.hero_name, field.position+Vector2(16,32), 27, field.size.x-70, h.IVORY, 0)
+	var tip:=field.end-Vector2(38,23)
+	h.draw_line(tip,tip+Vector2(20,-20),h.GOLD,7,true)
+	h.draw_line(tip+Vector2(-4,4),tip+Vector2(3,-3),h.HIGHLIGHT,3,true)
+	h.draw_line(tip+Vector2(14,-20),tip+Vector2(20,-14),h.INK,2,true)
+	h.draw_line(tip+Vector2(-5,7),tip+Vector2(23,7),h.BRASS,2,true)
+	h.button("rollname", "Случайное", Vector2(right - 96, y + 60), 192, false, 64)
 	h.words("Цвет плаща", Vector2(left, y + 133), 31, h.GOLD, h.TITLE, 0.0)
 	var block := (width - 24) / 3
 	for i in 3:
@@ -317,6 +302,9 @@ func _identity():
 	h.words("Уровень 1", center + Vector2(0, 172), 20, TEAL, h.BODY, 0.0)
 
 func paint():
+	if editing():
+		keyboard.draw()
+		return
 	width = panel_width(h.size.x)
 	center = Vector2(panel_center(h.size.x), h.size.y * .5).round()
 	_preview()

@@ -33,7 +33,7 @@ func read_save(cfg):
 	fresh()
 	var cleared=cfg.get_value("packs","guardians",{})
 	if cleared is Dictionary:
-		for i in range(w.data.PORT_START,w.count()):
+		for i in range(w.data.PORT_START,w.data.PORT_END):
 			if cleared.get(i,false)==true:_guardians[i]=true
 	var saved=cfg.get_value("packs","cooldowns",{})
 	if saved is Dictionary:
@@ -107,7 +107,7 @@ func _field(k:Vector2i)->Dictionary:
 	if p.distance_to(w.center(area))<26. or p.distance_to(lair(area))<15.:return {}
 	# The western pier and crew occupy a narrow approach north of z=7.
 	var relative:Vector2=p-w.center(area)
-	if area>=w.data.PORT_START and relative.x<0. and absf(relative.y-3.5)<12.5:return {}
+	if w.data.port(area) and relative.x<0. and absf(relative.y-3.5)<12.5:return {}
 	# The guard, salt and bell encounters are opened by a conversation.
 	# Random encounters must not add a second, visually identical wave.
 	for site in w.tales.sites():
@@ -342,11 +342,13 @@ func kill(f:Dictionary):
 	if advantage>5:xp=maxi(1,roundi(xp*maxf(.14,1.-(advantage-5)*.11)))
 	a.reward="+%d опыта  ·  +%d серебра"%[xp,silver]
 	# Cooldowns expire when the player leaves. First-clear rewards never do.
-	if boss and not a.story and a.region>=w.data.PORT_START:
+	if boss and not a.story and w.data.port(a.region):
 		if not guardian_defeated(a.region):
 			_guardians[a.region]=true
 			g.gear.add_pearl(2)
 			a.reward+="  ·  +2 жемчуга"
 		w.tales.guardian_down(a.region)
-	w.tales.kills(a.region,a.role,boss,a.story)
+	if not g.life.escort_pack(a.group):w.tales.kills(a.region,a.role,boss,a.story)
+	g.emit_event("kill",a.region,a.role)
+	if boss:g.emit_event("boss",a.region,"world")
 	w.gain(xp,silver,loot)

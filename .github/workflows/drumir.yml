@@ -37,17 +37,17 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Проверить установочный файл и подпись версии 0.8
+      - name: Проверить установочный файл и подпись версии 0.9
         if: steps.changed.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/Echo-Drumir-0.8.apk"
-          cat drumir/android/0.8-?? > "$apk"
-          echo "dceadfced3ccf04a3de6f385003b6881a7aed2e7446d22f7082207a3ed606dda  $apk" | sha256sum --check
+          apk="$RUNNER_TEMP/Echo-Drumir-0.9.apk"
+          cat drumir/android/0.9-?? > "$apk"
+          echo "060c94c9bf893e4798409124e6bb32120d69f0d2a0e68ecb438bd8ca5973476f  $apk" | sha256sum --check
           signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/certs.log"
-          grep -F 'certificate SHA-256 digest: 413b5546be122b24e5134ce38f1667c59678a01e6a06d7b3c24254f1e72a1d59' "$RUNNER_TEMP/certs.log"
+          grep -F 'certificate SHA-256 digest: df95c505f01c9e60a2b288f8f47d4b7f90b38dd0691e3c088c2854e00a95b734' "$RUNNER_TEMP/certs.log"
 
       - name: Опубликовать подписанную версию без замены существующего релиза
         if: steps.changed.outputs.publish == 'true'
@@ -55,16 +55,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=drumir-0.8
-          apk="$RUNNER_TEMP/Echo-Drumir-0.8.apk"
+          tag=drumir-0.9
+          apk="$RUNNER_TEMP/Echo-Drumir-0.9.apk"
           if git show-ref --verify --quiet "refs/tags/$tag"; then
-            gh release download "$tag" --pattern "Echo-Drumir-0.8.apk" --dir "$RUNNER_TEMP/existing"
-            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.8.apk"
+            gh release download "$tag" --pattern "Echo-Drumir-0.9.apk" --dir "$RUNNER_TEMP/existing"
+            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.9.apk"
             exit 0
           fi
           gh release create "$tag" "$apk" --target "$GITHUB_SHA" --prerelease \
-            --title "Эхо Друмира · Android 0.8.0" \
-            --notes "EmptyFoxs · Шесть маяков. 27 областей, две истории, морские находки и снаряжение «Прилив». Весь контент доступен без интернета. Для обновления с 0.7 установите APK поверх игры. Сохранения браузера и приложения раздельные."
+            --title "Эхо Друмира · Android 0.9.0" \
+            --notes "Живой Друмир. Создайте своего героя и пройдите 54 главы книжной саги. Откройте 36 поселений и 85 ярусов подземелий. Новая подпись Android. Игра установится рядом с 0.8, её прогресс останется в прежнем приложении. Не удаляйте старую версию, если хотите сохранить героя."
 
   build:
     if: github.ref == 'refs/heads/main'
@@ -129,7 +129,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          for suite in newareas beasts talents roam story packs play save portrait salvage climate pearls beacons routes; do
+          for suite in newareas beasts talents roam story packs play save portrait salvage climate pearls beacons routes profiles saga life districts delves mounts journey arsenal trail_save riddles; do
             timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
               --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -Eq 'ERROR:|^ERROR|FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
