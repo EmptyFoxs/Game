@@ -40,6 +40,8 @@ def run():
     adb("shell", "wm", "size", "540x960")
     adb("shell", "wm", "density", "200")
     adb("shell", "wm", "dismiss-keyguard")
+    # Confirm the system's first-use hint on this disposable AVD. It covers the hero selector.
+    adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
     installed = adb("install", "-r", "game.apk", timeout=180)
     assert "Success" in installed, installed
     version = adb("shell", "pm", "list", "packages", "--show-versioncode", package)
@@ -70,5 +72,5 @@ if __name__ == "__main__":
         log = adb("logcat", "-d", "-v", "brief", "Godot:V", "godot:V", "AndroidRuntime:E", "libc:F", "*:S")
         (output / "runtime.txt").write_text(log)
         print(log[-2000:])
-    if any(s in log for s in ("SCRIPT ERROR", "SHADER ERROR", "FATAL EXCEPTION", "Fatal signal")):
+    if any(s in log for s in ("SCRIPT ERROR", "SHADER ERROR", "Program linking failed", "FATAL EXCEPTION", "Fatal signal")):
         raise RuntimeError("Runtime error in Android log")
