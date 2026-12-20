@@ -42,16 +42,12 @@ def run():
     adb("shell", "wm", "dismiss-keyguard")
     # Confirm the system's first-use hint on this disposable AVD. It covers the hero selector.
     adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
-    # Finish rotation, size, and density changes before Godot creates its render surface.
-    adb("shell", "wm", "user-rotation", "lock", "1")
-    deadline = time.monotonic() + 40
-    while time.monotonic() < deadline:
-        shot = adb("exec-out", "screencap", "-p", binary=True)
-        if shot.startswith(b"\x89PNG") and Frame(shot).image.size == (960, 540):
-            break
-        time.sleep(1)
-    else:
-        raise RuntimeError("The AVD did not switch to landscape")
+    # Launcher3 can stay portrait even on a rotated phone. Let the landscape
+    # activity choose its own orientation. Wait only for boot and window setup.
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+    adb("shell", "settings", "put", "system", "user_rotation", "1")
+    adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
+    time.sleep(12)
     installed = adb("install", "-r", "game.apk", timeout=180)
     assert "Success" in installed, installed
     version = adb("shell", "pm", "list", "packages", "--show-versioncode", package)
@@ -59,8 +55,20 @@ def run():
     print(version)
     time.sleep(6)
     adb("logcat", "-c")
-    print(adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
-              "android.intent.category.LAUNCHER", "-n", package + "/com.godot.game.GodotAppLauncher"))
+    for attempt in range(2):
+        print(adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
+                  "android.intent.category.LAUNCHER", "-n", package + "/com.godot.game.GodotAppLauncher"))
+        time.sleep(6)
+        processes = adb("shell", "ps", "-A")
+        if package in processes:
+            break
+        # A cold AVD can recreate the activity as display metrics stabilize.
+        # Retry only a clean shutdown during setup. Keep the log for crash checks.
+        log = adb("logcat", "-d", "-v", "brief", "Godot:V", "godot:V", "*:S")
+        if "OnGodotTerminating" not in log or attempt:
+            raise RuntimeError("The Android game process exited")
+        print("AVD recreated the activity at start. Launching again after setup.")
+        time.sleep(4)
     for number in [1, 2, 3]:
         frame = screen("creator-" + str(number), lambda f: f.creation(number))
         tap(frame, frame.next)
