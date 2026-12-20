@@ -1,0 +1,1455 @@
+extends Node3D
+
+const Actor = preload("res://actors/actor.gd")
+const Sound = preload("res://sound/sound.gd")
+const Fx = preload("res://fx.gd")
+const Hud = preload("res://hud.gd")
+const Abbey = preload("res://abbey/abbey.gd")
+const FORWARD := Vector2(0,-1)
+const YAW := 0.56
+const SAVE := "user://gnolls.cfg"
+var save_path := "user://smoke.cfg" if OS.get_environment("ECHO_QA")=="1" else SAVE
+const Character = preload("res://character.gd")
+const SPELL_COST := 8.0
+const SHOT_RANGE := 5.4
+const KEEPER_POS := Vector2(-7.24,12.3)
+var build = Character.new()
+var draft = Character.new()
+var has_save := false
+var quest_taken := false
+var keeper
+var preview_yaw := -.33
+var max_hp := 150.0
+var max_mana := 100.0
+var mana := 0.0
+var cast := false
+var bolts: Array = []
+const OPTIONS := ["Солнце","Луна","Гроза"]
+const NAMES := ["Старая ель", "Тропа на холм", "Частокол", "Надсмотрщик"]
+var camera := Camera3D.new()
+var shadow_mesh := PlaneMesh.new()
+var sound := Sound.new()
+var hud
+var units := Node3D.new()
+var hero
+var foes: Array = []
+var arrows: Array = []
+var effects: Array = []
+var floating: Array = []
+var history: Array = []
+var ghost
+var echo_time := 0.0
+var ghost_frames: Array = []
+var page := "title"
+var stage := 0
+var gift := -1
+var checkpoint := 0
+var saved_gift := -1
+var muted := false
+var shadows := true
+var sun := DirectionalLight3D.new()
+var elapsed := 0.0
+var hp := max_hp
+var potions := 3
+var combo := 0
+var last_hit := -8.0
+var cooldown := [0.0,0.0,0.0,0.0,0.0]
+var state := "idle"
+var phase := 0.0
+var length_sec := 0.0
+var face := FORWARD
+var move_dir := Vector2.ZERO
+var destination = null
+var buffer_dir := FORWARD
+var hero_hit := {}
+var attack_held := false
+var buffer := 0.0
+var invulnerable := 0.0
+var grace := 0.0
+var impact_time := 0.0
+var shake := 0.0
+var red := 0.0
+var notice := ""
+var notice_time := 0.0
+var boss_enraged := false
+var play_time := 0.0
+var camera_target := Vector3.ZERO
+var lens := 1.0
+var zoom_to := 1.0
+var zoom_mode:=0
+const ZOOM=[1.0,.76,1.18]
+var fade_out := 0.0
+var renderer := ""
+var play_fps := 0
+var quality := 1
+var abbey
+var town = preload("res://town.gd").new()
+var in_city := false
+var paths=preload("res://talents/paths.gd").new()
+var path_return:="sheet"
+var trail=preload("res://chronicle/trail.gd").new()
+# COMBAT_FIELDS
+# Stats are additive fractions from equipped gear, not multipliers to stack on load.
+var weapon_bonus := 0.0
+var armor_bonus := 0.0
+const POWDER_DELAY := 7.0
+const POWDER_RADIUS := 2.45
+const POWDER_FLIGHT := .48
+const CAST_POINT := .55
+const BLADE_LOCK := .30
+const BLADE_END := .635
+var powder_cd := 0.0
+var powder_mark := {}
+# COMBAT_END
+
+func tune_rendering():
+	# Draw the HUD at native resolution. Only reduce resolution of the 3D world.
+	var height := maxi(1,DisplayServer.window_get_size().y)
+	var target_h:float = [720.0,1080.0,1440.0][quality]
+	get_viewport().scaling_3d_scale = minf(1.0,target_h/height) if OS.has_feature("android") or OS.has_feature("web") else 1.0
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if quality==0 or (OS.has_feature("web") and quality==1) else Viewport.MSAA_2X
+	Engine.max_fps = 30 if quality==0 else 60
+
+func _ready():
+	town.g=self
+	paths.g=self
+	trail.g=self
+	trail.ai.g=self
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = true
+	get_tree().quit_on_go_back = false
+	var cfg := ConfigFile.new()
+	if cfg.load(save_path)==OK:
+		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
+		saved_gift=cfg.get_value("story","gift",-1)
+		muted=cfg.get_value("game","muted",false)
+		shadows=cfg.get_value("game","shadow",true)
+		zoom_mode=clampi(cfg.get_value("game","view",0),0,2)
+		zoom_to=ZOOM[zoom_mode]
+		quality=clampi(cfg.get_value("game","quality",1),0,2)
+		has_save=build.read_save(cfg)
+		if has_save:
+			town.read_save(cfg)
+			trail.read_save(cfg)
+			paths.read_save(cfg)
+			if not cfg.has_section("city"):
+				town.last_home=true
+				if quest_taken:town.data.patrol=1
+		quest_taken=cfg.get_value("story","quest",false) or checkpoint>0
+	if not has_save:
+		build=Character.new()
+		build.preset()
+		checkpoint=0
+		saved_gift=-1
+		quest_taken=false
+	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
+	tune_rendering()
+	get_viewport().size_changed.connect(tune_rendering)
+	sound.set_enabled(not muted)
+	add_child(sound)
+	abbey=Abbey.new()
+	add_child(abbey)
+	add_child(units)
+	setup_lighting()
+	hud=Hud.new()
+	var layer:=CanvasLayer.new()
+	add_child(layer)
+	var fx=Fx.new()
+	fx.game=self
+	layer.add_child(fx)
+	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.game=self
+	layer.add_child(hud)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if has_save:
+		spawn_stage(0)
+		panel("title")
+		update_camera(1.0)
+	else:
+		begin_creation()
+
+func begin_creation():
+	draft=Character.new()
+	draft.preset()
+	preview_yaw=-.33
+	spawn_stage(0)
+	for child in units.get_children():
+		if child!=hero:child.hide()
+	panel("create")
+	hud.creator.open()
+	preview_build()
+
+func turn_preview(radians:float):
+	preview_yaw=wrapf(preview_yaw+radians,-PI,PI)
+	aim(hero,Vector2(sin(YAW+preview_yaw),cos(YAW+preview_yaw)))
+
+func preview_build():
+	hero.outfit(draft.race,draft.job,draft.dye)
+	turn_preview(0)
+	update_portrait()
+
+func update_portrait():
+	if get_viewport().get_visible_rect().size.y < 1:return
+	var ratio:float=get_viewport().get_visible_rect().size.aspect()
+	var across:=Vector3(cos(YAW),0,-sin(YAW))
+	var away:=Vector3(sin(YAW),0,cos(YAW))
+	var focus:Vector3=hero.position+Vector3.UP*(.85 if draft.race==2 else (1.13 if draft.job==1 else 1.04))
+	var viewport_w:float=maxf(1,get_viewport().get_visible_rect().size.x)
+	var axis:float=hud.creator.portrait_axis(viewport_w)/viewport_w
+	# Leave room for the outstretched blade even on 4:3 screens.
+	var dist:=(5.96 if draft.job==1 else 5.58)*maxf(1.,.46/maxf(.1,axis*ratio))
+	focus+=across*((1.-2.*axis)*Vector2(dist,.72).length()*tan(deg_to_rad(camera.fov*.5))*ratio)
+	camera.position=focus+away*dist+Vector3.UP*.72
+	camera.look_at(focus)
+
+func approach_keeper():
+	if not is_instance_valid(keeper) or page!="":return
+	destination=KEEPER_POS
+	ring(KEEPER_POS,1.08,Color("ffd691"),.65)
+
+func setup_lighting():
+	var env:=Environment.new()
+	env.background_mode=Environment.BG_COLOR
+	env.background_color=Color("8195a7")
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("a1bfdf")
+	env.ambient_light_energy=.31
+	var overcast:=ProceduralSkyMaterial.new()
+	overcast.sky_top_color=Color("233449")
+	overcast.sky_horizon_color=Color("bccad6")
+	overcast.ground_horizon_color=Color("928376")
+	overcast.ground_bottom_color=Color("222224")
+	overcast.sky_energy_multiplier=.68
+	overcast.sun_angle_max=6.0
+	var sky_texture:=Sky.new()
+	sky_texture.sky_material=overcast
+	env.sky=sky_texture
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure=1.0
+	env.fog_enabled=true
+	env.fog_light_color=Color("6e859c")
+	env.fog_density=.0045
+	var sky:=WorldEnvironment.new()
+	sky.environment=env
+	add_child(sky)
+	sun.rotation_degrees=Vector3(-34,-51,0)
+	sun.light_color=Color("ffd699")
+	sun.light_energy=.86
+	sun.shadow_enabled=shadows
+	sun.shadow_opacity=.9
+	sun.shadow_bias=.024
+	sun.shadow_normal_bias=.75
+	sun.directional_shadow_max_distance=47
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	add_child(sun)
+	var rim:=DirectionalLight3D.new()
+	rim.light_color=Color("a5d4ee")
+	rim.light_energy=.21
+	rim.rotation_degrees=Vector3(-25,145,0)
+	add_child(rim)
+	add_child(camera)
+	camera.current=true
+	camera.near=.18
+	camera.far=100
+	camera.fov=32.0
+	camera.keep_aspect=Camera3D.KEEP_HEIGHT
+	# A short, soft contact shadow keeps the feet grounded even without dynamic shadows.
+	var shadow:=StandardMaterial3D.new()
+	shadow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	shadow.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	shadow.render_priority=-2
+	var ao:=GradientTexture2D.new()
+	ao.fill=GradientTexture2D.FILL_RADIAL
+	ao.fill_from=Vector2(.5,.5)
+	ao.fill_to=Vector2(1,.5)
+	ao.gradient=Gradient.new()
+	ao.gradient.offsets=PackedFloat32Array([0,.18,.45,.75,1])
+	ao.gradient.colors=PackedColorArray([Color("0b0921d9"),Color("0a0c20ba"),Color("0a102075"),Color("08101a22"),Color("07081200")])
+	shadow.albedo_texture=ao
+	shadow_mesh.material=shadow
+	shadow_mesh.size=Vector2(1.92,1.64)
+
+func save_game():
+	var config:=ConfigFile.new()
+	if has_save:build.write(config)
+	config.set_value("story","quest",quest_taken)
+	config.set_value("game","quality",quality)
+	config.set_value("game","view",zoom_mode)
+	config.set_value("story","stage",checkpoint)
+	config.set_value("story","gift",saved_gift)
+	config.set_value("game","muted",muted)
+	config.set_value("game","shadow",shadows)
+	if has_save:
+		if in_city and is_instance_valid(hero):town.last_position=xz(hero.position)
+		town.write(config)
+		trail.write(config)
+		paths.write(config)
+	var tmp:=save_path+".tmp"
+	if config.save(tmp)==OK:
+		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
+		if err!=OK:push_error("Cannot commit save: "+error_string(err))
+	else:push_error("Cannot create save")
+
+func xz(v:Vector3)->Vector2:
+	return Vector2(v.x,v.z)
+
+func floor_pos(v:Vector2,y:=0.0)->Vector3:
+	return Vector3(v.x,y,v.y)
+
+# Each foot slides against the bank and bridge rails. Split long moves,
+# including dodge and knockback, so neither corner can teleport an actor.
+const RAIL := 3.0
+const BANK := 6.25
+const EPS := .00001 # Vector2 coordinates are single precision at bank edges.
+
+func walk_limit(v:Vector2,r:float)->float:
+	if trail.active:return 15.-r
+	if v.y>=BANK+r-EPS:return 8.65-r
+	if v.y<=-BANK-r+EPS:return 10.65-r
+	return RAIL-r
+
+func in_bounds(p:Vector2,r:=0.0)->bool:
+	if trail.active:return absf(p.x)<=15.-r+EPS and absf(p.y)<=19.-r+EPS
+	return p.y>=-23.4+r-EPS and p.y<=19.55-r+EPS and absf(p.x)<=walk_limit(p,r)+EPS
+
+func clear_path(a:Vector2,b:Vector2,r:=0.0)->bool:
+	if not in_bounds(a,r) or not in_bounds(b,r):return false
+	if trail.active:return true
+	for bank in [-BANK-r,BANK+r]:
+		var da:float=signf(bank)*(a.y-bank)
+		var db:float=signf(bank)*(b.y-bank)
+		if (da>=-EPS and db< -EPS) or (db>=-EPS and da< -EPS):
+			var x:=lerpf(a.x,b.x,clampf((bank-a.y)/(b.y-a.y),0.,1.))
+			if absf(x)>RAIL-r+EPS:return false
+	return true
+
+func slide(p:Vector2,delta:Vector2,r:float)->Vector2:
+	if trail.active:return (p+delta).clamp(Vector2(-15+r,-19+r),Vector2(15-r,19-r))
+	var count:=maxi(1,ceili(delta.length()/.105))
+	var step_by:=delta/count
+	for _i in count:
+		var width:=walk_limit(p,r)
+		p.x=clampf(p.x+step_by.x,-width,width)
+		var z:=clampf(p.y+step_by.y,-23.4+r,19.55-r)
+		if absf(p.x)>RAIL-r+EPS:
+			if p.y>=BANK+r-EPS:z=maxf(BANK+r,z)
+			elif p.y<=-BANK-r+EPS:z=minf(-BANK-r,z)
+		p.y=z
+	return p
+
+func body_radius(unit)->float:
+	return .60 if unit._kind=="boss" else .345
+
+func move_unit(unit,vector:Vector2):
+	unit.position=floor_pos(slide(xz(unit.position),vector,body_radius(unit)))
+
+func separate_actors():
+	var active:=[hero]
+	for f in foes:
+		if not f.dead:active.append(f.node)
+	for i in active.size():
+		for j in range(i+1,active.size()):
+			var a=active[i]
+			var b=active[j]
+			var offset:=xz(b.position)-xz(a.position)
+			var penetration:=body_radius(a)+body_radius(b)-offset.length()
+			if penetration<=0.:continue
+			var n:=offset.normalized() if offset.length_squared()>.000001 else Vector2.RIGHT
+			var share:=.5 if i>0 else (.78 if b._kind=="boss" else .33)
+			var from_b:=xz(b.position)
+			move_unit(b,n*penetration*(1.0-share))
+			var moved:=(xz(b.position)-from_b).dot(n)
+			move_unit(a,-n*maxf(0.,penetration-moved))
+			var rest:=body_radius(a)+body_radius(b)-xz(b.position).distance_to(xz(a.position))
+			if rest>.001:move_unit(b,n*rest)
+
+func direction_to(pos:Vector2,to:Vector2,r:=.345)->Vector2:
+	if trail.active:return pos.direction_to(to)
+	var edge:=BANK+r
+	var inside:=RAIL-r-.36
+	var target:=Vector2(clampf(to.x,-walk_limit(to,r),walk_limit(to,r)),clampf(to.y,-23.4+r,19.55-r))
+	if clear_path(pos,target,r):return pos.direction_to(target)
+	# Approach a clear point on the near bank before following the crossing.
+	# In particular, a fighter on the very edge of the bank must turn inward.
+	var lane:=clampf(pos.x,-inside,inside)
+	if absf(pos.y)>=edge-EPS and absf(pos.x)>inside+.04:
+		return pos.direction_to(Vector2(lane,signf(pos.y)*(edge+.14)))
+	var goal_side:=signf(target.y)
+	if absf(target.y)<edge:goal_side=signf(target.y-pos.y)
+	return pos.direction_to(Vector2(clampf(target.x,-inside,inside),goal_side*(edge+.36)))
+
+func aim(unit,dir:Vector2):
+	if dir.length_squared()>.001:
+		unit.rotation.y=atan2(-dir.x,-dir.y)
+
+func make_actor(kind:String,p:Vector2):
+	var unit=Actor.new()
+	units.add_child(unit)
+	unit.setup(kind)
+	var contact:=MeshInstance3D.new()
+	contact.name="Contact"
+	contact.mesh=shadow_mesh
+	contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	contact.position=Vector3(0,.052,0)
+	if kind=="boss":contact.scale=Vector3(1.69,1,1.69)
+	unit.add_child(contact)
+	unit.position=floor_pos(p)
+	aim(unit,Vector2.DOWN)
+	return unit
+
+func spawn_enemy(kind:String,x:float,z:float):
+	var unit=make_actor(kind,Vector2(x,z))
+	var health={"knight":89,"archer":70,"boss":695}[kind]
+	var f={"node":unit,"kind":kind,"hp":health,"maximum":health,"clock":0.0,
+		"wind":0.0,"duration":1.0,"attack":0,"dir":Vector2.DOWN,"dead":false,
+		"cool":.48+foes.size()*.28,"stun":0.0,"angry":false,"speed":2.65,
+		"active":false,"shove":Vector2.ZERO,"style":"","reach":0.0}
+	f["title"]="Надсмотрщик" if kind=="boss" else ("Гнол-стрелок" if kind=="archer" else ("Гнол-посыльный" if stage==0 and foes.is_empty() else "Гнол-работник"))
+	if town.data.runs>0:
+		f.maximum=roundi(f.maximum*(1.+.17*mini(6,town.data.runs)))
+		f.hp=f.maximum
+	foes.append(f)
+	return f
+
+func alive_count()->int:
+	var count:=0
+	for f in foes:
+		if not f.dead:count+=1
+	return count
+
+# One roster for fresh entry, continuation from a checkpoint and retries.
+func deploy_group():
+	assert(foes.is_empty())
+	match stage:
+		0:
+			spawn_enemy("knight",-2.65,10.3).speed=3.12
+			spawn_enemy("knight",2.3,9.45)
+			spawn_enemy("archer",1.25,7.6)
+		1:
+			spawn_enemy("knight",1.35,3.8)
+			spawn_enemy("archer",-1.45,.75)
+			spawn_enemy("knight",-.6,-2.85)
+			spawn_enemy("archer",1.85,-5.75)
+		2:
+			spawn_enemy("knight",-3.25,-11.3)
+			spawn_enemy("knight",1.8,-12.5)
+			spawn_enemy("archer",4.7,-15.0)
+			spawn_enemy("archer",-4.8,-16.6)
+		3:
+			var bx:=0.0 if hero.position.distance_to(Vector3(0,0,-15))>4.3 else (-5.0 if hero.position.x>0 else 5.0)
+			spawn_enemy("boss",bx,-15)
+
+func spawn_stage(index:int,city:=false,journey:=false):
+	trail.set_area(journey)
+	in_city=city
+	abbey.visible=not city and not journey
+	abbey.process_mode=Node.PROCESS_MODE_DISABLED if city or journey else Node.PROCESS_MODE_PAUSABLE
+	town.set_area(city)
+	town.apply_bonus()
+	reset_combat()
+	for child in units.get_children():
+		child.hide()
+		child.queue_free()
+	foes.clear()
+	arrows.clear()
+	effects.clear()
+	floating.clear()
+	ghost_frames.clear()
+	history.clear()
+	ghost=null
+	echo_time=0
+	stage=index
+	keeper=null
+	cast=false
+	bolts.clear()
+	max_hp=build.health()+8*(town.level()-1)
+	max_mana=build.mana()+4*(town.level()-1)
+	mana=max_mana
+	hp=max_hp
+	potions=3+town.data.bag
+	hero=make_actor("hero",town.last_position if city else [Vector2(-3.85,14.9),Vector2(0,8.0),Vector2(0,-6.96),Vector2(0,-8.4)][stage])
+	hero.outfit(build.race,build.job,build.dye)
+	face=Vector2.LEFT if city else FORWARD
+	aim(hero,face)
+	var light:=OmniLight3D.new()
+	light.light_color=Color("bccde2")
+	light.light_energy=.49
+	light.omni_range=3.5
+	light.position=Vector3(0,1.5,0)
+	hero.add_child(light)
+	if journey:hero.position=floor_pos(trail.base)
+	elif city:pass
+	elif stage==0 and not quest_taken:
+		keeper=make_actor("hermit",KEEPER_POS)
+		aim(keeper,KEEPER_POS.direction_to(xz(hero.position)))
+	else:
+		deploy_group()
+	state="idle"
+	cooldown.fill(0.0)
+	phase=0
+	buffer=0
+	hero_hit.clear()
+	combo=0
+	play_time=0
+	grace=0
+	impact_time=0
+	invulnerable=0
+	shake=0
+	red=0
+	last_hit=-8
+	fade_out=0
+	notice_time=0
+	hud.release_all()
+	boss_enraged=false
+	camera_target=hero.position
+	hero.pose(.01,"idle",0)
+
+func panel(name:String):
+	if name=="pause" and page=="":
+		play_fps=Engine.get_frames_per_second()
+		if in_city or trail.active:save_game()
+	if page=="create" and name!="create":hud.creator.close()
+	hud.release_all()
+	page=name
+	visible=hud.cover==null or name not in ["title","prologue"]
+	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas"]
+	hud.queue_redraw()
+
+func command(cmd:String):
+	sound.play("ui")
+	if cmd=="talents" and page in ["sheet","trail_map",""]:
+		if page=="" and not in_city:return
+		path_return=page
+		panel("talents")
+		return
+	if cmd=="talent_back" and page=="talents":
+		panel(path_return)
+		return
+	if paths.command(cmd):return
+	if trail.command(cmd):return
+	if town.command(cmd):return
+	match cmd:
+		"new":
+			begin_creation()
+		"enter":
+			if page!="create" or not draft.valid():return
+			draft.hero_name=draft.clean_name(draft.hero_name)
+			build=draft
+			has_save=true
+			quest_taken=false
+			gift=-1
+			checkpoint=0
+			saved_gift=-1
+			town.fresh()
+			trail.fresh()
+			paths.fresh()
+			spawn_stage(0,true)
+			save_game()
+			panel("")
+			update_camera(1.0)
+			sound.play("signal")
+			note("Ясный город   ·   Восточные ворота",2.8)
+		"meet":approach_keeper()
+		"oath","lore":
+			if keeper!=null:panel(cmd)
+		"accept":
+			if page!="oath" or keeper==null:return
+			quest_taken=true
+			save_game()
+			var start:=xz(hero.position)
+			spawn_stage(0)
+			hero.position=floor_pos(start)
+			face=Vector2(.83,-.56).normalized()
+			aim(hero,face)
+			camera_target=hero.position
+			grace=1.4
+			panel("")
+			update_camera(1.0)
+			sound.play("reply")
+			note("Проведи от кнопки атаки, чтобы прицелиться",4)
+		"continue","retry":
+			if not has_save:return
+			gift=saved_gift
+			spawn_stage(checkpoint,cmd=="continue" and town.last_home)
+			panel("")
+			update_camera(1.0)
+		"zoom":
+			zoom_mode=(zoom_mode+1)%3
+			zoom_to=ZOOM[zoom_mode]
+			save_game()
+		"quality":
+			quality=(quality+1)%3
+			tune_rendering()
+			save_game()
+		"sheet":panel("sheet")
+		"pause","perks","help","confirm":panel(cmd)
+		"resume":panel("")
+		"sound":
+			muted=not muted
+			sound.set_enabled(not muted)
+			save_game()
+		"shadows":
+			shadows=not shadows
+			sun.shadow_enabled=shadows
+			save_game()
+		"title":
+			spawn_stage(0)
+			panel("title")
+		"gift0","gift1","gift2":
+			if page!="perks" or stage!=0 or alive_count()!=0:return
+			gift=cmd.right(1).to_int()
+			panel("")
+			next_stage()
+
+func note(msg:String,duration:=2.1):
+	notice=msg
+	notice_time=duration
+
+func next_stage():
+	if stage>=3:return
+	stage+=1
+	reset_combat()
+	checkpoint=stage
+	saved_gift=gift
+	potions=mini(4+town.data.bag,potions+1)
+	hp=minf(max_hp,hp+52)
+	mana=minf(max_mana,mana+36)
+	state="idle"
+	cast=false
+	phase=0.
+	hero_hit.clear()
+	dismiss()
+	history.clear()
+	last_hit=-8.0
+	cooldown[3]=0.
+	grace=1.25
+	save_game()
+	hud.release_all()
+	bolts.clear()
+	for old in foes:
+		old.node.hide()
+		old.node.queue_free()
+	foes.clear()
+	arrows.clear()
+	deploy_group()
+	if stage==1:
+		note("Старая ель пройдена   ·   На тропе новый отряд",3.0)
+	elif stage==2:
+		sound.play("signal")
+		note("Тропа пройдена   ·   Новый отряд у частокола",3.0)
+	elif stage==3:
+		sound.play("boss")
+		note("Частокол взят   ·   Срази Надсмотрщика",2.5)
+		grace=2.25
+		ring(xz(foes[0].node.position),3.5,Color("ff8a36"),1.8)
+
+func _notification(what):
+	if not is_node_ready():return
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and page=="" and hp>0:panel("pause")
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		if page=="talents":panel(path_return)
+		elif page.begins_with("trail_"):trail.back()
+		elif page=="title":get_tree().quit()
+		elif page=="create":
+			if hud.creator.name_field.has_focus():hud.creator.name_field.release_focus()
+			else:hud.creator.back()
+		elif page=="lore":panel("oath")
+		elif page in ["talk","journal"]:panel("")
+		elif page=="atlas":panel("journal" if in_city else "pause")
+		elif page=="sheet":panel("pause")
+		elif page=="pause":panel("")
+		elif page=="help":panel("pause")
+		elif page=="prologue":panel("title")
+		elif page=="letter":panel("victory")
+		elif page=="confirm":panel("title")
+		elif page=="" and hp>0:panel("pause")
+
+func nearest(limit:float):
+	var best=null
+	for f in foes:
+		if f.dead:continue
+		var dist=hero.position.distance_to(f.node.position)
+		if dist<limit:
+			best=f
+			limit=dist
+	return best
+
+# Tapping the scene is a turn, never a lock-on or a path to an enemy.
+func ground(pos:Vector2)->Vector2:
+	var origin:=camera.project_ray_origin(pos)
+	var ray:=camera.project_ray_normal(pos)
+	return xz(origin-ray*origin.y/minf(-.001,ray.y))
+
+func screen_dir(stick:Vector2)->Vector2:
+	if stick.length_squared()<.00001:return Vector2.ZERO
+	var center:=camera.unproject_position(hero.position)
+	var axis:=ground(center+stick.normalized()*32.)-ground(center)
+	return axis.normalized()*minf(1.,stick.length())
+
+func tap(pos:Vector2):
+	if in_city:
+		town.tap(pos)
+		return
+	if keeper!=null and pos.distance_to(camera.unproject_position(keeper.position+Vector3.UP))<95:
+		approach_keeper()
+		return
+	if state not in ["idle","run"]:return
+	var axis:=ground(pos)-xz(hero.position)
+	if axis.length()<.15:return
+	destination=null
+	face=axis.normalized()
+	aim(hero,face)
+	ring(xz(hero.position)+face*1.15,.22,Color("ead596"),.28)
+
+func look_dir(axis:=Vector2.ZERO)->Vector2:
+	if axis.length_squared()>.001:return axis.normalized()
+	if move_dir.length_squared()>.001:return move_dir.normalized()
+	return face
+
+func echo_pos(d:Vector2):
+	var here:=xz(hero.position)
+	for delta in [d*.72+d.orthogonal()*.79,d*.72-d.orthogonal()*.79,d*.87,-d*.83]:
+		var spot:Vector2=here+delta
+		if not clear_path(here,spot,.30):continue
+		var free:=true
+		for f in foes:
+			if not f.dead and spot.distance_to(xz(f.node.position))<body_radius(f.node)+.14:
+				free=false
+				break
+		if free:return spot
+	return null
+
+func summon(d:Vector2):
+	if ghost!=null:return
+	if history.is_empty():
+		note("Тень запоминает удары за последние 3 секунды")
+		return
+	var spot=echo_pos(d)
+	if spot==null:
+		note("Для Тени нет места. Отступи на шаг")
+		return
+	cooldown[3]=8. if gift==1 else 12.
+	ghost_frames=history.duplicate(true)
+	var start:float=ghost_frames[0].time
+	var angle:float=ghost_frames[0].face.angle_to(d)
+	for event in ghost_frames:
+		event.face=event.face.rotated(angle)
+		event.time-=start
+	ghost_frames[0].time=0.
+	echo_time=0.
+	ghost=make_actor("hero",spot)
+	ghost.outfit(build.race,build.job,build.dye)
+	aim(ghost,d)
+	var aura:=ShaderMaterial.new()
+	aura.shader=preload("res://actors/spirit.gdshader")
+	for part in ghost.find_children("*","MeshInstance3D",true,false):
+		if part.name!="Contact":
+			part.material_override=aura
+			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring(spot,1.25,Color("68fbff"),.44)
+	sound.play("echo")
+
+func action(i:int,axis:=Vector2.ZERO):
+	if in_city:return
+	if page!="" or hp<=0:return
+	if keeper!=null:
+		if i==0:approach_keeper()
+		return
+	var d:=look_dir(axis)
+	if i==0:
+		buffer=.19
+		buffer_dir=d
+		return
+	if i==5:
+		powder(axis)
+		return
+	if i<0 or i>=cooldown.size() or cooldown[i]>0:return
+	if i==4:
+		if potions==0 or hp>=max_hp:return
+		potions-=1
+		hp=minf(hp+74,max_hp)
+		cooldown[4]=1.6
+		sound.play("heal")
+		ring(xz(hero.position),1.6,Color("88ffbd"),.5)
+		return
+	if i==3:
+		summon(d)
+		return
+	if state=="dodge":return
+	cast=false
+	face=d
+	phase=0.
+	buffer=0.
+	attack_held=false
+	destination=null
+	hero_hit.clear()
+	aim(hero,face)
+	if i==1:
+		cooldown[i]=.83
+		state="block"
+		length_sec=.52
+		ring(xz(hero.position),1.18,Color("ffdc89"),.28)
+	elif i==2:
+		state="dodge"
+		length_sec=.36
+		cooldown[i]=1.04
+		invulnerable=maxf(invulnerable,.29)
+		sound.play("roll")
+
+func start_hit(weak:=false)->Dictionary:
+	return {"done":false,"victims":[],"blade":PackedVector3Array(),"last":0.0,"weak":weak}
+
+func begin_swing(d:Vector2):
+	cast=build.job==1
+	combo=(combo+1)%3 if elapsed-last_hit<1.02 else 0
+	last_hit=elapsed
+	buffer=0.
+	face=d
+	aim(hero,face)
+	state="attack"
+	phase=0.
+	destination=null
+	var base:float=[.46,.49,.61][combo]
+	if build.job==2:base=[.43,.47,.54][combo]
+	if cast:base=.54
+	length_sec=base/(build.attack_speed()*paths.swing_speed())
+	hero_hit=start_hit(cast and mana<SPELL_COST)
+
+# Closest point on a physical blade versus a vertical body capsule.
+# Resolve the torso in XZ first, then the round head and foot caps in XYZ.
+func blade_contact(a:Vector3,b:Vector3,p:Vector3,r:float,h:float)->Variant:
+	var edge:=b-a
+	var lateral:=xz(edge)
+	var t:=clampf(xz(p-a).dot(lateral)/maxf(.0000001,lateral.length_squared()),0.,1.)
+	var nearest:=a+edge*t
+	var axis:=p+Vector3.UP*clampf(nearest.y-p.y,r,h-r)
+	if absf(axis.y-nearest.y)>.00001:
+		t=clampf((axis-a).dot(edge)/maxf(.0000001,edge.length_squared()),0.,1.)
+		nearest=a+edge*t
+	if nearest.distance_squared_to(axis)<=(r+.083)*(r+.083):return nearest
+	return null
+
+# Interpolate BOTH endpoints from the live animated sockets. No wedge or nearest
+# enemy damage. One touched body is counted once for the entire stroke.
+func blade_sweep(unit,hit:Dictionary,d:Vector2,chain:int,echo:bool,t:float):
+	var now:PackedVector3Array=unit.blade_points()
+	var prev:PackedVector3Array=hit.blade
+	var old:float=hit.last
+	hit.last=t
+	hit.blade=now
+	if t<BLADE_LOCK or old>BLADE_END or now.size()!=2:return
+	if prev.size()!=2:prev=now
+	var u:=clampf((BLADE_LOCK-old)/maxf(.00001,t-old),0.,1.)
+	var v:=clampf((BLADE_END-old)/maxf(.00001,t-old),0.,1.)
+	var before:=PackedVector3Array([prev[0].lerp(now[0],u),prev[1].lerp(now[1],u)])
+	var blade:=PackedVector3Array([prev[0].lerp(now[0],v),prev[1].lerp(now[1],v)])
+	var origin:=xz(unit.position)
+	var power:float=([26.,28.,41.] if build.job==2 else [32.,35.,54.])[chain]*build.damage(false)
+	var tint:=Color("c0e8fa") if chain!=2 else Color("ffe193")
+	if echo:
+		power*=1. if gift==1 else .72
+		tint=Color("55ffe1")
+	var life:=.078 if build.job==2 else .098
+	effects.append({"type":"steel","a":before,"b":blade,"life":life,"max":life,"color":tint})
+	var travel:=maxf(before[1].distance_to(blade[1]),before[0].distance_to(blade[0]))
+	var samples:=clampi(ceili(travel/.075),1,24)
+	for f in foes:
+		if f.dead or hit.victims.has(f.node):continue
+		var center:=xz(f.node.position)
+		var off:=center-origin
+		if d.dot(off)<0. or off.length_squared()>12.25 or not clear_path(origin,center):continue
+		var height:=2.68 if f.kind=="boss" else 1.90
+		for k in range(samples+1):
+			var alpha:=float(k)/samples
+			var hilt:=before[0].lerp(blade[0],alpha)
+			var tip:=before[1].lerp(blade[1],alpha)
+			var point=blade_contact(hilt,tip,f.node.position,body_radius(f.node),height)
+			if point==null:continue
+			hit.victims.append(f.node)
+			var amount:float=paths.blade_damage(f,chain,echo,power)
+			damage_foe(f,amount*(1.24 if gift==0 else 1.),off.normalized(),chain==2,point)
+			paths.stagger(f,chain,echo)
+			if gift==2:hp=minf(max_hp,hp+4.5)
+			break
+
+func strike_pose(unit,hit:Dictionary,d:Vector2,chain:int,magic:bool,t:float,duration:float,echo:bool):
+	var lock:=CAST_POINT if magic else BLADE_LOCK
+	if not hit.done and t>=lock:
+		hit.done=true
+		if not echo:
+			history.append({"time":elapsed-t*duration,"face":d,"duration":duration,"combo":chain,"cast":magic,"weak":hit.weak})
+		if magic:
+			if not echo and not hit.weak:mana=maxf(0.,mana-SPELL_COST)
+			launch_spell(unit,d,chain,echo,hit.weak)
+		else:
+			sound.play("thrust" if build.job==2 and chain!=2 else ("heavy" if chain==2 else "swing"))
+	if not magic:blade_sweep(unit,hit,d,chain,echo,t)
+
+func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false):
+	var origin:Vector3=unit.cast_origin()
+	var hand:=xz(origin)
+	var p:=xz(unit.position)
+	var damage:float=(16.0 if weak else (46.0 if chain==2 else 32.0))*build.damage(true)
+	var heavy:=not weak and chain==2
+	if is_echo and gift!=1:damage*=.72
+	if gift==0:damage*=1.24
+	damage=paths.bolt_damage(damage,is_echo)
+	# A foe in contact may already be between the torso and the crystal.
+	# Check that span before the projectile is allowed to leave the staff.
+	sound.play("crystal")
+	var close=intercept(p,hand)
+	if close!=null:
+		damage_foe(close,damage,dir,heavy)
+		paths.on_bolt(close,damage,is_echo,weak)
+		if gift==2:hp=minf(max_hp,hp+4.5)
+		ring(xz(close.node.position),1.1,Color("bf99ff"),.31)
+		return
+	if not clear_path(p,hand):
+		sparks(p,Color("eec8ff"))
+		return
+	bolts.append({"p":hand,"h":origin.y,"dir":dir,"left":9.2,"damage":damage,"echo":is_echo,"heavy":heavy,"weak":weak})
+	ring(hand,.45 if weak else .65,Color("b094ed"),.26)
+
+# Ray vs expanded circle gives the first impact, even inside a single tick.
+func contact(a:Vector2,b:Vector2,c:Vector2,r:float)->float:
+	var v:=b-a
+	var w:=a-c
+	var k:=w.length_squared()-r*r
+	if k<=0:return 0.
+	var dot:=w.dot(v)
+	var det:=dot*dot-v.length_squared()*k
+	if det<0. or dot>=0. or v.length_squared()<=.0000001:return INF
+	var t:=(-dot-sqrt(det))/v.length_squared()
+	return t if t<=1. else INF
+
+func intercept(a:Vector2,b:Vector2):
+	var best:=INF
+	var victim=null
+	for f in foes:
+		if f.dead:continue
+		var center:=xz(f.node.position)
+		var at:=contact(a,b,center,body_radius(f.node)+.27)
+		if at<best and clear_path(a,a.lerp(b,at)) and clear_path(a.lerp(b,at),center):
+			victim=f
+			best=at
+	return victim
+
+func update_spells(dt:float):
+	for i in range(bolts.size()-1,-1,-1):
+		var bolt=bolts[i]
+		var previous:Vector2=bolt.p
+		var travel:=minf(dt*15.,bolt.left)
+		bolt.p+=bolt.dir*travel
+		bolt.left-=travel
+		var victim=intercept(previous,bolt.p)
+		if victim!=null:
+			damage_foe(victim,bolt.damage,bolt.dir,bolt.heavy)
+			paths.on_bolt(victim,bolt.damage,bolt.echo,bolt.weak)
+			if gift==2:hp=minf(max_hp,hp+4.5)
+			ring(xz(victim.node.position),1.33,Color("bf99ff"),.34)
+			bolts.remove_at(i)
+		elif bolt.left<=0 or not clear_path(previous,bolt.p):
+			sparks(previous,Color("ccaafa"))
+			bolts.remove_at(i)
+
+
+func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
+	if f.dead:return
+	if trail.active:amount=trail.ai.hit(f,amount)
+	if town.data.oath and hp>0:hp=minf(max_hp,hp+3.)
+	amount*=1.+clampf(weapon_bonus,0.,1.)
+	f.hp=maxf(0.,f.hp-roundi(amount))
+	if f.kind=="boss":f.node.react_to_hit(strong)
+	var p:=xz(f.node.position)
+	if f.kind!="boss":
+		f.shove=dir*(4.0 if strong else 1.8)
+		if strong or f.wind<=0:
+			f.stun=maxf(f.stun,.29 if strong else .13)
+			f.wind=0
+	f.active=true
+	if point!=null:
+		sparks(xz(point),Color("ffcc71"))
+		effects.back().height=point.y
+	else:sparks(p,Color("ffcc71"))
+	floating.append({"p":p,"text":str(roundi(amount)),"life":.72,"color":Color("ffeca9")})
+	impact_time=.075 if strong else .033
+	shake=.105 if strong else .045
+	sound.play("hit")
+	if f.hp<=0:
+		f.dead=true
+		f.clock=0
+		ring(p,1.15,Color("60c5f2"),.53)
+		sound.play("death")
+
+func update_hero(dt:float):
+	while not history.is_empty() and elapsed-history.front().time>3.0:history.pop_front()
+	update_powder(dt)
+	var travel:=move_dir
+	if travel.length_squared()>.00001:destination=null
+	if destination!=null:
+		if xz(hero.position).distance_to(destination)<.1:destination=null
+		else:travel=direction_to(xz(hero.position),destination)
+	if state in ["idle","run"]:
+		if buffer>0. or attack_held:
+			begin_swing(buffer_dir if buffer>0. else look_dir(hud.auto_dir))
+			travel=move_dir
+		else:
+			state="idle"
+			if travel.length_squared()>.00001:
+				face=travel.normalized()
+				aim(hero,face)
+				var start:=xz(hero.position)
+				move_unit(hero,travel.limit_length(1)*dt*5.12*build.pace())
+				if start.distance_squared_to(xz(hero.position))>.0000001:state="run"
+	var active:=state in ["dodge","attack","block"]
+	if active:
+		var old:=phase
+		phase=minf(1.,phase+dt/length_sec)
+		if state=="dodge":
+			move_unit(hero,face*3.14*(smoothstep(0.,1.,phase)-smoothstep(0.,1.,old)))
+		else:
+			# Drag the attack button while winding up. Once the hand commits,
+			# the weapon follows its arc even if the player is strafing away.
+			if state=="attack" and not hero_hit.done and attack_held and hud.auto_dir.length_squared()>.001:
+				face=hud.auto_dir.normalized()
+				aim(hero,face)
+			if state=="block" and travel.length_squared()>.001:
+				face=travel.normalized()
+				aim(hero,face)
+			var slow:=.64
+			if state=="attack":
+				var weight:=smoothstep(.17,.37,phase)*(1.-smoothstep(.57,.84,phase))
+				var min_pace:=.53 if cast or build.job==2 else .36
+				slow=lerpf(.81,min_pace,weight)
+			move_unit(hero,travel.limit_length(1)*dt*5.12*build.pace()*slow)
+	hero.pose(dt,state,phase,combo,cast)
+	if hero.stepped and state=="run":sound.play("step")
+	if state=="attack":strike_pose(hero,hero_hit,face,combo,cast,phase,length_sec,false)
+	if active and phase>=1.:
+		state="idle"
+		phase=0.
+		cast=false
+
+func dismiss():
+	if is_instance_valid(ghost):
+		ring(xz(ghost.position),1.1,Color("82f7ff"),.36)
+		ghost.queue_free()
+	ghost=null
+	ghost_frames.clear()
+	echo_time=0.
+
+func update_ghost(dt:float):
+	if ghost==null:return
+	echo_time+=dt
+	if ghost_frames.is_empty():
+		dismiss()
+		return
+	var frame=ghost_frames.front()
+	if echo_time<frame.time:
+		ghost.pose(dt,"idle",0)
+		return
+	if not frame.has("hit"):
+		frame.hit=start_hit(frame.get("weak",false))
+		aim(ghost,frame.face)
+
+	var t:=clampf((echo_time-frame.time)/frame.duration,0.,1.)
+	ghost.pose(dt,"attack",t,frame.combo,frame.cast)
+	strike_pose(ghost,frame.hit,frame.face,frame.combo,frame.cast,t,frame.duration,true)
+	if t>=1. or (ghost_frames.size()>1 and echo_time>=ghost_frames[1].time and frame.hit.done):
+		ghost_frames.pop_front()
+
+
+func ring(p:Vector2,r:float,color:Color,life:float):
+	effects.append({"type":"ring","p":p,"radius":r,"color":color,"life":life,"max":life})
+
+func sparks(p:Vector2,color:Color):
+	effects.append({"type":"sparks","p":p,"radius":1.15,"color":color,"life":.31,"max":.31})
+
+func parry():
+	paths.on_parry()
+	sound.play("parry")
+	var p:=xz(hero.position)
+	ring(p,2.1,Color("a2f9ff"),.42)
+	sparks(p,Color("fcffbf"))
+	shake=.12
+	impact_time=.065
+	floating.append({"p":p,"text":"Парирование","life":.72,"color":Color("adffff")})
+
+func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
+	if hp<=0 or invulnerable>0:return
+	if source!=null:incoming=xz(hero.position).direction_to(xz(source.node.position))
+	if state=="block" and not smash and face.dot(incoming)>.32:
+		if phase<=.50 and source!=null:
+			parry()
+			var heavy=source.kind=="boss"
+			source.stun=.62 if heavy else 1.25
+			source.wind=0.0
+			damage_foe(source,44.0+(12.*paths.rank(1) if paths.active()==paths.BASTION else 0.),xz(hero.position).direction_to(xz(source.node.position)),true)
+			return
+		amount=ceilf(amount*.22)
+		sound.play("parry")
+	hero.react_to_hit(smash)
+	if paths.active()==paths.BASTION:amount*=1.-.04*paths.rank(0)
+	amount=maxf(1.,roundf(amount*(1.-clampf(armor_bonus,0.,.85))))
+	hp=maxf(0,hp-amount)
+	invulnerable=.46
+	red=.31
+	shake=.22 if smash else .13
+	sound.play("hurt")
+	var p:=xz(hero.position)
+	sparks(p,Color("ff775d"))
+	floating.append({"p":p,"text":"−"+str(roundi(amount)),"life":.72,"color":Color("ff9076")})
+	if hp==0:
+		sound.play("death")
+		state="dead"
+		dismiss()
+		history.clear()
+		hud.release_all()
+
+func reset_combat():
+	powder_cd=0.
+	powder_mark.clear()
+	hero_hit.clear()
+	buffer=0.
+	attack_held=false
+
+# The same ray is used by the thumb preview and by the actual launched rune.
+# A blocked path shortens the throw instead of sliding it along a wall.
+func powder_target(d:Vector2)->Vector2:
+	var here:=xz(hero.position)
+	var ray:=look_dir(d)*3.16
+	if clear_path(here,here+ray,.08):return here+ray
+	var lo:=0.
+	var hi:=1.
+	for _i in 10:
+		var mid:=(lo+hi)*.5
+		if clear_path(here,here+ray*mid,.08):lo=mid
+		else:hi=mid
+	return here+ray*lo
+
+func powder(axis:=Vector2.ZERO):
+	if page!="" or hp<=0 or keeper!=null or powder_cd>0. or state=="dodge":return
+	var d:=look_dir(axis)
+	var goal:=powder_target(d)
+	powder_mark={"start":xz(hero.position),"target":goal,"dir":d,"time":0.0}
+	powder_cd=POWDER_DELAY
+	sound.play("chime")
+
+func update_powder(dt:float):
+	powder_cd=maxf(0.,powder_cd-dt)
+	if powder_mark.is_empty():return
+	powder_mark.time+=dt
+	if powder_mark.time<POWDER_FLIGHT:return
+	var center:Vector2=powder_mark.target
+	var forward:Vector2=powder_mark.dir
+	powder_mark.clear()
+	ring(center,POWDER_RADIUS,Color("ff8632"),.42)
+	sparks(center,Color("ffcf78"))
+	effects.append({"type":"rune","p":center,"life":.58,"max":.58})
+	sound.play("rune")
+	shake=maxf(shake,.09)
+	for f in foes:
+		if f.dead:continue
+		var point:=xz(f.node.position)
+		var dist:=maxf(0.,center.distance_to(point)-body_radius(f.node))
+		if dist>POWDER_RADIUS or not clear_path(center,point):continue
+		var force:=1.-smoothstep(.15,POWDER_RADIUS,dist)
+		var axis:=center.direction_to(point) if dist>.001 else forward
+		damage_foe(f,paths.powder_damage(29.+38.*force),axis,true)
+		if f.kind!="boss" and not f.dead:
+			f.shove=axis*lerpf(3.2,6.1,force)
+			f.stun=maxf(f.stun,.42+.25*force)
+			if paths.active()==paths.DEMOLITION:f.stun+=.2*paths.rank(2)
+
+
+func fire(f,dir:Vector2):
+	var p:=xz(f.node.position)
+	var hand:Vector3=f.node.cast_origin() if f.kind=="archer" else floor_pos(p+dir*.56,1.)
+	var start:=xz(hand)
+	var near_hero:=contact(p,start,xz(hero.position),.51)
+	if near_hero<INF:start=p.lerp(start,near_hero*.95)
+	if not clear_path(p,start):return
+	var axis:=start.direction_to(p+dir*5.) if f.kind=="archer" else dir
+	arrows.append({"p":start,"h":hand.y,"dir":axis,"life":1.64,"reflected":false,
+		"speed":9.2 if f.kind=="archer" else 7.45,"source":f})
+
+func update_arrows(dt:float):
+	for i in range(arrows.size()-1,-1,-1):
+		var a=arrows[i]
+		a.life-=dt
+		var old:Vector2=a.p
+		a.p+=a.dir*dt*a.speed
+		var p:=xz(hero.position)
+		if a.reflected:
+			var victim=intercept(old,a.p)
+			if victim!=null:
+				damage_foe(victim,86,a.dir,true)
+				a.life=0
+		elif hp>0:
+			var u:=contact(old,a.p,p,.51)
+			if u!=INF and clear_path(old,p):
+				a.p=old.lerp(a.p,u)
+				if invulnerable>0.0:a.life=0
+				elif state=="block" and phase<=.50 and face.dot(-a.dir)>.32:
+					a.reflected=true
+					a.life=1.18
+					a.speed=15.5
+					a.dir=-a.dir
+					parry()
+				else:
+					take_hit(12 if a.source.kind=="archer" else 17,null,false,-a.dir)
+					a.life=0
+		if a.life<=0 or not clear_path(old,a.p):arrows.remove_at(i)
+
+
+func windup(f,dir:Vector2):
+	f.attack+=1
+	f.dir=dir
+	aim(f.node,f.dir)
+	if f.kind=="archer":
+		f.duration=1.24
+		f.style="shot"
+		f.reach=SHOT_RANGE
+		f.cool=2.76
+	elif f.kind=="boss":
+		if f.attack%3==2:
+			f.style="smash"
+			f.duration=1.73
+			f.reach=4.48
+			note("Выйди из круга или сделай перекат",1.4)
+		else:
+			f.style="cleave"
+			f.duration=1.12 if boss_enraged else 1.37
+			f.reach=2.84
+		f.cool=f.duration+(.42 if boss_enraged else .87)
+	else:
+		f.duration=1.04
+		f.style="cleave"
+		f.reach=1.91
+		f.cool=2.08
+	f.wind=f.duration
+	f.connected=false
+	f.blade=PackedVector3Array()
+
+func enemy_impact(f):
+	var p:=xz(f.node.position)
+	var off:=xz(hero.position)-p
+	match f.style:
+		"shot":
+			if off.length()<=SHOT_RANGE+.12 and clear_path(p,p+off,.14):
+				sound.play("arrow")
+				fire(f,f.dir)
+			else:
+				f.cool=.46
+		"smash":
+			sound.play("heavy")
+			shake=.25
+			ring(p,f.reach,Color("ff9144"),.39)
+			if off.length()<f.reach and clear_path(p,p+off):take_hit(43,f,true)
+			if boss_enraged:
+				for i in 10:fire(f,f.dir.rotated(TAU*i/10.0))
+		"cleave":
+			var heavy=f.kind=="boss"
+			sound.play("heavy" if heavy else "swing")
+
+# The warning sector marks the outer limit. A moving blade must actually
+# intersect the player's capsule within that sector for direct damage.
+func incoming_sweep(f,t:float):
+	if t<.605 or t>.76:return
+	var blade:PackedVector3Array=f.node.blade_points()
+	var previous:PackedVector3Array=f.blade
+	f.blade=blade
+	if previous.is_empty():return
+	effects.append({"type":"steel","a":previous,"b":blade,"life":.103,"max":.103,"color":Color("ff965a")})
+	if f.connected:return
+	var at:=xz(hero.position)
+	var p:=xz(f.node.position)
+	var off:=at-p
+	if off.length()>f.reach or off.normalized().dot(f.dir)<cos(1.18) or not clear_path(p,at):return
+	var boss:bool=f.kind=="boss"
+	var distance:=.68 if boss else .52
+	var steps:=clampi(ceili(previous[1].distance_to(blade[1])/.10),1,10)
+	for j in range(steps+1):
+		var u:=float(j)/steps
+		var a:=previous[0].lerp(blade[0],u)
+		var b:=previous[1].lerp(blade[1],u)
+		var near:=Geometry2D.get_closest_point_to_segment(at,xz(a),xz(b))
+		if near.distance_to(at)<=distance:
+			f.connected=true
+			take_hit(27. if boss else 15.,f)
+			return
+
+func update_foe(f,dt:float):
+	f.clock+=dt
+	if f.dead:
+		if f.clock<1.23:f.node.pose(dt,"dead",minf(f.clock,1))
+		if f.clock>1.48:
+			f.node.position.y=-minf((f.clock-1.48)*2.5,4)
+			if f.clock>3:f.node.hide()
+		return
+	var p:=xz(f.node.position)
+	var h:=xz(hero.position)
+	var dist:=p.distance_to(h)
+	var dir:=p.direction_to(h)
+	var boss=f.kind=="boss"
+	var archer=f.kind=="archer"
+	if grace>0:
+		f.node.pose(dt,"idle",0)
+		return
+	# A wave is a single alerted party. The four guards answer together
+	# even if the player finished the previous fight on the far bank.
+	f.active=true
+	if boss and not boss_enraged and f.hp<=f.maximum*.5:
+		boss_enraged=true
+		ring(p,3.6,Color("ff5729"),.7)
+		note(f.title+"  ·  Берегись шипов" if trail.active else "Ярость Надсмотрщика  ·  Берегись шипов",2)
+		sound.play("boss")
+	if f.shove.length()>.025:
+		move_unit(f.node,f.shove*dt)
+		f.shove=f.shove.move_toward(Vector2.ZERO,dt*21)
+	f.cool-=dt
+	if f.stun>0:
+		f.stun-=dt
+		f.node.pose(dt,"hit",clampf(1-f.stun/.35,0,1))
+		return
+	if f.wind>0:
+		var before:float=f.wind
+		f.wind=maxf(0,f.wind-dt)
+		f.node.pose(dt,"attack",1-f.wind/f.duration)
+		if before>f.duration*.34 and f.wind<=f.duration*.34:enemy_impact(f)
+		if f.style=="cleave":incoming_sweep(f,1.-f.wind/f.duration)
+		return
+	var reach:=2.25 if boss else (SHOT_RANGE if archer else 1.59)
+	var allowed:bool=clear_path(p,h,.14)
+	if dist<=reach and f.cool<=0 and allowed:
+		windup(f,dir)
+		return
+	var walk:=Vector2.ZERO
+	if dist>reach*.93 or not allowed:walk=direction_to(p,h,body_radius(f.node))
+	elif archer and dist<3.1 and f.cool>.4:walk=-dir*.56
+	var spacing:=1.5 if boss else 1.03
+	if dist<spacing:walk-=dir*minf((spacing-dist)*3,1)
+	for other in foes:
+		if other==f or other.dead:continue
+		var delta:=p-xz(other.node.position)
+		if delta.length()<1.08:walk+=delta.normalized()*(1.08-delta.length())*1.65
+	if walk.length()>.07:
+		var speed:float=3.7 if boss and boss_enraged else (2.92 if boss else f.speed)
+		move_unit(f.node,walk.limit_length(1)*speed*dt)
+		aim(f.node,dir if archer else walk)
+		f.node.pose(dt,"run",0)
+	else:
+		aim(f.node,dir)
+		f.node.pose(dt,"idle",0)
+
+func update_camera(dt:float):
+	var title:=page=="title"
+	var ratio:float=get_viewport().get_visible_rect().size.aspect()
+	var right:=Vector3(cos(YAW),0,-sin(YAW))
+	var away:=Vector3(sin(YAW),0,cos(YAW))
+	# Only the view eases out for spread groups. Simulation and aim remain unchanged.
+	var spread:=0.0
+	if page=="" and keeper==null:
+		for f in foes:
+			if not f.dead:spread=maxf(spread,hero.position.distance_to(f.node.position))
+	var target_lens:=zoom_to*(1.+.24*smoothstep(3.5,10.0,spread))
+	lens=lerpf(lens,target_lens,1.0-exp(-dt*(4.6 if lens<target_lens else 2.1)))
+	var point:Vector3=hero.position+Vector3(0,.56,-1.18*lens)
+	if hud.touch and not in_city and not title and keeper==null:
+		# A constant screen-space allowance for the control cluster. Never track a foe.
+		var border:=1.-smoothstep(1.7,2.25,ratio)
+		point+=(right*.78+away*.83)*border*lens
+	if title:
+		point=hero.position+Vector3(0,.97,0)-right*clampf(.96*ratio,1.26,2.15)
+	camera_target=camera_target.lerp(point,1.0-exp(-dt*8.3))
+	if shake>.002:
+		point=camera_target+Vector3(randf_range(-shake,shake),randf_range(-shake,shake),0)
+	else:point=camera_target
+	var offset:Vector3=away*16.0+Vector3.UP*14.0
+	if title:offset=away*7.75+Vector3.UP*4.35
+	elif in_city:offset*=.80*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
+	else:offset*=.814*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
+	camera.position=point+offset
+	camera.look_at(point)
+
+func step(dt:float):
+	play_time+=dt
+	if trail.active and hp>0:trail.seconds+=dt
+	notice_time-=dt
+	red=maxf(red-dt,0)
+	shake=move_toward(shake,0,dt*1.05)
+	for items in [effects,floating]:
+		for i in range(items.size()-1,-1,-1):
+			items[i].life-=dt
+			if items[i].life<=0:items.remove_at(i)
+	if hp<=0:
+		fade_out+=dt
+		hero.pose(dt,"dead",minf(fade_out,1))
+		if fade_out>=1.35:panel("dead")
+		return
+	if impact_time>0:
+		impact_time-=dt
+		dt*=.19
+	elapsed+=dt
+	grace-=dt
+	for i in cooldown.size():cooldown[i]=maxf(0,cooldown[i]-dt)
+	invulnerable-=dt
+	mana=minf(max_mana,mana+dt*(2+build.stats[3]+(paths.rank(2) if paths.active()==paths.STORM else 0)))
+	if hp>0:hp=minf(max_hp,hp+dt*.1*build.stats[3])
+	if in_city:
+		town.tick(dt)
+		return
+	update_hero(dt)
+	if keeper!=null:
+		var away_from_keeper:=xz(hero.position)-KEEPER_POS
+		aim(keeper,away_from_keeper)
+		keeper.pose(dt,"idle",0)
+		if away_from_keeper.length()<1.78:
+			aim(hero,-away_from_keeper)
+			hero.pose(dt,"idle",0)
+			panel("oath")
+		return
+	buffer=maxf(0,buffer-dt)
+	update_ghost(dt)
+	update_spells(dt)
+	for f in foes:
+		if trail.active and not f.dead:trail.ai.tick(f,dt)
+		update_foe(f,dt)
+	separate_actors()
+	update_arrows(dt)
+	if hp<=0:return
+	if trail.active:
+		trail.tick(dt)
+		return
+	if not foes.is_empty() and alive_count()==0:
+		arrows.clear()
+		fade_out+=dt
+		if fade_out>1.17:
+			fade_out=0
+			town.award_wave()
+			if stage==0:
+				sound.play("loot")
+				panel("perks")
+			elif stage==3:
+				sound.play("win")
+				panel("victory")
+			else:
+				sound.play("loot")
+				next_stage()
+
+func _physics_process(dt:float):
+	if page=="":step(dt)
+
+func _process(delta:float):
+	var dt:=minf(.075,delta)
+	if page=="create":
+		hero.pose(dt,"idle",0)
+		update_portrait()
+	elif page=="title":
+		aim(hero,Vector2(.06,1.0))
+		hero.pose(dt,"idle",0)
+		for f in foes:f.node.pose(dt,"idle",0)
+		update_camera(dt)
+	elif page=="":
+		update_camera(dt)

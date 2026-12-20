@@ -1,0 +1,146 @@
+extends SceneTree
+# Automated player. Counts only unpaused simulation of successful encounters.
+# No teleport, stat overrides in combat, idle intervals or waits for interface.
+var game
+var HZ:=1./60.
+var fails:=0
+var job:=0
+var race:=0
+var best_gear:=false
+var solved:=false
+var frames:=0
+var actions:=0
+var route:=0
+var sprint:=false
+var moving:=0
+var fighting:=0
+var transitions:=0
+
+func _initialize():
+	OS.set_environment("ECHO_QA","1")
+	call_deferred("start")
+
+func start():
+	var args=OS.get_cmdline_user_args()
+	if args.size()>0:job=int(args[0])
+	if args.size()>1:race=int(args[1])
+	if args.size()>2:HZ=1./int(args[2])
+	best_gear="gear" in args
+	solved="solve" in args
+	sprint="sprint" in args
+	for entry in args:
+		if entry.begins_with("route"):route=entry.right(1).to_int()
+	root.disable_3d=true
+	game=load("res://world.tscn").instantiate()
+	game.save_path="user://duration%d%d%s-%d.cfg"%[job,race,str(best_gear),route]
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
+	root.add_child(game)
+	await process_frame
+	game.sound.set_enabled(false)
+	game.set_process(false)
+	game.set_physics_process(false)
+	game.hud.set_process(false)
+	game.draft.job=job
+	game.draft.race=race
+	game.draft.preset()
+	game.command("enter")
+	if best_gear:
+		game.town.data.weapon=3
+		game.town.data.armor=3
+		game.town.data.oath=1
+		game.town.data.bag=2
+		game.town.data.xp=900
+		if sprint:game.town.data.prayer=1
+	game.command("trail_map")
+	var t=game.trail
+	if route>0:game.command("trail_route"+str(route))
+	if "branch" in args:
+		game.command("talents")
+		game.command("talent_path"+str((route+job)%2))
+		game.command("talent_back")
+	var total:int=t.limit()-t.first()
+	print("class ",job," race ",race," hz ",1/HZ," gear ",best_gear," solve ",solved," sprint ",sprint)
+	var count:=0
+	for mission in range(t.first(),t.limit()):
+		if game.page!="trail_map" or t.index!=mission:
+			print("MAP ERROR ",game.page," ",t.index)
+			quit(1)
+			return
+		game.command("trail_begin")
+		await process_frame
+		var splits:=[]
+		var initial:=frames
+		for part in 6:
+			var start_frames:=frames
+			var max_frames:=int(105./HZ)
+			var tick:=0
+			while game.page=="" and t.step==part and tick<max_frames:
+				if game.hp>0:
+					drive(t)
+					if t.done:transitions+=1
+					elif game.alive_count()>0 and t.kind!="escape":fighting+=1
+					else:moving+=1
+					frames+=1
+				game.step(HZ)
+				tick+=1
+				if tick%240==0:await process_frame
+			if game.page=="dead" or tick>=max_frames or t.step!=part+1:
+				print("FAIL quest ",mission+1," part ",part+1," ",t.kind," hp ",game.hp," page ",game.page," p ",game.xz(game.hero.position)," target ",t.next_goal()," alive ",game.alive_count()," tick ",tick)
+				quit(1)
+				return
+			count+=1
+			splits.append(snappedf((frames-start_frames)*HZ,.01))
+			await process_frame
+		if game.page!="trail_lock":
+			print("FAIL lock")
+			quit(1)
+			return
+		var commands=t.lock.solution_commands() if solved else ["lock_skip","lock_confirm"]
+		for cmd in commands:
+			game.command(cmd)
+			actions+=1
+		if game.page!="trail_reward" or t.skipped==solved:
+			print("FAIL claim ",game.page," ",commands)
+			quit(1)
+			return
+		game.command("trail_claim")
+		print("%02d  %-25s  %6.2f s  total %7.2f s  hp %d  kills %3d  split "%[mission+1,t.Story.JOURNEYS[mission].name,(frames-initial)*HZ,frames*HZ,game.hp,t.kills],splits)
+		await process_frame
+	print("Seconds by phase, hostile ",fighting*HZ," traverse ",moving*HZ," transition ",transitions*HZ," total without transitions ",(moving+fighting)*HZ)
+	print("DONE ",game.page," encounters ",count," wins ",t.index," puzzles ",t.solved," inputs ",actions," kills ",t.kills," simulation ",frames*HZ," s = ",floori(frames*HZ/60)," min ",snappedf(fmod(frames*HZ,60.),.01)," s  diff ",absf(t.seconds-frames*HZ))
+	var ok:bool=game.page=="trail_final" and count==total*6 and t.index==t.limit() and t.solved==(total if solved else 0) and absf(t.seconds-frames*HZ)<.001
+	game.queue_free()
+	await process_frame
+	quit(0 if ok else 1)
+
+func drive(t):
+	var p:Vector2=game.xz(game.hero.position)
+	var foe=game.nearest(100.)
+	game.attack_held=false
+	game.move_dir=Vector2.ZERO
+	if foe==null or t.kind=="escape":
+		if not t.done:
+			var point:Vector2=t.next_goal()
+			if p.distance_to(point)>.09:game.move_dir=p.direction_to(point)
+			if sprint and t.convoy==null and p.distance_to(point)>3.15:game.action(2,game.move_dir)
+		return
+	var q:Vector2=game.xz(foe.node.position)
+	var d:=p.direction_to(q)
+	var dist:=p.distance_to(q)
+	if dist>(4.5 if job==1 else 1.36):game.move_dir=game.direction_to(p,q)
+	if sprint:
+		# The close-range fighter rolls into contact. A ranged attack can be
+		# held while moving towards a pickup without rotating automatically.
+		if dist>5.1 and job!=1:game.action(2,d)
+		if job==1 and dist<6.4 and t.convoy==null and t.completed<t.points.size():
+			var target:Vector2=t.next_goal()
+			game.move_dir=p.direction_to(target) if p.distance_to(target)>1.1 else Vector2.ZERO
+	if dist<=(7. if job==1 else 1.96):
+		game.attack_held=true
+		game.hud.auto_dir=d
+		if game.history.size()>=2:game.action(3,d)
+	if dist<4.2 and dist>1.:game.action(5,d)
+	if game.hp<game.max_hp*.55:game.action(4)
+	if foe.wind>0 and foe.wind<foe.duration*.46:
+		if foe.style in ["sigil","smash"] and dist<4.4:game.action(2,-d)
+		if foe.style=="cleave" and dist<2.1:game.action(1,d)

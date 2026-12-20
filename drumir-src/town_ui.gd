@@ -1,0 +1,169 @@
+extends RefCounted
+
+const WORLD=preload("res://drumir.png")
+const DARK=Color("0a141bee")
+const TEAL=Color("9ee8e7")
+var h
+
+func plate(rect:Rect2,edge:=Color("957049")):
+	h.draw_colored_polygon(h.bevel(rect,10),DARK)
+	h.rim(rect,10,edge,Color("614834"))
+
+func street():
+	var g=h.game
+	var t=g.town
+	var s:Vector2=h.size
+	var c:=s*.5
+	h.grad(Rect2(0,0,s.x,178),Color("09111bd1"),Color("09111b00"),true)
+	h.grad(Rect2(0,s.y-144,s.x,144),Color("03080e00"),Color("03080e99"),true)
+	var active:String=t.objective()
+	if t.target!="":active=t.target
+	if t.route.size()>0:
+		var at:Vector2=g.camera.unproject_position(g.hero.position)
+		for point in t.route:
+			var now:Vector2=g.camera.unproject_position(g.floor_pos(point,.1))
+			if at.distance_to(now)>1:h.draw_dashed_line(at,now,Color("ffe7a99a"),2.6,9)
+			at=now
+	var in_range:String=t.nearest()
+	var occupied:=[Rect2(27,104,235,130)]
+	h.button("trail_map","Кампания",Vector2(148,136),223,true,56)
+	var spare:int=g.paths.available()
+	h.button("talents","Ветки класса"+("  +%d"%spare if spare>0 else ""),Vector2(148,203),223,false,55)
+	for key in t.SPOTS:
+		var pos:Vector2=t.SPOTS[key]
+		var point:Vector2=g.camera.unproject_position(g.floor_pos(pos,2.48))
+		if not Rect2(95,124,s.x-190,s.y-280).has_point(point):
+			if key==active:
+				var delta:Vector2=(point-c).normalized()
+				var pin:Vector2=c+delta*minf((c.x-72)/maxf(absf(delta.x),.01),(c.y-175)/maxf(absf(delta.y),.01))
+				h.draw_circle(pin,20,DARK)
+				h.draw_circle(pin,19,h.GOLD,false,1.3,true)
+				h.draw_colored_polygon(PackedVector2Array([pin+delta*14,pin-delta*8+delta.orthogonal()*8,pin-delta*8-delta.orthogonal()*8]),h.HIGHLIGHT)
+				h.zones["go_"+key]=Rect2(pin-Vector2.ONE*34,Vector2.ONE*68)
+			continue
+		var text:String=t.LABELS[key]
+		var w:float=h.BODY.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+36.
+		var box:=Rect2(point-Vector2(w*.5,18),Vector2(w,36))
+		for taken in occupied:
+			if taken.intersects(box):
+				if box.position.x<265 and box.position.y<234:box.position.y=taken.end.y+8
+				else:box.position.y-=42
+		occupied.append(box)
+		plate(box,h.GOLD if key==active else Color("78786e"))
+		if key==active:
+			h.gem(box.get_center()+Vector2.UP*29,12,h.GOLD)
+			h.words("!",box.get_center()+Vector2.UP*29,17,h.INK)
+		h.words(text,box.get_center(),18,h.HIGHLIGHT if key==active else h.IVORY)
+		h.zones["go_"+key]=box.grow_individual(4,14,4,50)
+	h.words("Ясный город",Vector2(44,45),38,h.IVORY,h.TITLE,0)
+	h.words("%s   ·   Ур. %d   ·   %d серебра"%[g.build.hero_name,t.level(),t.data.silver],Vector2(46,83),18,TEAL,h.BODY,0)
+	h.menu_icon("pause",Vector2(s.x-57,51))
+	h.menu_icon("sound",Vector2(s.x-130,51))
+	h.button("journal","Карта города",Vector2(s.x-292,52),208,false,58)
+	var task:=Rect2(c.x-192,23,384,69)
+	plate(task)
+	h.zones["guide"]=task
+	h.words("Ц Е Л Ь     /     "+t.PLACES[t.objective()].to_upper(),Vector2(c.x,42),14,h.GOLD)
+	h.words(t.mission(),Vector2(c.x,68),21,h.IVORY)
+	if g.notice_time>0:
+		var box:=Rect2(c.x-235,103,470,40)
+		h.draw_colored_polygon(h.bevel(box,12),Color("0b0f14bb"))
+		h.words(g.notice,box.get_center(),18,h.IVORY)
+	h.controls()
+	var focus:String=in_range if in_range!="" else active
+	var label:String=t.LABELS[focus]
+	var btn:String="Говорить" if in_range!="" else "Подойти"
+	if focus=="gate":btn="К воротам" if in_range=="" else "Выйти"
+	h.words(label,Vector2(s.x-171,s.y-145),19,h.IVORY)
+	h.button("approach_"+focus,btn,Vector2(s.x-171,s.y-88),256,true,71)
+	if t.target!="":
+		h.words("Путь к цели   ·   Стик прервёт движение",Vector2(c.x,s.y-46),18,h.IVORY)
+	elif t.data.patrol==0:
+		h.words("Веди героя стиком или коснись цели",Vector2(c.x,s.y-46),19,h.IVORY)
+
+func overlay():
+	var g=h.game
+	var t=g.town
+	var s:Vector2=h.size
+	var c:=s*.5
+	h.draw_rect(Rect2(Vector2.ZERO,s),Color("050910ab"))
+	if g.page=="atlas":
+		var w:=minf(s.y*1.5,s.x-178.)
+		var dim:=Vector2(w,w*2./3.)
+		h.draw_texture_rect(WORLD,Rect2(c-dim*.5,dim),false)
+		h.button("journal" if g.in_city else "pause","Назад",Vector2(s.x-84,53),147,false,60)
+		return
+	if g.page=="talk":
+		var info:Dictionary=t.choices()
+		var base:=Vector2(c.x,s.y-221)
+		var panel:=Rect2(base-Vector2(489,194),Vector2(978,388))
+		plate(panel,h.GOLD)
+		h.rim(panel.grow(-7),9,Color("50422d"),Color("463629"))
+		h.words(t.LABELS[t.speaker],base+Vector2(0,-144),44,h.HIGHLIGHT,h.TITLE)
+		h.words("%d серебра"%t.data.silver,base+Vector2(447,-141),18,TEAL,h.BODY,1.0)
+		h.words(t.PLACES[t.speaker].to_upper(),base+Vector2(-447,-141),15,h.GOLD,h.BODY,0.)
+		h.linework(base+Vector2(0,-106),202)
+		for i in info.text.size():h.words(info.text[i],base+Vector2(0,-64+39*i),23,h.IVORY)
+		var msg:String=t.reply
+		if msg=="":msg="Камни Душ    %d     ·     Опыт    %d     ·     Уровень    %d"%[t.data.souls,t.data.xp,t.level()]
+		h.words(msg,base+Vector2(0,40),20,TEAL)
+		var n:int=info.actions.size()+1
+		var step:=minf(338.,920./n)
+		for i in n:
+			var at:=base+Vector2((i-(n-1)*.5)*step,122)
+			if i==n-1:h.button("resume","Закрыть",at,step-16,false,70)
+			else:h.button("buy_"+info.actions[i][0],info.actions[i][1],at,step-16,i==0,70)
+		return
+	journal(c,t,g)
+
+func journal(c:Vector2,t,g):
+	var panel:=Rect2(c-Vector2(582,322),Vector2(1164,644))
+	plate(panel,h.GOLD)
+	h.rim(panel.grow(-8),8,Color("4e4438"),Color("47392d"))
+	var base:=c+Vector2(-264,19)
+	var map:=Rect2(base-Vector2(279,244),Vector2(558,488))
+	h.draw_rect(map,Color("253641"))
+	h.draw_texture_rect(h.leather,map,true,Color(.76,.67,.61,.09))
+	h.words("Ясный город",base-Vector2(0,289),39,h.IVORY,h.TITLE)
+	for rect in t.root.solids:
+		var r:=Rect2(base+rect.position*11.5,rect.size*11.5).intersection(map)
+		if r.has_area():
+			h.draw_rect(r,Color("12212b"))
+			h.draw_rect(r,Color("5d6866"),false,1)
+	h.rim(map,5,Color("84745d"),h.BRASS)
+	h.words("С",base-Vector2(0,226),16,h.HIGHLIGHT)
+	h.draw_circle(base,23,Color("367787"))
+	h.draw_circle(base,23,TEAL,false,1.2,true)
+	var goal:String=t.objective()
+	for key in t.SPOTS:
+		var pin:Vector2=base+t.SPOTS[key]*11.5
+		h.gem(pin,8,h.HIGHLIGHT if key==goal else h.GOLD)
+		var at:Vector2=pin+Vector2(0,-26)
+		if key=="guard":at+=Vector2(-30,-18)
+		if key=="gate":at+=Vector2(-42,58)
+		if key=="herald":at+=Vector2(-12,-7)
+		var label:=Rect2(at-Vector2(55,18),Vector2(110,36))
+		h.draw_colored_polygon(h.bevel(label,6),Color("0b161fe9"))
+		h.words(t.PLACES[key],at,17,h.HIGHLIGHT if key==goal else h.IVORY)
+		h.zones["go_"+key]=label.grow(6)
+		h.draw_line(pin,at+Vector2(0,16 if at.y<pin.y else -16),h.GOLD,1.3,true)
+	var hero:Vector2=base+g.xz(g.hero.position)*11.5
+	h.draw_circle(hero,11,h.INK)
+	h.draw_circle(hero,8,TEAL)
+	h.words("Коснись названия, чтобы проложить путь",base+Vector2(0,270),17,TEAL)
+	var x:=c.x+294
+	h.words("Путевой журнал",Vector2(x,c.y-269),39,h.IVORY,h.TITLE)
+	h.linework(Vector2(x,c.y-227),191)
+	var quests=[
+		["Один в ответ",["Поговори со стражем","Выйди за восточные ворота","Награда у глашатая","Шахтёры спасены"][t.data.patrol]],
+		["Печать на тюке",["Узнай о заказе на рынке","Кузнец ждёт печать","Посети храм на севере","Вернись к торговке","Заказ доставлен"][t.data.courier]],
+		["Тёмное братство","Поглощение изучено" if t.data.oath else ("Иди на кладбище" if t.data.souls else "Нужен Камень Душ")]]
+	for i in 3:
+		var at:=Vector2(x-223,c.y-173+i*97)
+		h.gem(at+Vector2(0,12),7,TEAL if [t.data.patrol==3,t.data.courier==4,t.data.oath>0][i] else h.GOLD)
+		h.words(quests[i][0],at+Vector2(24,0),27,h.HIGHLIGHT,h.TITLE,0.)
+		h.words(quests[i][1],at+Vector2(24,32),19,h.IVORY,h.BODY,0.)
+	h.words("Ур. %d   ·   %d опыта   ·   %d серебра"%[t.level(),t.data.xp,t.data.silver],Vector2(x,c.y+115),19,TEAL)
+	h.button("guide","Идти к цели",Vector2(x,c.y+185),469,true,62)
+	h.button("atlas","Карта Друмира",Vector2(x-120,c.y+259),229,false,55)
+	h.button("resume","Закрыть",Vector2(x+120,c.y+259),229,false,55)

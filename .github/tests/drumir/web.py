@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""Exercise the actual WebGL export with a fresh Chromium profile.
+
+python3 -m pip install playwright pillow
+python3 -m playwright install chromium --only-shell
+python3 qa/web.py ./drumir ./screens --route 1
+python3 qa/web.py http://127.0.0.1:8134/ ./screens --size 960x540
+
+CHROME_BIN overrides Playwright's browser path. A directory is served on an
+ephemeral loopback port. A browser cannot send traffic to any other origin.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import os
+import re
+import threading
+import time
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+
+class LocalFiles(SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        if len(args) < 2 or str(args[1]) != '200':
+            super().log_message(fmt, *args)
+
+
+@contextlib.contextmanager
+def serve(path_or_url):
+    target = urlsplit(path_or_url)
+    if target.scheme in ('http', 'https'):
+        if target.hostname not in ('127.0.0.1', 'localhost', '::1'):
+            raise ValueError('This smoke test accepts only a local game directory or localhost URL')
+        yield path_or_url
+        return
+    root = Path(path_or_url).resolve()
+    if root.is_file():
+        root = root.parent
+    if not (root / 'index.html').is_file():
+        raise FileNotFoundError(root / 'index.html')
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(LocalFiles, directory=str(root))) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f'http://127.0.0.1:{server.server_port}/'
+        finally:
+            server.shutdown()
+            thread.join(3)
+
+
+class Frame:
+    """Read-only probes in Godot canvas coordinates. Never alter the screenshots."""
+    def __init__(self, bitmap: bytes):
+        self.image = Image.open(io.BytesIO(bitmap))
+        self.image.load()
+        self.scale = min(self.image.width / 1280, self.image.height / 720)
+        self.width = self.image.width / self.scale
+        self.height = self.image.height / self.scale
+        self.cx, self.cy = self.width / 2, self.height / 2
+        panel = min(max(self.width * 0.5 - 62, 578), 710)
+        self.creator_x = round(min(self.width * .741, self.width - panel * .5 - 82))
+        self.next = (self.creator_x + (int(panel * .35) + 18) / 2, self.cy + 268)
+        area = min(self.width - 84, 1340)
+        self.map_left = self.cx - area / 2
+        self.begin = (self.cx + (round(area * .32) + 22) / 2, self.cy + 267)
+        self.campaign = (148, 136)
+
+    def rgb(self, x, y):
+        return self.image.getpixel((round(self.scale*x), round(self.scale*y)))[:3]
+
+    @staticmethod
+    def gold(rgb):
+        r, g, b = rgb
+        return 157 < r and 17 < r-g < 76 and 25 < g-b < 105 and b > 55
+
+    def button(self, at, width, inset=18):
+        x, y = at
+        # The two horizontal strips are above and below the caption.
+        samples = [self.gold(self.rgb(x + i * width / 24, y + dy))
+                   for i in range(-9, 10) for dy in (-inset, inset)]
+        return sum(samples) >= 0.75 * len(samples)
+
+    def creation(self, step):
+        # The three step markers progress from brass to light teal.
+        if not self.button(self.next, 300):
+            return False
+        for i in range(3):
+            r, g, b = self.rgb(self.creator_x + 56 * (i-1), self.cy-241)
+            if (g > r + 14 and b > r + 14) != (i < step):
+                return False
+        return True
+
+    def city(self):
+        return self.button(self.campaign, 211, 16) and self.button((self.width-171, self.height-88), 240, 20)
+
+    def journal(self):
+        return self.button(self.begin, 335) and not self.button(self.next, 300)
+
+    def route_point(self, index):
+        return self.map_left + 141, self.cy - 160 + 85 * index
+
+    def selected(self, index):
+        # The selected row has a filled diamond, all other centers are dark.
+        _, row = self.route_point(index)
+        # Half-pixel centers can fall on a dark edge when downscaled to 640x360.
+        x = round((self.map_left + 41) * self.scale)
+        y = round(row * self.scale)
+        pixels = [self.image.getpixel((x + dx, y + dy))[:3]
+                  for dx in (-1, 0) for dy in (-1, 0)]
+        return self.journal() and sum(max(rgb) > 160 and min(rgb) > 58 for rgb in pixels) >= 2
+
+    def mana(self):
+        # Health and mana use different offsets. Only the warlock has a mana bar.
+        count = 0
+        for x in range(92, 310, 2):
+            r, g, b = self.rgb(x, 88)
+            if b > 135 and b > r + 55 and g > r + 18:
+                count += 1
+        return count * 2
+
+    def battle(self):
+        filled = [self.rgb(x, 68) for x in range(106, 239, 5)]
+        return self.mana() > 130 and sum(r > 100 and r > 2*g and r > 2*b for r, g, b in filled) >= 10
+
+    def pause(self):
+        return self.button((self.cx, self.cy-61), 466) and self.mana() < 60
+
+
+def run(url, folder, size, timeout, route):
+    local_chrome = Path(__file__).resolve().parents[1] / 'webqa/browser/chrome-headless-shell-linux64/chrome-headless-shell'
+    chrome_bin = os.getenv('CHROME_BIN') or (str(local_chrome) if local_chrome.is_file() else None)
+    width, height = (int(value) for value in size.lower().split('x'))
+    if width < height:
+        raise ValueError('Start this test in landscape')
+    folder.mkdir(exist_ok=True, parents=True)
+    start = time.monotonic()
+    with sync_playwright() as pw, (folder / 'browser.log').open('w', encoding='utf8') as log:
+        def note(text):
+            line = f'{time.monotonic()-start:6.1f}s  {text}'
+            print(line, flush=True)
+            print(line, file=log, flush=True)
+        browser = pw.chromium.launch(
+            executable_path=chrome_bin, headless=True,
+            args=['--use-gl=angle', '--use-angle=' + os.getenv('WEBGL_DRIVER', 'swiftshader'),
+                  '--enable-unsafe-swiftshader',
+                  '--ignore-gpu-blocklist', '--disable-dev-shm-usage'])
+        note(f'Chrome {browser.version}  {width}x{height}')
+        try:
+            page = browser.new_page(viewport={'width': width, 'height': height}, device_scale_factor=1,
+                                    has_touch=True, service_workers='block')
+            page.set_default_timeout(timeout * 1000)
+            errors = []
+            allowed = urlsplit(url).netloc
+
+            def check_origin(route):
+                dest = urlsplit(route.request.url)
+                if dest.netloc == allowed and dest.scheme in ('http', 'https'):
+                    route.continue_()
+                else:
+                    route.abort()
+
+            def on_console(msg):
+                text = msg.text
+                if msg.type in ('warning', 'error') or 'Godot Engine' in text or 'OpenGL API' in text:
+                    note(text[:600])
+                if re.search(r'SCRIPT ERROR|Parse Error|SHADER ERROR|Aborted\(|RuntimeError|^ERROR:', text, re.I):
+                    errors.append(text[:600])
+
+            def on_response(response):
+                if response.status >= 400 and not response.url.endswith('/favicon.ico'):
+                    errors.append(f'HTTP {response.status} {response.url}')
+
+            page.route('**/*', check_origin)
+            page.on('console', on_console)
+            page.on('response', on_response)
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.on('crash', lambda _: errors.append('browser tab crashed'))
+
+            def check():
+                if errors:
+                    raise RuntimeError('\n'.join(errors[:6]))
+
+            def wait_frame(label, predicate):
+                deadline = time.monotonic() + timeout
+                while time.monotonic() < deadline:
+                    check()
+                    picture = page.screenshot(timeout=timeout * 1000, path=folder / f'{label}.png')
+                    frame = Frame(picture)
+                    check()
+                    if predicate(frame):
+                        note(f'{label} rendered, mana bar {frame.mana()}')
+                        return frame
+                    page.wait_for_timeout(300)
+                raise TimeoutError(f'No rendered {label} frame. Last image saved to {folder}.')
+
+            def touch(frame, position):
+                x, y = (v * frame.scale for v in position)
+                note(f'Touch at ({round(x)}, {round(y)})')
+                page.touchscreen.tap(x, y)
+
+            page.goto(url, wait_until='domcontentloaded')
+            renderer = page.evaluate('''() => {
+                const gl = document.createElement('canvas').getContext('webgl2');
+                if (!gl) return null;
+                const ext = gl.getExtension('WEBGL_debug_renderer_info');
+                return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+            }''')
+            note(f'WebGL 2 renderer {renderer}')
+            if not renderer:
+                raise RuntimeError('Chromium did not provide WebGL 2')
+            if page.locator('#start').count():
+                page.locator('#start').wait_for(state='visible')
+                page.screenshot(path=folder / '00-launch.png')
+                page.locator('#start').tap()
+                note('Started from the launch page')
+            page.locator('#canvas').wait_for(state='visible')
+            for step, label in enumerate(('01-race', '02-points', '03-name'), 1):
+                frame = wait_frame(label, lambda f: f.creation(step))
+                touch(frame, frame.next)
+            frame = wait_frame('04-city', Frame.city)
+            touch(frame, frame.campaign)
+            frame = wait_frame('05-map', Frame.journal)
+            if route:
+                touch(frame, frame.route_point(route))
+                frame = wait_frame(f'05-route-{route}', lambda f: f.selected(route))
+            touch(frame, frame.begin)
+            battle = wait_frame('06-battle', Frame.battle)
+            if battle.mana() < 210:
+                raise RuntimeError('Warlock did not start at full mana')
+            # Repeated shots make a short mana drop visible even on slow software GPUs.
+            touch(battle, (battle.width-130, battle.height-125))
+            page.keyboard.down('f')
+            try:
+                shot = wait_frame('07-spell', lambda f: f.battle() and f.mana() <= battle.mana() - 6)
+            finally:
+                page.keyboard.up('f')
+            touch(shot, (shot.width-57, 51))
+            wait_frame('08-pause', Frame.pause)
+            check()
+            note('PASS WebGL 2 • hero creation, city, campaign, battle, staff and pause')
+        finally:
+            browser.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('game')
+    parser.add_argument('screens', type=Path)
+    parser.add_argument('--size', default='640x360')
+    parser.add_argument('--route', type=int, choices=range(4), default=0,
+                        help='0 main campaign, 1 salt marsh, 2 forge, 3 ice')
+    parser.add_argument('--timeout', type=int, default=180, help='maximum seconds per stage')
+    args = parser.parse_args()
+    with serve(args.game) as url:
+        run(url, args.screens, args.size, args.timeout, args.route)
+
+
+if __name__ == '__main__':
+    main()

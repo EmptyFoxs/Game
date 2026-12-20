@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090f17">
+<meta name="description" content="Эхо Друмира. Изометрическая RPG с тремя классами, шестью специализациями и боями в реальном времени. Играть в браузере или скачать на Android.">
+<title>Эхо Друмира — EmptyFoxs</title>
+<link rel="icon" href="index.icon.png"><link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}html,body,#canvas,#intro{margin:0;width:100%;height:100%;overflow:hidden;background:#090f17;color:#fff4dc}body{font-family:system-ui,sans-serif}
+#canvas{display:block;touch-action:none;outline:0}
+#intro{isolation:isolate;position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:max(16px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));overflow:auto}
+#intro::before,#intro::after{content:'';position:fixed;inset:0;z-index:-1;background:url(cover.webp) 62% 44%/cover}
+#intro::after{background:linear-gradient(90deg,rgba(6,13,22,.95),rgba(8,15,22,.72) 39%,rgba(5,11,17,.03) 85%),linear-gradient(0deg,#060d16c7,transparent 35%)}
+nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+a{color:#ffde9f;text-decoration:none;padding:7px 0}main{align-self:center;max-width:530px;padding:3vh 0}
+small{font-size:11px;letter-spacing:.28em;color:#e4b770;font-weight:600}
+h1{font:normal clamp(48px,7vw,92px)/.93 Georgia,serif;margin:20px 0 18px;letter-spacing:-.04em;text-shadow:0 3px 20px #0008}
+h1 span{display:block}p{font-size:clamp(15px,1.5vw,19px);line-height:1.55;color:#e4edf1;max-width:440px;margin:12px 0 24px}
+button,.pill{cursor:pointer;font:600 16px system-ui;display:inline-flex;align-items:center;justify-content:center;min-height:51px;min-width:170px;border:1px solid #ffdf97;border-radius:8px;padding:10px 24px;color:#27180e;background:linear-gradient(#ffe0a6,#d69b58);box-shadow:0 6px 21px #0003}
+.pill{color:#eafafa;background:#132731d9;border-color:#94b4bc}
+button:focus-visible,a:focus-visible{outline:3px solid #bafaff;outline-offset:3px}
+#actions{display:flex;gap:12px;flex-wrap:wrap}
+footer{color:#b4c6cf;font-size:13px}#msg{font-size:14px;margin:15px 0 0;color:#ffddaa;max-width:450px;line-height:1.5}
+progress{accent-color:#e4b770;display:block;width:min(380px,100%);height:12px;margin:20px 0}
+[hidden]{display:none!important}
+@media (orientation:portrait){#intro::before{background-position:72% center}#intro::after{background:linear-gradient(#070e187a,#070e1826 20%,#070e18e6 68%,#070e18)}main{align-self:end;margin-top:12vh}h1{font-size:clamp(54px,13vw,80px)}#actions>*{flex:1;min-width:135px;padding-inline:12px}footer{font-size:12px}}
+@media (max-height:530px) and (orientation:landscape){#intro{padding-top:8px;padding-bottom:8px}main{padding:5px 0}h1{font-size:42px;margin:6px 0 8px}h1 span{display:inline}p{margin:8px 0 12px;font-size:14px;max-width:370px}button,.pill{min-height:43px}#msg{margin-top:8px}footer{font-size:12px}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="Эхо Друмира"></canvas>
+<section id="intro">
+<nav><a href="../">‹ Все игры</a><small>EMPTYFOXS</small></nav>
+<main>
+<small>ИЗОМЕТРИЧЕСКАЯ RPG</small>
+<h1>Эхо <span>Друмира</span></h1>
+<p>Выбери класс и отправляйся из Ясного города в одну из 12 областей. Сражайся мечом, посохом или рапирой.</p>
+<div id="actions"><button id="start" type="button">Играть</button><a class="pill" href="android.html" data-apk>Скачать APK</a></div>
+<progress id="progress" max="100" value="0" hidden></progress>
+<div id="msg" role="status">Для игры поверни телефон горизонтально.</div>
+</main>
+<footer><span>Версия 0.6.0</span><span>Сохранение в этом браузере</span></footer>
+</section>
+<noscript>Включи JavaScript для запуска игры.</noscript>
+<script src="index.js"></script>
+<script src="files.js"></script>
+<script src="download.js"></script>
+<script src="launch.js"></script>
+</body></html>

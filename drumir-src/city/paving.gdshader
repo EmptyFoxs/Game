@@ -1,0 +1,54 @@
+shader_type spatial;
+render_mode specular_schlick_ggx;
+uniform sampler2D paver : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D nmap : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D crease : repeat_enable, filter_linear_mipmap;
+uniform sampler2D seal : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
+uniform sampler2D softer : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D rock : source_color, repeat_enable, filter_linear_mipmap;
+varying vec3 world;
+void vertex(){
+	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+}
+void fragment(){
+	vec2 p=world.xz;
+	float r=length(p);
+	vec2 uv=p*.276;
+	vec3 attr=texture(crease,uv).rgb;
+	vec3 bump=texture(nmap,uv).xyz*2.-1.;
+	vec3 marble=texture(paver,uv).rgb;
+	vec3 basalt=texture(rock,p*.28).rgb;
+	vec3 ornament=texture(seal,p*.0877+.5).rgb;
+	float cloud=texture(softer,p*.065+TIME*vec2(.003,.002)).r;
+	float moss=texture(softer,p*.37).g;
+	float ao=COLOR.r;
+	float road=min(abs(p.x),abs(p.y));
+	float stripe=smoothstep(2.31,2.34,road)*(1.-smoothstep(2.77,2.8,road));
+	float inlay=1.-smoothstep(.014,.028,abs(abs(road-2.55)-.128));
+	float band=1.-smoothstep(.021,.043,abs(r-5.643));
+	float lane=1.-smoothstep(2.76,2.94,road);
+	float lawn=smoothstep(6.8,7.44,-p.x)*smoothstep(6.65,7.44,-p.y)*(1.-smoothstep(18.9,19.5,-p.x));
+	float grass=lawn*smoothstep(.042,.207,moss+.16*(1.-ao))*(.39+.61*smoothstep(.65,1.22,abs(p.y+12.)));
+	vec3 col=mix(basalt*.97,marble*.8,lane);
+	grass=max(grass,smoothstep(24.,26.5,p.x)*(1.-lane*.81));
+	col=mix(col,marble*vec3(.25,.39,.45),stripe);
+	vec3 gold=vec3(.72,.45,.21)*(.64+.55*attr.r);
+	col=mix(col,gold,inlay);
+	col=mix(col,texture(softer,p*.21).rgb*vec3(.81,1.13,.91),grass);
+	float rose=1.-smoothstep(5.58,5.63,r);
+	float bronze=smoothstep(.059,.25,ornament.r-ornament.b)*rose;
+	col=mix(col,ornament*vec3(1.05,1.06,1.08),rose);
+	col=mix(col,gold,band);
+	float wet=smoothstep(.035,.38,cloud+moss*.14)*smoothstep(.25,.95,attr.r);
+	float luminance=dot(ornament,vec3(.31,.51,.18));
+	vec2 engraving=clamp(vec2(dFdx(luminance),dFdy(luminance)),-.139,.139);
+	vec2 surface=bump.xy*mix(.61,.12,rose);
+	vec3 norm=normalize(mat3(VIEW_MATRIX)*vec3(surface.x,1.,surface.y));
+	norm.xy-=engraving*rose*1.2;
+	NORMAL=normalize(norm);
+	ALBEDO=col*(OUTPUT_IS_SRGB?.84:1.)*ao*mix(.84,1.24,cloud)*mix(.75,1.,attr.r);
+	ROUGHNESS=clamp(attr.g*.82-.16*wet-bronze*.14,.26,.95);
+	METALLIC=max(max(bronze,band),inlay)*.5;
+	SPECULAR=.38+.21*wet;
+	AO=ao*attr.r;
+}
