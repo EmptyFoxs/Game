@@ -26,8 +26,8 @@ jobs:
       - name: Подготовить подписанный APK и проверить его целостность
         run: |
           set -euo pipefail
-          cat drumir/android/0.6-?? > game.apk
-          echo "997cb9b533aabf28f33a019ad8cf119cce290dfb6bb771448e0b0296d56db80f  game.apk" | sha256sum --check
+          cat drumir/android/0.7-?? > game.apk
+          echo "10065f48fd32983f7746a69575eec35389f2d84d634073daa71bae0784eb503d  game.apk" | sha256sum --check
           sudo chown "$(id -un)" /dev/kvm
           python3 -m venv "$RUNNER_TEMP/qa"
           "$RUNNER_TEMP/qa/bin/pip" install --quiet Pillow playwright

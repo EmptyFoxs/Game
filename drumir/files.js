@@ -6,7 +6,7 @@ async function downloadParts(folder,bytes,digest,progress) {
   const data=new Uint8Array(bytes);
   const worker=async()=>{
     while(next<count){
-      const n=next++, offset=n*size, url=folder+'/0.6-'+String(n).padStart(2,'0');
+      const n=next++, offset=n*size, url=folder+'/0.7-'+String(n).padStart(2,'0');
       let last;
       for(let attempt=0;attempt<3;attempt++){
         try {

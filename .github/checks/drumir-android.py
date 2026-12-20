@@ -51,7 +51,7 @@ def run():
     installed = adb("install", "-r", "game.apk", timeout=180)
     assert "Success" in installed, installed
     version = adb("shell", "pm", "list", "packages", "--show-versioncode", package)
-    assert package in version and "versionCode:10" in version, version
+    assert package in version and "versionCode:11" in version, version
     print(version)
     time.sleep(6)
     adb("logcat", "-c")
@@ -73,16 +73,16 @@ def run():
         frame = screen("creator-" + str(number), lambda f: f.creation(number))
         tap(frame, frame.next)
     city = screen("city", Frame.city)
-    tap(city, city.campaign)
-    journal = screen("campaign", Frame.journal)
-    tap(journal, journal.route_point(2))
-    forge = screen("forge", lambda f: f.selected(2))
-    tap(forge, forge.begin)
-    fight = screen("battle", Frame.battle)
-    tap(fight, (fight.width - 57, 51))
+    tap(city, city.wild)
+    world = screen("open-world", Frame.roam, 150)
+    tap(world, world.radar)
+    chart = screen("world-map", Frame.chart)
+    tap(chart, chart.close_chart)
+    world = screen("back-in-world", Frame.roam)
+    tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: install, character, city, forge, battle, pause")
+    print("PASS Android 14: install, character, city, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

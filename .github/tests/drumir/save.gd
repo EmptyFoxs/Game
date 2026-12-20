@@ -49,6 +49,11 @@ func test():
 		g.step(1./60.)
 	check(g.page=="talk","gate")
 	g.command("buy_leave")
+	check(g.wild.active and g.checkpoint==2, "world preserves previous checkpoint")
+	g.command("site:v0_4")
+	for step in 300:
+		if not g.wild.active:break
+		g.step(1./60.)
 	check(not g.in_city and g.alive_count()==4 and g.stage==2 and g.gift==1,"field with checkpoint")
 	g.queue_free()
 	await process_frame

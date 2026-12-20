@@ -72,6 +72,13 @@ class Frame:
         self.map_left = self.cx - area / 2
         self.begin = (self.cx + (round(area * .32) + 22) / 2, self.cy + 267)
         self.campaign = (148, 136)
+        self.wild = (self.width-153, 136)
+        self.radar = (self.width-273, 100)
+        side = min(440., max(360., self.width*.285))
+        w = min(self.width-side-78., (self.height-140.)*1.5)
+        x = int(self.cx-(w+side+20.)*.5)+w+20.+side*.5
+        self.walk = (x, self.cy+112)
+        self.close_chart = (x, self.cy+283)
 
     def rgb(self, x, y):
         return self.image.getpixel((round(self.scale*x), round(self.scale*y)))[:3]
@@ -99,7 +106,17 @@ class Frame:
         return True
 
     def city(self):
-        return self.button(self.campaign, 211, 16) and self.button((self.width-171, self.height-88), 240, 20)
+        return self.button(self.wild, 235, 16) and self.button((self.width-171, self.height-88), 240, 20)
+
+    def roam(self):
+        health = [self.rgb(x, 65) for x in range(117, 287, 6)]
+        mana = [self.rgb(x, 85) for x in range(117, 287, 6)]
+        return (sum(r > 95 and r > 1.65*g and r > 1.65*b for r,g,b in health) > 16
+                and sum(b > 145 and b > r + 49 and g > r + 15 for r,g,b in mana) > 16
+                and not self.city())
+
+    def chart(self):
+        return self.button(self.walk, 262) and not self.roam()
 
     def journal(self):
         return self.button(self.begin, 335) and not self.button(self.next, 300)
@@ -226,6 +243,18 @@ def run(url, folder, size, timeout, route):
                 frame = wait_frame(label, lambda f: f.creation(step))
                 touch(frame, frame.next)
             frame = wait_frame('04-city', Frame.city)
+            if route == 4:
+                touch(frame, frame.wild)
+                frame = wait_frame('05-open-world', Frame.roam)
+                touch(frame, frame.radar)
+                frame = wait_frame('06-chart', Frame.chart)
+                touch(frame, frame.close_chart)
+                frame = wait_frame('07-field', Frame.roam)
+                touch(frame, (frame.width-57, 51))
+                wait_frame('08-pause', Frame.pause)
+                check()
+                note('PASS WebGL 2 • hero creation, city, open world, world map, return and pause')
+                return
             touch(frame, frame.campaign)
             frame = wait_frame('05-map', Frame.journal)
             if route:
@@ -255,8 +284,8 @@ def main():
     parser.add_argument('game')
     parser.add_argument('screens', type=Path)
     parser.add_argument('--size', default='640x360')
-    parser.add_argument('--route', type=int, choices=range(4), default=0,
-                        help='0 main campaign, 1 salt marsh, 2 forge, 3 ice')
+    parser.add_argument('--route', type=int, choices=range(5), default=0,
+                        help='0 main campaign, 1 salt marsh, 2 forge, 3 ice, 4 open world')
     parser.add_argument('--timeout', type=int, default=180, help='maximum seconds per stage')
     args = parser.parse_args()
     with serve(args.game) as url:

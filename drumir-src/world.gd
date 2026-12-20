@@ -87,6 +87,9 @@ var town = preload("res://town.gd").new()
 var in_city := false
 var paths=preload("res://talents/paths.gd").new()
 var path_return:="sheet"
+var wild=preload("res://wild/outlands.gd").new()
+var gear=preload("res://workshop/gear.gd").new()
+var gear_return:=""
 var trail=preload("res://chronicle/trail.gd").new()
 # COMBAT_FIELDS
 # Stats are additive fractions from equipped gear, not multipliers to stack on load.
@@ -115,6 +118,9 @@ func _ready():
 	paths.g=self
 	trail.g=self
 	trail.ai.g=self
+	gear.g=self
+	gear.fresh()
+	wild.setup(self)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
@@ -132,6 +138,8 @@ func _ready():
 			town.read_save(cfg)
 			trail.read_save(cfg)
 			paths.read_save(cfg)
+			gear.read_save(cfg)
+			wild.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -185,6 +193,7 @@ func turn_preview(radians:float):
 
 func preview_build():
 	hero.outfit(draft.race,draft.job,draft.dye)
+	gear.clear_preview()
 	turn_preview(0)
 	update_portrait()
 
@@ -285,6 +294,8 @@ func save_game():
 		town.write(config)
 		trail.write(config)
 		paths.write(config)
+		gear.write(config)
+		wild.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -310,10 +321,12 @@ func walk_limit(v:Vector2,r:float)->float:
 	return RAIL-r
 
 func in_bounds(p:Vector2,r:=0.0)->bool:
+	if wild.active:return wild.inside(p)
 	if trail.active:return absf(p.x)<=15.-r+EPS and absf(p.y)<=19.-r+EPS
 	return p.y>=-23.4+r-EPS and p.y<=19.55-r+EPS and absf(p.x)<=walk_limit(p,r)+EPS
 
 func clear_path(a:Vector2,b:Vector2,r:=0.0)->bool:
+	if wild.active:return wild.clear(a,b,r)
 	if not in_bounds(a,r) or not in_bounds(b,r):return false
 	if trail.active:return true
 	for bank in [-BANK-r,BANK+r]:
@@ -325,6 +338,7 @@ func clear_path(a:Vector2,b:Vector2,r:=0.0)->bool:
 	return true
 
 func slide(p:Vector2,delta:Vector2,r:float)->Vector2:
+	if wild.active:return wild.slide(p,delta,r)
 	if trail.active:return (p+delta).clamp(Vector2(-15+r,-19+r),Vector2(15-r,19-r))
 	var count:=maxi(1,ceili(delta.length()/.105))
 	var step_by:=delta/count
@@ -342,7 +356,9 @@ func body_radius(unit)->float:
 	return .60 if unit._kind=="boss" else .345
 
 func move_unit(unit,vector:Vector2):
-	unit.position=floor_pos(slide(xz(unit.position),vector,body_radius(unit)))
+	var next:=slide(xz(unit.position),vector,body_radius(unit))
+	if wild.active and unit!=hero and unit!=ghost and not wild.data.land(next):return
+	unit.position=floor_pos(next)
 
 func separate_actors():
 	var active:=[hero]
@@ -365,6 +381,7 @@ func separate_actors():
 			if rest>.001:move_unit(b,n*rest)
 
 func direction_to(pos:Vector2,to:Vector2,r:=.345)->Vector2:
+	if wild.active:return wild.approach(pos,to,r)
 	if trail.active:return pos.direction_to(to)
 	var edge:=BANK+r
 	var inside:=RAIL-r-.36
@@ -440,13 +457,27 @@ func deploy_group():
 			var bx:=0.0 if hero.position.distance_to(Vector3(0,0,-15))>4.3 else (-5.0 if hero.position.x>0 else 5.0)
 			spawn_enemy("boss",bx,-15)
 
-func spawn_stage(index:int,city:=false,journey:=false):
+func refresh_gear():
+	var ratio:float=hp/maxf(1.,max_hp)
+	var arcane:float=mana/maxf(1.,max_mana)
+	town.apply_bonus()
+	max_hp=build.health()+8*(town.level()-1)+gear.health()+wild.trade.health()
+	max_mana=build.mana()+4*(town.level()-1)
+	hp=clampf(ratio,0.,1.)*max_hp
+	mana=clampf(arcane,0.,1.)*max_mana
+
+func close_gear():
+	gear.close()
+	panel(gear_return)
+
+func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
+	wild.unload()
 	trail.set_area(journey)
 	in_city=city
-	abbey.visible=not city and not journey
-	abbey.process_mode=Node.PROCESS_MODE_DISABLED if city or journey else Node.PROCESS_MODE_PAUSABLE
+	abbey.visible=not city and not journey and not roam
+	abbey.process_mode=Node.PROCESS_MODE_DISABLED if city or journey or roam else Node.PROCESS_MODE_PAUSABLE
 	town.set_area(city)
-	town.apply_bonus()
+	refresh_gear()
 	reset_combat()
 	for child in units.get_children():
 		child.hide()
@@ -463,13 +494,12 @@ func spawn_stage(index:int,city:=false,journey:=false):
 	keeper=null
 	cast=false
 	bolts.clear()
-	max_hp=build.health()+8*(town.level()-1)
-	max_mana=build.mana()+4*(town.level()-1)
 	mana=max_mana
 	hp=max_hp
 	potions=3+town.data.bag
 	hero=make_actor("hero",town.last_position if city else [Vector2(-3.85,14.9),Vector2(0,8.0),Vector2(0,-6.96),Vector2(0,-8.4)][stage])
 	hero.outfit(build.race,build.job,build.dye)
+	if has_save:gear.apply()
 	face=Vector2.LEFT if city else FORWARD
 	aim(hero,face)
 	var light:=OmniLight3D.new()
@@ -479,7 +509,7 @@ func spawn_stage(index:int,city:=false,journey:=false):
 	light.position=Vector3(0,1.5,0)
 	hero.add_child(light)
 	if journey:hero.position=floor_pos(trail.base)
-	elif city:pass
+	elif city or roam:pass
 	elif stage==0 and not quest_taken:
 		keeper=make_actor("hermit",KEEPER_POS)
 		aim(keeper,KEEPER_POS.direction_to(xz(hero.position)))
@@ -508,18 +538,26 @@ func spawn_stage(index:int,city:=false,journey:=false):
 func panel(name:String):
 	if name=="pause" and page=="":
 		play_fps=Engine.get_frames_per_second()
-		if in_city or trail.active:save_game()
+		if in_city or trail.active or wild.active:save_game()
 	if page=="create" and name!="create":hud.creator.close()
 	hud.release_all()
 	page=name
 	visible=hud.cover==null or name not in ["title","prologue"]
-	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas"]
+	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan"]
 	hud.queue_redraw()
 
 func command(cmd:String):
 	sound.play("ui")
-	if cmd=="talents" and page in ["sheet","trail_map",""]:
-		if page=="" and not in_city:return
+	if cmd=="gear_open" and has_save and page in ["","atlas","sheet"]:
+		gear_return=page
+		wild.stop_walk()
+		panel("workshop")
+		gear.open()
+		return
+	if page=="workshop" and gear.command(cmd):return
+	if wild.command(cmd):return
+	if cmd=="talents" and page in ["sheet","trail_map","atlas",""]:
+		if page=="" and not in_city and not wild.active:return
 		path_return=page
 		panel("talents")
 		return
@@ -544,6 +582,8 @@ func command(cmd:String):
 			town.fresh()
 			trail.fresh()
 			paths.fresh()
+			gear.fresh()
+			wild.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")
@@ -648,7 +688,9 @@ func _notification(what):
 	if not is_node_ready():return
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and page=="" and hp>0:panel("pause")
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
-		if page=="talents":panel(path_return)
+		if page=="workshop":close_gear()
+		elif wild.back():return
+		elif page=="talents":panel(path_return)
 		elif page.begins_with("trail_"):trail.back()
 		elif page=="title":get_tree().quit()
 		elif page=="create":
@@ -688,6 +730,7 @@ func screen_dir(stick:Vector2)->Vector2:
 	return axis.normalized()*minf(1.,stick.length())
 
 func tap(pos:Vector2):
+	if wild.active and wild.tap(pos):return
 	if in_city:
 		town.tap(pos)
 		return
@@ -751,7 +794,8 @@ func summon(d:Vector2):
 	sound.play("echo")
 
 func action(i:int,axis:=Vector2.ZERO):
-	if in_city:return
+	if in_city or wild.sail():return
+	if wild.active:wild.stop_walk()
 	if page!="" or hp<=0:return
 	if keeper!=null:
 		if i==0:approach_keeper()
@@ -956,9 +1000,9 @@ func update_spells(dt:float):
 
 func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 	if f.dead:return
-	if trail.active:amount=trail.ai.hit(f,amount)
+	if trail.active or wild.active:amount=trail.ai.hit(f,amount)
 	if town.data.oath and hp>0:hp=minf(max_hp,hp+3.)
-	amount*=1.+clampf(weapon_bonus,0.,1.)
+	amount*=1.+clampf(weapon_bonus,0.,5.)
 	f.hp=maxf(0.,f.hp-roundi(amount))
 	if f.kind=="boss":f.node.react_to_hit(strong)
 	var p:=xz(f.node.position)
@@ -979,6 +1023,7 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 	if f.hp<=0:
 		f.dead=true
 		f.clock=0
+		if wild.active:wild.packs.kill(f)
 		ring(p,1.15,Color("60c5f2"),.53)
 		sound.play("death")
 
@@ -991,7 +1036,7 @@ func update_hero(dt:float):
 		if xz(hero.position).distance_to(destination)<.1:destination=null
 		else:travel=direction_to(xz(hero.position),destination)
 	if state in ["idle","run"]:
-		if buffer>0. or attack_held:
+		if (buffer>0. or attack_held) and not wild.sail():
 			begin_swing(buffer_dir if buffer>0. else look_dir(hud.auto_dir))
 			travel=move_dir
 		else:
@@ -1000,7 +1045,10 @@ func update_hero(dt:float):
 				face=travel.normalized()
 				aim(hero,face)
 				var start:=xz(hero.position)
-				move_unit(hero,travel.limit_length(1)*dt*5.12*build.pace())
+				var speed:float=5.12*build.pace()*(1.+gear.speed())
+				if wild.sail():speed=10.4
+				elif wild.active and not wild.danger():speed*=1.32
+				move_unit(hero,travel.limit_length(1)*dt*speed)
 				if start.distance_squared_to(xz(hero.position))>.0000001:state="run"
 	var active:=state in ["dodge","attack","block"]
 	if active:
@@ -1078,6 +1126,10 @@ func parry():
 
 func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 	if hp<=0 or invulnerable>0:return
+	if wild.active:
+		if wild.sail() or wild.pos().distance_to(wild.center(wild.region(wild.pos())))<wild.packs.SAFE:return
+		wild.stop_walk()
+	if source!=null:amount*=source.get("mult",1.)
 	if source!=null:incoming=xz(hero.position).direction_to(xz(source.node.position))
 	if state=="block" and not smash and face.dot(incoming)>.32:
 		if phase<=.50 and source!=null:
@@ -1198,7 +1250,7 @@ func update_arrows(dt:float):
 					a.dir=-a.dir
 					parry()
 				else:
-					take_hit(12 if a.source.kind=="archer" else 17,null,false,-a.dir)
+					take_hit((12 if a.source.kind=="archer" else 17)*a.source.get("mult",1.),null,false,-a.dir)
 					a.life=0
 		if a.life<=0 or not clear_path(old,a.p):arrows.remove_at(i)
 
@@ -1303,7 +1355,7 @@ func update_foe(f,dt:float):
 	if boss and not boss_enraged and f.hp<=f.maximum*.5:
 		boss_enraged=true
 		ring(p,3.6,Color("ff5729"),.7)
-		note(f.title+"  ·  Берегись шипов" if trail.active else "Ярость Надсмотрщика  ·  Берегись шипов",2)
+		note(f.title+"  ·  Берегись шипов" if (trail.active or wild.active) else "Ярость Надсмотрщика  ·  Берегись шипов",2)
 		sound.play("boss")
 	if f.shove.length()>.025:
 		move_unit(f.node,f.shove*dt)
@@ -1352,7 +1404,7 @@ func update_camera(dt:float):
 	var spread:=0.0
 	if page=="" and keeper==null:
 		for f in foes:
-			if not f.dead:spread=maxf(spread,hero.position.distance_to(f.node.position))
+			if not f.dead and (not wild.active or f.active):spread=maxf(spread,hero.position.distance_to(f.node.position))
 	var target_lens:=zoom_to*(1.+.24*smoothstep(3.5,10.0,spread))
 	lens=lerpf(lens,target_lens,1.0-exp(-dt*(4.6 if lens<target_lens else 2.1)))
 	var point:Vector3=hero.position+Vector3(0,.56,-1.18*lens)
@@ -1401,6 +1453,9 @@ func step(dt:float):
 		town.tick(dt)
 		return
 	update_hero(dt)
+	if wild.active:
+		wild.tick(dt)
+		if page!="" or not wild.active or in_city:return
 	if keeper!=null:
 		var away_from_keeper:=xz(hero.position)-KEEPER_POS
 		aim(keeper,away_from_keeper)
@@ -1414,11 +1469,12 @@ func step(dt:float):
 	update_ghost(dt)
 	update_spells(dt)
 	for f in foes:
-		if trail.active and not f.dead:trail.ai.tick(f,dt)
+		if wild.active and not wild.packs.engage(f,dt):continue
+		if (trail.active or wild.active) and not f.dead:trail.ai.tick(f,dt)
 		update_foe(f,dt)
 	separate_actors()
 	update_arrows(dt)
-	if hp<=0:return
+	if hp<=0 or wild.active:return
 	if trail.active:
 		trail.tick(dt)
 		return

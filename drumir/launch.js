@@ -31,7 +31,7 @@ start.onclick=async()=>{
       onExit:()=>{location.replace('../')}});
     await Promise.all([
       engine.init('index').then(()=>{core=1;update()}),
-      downloadParts('packs',64178204,'5cbd603f3559940a5fd9f719e39b8ca881e555b6b3cc8aa404f695bbcc11649c',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
+      downloadParts('packs',64428344,'f95f2cf33fb83d78d64dc1a0cadbee3ff1380b49794df8f212d7c287b877e34f',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
     ]);
     await engine.start();
     intro.hidden=true;

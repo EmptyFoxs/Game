@@ -106,6 +106,8 @@ func _input(event):
 		var key=event.physical_keycode if event.physical_keycode else event.keycode
 		if event.pressed and key==KEY_ESCAPE:
 			if game.page=="" and game.hp>0:game.command("pause")
+			elif game.page=="workshop":game.close_gear()
+			elif game.wild.back():return
 			elif game.page in ["talk","journal","atlas"]:game.command("resume")
 			elif game.page=="talents":game.command("talent_back")
 			elif game.page.begins_with("trail_"):game.trail.back()
@@ -164,6 +166,9 @@ func press(id:int,pos:Vector2):
 			elif cmd=="meet_marker":game.command("meet")
 			else:game.command(cmd)
 			return
+	if game.page=="atlas" and game.wild.active:
+		game.wild.atlas.tap(pos)
+		return
 	if game.page=="create":
 		if creator.name_field.has_focus():creator.name_field.release_focus()
 		if pos.x<size.x*.49:
@@ -171,7 +176,7 @@ func press(id:int,pos:Vector2):
 			rotate_start=pos.x
 		return
 	if game.page!="" or game.hp<=0:return
-	for i in (0 if game.in_city else OFFSETS.size()):
+	for i in (0 if game.in_city or game.wild.sail() else OFFSETS.size()):
 		var hit:bool=pos.distance_to(size-OFFSETS[i])<RADII[i]+10 if touch else skill_rect(i).grow_individual(4,4,4,22).has_point(pos)
 		if hit:
 			trigger(id,i,pos)
@@ -180,6 +185,7 @@ func press(id:int,pos:Vector2):
 	if touch and stick_id==-20 and pos.x<minf(size.x*.42,540.) and pos.y>size.y*.4:
 		stick_id=id
 		if game.in_city:game.town.stop()
+		if game.wild.active:game.wild.stop_walk()
 		stick_base=pos
 		stick=Vector2.ZERO
 		game.destination=null
@@ -417,17 +423,18 @@ func title_screen():
 	words("ЭХО",Vector2(x,y-143),139,IVORY,TITLE)
 	words("ДРУМИРА",Vector2(x,y-43),57,Color("e6c38e"),TITLE)
 	linework(Vector2(x,y+10),218)
-	words("Глава I   ·   Ясный город",Vector2(x,y+58),27,IVORY,TITLE)
+	words("Город без имени",Vector2(x,y+58),27,IVORY,TITLE)
 	var action:="continue" if game.has_save else "new"
 	button(action,"Продолжить" if game.has_save else "Начать игру",Vector2(x,y+154),352,true,64)
 	if game.has_save:
 		button("confirm","Новая игра",Vector2(x,y+229),352,false,56)
-		button("trail_map","Кампания",Vector2(size.x-229,size.y-88),346,true,69)
+		button("world_open","Открытый мир",Vector2(size.x-229,size.y-226),346,true,69)
+		button("trail_map","Кампания",Vector2(size.x-229,size.y-88),346,false,65)
 		words("Глав пройдено   ·   %d из 48"%game.trail.overall(),Vector2(size.x-229,size.y-151),24,IVORY,TITLE)
 	var links_y:=y+(292 if game.has_save else 226)
 	story_link("prologue","Пролог",Vector2(x,links_y))
 	menu_icon("sound",Vector2(size.x-57,51))
-	words("EmptyFoxs     ·     v0.6.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
+	words("EmptyFoxs     ·     v0.7.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
 
 func modal(page:String):
 	var c:=size*.5
@@ -493,10 +500,13 @@ func modal(page:String):
 			words("Уровень %d   ·   %d опыта   ·   %d серебра"%[game.town.level(),game.town.data.xp,game.town.data.silver],c+Vector2(204,57),21,GOLD)
 			words("%s +%d     Броня +%d     Зелья %d"%[game.town.weapon(),game.town.data.weapon,game.town.data.armor,game.potions],c+Vector2(204,99),20)
 			words("Урон +%d%%    Защита +%d%%"%[roundi(game.weapon_bonus*100),roundi(game.armor_bonus*100)],c+Vector2(204,139),20,BLUE)
-			button("pause","Назад",c+Vector2(-253,218),290,false,58)
-			button("talents","Ветки класса   ·   "+game.paths.title(),c+Vector2(193,218),555,true,63)
+			button("pause","Назад",c+Vector2(-336,223),212,false,61)
+			button("gear_open","Снаряжение",c+Vector2(-63,223),286,true,61)
+			button("talents","Ветки класса",c+Vector2(268,223),303,false,61)
+			var points:int=game.wild.trade.free_points()
+			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
-			words("%s    ·    %d FPS в игре    ·    v0.6.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
+			words("%s    ·    %d FPS в игре    ·    v0.7.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
 			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
 			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)
@@ -640,7 +650,7 @@ func over_enemy(i:int)->bool:
 
 func controls():
 	if not touch:
-		if not game.in_city:desktop_skills()
+		if not game.in_city and not game.wild.sail():desktop_skills()
 		return
 	var p:=Vector2(159,size.y-157) if stick_id==-20 else stick_base
 	draw_circle(p,99,Color(INK,.29),true,-1,true)
@@ -651,7 +661,7 @@ func controls():
 	draw_circle(knob,38,Color(GOLD,.9),false,2,true)
 	gem(knob,10,Color(IVORY,.78))
 	gem(knob,6,INK)
-	if game.in_city:return
+	if game.in_city or game.wild.sail():return
 	for i in OFFSETS.size():
 		p=size-OFFSETS[i]
 		var r:float=RADII[i]
@@ -821,6 +831,18 @@ func _draw():
 	elif game.page=="create":creator.paint()
 	elif game.page=="title":title_screen()
 	elif game.page=="talents":game.paths.draw(self)
+	elif game.page=="workshop":game.gear.draw(self)
+	elif game.page=="caravan":game.wild.trade.draw(self)
+	elif game.page=="tale":game.wild.tales.draw(self)
+	elif game.page=="atlas" and game.wild.active:game.wild.atlas.draw(self)
+	elif game.page=="" and game.wild.active:
+		aim_guide()
+		if game.red>0:draw_rect(Rect2(Vector2.ZERO,size),Color(.8,0,0,minf(game.red,.23)))
+		game.wild.marker_overlay(self)
+		game.wild.atlas.hud(self)
+		menu_icon("pause",Vector2(size.x-57,51))
+		menu_icon("sound",Vector2(size.x-130,51))
+		controls()
 	elif game.page.begins_with("trail_"):game.trail.draw(self)
 	elif game.page in ["talk","journal","atlas"]:town_ui.overlay()
 	elif game.page=="" and game.in_city:town_ui.street()

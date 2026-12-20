@@ -186,7 +186,7 @@ func burn(p: Vector2, axis: Vector2, radius: float, style: int, t: float, tint: 
 	mark.visible = true
 	var mat: ShaderMaterial = mark.material_override
 	mat.set_shader_parameter("origin",p)
-	mat.set_shader_parameter("expedition",game.trail.active)
+	mat.set_shader_parameter("expedition",game.trail.active or game.wild.active)
 	mat.set_shader_parameter("aim",axis)
 	mat.set_shader_parameter("reach",radius)
 	mat.set_shader_parameter("progress",t)
@@ -282,10 +282,10 @@ func _draw() -> void:
 	for f in game.foes:
 		if f.dead or cam.is_position_behind(f.node.position): continue
 		var p: Vector2 = game.xz(f.node.position)
-		if f.kind != "boss":
+		if f.kind != "boss" or game.wild.active:
 			var at:=project(p,2.30).round()
 			health(f,at)
-			if f.hp==f.maximum and game.grace>0. and at.y>36.:
+			if (game.wild.active or f.hp==f.maximum and game.grace>0.) and at.y>36.:
 				draw_string_outline(FONT,at+Vector2(-95,-12),f.title,HORIZONTAL_ALIGNMENT_CENTER,190,16,5,INK)
 				draw_string(FONT,at+Vector2(-95,-12),f.title,HORIZONTAL_ALIGNMENT_CENTER,190,16,PEARL)
 	for info in game.floating:

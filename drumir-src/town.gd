@@ -43,11 +43,19 @@ func fresh():
 	last_home=true
 
 func level()->int:
-	return mini(10,1+floori(data.xp/100.))
+	if data.xp<900:return 1+floori(data.xp/100.)
+	var points:int=data.xp-900
+	var rank:=10
+	while rank<40:
+		var price:=105+5*(rank-10)
+		if points<price:break
+		points-=price
+		rank+=1
+	return rank
 
 func apply_bonus():
-	g.weapon_bonus=.12*data.weapon+.04*(level()-1)
-	g.armor_bonus=.09*data.armor+.04*data.prayer
+	g.weapon_bonus=.12*data.weapon+.067*(level()-1)+g.gear.power()+g.wild.trade.power()
+	g.armor_bonus=.09*data.armor+.04*data.prayer+g.gear.armor()
 
 func award_wave():
 	var bit:int=1<<g.stage
@@ -322,19 +330,13 @@ func choices()->Dictionary:
 	var text:=[]
 	match speaker:
 		"guard","gate":
-			if data.patrol==2:
-				text=["Город уже знает, кто вернул шахтёров.","Глашатай у фонтана вручит тебе награду."]
-				actions.append(["herald","К глашатаю"])
-			else:
-				if data.patrol==3:
-					text=["Путь открыт. У частокола снова видели гнолов.","За стенами начнётся новая вылазка."]
-				elif g.checkpoint>0:
-					text=["Наши разведчики удерживают рубеж.","Возвращайся к отряду, когда будешь готов."]
-				else:
-					text=["Шахтёры не вернулись со смены. Гнолы утащили их под холм.","За воротами отыщи старую ель. Там ждёт отшельник."]
-				actions.append(["leave","За ворота"])
-				if data.patrol==0:actions.append(["accept","Взять задание"])
-				else:actions.append(["merchant","На рынок"])
+			text=["На площади за воротами тебя ждёт летописец Рада.","К западу от города лежит Зелёный лес. На востоке охотятся гнолы."]
+			actions.append(["leave","Открытый мир"])
+			if data.patrol==2:actions.append(["herald","К глашатаю"])
+			elif data.patrol==0:
+				text[1]="За площадью есть Старая тропа. Там пропали наши шахтёры."
+				actions.append(["accept","Искать шахтёров"])
+			else:actions.append(["merchant","На рынок"])
 		"merchant":
 			text=["Под той елью, говорят, сам воздух лечит.","Мои заказы идут через кузницу и храм."]
 			if data.courier==0:
@@ -391,28 +393,12 @@ func transact(cmd:String):
 		return
 	match cmd:
 		"leave":
-			if speaker!="gate":
-				visit("gate")
-				return
-			if data.patrol==3:
-				data.wins=0
-				g.checkpoint=0
-				g.saved_gift=-1
-				g.quest_taken=false
-			data.patrol=1
-			last_home=false
 			last_position=START
-			g.gift=g.saved_gift
-			g.spawn_stage(g.checkpoint)
-			g.panel("")
-			g.update_camera(1)
-			g.grace=1.5
-			g.note("Старая ель   ·   Лес у Ясного города" if g.checkpoint==0 else "Возвращение к отряду")
-			g.save_game()
+			g.wild.enter(g.wild.START)
 			return
 		"accept":
 			data.patrol=1
-			reply="Задание принято. У ворот начинается лесная тропа."
+			reply="Выйди за ворота и найди Старую тропу за площадью."
 		"seal":
 			data.courier=1
 			reply="Сломанная печать в сумке. Отнеси её в кузницу."

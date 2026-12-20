@@ -25,8 +25,10 @@ func street():
 			if at.distance_to(now)>1:h.draw_dashed_line(at,now,Color("ffe7a99a"),2.6,9)
 			at=now
 	var in_range:String=t.nearest()
-	var occupied:=[Rect2(27,104,235,130)]
-	h.button("trail_map","Кампания",Vector2(148,136),223,true,56)
+	var occupied:=[Rect2(27,104,235,130),Rect2(s.x-278,105,260,134)]
+	h.button("world_open","Открытый мир",Vector2(s.x-153,136),250,true,59)
+	h.button("gear_open","Снаряжение",Vector2(s.x-153,203),250,false,55)
+	h.button("trail_map","Кампания",Vector2(148,136),223,false,56)
 	var spare:int=g.paths.available()
 	h.button("talents","Ветки класса"+("  +%d"%spare if spare>0 else ""),Vector2(148,203),223,false,55)
 	for key in t.SPOTS:
@@ -47,6 +49,7 @@ func street():
 		for taken in occupied:
 			if taken.intersects(box):
 				if box.position.x<265 and box.position.y<234:box.position.y=taken.end.y+8
+				elif taken.position.x>s.x-279:box.position.y=taken.end.y+8
 				else:box.position.y-=42
 		occupied.append(box)
 		plate(box,h.GOLD if key==active else Color("78786e"))
