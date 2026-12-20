@@ -42,13 +42,25 @@ def run():
     adb("shell", "wm", "dismiss-keyguard")
     # Confirm the system's first-use hint on this disposable AVD. It covers the hero selector.
     adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
+    # Finish rotation, size, and density changes before Godot creates its render surface.
+    adb("shell", "wm", "user-rotation", "lock", "1")
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline:
+        shot = adb("exec-out", "screencap", "-p", binary=True)
+        if shot.startswith(b"\x89PNG") and Frame(shot).image.size == (960, 540):
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("The AVD did not switch to landscape")
     installed = adb("install", "-r", "game.apk", timeout=180)
     assert "Success" in installed, installed
     version = adb("shell", "pm", "list", "packages", "--show-versioncode", package)
     assert package in version and "versionCode:10" in version, version
     print(version)
+    time.sleep(6)
     adb("logcat", "-c")
-    print(adb("shell", "am", "start", "-W", "-n", package + "/com.godot.game.GodotAppLauncher"))
+    print(adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
+              "android.intent.category.LAUNCHER", "-n", package + "/com.godot.game.GodotAppLauncher"))
     for number in [1, 2, 3]:
         frame = screen("creator-" + str(number), lambda f: f.creation(number))
         tap(frame, frame.next)
@@ -72,5 +84,7 @@ if __name__ == "__main__":
         log = adb("logcat", "-d", "-v", "brief", "Godot:V", "godot:V", "AndroidRuntime:E", "libc:F", "*:S")
         (output / "runtime.txt").write_text(log)
         print(log[-2000:])
+        (output / "activity.txt").write_text(adb("logcat", "-d", "-v", "brief",
+                                                "ActivityTaskManager:I", "ActivityManager:I", "*:S"))
     if any(s in log for s in ("SCRIPT ERROR", "SHADER ERROR", "Program linking failed", "FATAL EXCEPTION", "Fatal signal")):
         raise RuntimeError("Runtime error in Android log")
