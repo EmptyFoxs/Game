@@ -282,10 +282,11 @@ func source(id:String)->String:
 	if id in P.GOODS:
 		return "Городская мастерская · "+["Слиток из 2 руды и 1 древесины.","Парусина из 1 шкуры и 2 льна.","Руна из кристалла и эссенции."][P.GOODS.find(id)]
 	if id in P.RAW:
+		var material:=P.RAW.find(id)
 		var best:=-1
 		for i in g.wild.count():
-			if P.RAW.find(id) in g.wild.resources(i) and (best<0 or g.wild.level(i)<g.wild.level(best)):best=i
-		if best>=0:return title(id)+" · "+g.wild.hub_name(best)+". Собирай за воротами на карте мира."
+			if g.wild.resources(i)[0]==material and (best<0 or g.wild.level(i)<g.wild.level(best)):best=i
+		if best>=0:return "%s · Много в области «%s», ур. %d. Понемногу есть везде."%[title(id),g.wild.hub_name(best),g.wild.level(best)]
 	return ""
 
 func _choose(id:String):

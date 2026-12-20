@@ -1,6 +1,15 @@
 # Эхо Друмира
 
-EmptyFoxs · Android и браузер 0.12.0
+EmptyFoxs · Android и браузер 0.12.1
+
+## [Земли и подземелья](https://emptyfoxs.github.io/Game/drumir/lands.html)
+
+Android 0.12.1, код версии 18. При первом запуске вы создаёте нового персонажа. Оригинальные файлы героев предыдущей версии сохраняются отдельно. Для переноса создайте первого героя, вернитесь в главное меню, выберите «Герои» → «Архив» → «Вернуть героя». Игра создаст копию старого героя в свободной ячейке.
+
+* **Подземелья.** Откройте «Приключения» → «Подземелья» на площади или выберите область на карте. Слева доступен большой одноэтажный зал с отдельной реликвией. Справа находится основной спуск. Всего 36 больших залов и 85 ярусов в 36 прежних подземельях. Прогресс двух маршрутов сохраняется независимо.
+* **Рельеф и дорога.** На подъёме скакун замедляется. Рядом с берегом судно сбрасывает ход, на повороте кренится. Камера и наведение учитывают высоту местности.
+* **Земли.** В каждой области свой преобладающий ресурс. Остальные пять встречаются редко. У карты и путеводителя общие сведения о местных врагах, редких гостях и поведении стай.
+* **Добыча.** Подойдите к находке и нажимайте кнопку инструмента или E, когда стрелка попадёт в бирюзовую зону. Серия попаданий в золотую середину даёт ещё одну единицу. Два промаха закрывают точку на 20 секунд. Прервать добычу могут враги. За добычу руды также дают камень, по три во Фронтире и Терракотовом каньоне. Меняйте камень на серебро и руду у каменщика в окне «Подземелья» в городе.
 
 ## [Приключения в 0.12.0](https://emptyfoxs.github.io/Game/drumir/update.html)
 
@@ -78,7 +87,7 @@ EmptyFoxs · Android и браузер 0.12.0
 * На рынках различаются цены и запасы. В трактире можно восстановить силы и с 11-го уровня улучшать урон, здоровье и сбор. Верхний предел развития героя теперь 40.
 * Для возвращения к спасению шахтёров выберите «Старая тропа» за площадью. 48 глав прежней кампании с отдельными сохранениями маршрутов доступны по кнопке «Кампания».
 
-Мир и контент входят в один установочный файл. [APK 0.12.0 для Android](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.12.0/Echo-Drumir-0.12.0.apk) устанавливается поверх 0.11.1 с сохранением героя. Не удаляйте приложение перед обновлением. Версия 0.8 остаётся отдельной игрой. Есть [резервная загрузка](https://emptyfoxs.github.io/Game/drumir/android.html) и [версия для браузера](https://emptyfoxs.github.io/Game/drumir/).
+Мир и контент входят в один установочный файл. [APK 0.12.1 для Android](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.12.1/Echo-Drumir-0.12.1.apk) устанавливается поверх 0.12.0 с отдельным списком героев. Не удаляйте приложение перед обновлением. Версия 0.8 остаётся отдельной игрой. Есть [резервная загрузка](https://emptyfoxs.github.io/Game/drumir/android.html) и [версия для браузера](https://emptyfoxs.github.io/Game/drumir/).
 
 ## Новые маршруты и ветки класса
 
@@ -159,7 +168,7 @@ EmptyFoxs · Android и браузер 0.12.0
 
 ```bash
 godot --headless --path drumir-src --import
-for suite in newareas beasts talents roam story packs play save portrait salvage climate pearls beacons routes profiles saga life districts delves mounts journey arsenal trail_save riddles portraits politics sieges journeys_books architecture bestiary residents crafting mastery nature motion satchel domain market frontier dangers species spellcraft quarters
+for suite in newareas beasts talents roam story packs play save portrait salvage climate pearls beacons routes profiles saga life districts delves mounts journey arsenal trail_save riddles portraits politics sieges journeys_books architecture bestiary residents crafting mastery nature motion satchel domain market frontier dangers species spellcraft quarters deposits fauna harvest regions topography traction vaults scenery catacombs skyline
 do
   godot --headless --path drumir-src --fixed-fps 60 --script "$PWD/.github/tests/drumir/$suite.gd" || exit 1
 done
@@ -182,4 +191,4 @@ node --test .github/tests/drumir/download.mjs
 
 Фрагменты установщиков и ресурсов 0.6–0.8 перенесены без изменения в [архив сборок](../.github/archive/drumir). Они больше не участвуют в публикации сайта.
 
-Файл `drumir/files.js` содержит размеры и контрольные суммы установщика и комплекта ресурсов для браузера. Каждый неизменившийся фрагмент используется повторно по ссылке из поля `reuse`. Точный список для сборки APK указан в `.github/workflows/drumir.yml`. Проверка Android 14 устанавливает 0.11.1 на чистый эмулятор, создаёт героя, обновляет приложение до 0.12.0 и продолжает игру.
+Файл `drumir/files.js` содержит размеры и контрольные суммы установщика и комплекта ресурсов для браузера. Каждый неизменившийся фрагмент используется повторно по ссылке из поля `reuse`. Точный список для сборки APK указан в `.github/workflows/drumir.yml`. Проверка Android 14 устанавливает 0.12.0 на чистый эмулятор, создаёт героя, обновляет приложение до 0.12.1 и проверяет создание и повторный запуск нового героя.

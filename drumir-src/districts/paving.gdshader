@@ -82,6 +82,37 @@ void fragment() {
 		// Exposed soil on the drovers' trails and in the orchard.
 		c=mix(c,vec3(.512,.346,.175)*(.469+ground.g),road*.58);
 	}
+	// The street atlas remains the source of truth for all approaches.
+	// Dust ripples and carriage ruts continue across Frontier intersections.
+	if (district==7) {
+		float wave=world.y*12.+world.x*2.4+2.*sin(world.x*1.43+world.y*.97)+rough.x*1.7;
+		float dunes=.777+.061*sin(wave)+ground.r*.324;
+		float trail=abs(abs(world.x+.36*sin(world.y*.48))-.598);
+		float rut=(1.-smoothstep(.046,.122,trail))*road;
+		vec3 sand=vec3(.891,.582,.279)*dunes;
+		c=mix(sand,c,.42*road)*(1.-.31*rut-.12*edge);
+		rough=rough*.39+vec2(.032,.119)*cos(wave)*(1.-road);
+	} else if (district==15) {
+		// Cool root veins break through layers of charcoal-coloured needles.
+		float root=1.-smoothstep(.0,.067,abs(ground.r-.296+rough.x*.127));
+		vec3 duff=vec3(.098,.084,.173)*(.58+ground.g*1.47);
+		duff+=vec3(.133,.064,.203)*root;
+		c=mix(duff,(tile.r+.34)*vec3(.357,.339,.491),road);
+		EMISSION=vec3(.081,.013,.169)*root*(1.-road);
+	} else if (district==33 || district==35 || district==18) {
+		// Enamelled diamond tiles separated by a double brass joint.
+		vec2 lattice=abs(fract(vec2(world.x-world.y,world.x+world.y)*.483)-.5);
+		float joint=abs(max(lattice.x,lattice.y)-.437);
+		vec3 glaze=district==33?vec3(.13,.445,.341):(district==35?vec3(.86,.74,.59):vec3(.42,.193,.302));
+		vec3 inlay=mix(glaze,vec3(.778,.564,.311),1.-smoothstep(.009,.032,joint));
+		c=mix(c,inlay*(.578+tile.x),.711*road);
+	} else if (district==4 || district==5 || district==32) {
+		float sun=sin(world.x*.817+world.y*.439+2.*ground.b);
+		c=mix(c,vec3(.202,.384,.081)*(.847+ground.g+.296*sun),.72*(1.-road));
+	} else if (district==11 || district==25) {
+		float drift=sin(world.y*4.27+ground.r*4.+sin(world.x*2.96));
+		c+=vec3(.168,.17,.13)*smoothstep(.1,.96,drift)*(1.-road);
+	}
 	ALBEDO = c*(1.-.536*layout.g);
 	AO=1.-.436*layout.g;
 	ROUGHNESS = .946-road*(.147+tile.r*.161);

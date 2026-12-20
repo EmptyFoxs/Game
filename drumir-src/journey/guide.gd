@@ -48,7 +48,7 @@ func hud(l,h):
 	h.rim(banner,11,h.BRASS,Color("483823"))
 	atlas._fit(h,heading,Vector2(mid,45),441,30,h.IVORY,true)
 	if nearby.is_empty():
-		var subheading:String=l.hollows.name_of(l.region) if l.hostile() else l.w.hub_name(l.region)
+		var subheading:String=l.vault_goal() if l.vault else (l.hollows.name_of(l.region) if l.hostile() else l.w.hub_name(l.region))
 		if l.data.get("mode",0):subheading=l.Plan.MODES[l.data.mode]+"  ·  "+subheading
 		atlas._fit(h,subheading,Vector2(mid,73),430,17,GOLD)
 	else:h.bar(Vector2(mid-169,68),338,float(nearby.hp)/nearby.maximum)
@@ -92,14 +92,15 @@ func _actions(l)->Array:
 				if i!=l.region and l.w.visited(i):actions.append(["portal:"+str(i),l.w.hub_name(i)])
 		"restart":actions=[["guide_reset","Начать новый спуск"]]
 		"world":
-			actions=[["guide_gate","К городским воротам"],["guide_cave","В подземелье"],["guide_saga","Книжная сага"],["guide_log","Путевой журнал"],["guide_stable","Транспорт"],["guide_gear","Снаряжение"],["guide_council","Совет кланов"],["guide_heroes","Герои книг"]]
+			actions=[["guide_gate","К городским воротам"],["guide_vault","Большой зал · 1 этаж"],["guide_cave","Обычный спуск"],["guide_saga","Книжная сага"],["guide_log","Путевой журнал"],["guide_stable","Транспорт"],["guide_gear","Снаряжение"],["guide_council","Совет кланов"],["guide_heroes","Герои книг"]]
 		_:
+			if l.kind=="city":actions.append(["guide_vault","Большой зал · 1 этаж"])
 			if not l.hostile():actions.append_array([["guide_council","Совет кланов"],["guide_heroes","Герои книг"]])
 			for k in l.sites:
-				if l.usable(k) or (k=="boss" and not l.done(k)):
+				if l.usable(k) or (k=="boss" and not l.done(k) and (not l.vault or not l._locked(k))):
 					actions.append(["guide_walk:"+k,l.sites[k].title])
 			if l.hostile():
-				if not l.danger():actions.append(["guide_replay","Новый спуск"])
+				if not l.vault and not l.danger():actions.append(["guide_replay","Новый спуск"])
 			elif l.kind=="city":actions.append(["guide_world","В открытый мир"])
 			actions.append_array([["guide_saga","Книжная сага"],["guide_log","Путевой журнал"]])
 	if l.guide in ["world","sites"] and l.g.residents.brief()!="":actions.push_front(["guide_personal","Личное поручение"])
@@ -167,9 +168,10 @@ func draw(l,h):
 	h.linework(c-Vector2(0,240),1000)
 	h.words(heading,c-Vector2(0,283),44,h.IVORY,h.TITLE)
 	var info:="Выбери место. Герой подойдёт сам."
-	if l.guide=="world":info="Ворота и вход в подземелье находятся в центре региона"
+	if l.guide=="world":info="В каждой области два входа. Большой зал занимает один этаж."
 	if l.guide=="portals":info="Для открытия портала побывай в другом поселении" if actions.is_empty() else "Выбери одно из открытых поселений"
 	if plan and l.data.get("mode",0):info=l.Plan.MODES[l.data.mode]+"  ·  "+l.Plan.RULES[l.data.mode]
+	if plan and l.vault:info=l.vault_goal()
 	if l.guide=="restart":
 		info="На всех этажах изменятся проходы и отряды. Содержимое сундуков и ловушки восстановятся."
 		h.words("Следующий спуск  ·  "+l.Plan.MODES[l.next_rule()],c-Vector2(0,42),38,GOLD,h.TITLE)

@@ -1,4 +1,4 @@
-"""Create a 0.11.1 hero and verify an in-place Android update and world entry."""
+"""Create a 0.12.0 hero and verify an in-place Android update and world entry."""
 from pathlib import Path
 import subprocess
 import sys
@@ -72,14 +72,24 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 16)
+    install_and_launch("previous.apk", 17)
     for number in [1, 2, 3]:
         frame = screen("creator-" + str(number), lambda f: f.creation(number))
         tap(frame, frame.next)
     screen("previous-city", Frame.city)
     time.sleep(2)
     adb("shell", "am", "force-stop", package)
-    install_and_launch("game.apk", 17)
+    install_and_launch("game.apk", 18)
+
+    # The new season uses a separate roster. Old saves are opt-in imports.
+    for number in [1, 2, 3]:
+        frame = screen("fresh-" + str(number), lambda f: f.creation(number), 140)
+        tap(frame, frame.next)
+    screen("fresh-city", Frame.city)
+    time.sleep(3)
+    adb("shell", "am", "force-stop", package)
+    print(adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
+              "android.intent.category.LAUNCHER", "-n", package + "/com.godot.game.GodotAppLauncher"))
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -105,12 +115,16 @@ def run():
     world = screen("open-world", Frame.roam, 150)
     tap(world, world.radar)
     chart = screen("world-map", Frame.chart)
+    tap(chart, chart.dungeons)
+    entrances = screen("dungeon-routes", Frame.entrances)
+    tap(entrances, entrances.close_dungeons)
+    chart = screen("back-to-map", Frame.chart)
     tap(chart, chart.close_chart)
     world = screen("back-in-world", Frame.roam)
     tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.11.1 -> 0.12.0, saved hero, city, bag, crafting, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.12.0 -> 0.12.1, fresh roster, reload new hero, city, bag, crafting, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

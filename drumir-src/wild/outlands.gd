@@ -11,6 +11,7 @@ var places=preload("res://wild/places.gd").new()
 var scenery=preload("res://wild/scenery.gd").new()
 var tales=preload("res://wild/tales.gd").new()
 var packs=preload("res://wild/packs.gd").new()
+var harvest=preload("res://harvest/gather.gd").new()
 var trade=preload("res://wild/caravan.gd").new()
 var root:Node3D
 var chunks:={}
@@ -48,6 +49,7 @@ var sprint:=false
 var return_page:=""
 var normal_range:=2.25
 var last_gate:=false
+const Deposits=preload("res://wild/deposits.gd")
 const CELL=48.
 const START=Vector2(0,5)
 const Npc=preload("res://folk/npc.gd")
@@ -61,7 +63,7 @@ const SALVAGE_TIME=300.
 
 func setup(game):
 	g=game
-	for item in [tales,packs,atlas,trade]:
+	for item in [tales,packs,atlas,trade,harvest]:
 		item.w=self
 		item.g=g
 	scenery.biome_at=func(p:Vector2):return biome(region(p))
@@ -83,7 +85,7 @@ func fresh():
 	last_hp=1.
 	last_mp=1.
 	remaining=3
-	for m in [packs,tales,trade]:m.fresh()
+	for m in [packs,tales,trade,harvest]:m.fresh()
 
 func count()->int:return data.NAMES.size()
 func center(i:int)->Vector2:return data.center(i)
@@ -96,7 +98,7 @@ func visited(i:int)->bool:return known.has(i)
 func cell(p:Vector2)->Vector2i:return Vector2i((p/CELL+Vector2.ONE*.5).floor())
 func pos()->Vector2:return g.xz(g.hero.position)
 func inside(p:Vector2)->bool:return p.clamp(data.LOW,data.HIGH)==p
-func resources(i:int)->Array:return data.RESOURCES[biome(i)]
+func resources(i:int)->Array:return Deposits.LOCAL[i]
 func resource_names(i:int)->String:
 	var names:=[]
 	for n in resources(i):names.append(data.LABELS[n])
@@ -119,7 +121,7 @@ func read_save(cfg):
 	last_hp=clampf(cfg.get_value("explore","hp",1.),0.,1.)
 	last_mp=clampf(cfg.get_value("explore","mana",1.),0.,1.)
 	remaining=clampi(cfg.get_value("explore","flasks",3),0,5)
-	for m in [packs,tales,trade]:m.read_save(cfg)
+	for m in [packs,tales,trade,harvest]:m.read_save(cfg)
 func write(cfg):
 	if active:
 		loc=pos() if g.hp>0 else center(marker)+START
@@ -131,9 +133,10 @@ func write(cfg):
 	var fields={"active":saved,"at":loc,"clock":travel_time,"pin":waypoint,"home":marker,
 		"known":known,"empty":depleted,"hp":last_hp,"mana":last_mp,"flasks":remaining}
 	for key in fields:cfg.set_value("explore",key,fields[key])
-	for m in [packs,tales,trade]:m.write(cfg)
+	for m in [packs,tales,trade,harvest]:m.write(cfg)
 	save_age=0.
 func unload():
+	harvest.clear()
 	if not active:return
 	stop_walk()
 	climate.stop()
@@ -280,15 +283,13 @@ func build_chunk(k:Vector2i):
 	var hub:bool=k==data.CELLS[i]
 	var section:=Node3D.new()
 	root.add_child(section)
-	section.position=g.floor_pos(c)
+	section.position=Vector3(c.x,0,c.y)
 	var empty:=[]
 	chunks[k]={"root":section,"ids":[],"solid":empty}
 	var chest:=salvage_site(k)
 	if not chest.is_empty():spawn_site(k,chest)
 	if not shore(c) and not sites.has(k):return
 	var seed_id:=SEED+(k.x+27)*901+(k.y+27)*82117
-	var rng:=RandomNumberGenerator.new()
-	rng.seed=seed_id
 	var spec:=[]
 	var things:=[]
 	for t in sites.get(k,[]):
@@ -310,31 +311,14 @@ func build_chunk(k:Vector2i):
 			section.add_child(resident)
 			if pair[1]=="merchant":preload("res://market/shops.gd").dress(resident,i)
 			else:resident.setup(pair[1])
-			resident.position=g.floor_pos(pair[0])
+			resident.position=Vector3(pair[0].x,0,pair[0].y)
 			resident.rotation.y=1.9 if pair[0].x<0 else -1.9
 			resident.walking(false)
 	for j in count():
 		var lair:Vector2=packs.lair(j)-c
 		if lair.length_squared()<1600.:spec.append(lair)
 	var jetty:Array=places.pier(data,k,section,spec)
-	for n in (6 if hub else 9):
-		var q:=Vector2(rng.randf_range(-20.,20.),rng.randf_range(-20.,20.))
-		if hub and q.length()<17.:continue
-		if not data.land(c+q):continue
-		var ok:=true
-		for point in spec:
-			if q.distance_squared_to(point)<17.:ok=false
-		if not ok:continue
-		var sub:=region(c+q)
-		var slot:int=resources(sub)[rng.randi_range(0,2)]
-		if n==0 and not hub and rng.randf()<.17:slot=4 if level(sub)<18 else 5
-		spec.append(q)
-		things.append({"key":"r%d_%d"%( [seed_id,n] ),"pos":c+q,"kind":data.KINDS[slot],"title":data.LABELS[slot],"slot":slot})
-	if i==0 and hub:
-		for j in 3:
-			var local:Vector2=[Vector2(1.6,7.8),Vector2(3.2,9.),Vector2(-2,8.5)][j]
-			spec.append(local)
-			things.append({"key":"starter"+str(j),"pos":c+local,"kind":data.KINDS[j],"title":data.LABELS[j],"slot":j})
+	Deposits.populate(self,k,seed_id,spec,things)
 	var blocks:Array=scenery.build(biome(i),seed_id,section,hub,spec,i,g.locals.DEPTH)
 	blocks.append_array(jetty)
 	if hub:blocks.append_array(places.build(i,section))
@@ -347,9 +331,9 @@ func spawn_site(k:Vector2i,item:Dictionary):
 	var holder:=Node3D.new()
 	var tile:Dictionary=chunks[k]
 	tile.root.add_child(holder)
-	holder.position=g.floor_pos(item.pos-Vector2(k)*CELL)
+	holder.position=g.floor_pos(item.pos)-tile.root.position
 	var kind:String=item.kind
-	if kind in ["door","depth"]:gates.build(self,item,holder,tile.solid)
+	if kind in ["door","depth","vault"]:gates.build(self,item,holder,tile.solid)
 	elif kind=="npc":
 		var unit=Npc.new()
 		holder.add_child(unit)
@@ -391,8 +375,9 @@ func action_label()->String:
 	if focus.is_empty() or not objs.has(focus):return ""
 	var s:Dictionary=objs[focus]
 	if s.kind=="flotsam":return "Поднять сундук"
-	return ("Собрать · " if s.has("slot") else "")+str(s.title)
+	return "Собрать · "+data.LABELS[s.slot] if s.has("slot") else str(s.title)
 func use(selected:=""):
+	if harvest.active():return
 	refresh()
 	if selected!="":
 		if not objs.has(selected) or not available(objs[selected]) or pos().distance_to(objs[selected].pos)>DIST:return
@@ -400,7 +385,8 @@ func use(selected:=""):
 	if focus.is_empty() or g.hp<=0 or g.page!="":return
 	stop_walk()
 	var s:Dictionary=objs[focus]
-	if s.kind in ["door","depth"]:
+	if s.kind=="vault":g.locals.enter_vault(s.area)
+	elif s.kind in ["door","depth"]:
 		g.locals.enter(s.area,"city" if s.kind=="door" else "dungeon")
 	elif s.has("quest"):
 		tales.use(s.key)
@@ -414,16 +400,7 @@ func use(selected:=""):
 		g.ring(s.pos,1.08,Color("66f4d8"),.66)
 		g.note("Жемчуг  +%d   ·   В сумке %d   ·   Для комплекта «Прилив»"%[s.pearls,g.gear.pearls],3.2)
 	elif s.has("slot"):
-		var n:int=s.slot
-		var quantity:=1+int(n<4)+int(trade.gather_bonus())+int(g.crafting.harvest_bonus())
-		g.gear.materials[n]+=quantity
-		g.emit_event("gather",region(s.pos),str(n))
-		depleted[s.key]=travel_time+RESPAWN[n]
-		gain(6+n*2,0,[])
-		g.sound.play("loot")
-		g.ring(s.pos,.82,Color("d4c77c"),.55)
-		g.note("+%d   %s     ·     В сумке %d"%[quantity,s.title,g.gear.materials[n]])
-		g.save_game()
+		harvest.begin(s)
 	elif s.kind=="city":
 		saved=false
 		g.town.go_home()
@@ -526,7 +503,10 @@ func follow(p:Vector2,dt:float):
 	if g.move_dir.length_squared()>.0001 or g.attack_held or g.state in ["attack","dodge","block"]:
 		stop_walk()
 		return
-	if p.distance_to(travel_target)<(2.06 if auto_interact!="" else .56):
+	var reach:=2.06 if auto_interact!="" else .56
+	if objs.has(auto_interact) and objs[auto_interact].has("slot"):reach=1.40
+	if auto_interact.begins_with("vault") and p.distance_to(travel_target)<DIST and clear(p,travel_target,0.):reach=DIST
+	if p.distance_to(travel_target)<reach:
 		var action:=auto_interact
 		stop_walk()
 		if action!="" and objs.has(action) and available(objs[action]):
@@ -612,6 +592,7 @@ func tap(target:Vector2)->bool:
 func tick(dt:float):
 	var p:=pos()
 	travel_time+=dt
+	harvest.tick(dt)
 	save_age+=dt
 	stream(p)
 	places.set_focus(p)

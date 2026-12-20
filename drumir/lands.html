@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b141c">
+<meta name="description" content="Путеводитель по Эху Друмира 0.12.1. Как попасть в большие залы, где искать материалы и как вернуть героя из архива. Восемь кадров из игры.">
+<title>Эхо Друмира — земли и подземелья 0.12.1</title>
+<link rel="icon" href="index.icon.png">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#fff2d9;--gold:#f0c17e;--jade:#9ee0cc;--text:#c8d5db;--muted:#9db6bf;--rule:#d8b67b42;--night:#0b141c}
+html{background:var(--night);scroll-padding-top:24px}
+body{margin:0;font:16px/1.58 system-ui,sans-serif;color:var(--paper);background:radial-gradient(ellipse 70% 630px at 70% 80px,#1c4444,transparent),radial-gradient(ellipse 60% 600px at 5% 55%,#203142,transparent),linear-gradient(#0b141c,#101d25 64%,#0b141c)}
+main,nav,footer{width:min(91%,1200px);margin:auto}
+nav,footer,.actions,.chapters,.wordmark,.rail{display:flex;align-items:center;gap:14px}
+nav,footer{justify-content:space-between}
+nav{padding:18px 0;border-bottom:1px solid var(--rule)}
+a{color:var(--gold);text-underline-offset:.27em;text-decoration:none}
+a:hover{color:white}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.wordmark{font:24px Georgia,serif;color:var(--paper);gap:10px}
+.wordmark img{border-radius:8px}
+.chapters{gap:clamp(14px,3vw,42px)}
+.chapters a{font-size:15px;color:#e2e7e3}
+.chapters a:hover,footer>a:hover{text-decoration:underline}
+small,.eyebrow,.caption,.counter{font:650 12px/1.45 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.16em;color:var(--gold)}
+.eyebrow{display:flex;gap:12px;align-items:center}
+.eyebrow:before{content:"";display:block;width:8px;height:8px;transform:rotate(45deg);border:1px solid var(--gold);background:var(--gold);box-shadow:inset 0 0 0 2px #192932;margin-left:2px}
+h1,h2,h3{margin:12px 0 15px;font:normal 44px/1.09 Georgia,serif;letter-spacing:-.028em;text-wrap:balance}
+h1{font-size:clamp(58px,6.4vw,88px);line-height:1.01;letter-spacing:-.045em;margin:18px 0 20px}
+h2{font-size:clamp(36px,4.2vw,52px)}
+h3{font-size:clamp(23px,2.1vw,30px);margin:9px 0}
+p{margin:0;color:var(--text);max-width:78ch;text-wrap:pretty}
+p+p{margin-top:14px}
+strong{font-weight:600;color:var(--paper)}
+.hero,.split{display:grid;grid-template-columns:4fr 6fr;align-items:center;gap:5%}
+.hero{padding:clamp(36px,5.5vw,80px) 0}
+.hero p{font-size:18px;max-width:39ch}
+.actions{gap:12px;flex-wrap:wrap;margin-top:26px}
+.actions a{display:inline-flex;justify-content:center;align-items:center;padding:12px 24px;min-width:145px;min-height:52px;font-weight:670;border-radius:7px;border:1px solid #96b7b4;color:var(--paper);background:#1a2e35}
+.actions a:hover{background:#2a4349}
+.actions .play{background:linear-gradient(#ffe3af,#dfa967);border-color:#ffdb9c;color:#2a190e}
+.actions .play:hover{background:#ffe5b9}
+figure{margin:0}
+figure,article,.split>div,.hero>div{min-width:0}
+.shot{display:block;position:relative;cursor:zoom-in;border-radius:9px;overflow:hidden;border:1px solid #d3ad6d91;box-shadow:0 14px 28px #0004;background:#172932}
+.shot img{display:block;width:100%;height:auto}
+.shot:hover{border-color:#ffde9e}
+figcaption{margin-top:11px;font-size:14px;color:var(--muted)}
+.hero figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hero figure{position:relative}
+.hero figure:before{content:"";display:block;position:absolute;inset:-8px -8px 23px;border:1px solid var(--rule);border-radius:13px;pointer-events:none}
+.hero .shot{border-radius:7px}
+.caption{color:var(--jade);font-size:11px}
+section,footer{border-top:1px solid var(--rule);padding:clamp(36px,4.8vw,65px) 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:27px;margin-top:27px}
+.places{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.places .shot{margin-bottom:16px}
+.grid figcaption{font-size:16px;color:var(--text)}
+.route{display:flex;align-items:center;flex-wrap:wrap;gap:6px 13px;margin:19px 0 13px;color:var(--jade);font-weight:600}
+.route b{font-weight:400;color:var(--gold)}
+.split{grid-template-columns:1fr 1fr;gap:5%}
+.split h2{font-size:clamp(34px,3.4vw,46px)}
+.fine{padding:14px 18px;margin-top:20px;background:linear-gradient(90deg,#74d7bf12,transparent);border-left:2px solid var(--jade);font-size:15px}
+footer .actions{margin:0}
+dialog{margin:auto;padding:0;border:0;background:transparent;overflow:visible;width:max-content;max-width:98vw;max-height:98dvh}
+dialog::backdrop{background:#02070bf5}
+dialog img{display:block;margin:auto;max-width:98vw;max-height:calc(98dvh - 66px);cursor:zoom-out}
+.rail{justify-content:center;margin-top:10px}
+.rail button{color:var(--paper);font:22px system-ui,sans-serif;background:#142632;border:1px solid #9baead80;cursor:pointer;width:46px;height:46px;border-radius:50%}
+.rail button:hover{background:#26434e}
+.counter{min-width:65px;text-align:center}
+@media(max-width:960px){
+.hero,.split{grid-template-columns:1fr;gap:30px}
+.hero p{max-width:59ch}
+h1{font-size:clamp(46px,7vw,64px)}
+.split figure{order:2}
+.places{gap:17px}
+.chapters a{font-size:14px}
+}
+@media(max-width:760px){
+.grid{grid-template-columns:1fr;gap:30px}
+nav{flex-wrap:wrap;padding:14px 0 10px;gap:8px}
+.wordmark{font-size:21px}
+.wordmark img{width:31px;height:31px}
+.chapters{order:3;width:100%;justify-content:space-between;gap:6px}
+.chapters a{padding:6px 0}
+.hero p{font-size:16px}
+.hero figcaption{font-size:13px}
+.hero figure:before{inset:-5px -5px 26px}
+.eyebrow,small{font-size:11px}
+.actions{margin-top:18px;width:100%;gap:10px}
+.actions a{padding:10px;flex:1;min-width:0;font-size:15px}
+footer{align-items:flex-start;flex-direction:column;gap:22px}
+}
+@media(max-width:375px){
+.chapters a{font-size:13px}
+.hero figure:before{display:none}
+.caption{font-size:10px;letter-spacing:.1em}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Путеводитель">
+<a href="./" class="wordmark"><img src="index.icon.png" alt="" width="37" height="37">Эхо Друмира</a>
+<div class="chapters"><a href="#halls">Подземелья</a><a href="#lands">Области</a><a href="#harvest">Сбор</a><a href="#heroes">Герои</a></div>
+<small>0.12.1</small>
+</nav>
+<main>
+<header class="hero">
+<div>
+<div class="eyebrow">Путеводитель по обновлению</div>
+<h1>Земли Друмира</h1>
+<p>Пройди под арками Фритауна, спустись на дно красного каньона или найди под Ясным городом затопленные шлюзы. В каждой из 36 областей тебя ждёт свой большой зал.</p>
+<div class="actions"><a class="play" href="./">Играть</a><a href="android.html">Скачать APK</a></div>
+</div>
+<figure>
+<a class="shot" href="v121/freetown.png"><img src="v121/freetown.png" width="1024" height="576" fetchpriority="high" alt="Фритаун с голубыми куполами, аркадой вдоль набережной и парусниками в гавани"></a>
+<figcaption><span>Фритаун · Двор Райна Мудрого</span><span class="caption">Ур. 7–11</span></figcaption>
+</figure>
+</header>
+<section id="halls">
+<div class="eyebrow">Подземелья</div>
+<h2>Как найти большой зал</h2>
+<div class="route"><span>Приключения</span><b aria-hidden="true">→</b><span>Подземелья</span><b aria-hidden="true">→</b><span>Большой зал · Один этаж</span></div>
+<p>Стрелками выбери область. В своём городе нажми <strong>«Войти»</strong> слева. В открытом мире нажми <strong>«Ко входу»</strong>, и герой отправится к нужной двери. Справа по-прежнему доступны многоэтажные подземелья.</p>
+<div class="grid">
+<figure>
+<a class="shot" href="v121/regions.png"><img src="v121/regions.png" width="960" height="540" alt="Меню подземелий Ясного города. Большой зал слева, спуск в колодцы справа"></a>
+<figcaption><strong>Выбор маршрута.</strong> Перед спуском проверь уровень области, цель зала и награду. Внизу указано, что можно собрать за городом и кого там встретишь.</figcaption>
+</figure>
+<figure>
+<a class="shot" href="v121/locks.png"><img src="v121/locks.png" width="1280" height="720" loading="lazy" alt="Вход в Шлюзы полудня. Рядом с героем светится колодец под бирюзовым акведуком"></a>
+<figcaption><strong>Шлюзы полудня.</strong> В Ясном городе найди две печати и забери Золотой поплавок. Сверяйся с планом этажа, чтобы не пропустить боковой проход.</figcaption>
+</figure>
+</div>
+</section>
+<section id="lands">
+<div class="eyebrow">Открытый мир</div>
+<h2>Три места для вылазки</h2>
+<p>В любой области можно найти все шесть видов сырья. Примерно три находки из четырёх дают основной местный материал. Посмотри на карте, где его искать, или нажми на ингредиент в рецепте.</p>
+<div class="grid places">
+<article>
+<a class="shot" href="v121/frontier.png"><img src="v121/frontier.png" width="1152" height="648" loading="lazy" alt="Герой у рёбер огромного зверя среди песчаных дюн и кактусов Фронтира"></a>
+<span class="caption">Ур. 21–25 · Руда</span>
+<h3>Фронтир</h3>
+<p>За караванной заставой начинаются дюны. Между кактусами и останцами ищи выходы песчаника.</p>
+</article>
+<article>
+<a class="shot" href="v121/forest.png"><img src="v121/forest.png" width="1152" height="648" loading="lazy" alt="Герой пробирается между тёмными деревьями и светящимися грибами у рунного камня"></a>
+<span class="caption">Ур. 23–27 · Эссенция</span>
+<h3>Тёмные земли</h3>
+<p>В чёрном лесу у корней светятся грибы. Если нужна эссенция для рун, ищи здесь Чёрное пламя.</p>
+</article>
+<article>
+<a class="shot" href="v121/canyon.png"><img src="v121/canyon.png" width="1152" height="648" loading="lazy" alt="Подпись Красный железняк у рудной жилы на дне Терракотового каньона"></a>
+<span class="caption">Ур. 32–36 · Руда</span>
+<h3>Терракотовый каньон</h3>
+<p>Спустись к полосатым уступам за красным железняком. Берегись медных кобр и чёрных скорпионов.</p>
+</article>
+</div>
+</section>
+<section id="harvest" class="split">
+<figure>
+<a class="shot" href="v121/harvest.png"><img src="v121/harvest.png" width="1152" height="648" loading="lazy" alt="Первый точный удар киркой. Внизу шкала сбора с золотой серединой и кнопка Ударить"></a>
+</figure>
+<div>
+<div class="eyebrow">Сбор ресурсов</div>
+<h2>Поймай момент для удара</h2>
+<p>Подойди к жиле. Когда бегунок окажется в бирюзовой полосе, нажми <strong>«Ударить»</strong>. Попади в золотую середину на каждом ударе без промаха, чтобы получить ещё одну единицу сырья.</p>
+<p class="fine"><strong>Обмен у каменщика.</strong> Песчаник и красный железняк дают ещё по три камня. В городе открой «Подземелья» и нажми «Каменщик». Три камня можно обменять на две единицы руды и семь серебра.</p>
+</div>
+</section>
+<section class="split" id="heroes">
+<div>
+<div class="eyebrow">Города и герои</div>
+<h2>Начни новый путь</h2>
+<p>Новый герой начинает с нуля. Если у тебя остались прежние сохранения, после создания нового героя открой <strong>«Герои» → «Архив»</strong>.</p>
+<p>Чтобы продолжить прошлое прохождение, выбери <strong>«Вернуть героя»</strong>. Игра создаст отдельную копию. У каждого героя сохраняется свой прогресс.</p>
+</div>
+<figure>
+<a class="shot" href="v121/lotus.png"><img src="v121/lotus.png" width="1152" height="648" loading="lazy" alt="На площади Лотосового берега среди водных каналов стоит светящийся розовый цветок"></a>
+<figcaption><strong>Сад прилива.</strong> Пройди по мосткам к Лунной лилии на Лотосовом берегу. В местную лавку загляни за «Сердцем лотоса».</figcaption>
+</figure>
+</section>
+</main>
+<footer>
+<a href="update.html">← Версия 0.12.0 · Города и мировые боссы</a>
+<div class="actions"><a class="play" href="./">Играть</a><a href="android.html">Скачать APK</a></div>
+</footer>
+<dialog aria-label="Кадры из игры">
+<img alt="">
+<div class="rail">
+<button type="button" aria-label="Предыдущий кадр">‹</button>
+<span class="counter" aria-live="polite"></span>
+<button type="button" aria-label="Следующий кадр">›</button>
+<button type="button" aria-label="Закрыть">×</button>
+</div>
+</dialog>
+<script>
+const viewer=document.querySelector('dialog');
+if(viewer.showModal){
+  const photos=[...document.querySelectorAll('.shot')];
+  const image=viewer.querySelector('img');
+  const [prev,next,close]=viewer.querySelectorAll('button');
+  let current=0;
+  function display(index){
+    current=(index+photos.length)%photos.length;
+    image.src=photos[current].href;
+    image.alt=photos[current].firstElementChild.alt;
+    viewer.querySelector('.counter').textContent=(current+1)+' / '+photos.length;
+  }
+  photos.forEach((link,index)=>link.addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    display(index);
+    viewer.showModal();
+    close.focus();
+  }));
+  prev.onclick=()=>display(current-1);
+  next.onclick=()=>display(current+1);
+  close.onclick=()=>viewer.close();
+  viewer.onclick=event=>{if(event.target===viewer||event.target===image)viewer.close()};
+  viewer.onkeydown=event=>{
+    if(event.key==='ArrowRight')display(current+1);
+    if(event.key==='ArrowLeft')display(current-1);
+  };
+}
+</script>
+</body>
+</html>

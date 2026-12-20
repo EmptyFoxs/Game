@@ -11,6 +11,7 @@ uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D glow : repeat_disable, filter_linear;
 uniform vec2 focus;
+uniform float extent=54.;
 uniform bool magma=false;
 uniform bool woodland=false;
 uniform bool cave=false;
@@ -19,7 +20,12 @@ varying vec3 axis;
 varying vec3 eye;
 varying vec3 tint;
 void vertex(){
-    if(UV.x>9.5){
+    if(UV.x>10.5){
+        float t=TIME*.71+UV.y;
+        float up=UV.x<11.5?1.0:(UV.x<12.5?-1.0:0.0);
+        VERTEX.y+=up*(fract(t*.37)-.5)*1.57+.21*sin(t);
+        VERTEX.xz+=vec2(.29*sin(t+UV.y),.23*cos(t*.87));
+    }else if(UV.x>9.5){
         float swing=.15*sin(TIME*3.14159);
         VERTEX.x+=(1.79-VERTEX.y)*swing;
         VERTEX.y+=(1.79-VERTEX.y)*swing*swing*.5;
@@ -50,7 +56,7 @@ void fragment(){
     vec3 ns=abs(n);
     bool top=ns.y>max(ns.x,ns.z);
     vec2 uv=top?p.xz:(ns.z>ns.x?vec2(p.x,-p.y):vec2(p.z,-p.y));
-    vec4 lights=texture(glow,p.xz/54.+.5);
+    vec4 lights=texture(glow,p.xz/extent+.5);
     float ao=lights.a;
     vec3 local=lights.rgb;
     float depth=.20;
@@ -66,6 +72,13 @@ void fragment(){
     }else if(mat<1.5){
         body*=texture(plank,uv*.52).rgb*stone*1.1;
         depth=.12;
+    }else if(mat>10.5){
+        float t=TIME*.71+UV.y;
+        float flicker=.78+.35*sin(t*2.);
+        float fade_mote=mat<12.5?sin(3.14159*fract(t*.37)):1.;
+        lamp=body*flicker*fade_mote;
+        body*=.21*fade_mote;
+        depth=0.;
     }else if(mat<2.5 || mat>9.5){
         metal=.63;
         rough=.29;

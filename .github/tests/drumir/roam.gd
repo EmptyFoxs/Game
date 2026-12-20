@@ -107,7 +107,10 @@ func start():
 	await press("bag_back")
 	for i in [0,1,2]:
 		game.command("site:starter"+str(i))
-		advance(121)
+		for frame in 540:
+			advance(1)
+			if w.harvest.active() and absf(w.harvest.cursor()-w.harvest.center)<.03:game.command("harvest_hit")
+			if w.depleted.has("starter"+str(i)) and not w.harvest.active():break
 		check(w.depleted.has("starter"+str(i)),"loot "+str(i))
 	game.command("site:t_post")
 	advance(130)

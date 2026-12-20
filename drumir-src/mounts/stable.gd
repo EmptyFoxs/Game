@@ -87,6 +87,19 @@ func ground_speed(base:float)->float:
 	var excess:=maxf(0.,n-base)
 	return (base+excess/(1.+excess/2.25))*SCALES[pace_mode]
 
+# Sample across roughly one stride so triangle seams never trip the rider.
+# Only the component along travel costs effort. Downhill braking is reserved
+# for steep descents and neither direction can create extra momentum.
+func incline(at:Vector2,direction:Vector2)->float:
+	if direction.is_zero_approx():return 0.
+	var offset:=direction*.72
+	return (g.floor_pos(at+offset).y-g.floor_pos(at-offset).y)/1.44
+
+func footing(grade:float,mounted:bool)->float:
+	var climb:=smoothstep(.018,.36,grade)
+	var descent:=smoothstep(.19,.50,-grade)
+	return 1.-climb*(.115 if mounted else .085)-descent*(.061 if mounted else .04)
+
 func cruising(axis:Vector2)->float:
 	var w=g.wild
 	var sea:bool=w.sail()
@@ -94,7 +107,9 @@ func cruising(axis:Vector2)->float:
 	var speed:float=WATER_SPEED*(1.+g.gear.sailing())*SCALES[pace_mode] if sea else ground_speed(ROAD_SPEED)
 	var d:=axis.normalized()
 	speed=adjust_speed(speed)
-	if sea or is_mounted():
+	var mounted:=is_mounted()
+	if not sea and not d.is_zero_approx():speed*=footing(incline(p,d),mounted)
+	if sea or mounted:
 		var corner:=smoothstep(.32,.96,heading.dot(d)) if not heading.is_zero_approx() else 1.
 		speed*=lerpf(.73,1.,corner)
 		if sea:
@@ -153,8 +168,12 @@ func tick(dt:float):
 		steed.build(g.wild.root,id,model_tier)
 	steed.mount.visible=true
 	steed.mount.transform=g.hero.transform
-	var seat:Transform3D=steed.motion(dt,distance)
-	g.hero.sit(dt,seat,true,-steed.body.rotation.x*20.,steed.weight)
+	# Resolve grade in the steed's current heading, including across a hill.
+	var forward:Vector2=g.xz(-g.hero.transform.basis.z)
+	var right:Vector2=g.xz(g.hero.transform.basis.x)
+	var grade:=Vector2(incline(here,forward),incline(here,right))
+	var seat:Transform3D=steed.motion(dt,distance,grade)
+	g.hero.sit(dt,seat,true,-(steed.body.rotation.x-steed.lean.x)*20.,steed.weight)
 
 func open():
 	if g.page!="" or not g.has_save:return

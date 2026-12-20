@@ -55,7 +55,9 @@ func outside(i:int,event:String):
 				g.command("saga_go")
 			for turn in 540:
 				g.step(1./30.)
-				if s.count>n or w.travel_target==null:break
+				if w.harvest.active():
+					if absf(w.harvest.cursor()-w.harvest.center)<.035:g.command("harvest_hit")
+				elif s.count>n or w.travel_target==null:break
 			check(s.count==n+1,"supply pickup")
 	else:
 		check(w.travel_target!=null and w.data.land(w.travel_target),"patrol location")

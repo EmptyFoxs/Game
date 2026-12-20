@@ -29,8 +29,11 @@ static func _net(fx,h):
 	fx.ribbons.surface_set_color(tint)
 	fx.ribbons.surface_set_uv(Vector2(.4,.5))
 	for web in h.webs:
-		var origin:=Vector3(web.x,.084,web.y)
-		for point in _threads:fx.ribbons.surface_add_vertex(origin+point)
+		var origin:Vector3=fx.game.floor_pos(web,.095)
+		var slope:Vector2=fx.game.wild.scenery.slope(web) if fx.game.wild.active else Vector2.ZERO
+		for point in _threads:
+			point.y=slope.dot(Vector2(point.x,point.z))
+			fx.ribbons.surface_add_vertex(origin+point)
 	fx.ribbons.surface_end()
 
 static func reset(f):

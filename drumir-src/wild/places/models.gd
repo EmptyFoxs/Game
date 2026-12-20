@@ -606,18 +606,32 @@ func _ore():
 			rod(p,p+Vector3(.069,.51,-.103),.156,vary(BRONZE),METAL,5,.073)
 			jewel(p.x+.069,p.y+.51,p.z-.103,.107,BRASS,METAL)
 	jewel(-.02,.52,-.12,.352,Color("b87241"),METAL)
-	rod(Vector3(-.071,.54,.24),Vector3(-.45,1.34,.195),.063,OAK)
-	rod(Vector3(-.826,1.099,.19),Vector3(-.45,1.34,.19),.025,IRON,METAL,5,.122)
-	rod(Vector3(-.45,1.34,.19),Vector3(.013,1.353,.19),.122,IRON,METAL,5,.023)
+	# Exposed seams replace the static pick, which is now a moving tool.
+	for i in 4:
+		var a:=i*1.57+.29
+		var p:=polar(.0,.49,.0,.55,a)
+		var q:=polar(.0,.64,.0,.30,a+.27)
+		var t:=polar(.0,.755,.0,.15,a-.23)
+		rod(p,q,.063,BRONZE,METAL,5,.045)
+		rod(q,t,.048,BRASS,METAL,5,.018)
+		jewel(p.x,p.y,p.z,.082,Color("e89a51"),METAL)
 
 func _timber():
 	band(-.417,-.237,.003,.43,.58,BEAM,WOOD,9)
 	band(-.417,-.237,.58,.352,.027,Color("ebbf77"),WOOD,9)
+	for i in 3:
+		var r:=.108+.085*i
+		ring(-.418,-.232,.608,r,.613,r-.018,Color("9d5d3f"),WOOD,10)
+	for i in 7:
+		var p:=polar(-.417,.072,-.237,.37,i*.898)
+		var q:=polar(-.417,.013,-.237,.61+.06*cos(i*4.),i*.898-.15)
+		rod(p,q,.09,BEAM,WOOD,5,.018)
 	for i in 5:
 		var p:=Vector3(-.211,.141+i*.095,.55 if i%2==0 else .19)
 		var q:=Vector3(.73,.18+i*.102,.309 if i%2==0 else -.092)
 		rod(p,q,.136,vary(OAK),WOOD,7)
 		rod(q,q+Vector3.RIGHT*.038,.122,IVORY,WOOD,7,.0)
+		rod(q+Vector3.RIGHT*.02,q+Vector3.RIGHT*.044,.053,Color("ad7048"),WOOD,6,.0)
 	for i in 4:
 		var p:=Vector3(-.219,.52,-.21)
 		var q:=polar(-.219,1.06+.093*i,-.21,.35,i*1.48)
@@ -650,6 +664,14 @@ func _hide():
 		rod(Vector3(x,0,-.219),Vector3(x,1.46,0),.076,OAK)
 		for z in S:rod(Vector3(x,0,z*.372),Vector3(x,.492,0),.065,BEAM)
 	rod(Vector3(-.764,1.38,0),Vector3(.764,1.38,0),.067,BEAM)
+	for i in 6:
+		var u:=(i-2.5)*.158
+		rod(Vector3(u,1.43,-.064),Vector3(u,1.45,.08),.024,IVORY,CLOTH,4)
+		rod(Vector3(u,1.45,.08),Vector3(u,1.29,.087),.024,IVORY,CLOTH,4)
+	for s in S:
+		for i in 4:
+			var h:=.55+.18*i
+			rod(Vector3(.67*s,h,.056),Vector3(.45*s,h+.138,.11),.015,IVORY,CLOTH)
 	for i in 6:
 		var x:=(i-3.)*.159
 		var h:=.18+.31*absf(sin(i))+.051

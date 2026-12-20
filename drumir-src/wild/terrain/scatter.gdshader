@@ -9,19 +9,22 @@ uniform vec3 foliage;
 uniform vec3 flowers;
 uniform int zone;
 uniform bool tree;
+uniform bool blackwood;
 varying vec3 world;
 varying vec3 tint;
 varying vec3 axis;
 varying float cutout;
+varying float above_ground;
 void vertex(){
     vec3 anchor = MODEL_MATRIX[3].xyz;
     vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+    above_ground = p.y-anchor.y;
     float breeze = sin(dot(p.xz,vec2(.62,.96))+TIME*1.78);
-    if(UV.x>9.5 || (UV.x>2.5 && UV.x<4.5)){
+    if((UV.x>9.5 && UV.x<12.5) || (UV.x>2.5 && UV.x<4.5)){
         // World space gusts travel through beds of differently rotated stems.
         float gust=sin(dot(anchor.xz,vec2(.43,.23))-TIME*1.41);
         float flutter=sin(dot(p.xz,vec2(2.2,-1.47))+TIME*3.47);
-        float power=UV.x>9.5 ? UV.y*.194 : (tree ? UV.y*.171 : smoothstep(.02,.47,p.y)*.068);
+        float power=UV.x>9.5 ? UV.y*.194 : (tree ? UV.y*.171 : smoothstep(.02,.47,above_ground)*.068);
         vec2 shift=vec2(1.,.34)*(.28+.60*gust+.31*breeze)+vec2(.22,-.16)*flutter;
         VERTEX.xz += vec2(dot(MODEL_MATRIX[0].xz,shift),dot(MODEL_MATRIX[2].xz,shift))*power;
     }else if(UV.x>6.5 && UV.x<7.5){
@@ -43,10 +46,10 @@ void vertex(){
     cutout = length(delta-vec2(-.12,.75));
 }
 void fragment(){
-    if (world.y>.59 && cutout<3.86) {
+    if (above_ground>.59 && cutout<3.86) {
         float grain = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
         float coverage = 1.-smoothstep(1.38,3.8,cutout);
-        if(grain < smoothstep(.56,1.57,world.y)*coverage*.98) discard;
+        if(grain < smoothstep(.56,1.57,above_ground)*coverage*.98) discard;
     }
     vec3 a = normalize(axis);
     vec3 u = abs(a);
@@ -57,7 +60,12 @@ void fragment(){
     vec3 e = vec3(0.);
     float rough = .81;
     float metal = 0.;
-    if(k>9.5){
+    if(k>12.5){
+        vec3 grain=texture(rock,uv*.5).rgb;
+        c*=mix(vec3(1.),grain*(OUTPUT_IS_SRGB?1.89:4.1)+vec3(.27),.52);
+        vec3 stone_normal=texture(relief,uv*.482).xyz*2.-1.;
+        NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(stone_normal.x,.14*stone_normal.y,stone_normal.y)*.21);
+    }else if(k>9.5){
         if(k<10.5){
             vec3 leaf=mix(vec3(.84,1.,.81),foliage,.51);
             c*=leaf;
@@ -75,7 +83,7 @@ void fragment(){
             float frond=abs(fract((y-x*.26)*6.37)-.5);
             float edge=1.-abs(y*2.-1.);
             if(x>.059 && (frond>.27+.13*edge-.14*x || x>edge*1.25+.04))discard;
-            float rise=smoothstep(.86,4.83,world.y);
+            float rise=smoothstep(.86,4.83,above_ground);
             vec3 leaf = OUTPUT_IS_SRGB?mix(vec3(.82),foliage,.69):foliage;
             c*=leaf*(.57+.56*rise)*(.82+.41*x+.22*y);
             c=mix(c,c*skin*(OUTPUT_IS_SRGB?2.54:5.7),.29);
@@ -86,7 +94,7 @@ void fragment(){
             e=c*.086;
         }else{
             c*=skin*(OUTPUT_IS_SRGB?2.3:4.1)+vec3(.17);
-            float lichen=(1.-smoothstep(.08,1.93,world.y))*smoothstep(.23,.72,skin.r+.16*a.y);
+            float lichen=(1.-smoothstep(.08,1.93,above_ground))*smoothstep(.23,.72,skin.r+.16*a.y);
             if(zone>=4 && zone<=9)c=mix(c,vec3(.18,.28,.086),lichen*.72);
         }
     } else if(k<2.5) {
@@ -100,7 +108,7 @@ void fragment(){
             strength=.61;
         }else{
             c*=texture(timber,uv*vec2(.76,.27)).rgb*(OUTPUT_IS_SRGB?1.67:3.2)+vec3(.095);
-            if(world.y<.11 && top){
+            if(above_ground<.11 && top){
                 c*=1.53;
                 e=c*.093;
             }
@@ -150,7 +158,12 @@ void fragment(){
         metal*=1.-cap;
         e+=vec3(.082,.154,.231)*cap;
     }
-    float base=smoothstep(-.075,.56,world.y);
+    if(blackwood && (tree || k>9.5 || (k>2.5 && k<4.5))){
+        vec3 moon=mix(vec3(.085,.081,.129),vec3(.188,.246,.287),smoothstep(.24,3.5,above_ground));
+        c*=moon;
+        e=e*vec3(.187,.295,.438);
+    }
+    float base=smoothstep(-.075,.56,above_ground);
     ALBEDO=c*mix(.57,1.,base);
     AO=mix(.66,1.,base);
     EMISSION=e;

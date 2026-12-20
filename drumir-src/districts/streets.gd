@@ -5,7 +5,7 @@ extends RefCounted
 const Wards = preload("res://districts/wards.gd")
 const Plans=preload("res://districts/plans.gd")
 const Parade=preload("res://districts/procession.gd")
-const Front = preload("res://districts/architecture.gd")
+const Front = preload("res://districts/skyline.gd")
 const Stall=preload("res://districts/trade_stalls.gd")
 const Patterns = preload("res://districts/patterns.gd")
 const Chronicle = preload("res://districts/chronicle.gd")
@@ -114,13 +114,14 @@ func _front(key:String,p:Vector2,quarter:int):
 	if key=="saga":_actor("herald",p+Vector2.UP*.219)
 
 func _perimeter(region:int):
-	_piece("outside",Vector2.ZERO)
+	_piece("outside",Vector2.ZERO).name="Horizon"
 	var gallery:=str(Wards.LIST[region][4]).split(" ")
 	for side in 4:
 		var rot:=side*PI*.5
 		for i in 4:
 			var p:=Vector2((i-1.5)*10,-20.3).rotated(-rot)
 			var panel:=_piece("wall",p,rot)
+			if side==0 and i==1:panel.name="Rampart"
 			if side==2 and i in [1,2]:
 				panel.scale.x=.64
 				panel.position.x=signf(panel.position.x)*6.8
@@ -140,7 +141,7 @@ func _perimeter(region:int):
 				if j==1 or i%2:continue
 				var item:=_piece(prop,q,yaw,width)
 				if prop=="barge":item.position.y=-1.
-	_piece("arch",Vector2(0,19.37),PI)
+	_piece("arch",Vector2(0,19.37),PI).name="CityArch"
 	# Reserve the embrasures at all times. Siege fires and repair debris
 	# never appear under a hero already standing in the district.
 	for s in [-1,1]:

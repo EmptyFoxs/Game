@@ -7,7 +7,8 @@ const Hud = preload("res://hud.gd")
 const Abbey = preload("res://abbey/abbey.gd")
 const FORWARD := Vector2(0,-1)
 const YAW := 0.56
-const SAVE := "user://gnolls.cfg"
+const LEGACY_SAVE := "user://gnolls.cfg"
+const SAVE := "user://territories.cfg"
 var save_path := "user://smoke.cfg" if OS.get_environment("ECHO_QA")=="1" else SAVE
 const Character = preload("res://character.gd")
 const SPELL_COST := 8.0
@@ -105,6 +106,7 @@ var domain=preload("res://domain/domain.gd").new()
 var frontier=preload("res://frontier/frontier.gd").new()
 var dangers=preload("res://dangers/events.gd").new()
 var stable=preload("res://mounts/stable.gd").new()
+var region_book=preload("res://journey/region_book.gd").new()
 var locals=preload("res://journey/locations.gd").new()
 var trail=preload("res://chronicle/trail.gd").new()
 # COMBAT_FIELDS
@@ -248,7 +250,11 @@ func _settle(victory:bool):
 	note(outcome+" · "+politics.clan(politics.owner(i)),4.5)
 
 func menu_back()->bool:
+	if wild.harvest.active():
+		wild.harvest.cancel()
+		return true
 	match page:
+		"region_book":region_book.back()
 		"adventure","keep","justice":domain.back()
 		"frontier":frontier.back()
 		"dangers":dangers.back()
@@ -409,6 +415,7 @@ func xz(v:Vector3)->Vector2:
 	return Vector2(v.x,v.z)
 
 func floor_pos(v:Vector2,y:=0.0)->Vector3:
+	if wild.active:y+=wild.scenery.elevation(v)
 	return Vector3(v.x,y,v.y)
 
 # Each foot slides against the bank and bridge rails. Split long moves,
@@ -645,6 +652,7 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	hero.pose(.01,"idle",0)
 
 func panel(name:String):
+	if name!="":wild.harvest.cancel()
 	motion.stop()
 	if name=="pause" and page=="":
 		play_fps=Engine.get_frames_per_second()
@@ -654,12 +662,23 @@ func panel(name:String):
 	page=name
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	visible=hud.cover==null or name not in ["title","prologue"]
-	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers"]
+	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book"]
 	hud.queue_redraw()
 
 func command(cmd:String):
+	if cmd in ["harvest_hit","harvest_rail","harvest_back"]:
+		if cmd=="harvest_back":wild.harvest.cancel()
+		else:wild.harvest.hit()
+		return
+	if wild.harvest.active() and cmd not in ["pause","sound","title"]:return
 	sound.play("ui")
 	if resolving:return
+	if page=="region_book":
+		region_book.command(cmd)
+		return
+	if cmd=="region_open" and page in ["atlas","adventure"]:
+		region_book.open(self,wild.atlas._picked if page=="atlas" else locals.area())
+		return
 	if domain.command(cmd):return
 	if page=="frontier" and frontier.command(cmd):return
 	if page=="dangers" and dangers.command(cmd):return
@@ -859,12 +878,28 @@ func nearest(limit:float):
 func ground(pos:Vector2)->Vector2:
 	var origin:=camera.project_ray_origin(pos)
 	var ray:=camera.project_ray_normal(pos)
-	return xz(origin-ray*origin.y/minf(-.001,ray.y))
+	var down:=minf(-.001,ray.y)
+	var point:=xz(origin-ray*origin.y/down)
+	if wild.active:
+		# Invert the terrain projection. Five iterations for a pointer tap,
+		# never in the per-frame controller projection.
+		for i in 6:
+			var height:float=wild.scenery.elevation(point)
+			var next:=xz(origin+ray*((height-origin.y)/down))
+			if next.distance_squared_to(point)<.0001:return next
+			point=next
+	return point
 
 func screen_dir(stick:Vector2)->Vector2:
 	if stick.length_squared()<.00001:return Vector2.ZERO
 	var center:=camera.unproject_position(hero.position)
-	var axis:=ground(center+stick.normalized()*32.)-ground(center)
+	var axis:Vector2
+	if wild.active:
+		var offset:=center+stick.normalized()*32.
+		var ray:=camera.project_ray_normal(offset)
+		var start:=camera.project_ray_origin(offset)
+		axis=xz(start+ray*((hero.position.y-start.y)/minf(-.001,ray.y))-hero.position)
+	else:axis=ground(center+stick.normalized()*32.)-ground(center)
 	return axis.normalized()*minf(1.,stick.length())
 
 func tap(pos:Vector2):
@@ -1306,6 +1341,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 	if locals.active:locals.stop()
 	if wild.active:
 		if wild.sail() or wild.pos().distance_to(wild.center(wild.region(wild.pos())))<wild.packs.SAFE:return
+		wild.harvest.cancel("Сбор прерван ударом")
 		wild.stop_walk()
 	if source!=null:amount*=source.get("mult",1.)
 	if source!=null:incoming=xz(hero.position).direction_to(xz(source.node.position))
@@ -1523,7 +1559,7 @@ func update_foe(f,dt:float):
 	if f.dead:
 		if f.clock<1.23:f.node.pose(dt,"dead",minf(f.clock,1))
 		if f.clock>1.48:
-			f.node.position.y=-minf((f.clock-1.48)*2.5,4)
+			f.node.position.y=floor_pos(xz(f.node.position)).y-minf((f.clock-1.48)*2.5,4)
 			if f.clock>3:f.node.hide()
 		return
 	var p:=xz(f.node.position)
@@ -1604,6 +1640,8 @@ func update_camera(dt:float):
 		camera.look_at(camera_target)
 		return
 	var target_lens:=zoom_to*(1.+.24*smoothstep(3.5,10.0,spread))
+	if wild.active and not title and not wild.harvest.active():
+		target_lens=maxf(target_lens,zoom_to*1.16)
 	lens=lerpf(lens,target_lens,1.0-exp(-dt*(4.6 if lens<target_lens else 2.1)))
 	var point:Vector3=hero.position+Vector3(0,.56,-1.18*lens)
 	if hud.touch and not in_city and not title and keeper==null:

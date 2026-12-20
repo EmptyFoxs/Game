@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Vault=preload("res://delves/vaults.gd")
+const Ranges=preload("res://wild/packs/ranges.gd")
 const Plan=preload("res://delves/strata.gd")
 const Bestiary=preload("res://wild/packs/bestiary.gd")
 const ROOMS=["inn","market","forge","castle","temple","house","cellar"]
@@ -8,6 +10,7 @@ const DEPTH=Vector2(-8.6,0)
 var g
 var w
 var active:=false
+var vault:=false
 var saved:=false
 var region:=0
 var kind:="city"
@@ -44,6 +47,7 @@ func setup(game):
 	w=game.wild
 
 func fresh():
+	vault=false
 	saved=false
 	marks.clear()
 	layouts.clear()
@@ -59,6 +63,7 @@ func fresh():
 func next_layout()->int:return 1+int(layouts.get(region,0))%Plan.LAYOUTS
 func next_rule()->int:return 1+(next_layout()-1)%3
 func read_save(cfg):
+	vault=false
 	layouts.clear()
 	var plans=cfg.get_value("district","layouts",{})
 	if plans is Dictionary:
@@ -69,6 +74,7 @@ func read_save(cfg):
 	region=clampi(cfg.get_value("district","region",0),0,w.count()-1)
 	kind=cfg.get_value("district","kind","city")
 	if kind not in ROOMS+["city","dungeon","estate"]:kind="city"
+	vault=kind=="dungeon" and cfg.get_value("district","vault",0)==1
 	level=clampi(cfg.get_value("district","floor",0),0,5)
 	origin="town" if region==0 and cfg.get_value("district","origin","")=="town" else "world"
 	under_city=cfg.get_value("district","urban",true)
@@ -92,7 +98,7 @@ func write(cfg):
 	if active:
 		last=_pos() if g.hp>0 else data.start
 		_capture()
-	var fields:={"active":saved,"kind":kind,"region":region,"floor":level,"origin":origin,"urban":under_city,
+	var fields:={"active":saved,"kind":kind,"region":region,"floor":level,"origin":origin,"urban":under_city,"vault":int(vault),
 		"at":last,"hp":health,"mana":energy,"flasks":bottles,"marks":marks,"layouts":layouts.duplicate()}
 	for key in fields:cfg.set_value("district",key,fields[key])
 	timer=0.
@@ -100,6 +106,7 @@ func unload():
 	if not active:return
 	stop()
 	active=false
+	vault=false
 	g.residents.unload()
 	g.castbook.clear()
 	if g.siege.active:g.siege.unload()
@@ -115,7 +122,7 @@ func unload():
 func _pos()->Vector2:return g.xz(g.hero.position)
 func hostile()->bool:return active and kind in ["dungeon","siege"]
 func area()->int:return region if active else (w.region(w.pos()) if w.active else 0)
-func _tag(key:String)->String:return "%d/%d/%s"%[region,level,key]
+func _tag(key:String)->String:return ("v" if vault else "")+"%d/%d/%s"%[region,level,key]
 func done(key:String)->bool:return marks.has(_tag(key))
 func _mark(key:String):marks[_tag(key)]=true
 func valid(p:Vector2,r:float)->bool:return nav.valid(p,r)
@@ -123,7 +130,54 @@ func clear_path(a:Vector2,b:Vector2,r:float)->bool:return nav.clear(a,b,r)
 func slide(p:Vector2,d:Vector2,r:float)->Vector2:return nav.slide(p,d,r)
 func towards(p:Vector2,to:Vector2,r:float)->Vector2:return nav.towards(p,to,r)
 
-func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
+func vault_name(i:int)->String:return Vault.title(i)
+func vault_done(i:int)->bool:return marks.has("v%d/0/relic"%i)
+func enter_vault(i:int):
+	if (hostile() and danger()) or (w.active and w.danger()):
+		g.note("Сначала заверши бой")
+		return
+	enter(i,"dungeon",0,"",false,true)
+
+# Each condition uses the existing, persistent kill and chest flags. No
+# inventory key can disappear when saving, leaving, or changing floors.
+func _seal()->String:
+	match Vault.rule(region):
+		Vault.KEY:
+			if not done("chest"):return "Найди ключ в сундуке"
+		Vault.PAIR:
+			if not done("chest") or not done("chest2"):
+				return "Собери две печати  ·  %d/2"%(int(done("chest"))+int(done("chest2")))
+		Vault.DUEL:
+			if not done("boss"):return "Победи хранителя ключа"
+		Vault.RAID:
+			var count:=0
+			for j in data.enemies.size():
+				if done("mob"+str(j)):count+=1
+			if count<5:return "Одолей дозор  ·  %d/5"%count
+		Vault.ORDER:
+			if not done("chest"):return "Найди первую руну"
+			if not done("chest2"):return "Найди вторую руну"
+	return ""
+
+func vault_goal()->String:
+	if not vault:return ""
+	if done("relic"):return "Реликвия у тебя  ·  К выходу"
+	if not done("secret"):
+		var hint:=_seal()
+		if hint!="":return hint
+		return "Подними решётку рычагом"
+	if Vault.rule(region)==Vault.WARDEN and not done("boss"):return "Одолей стража реликвии"
+	return "Забери реликвию  ·  "+Vault.BOOK[region][5]
+
+func _locked(key:String)->bool:
+	if not vault:return false
+	if key=="secret":return _seal()!=""
+	if key=="boss" and Vault.rule(region)==Vault.WARDEN:return not done("secret")
+	if key=="chest2" and Vault.rule(region)==Vault.ORDER:return not done("chest")
+	if key=="relic":return not done("secret") or (Vault.rule(region)==Vault.WARDEN and not done("boss"))
+	return false
+
+func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false):
 	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon","siege","estate"]:return
 	if place=="estate" and g.domain.home!=i:place="city"
 	if not resume:
@@ -135,6 +189,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
 	saved=true
 	region=i
 	kind=place
+	vault=place=="dungeon" and expedition
 	level=0
 	w.saved=false
 	w.known[i]=true
@@ -152,11 +207,11 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
 		data=streets.build(root,g.domain)
 	elif place=="dungeon":
 		hollows=load("res://delves/hollows.gd").new()
-		level=clampi(floor_id,0,hollows.floors(i)-1)
-		data=hollows.build(root,i,level,layouts.get(i,0))
+		level=0 if vault else clampi(floor_id,0,hollows.floors(i)-1)
+		data=hollows.build(root,i,level,Vault.ID if vault else layouts.get(i,0))
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
-			if g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
+			if not vault and g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
 	else:
 		streets=load("res://districts/streets.gd").new()
 		data=streets.city(root,i) if place=="city" else streets.interior(root,i,place)
@@ -176,7 +231,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
 			if done("trap"+str(n)):hollows.disarm(n)
 		for n in data.enemies.size():
 			var roles:PackedStringArray=Bestiary.DENS[i][5+(level+n+data.layout)%3].split(" ")
-			_enemy("mob"+str(n),data.enemies[n],roles[(n+data.layout)%roles.size()])
+			_enemy("mob"+str(n),data.enemies[n],Ranges.dungeon(i,level,n,roles[(n+data.layout)%roles.size()],data.layout))
 		if sites.has("boss"):_enemy("boss",sites.boss.pos,"warden")
 	var p:Vector2=data.start
 	if resume and last.is_finite() and valid(last,.345):p=last
@@ -235,7 +290,8 @@ func _leave():
 		w.last_hp=health
 		w.last_mp=energy
 		w.remaining=bottles
-		w.enter(w.center(region)+(DEPTH if hostile() else DOOR)*.85,true)
+		var outside:=DEPTH+Vector2(0,4.3) if vault else (DEPTH if hostile() else DOOR)*.85
+		w.enter(w.center(region)+outside,true)
 func _enemy(key:String,p:Vector2,role:String):
 	if done(key):return
 	var boss:=key=="boss"
@@ -250,7 +306,7 @@ func _enemy(key:String,p:Vector2,role:String):
 	Bestiary.outfit(g,w.packs.art,f,role,region,w.biome(region),f.veteran,false)
 	f.active=false
 	f.cool=1.1
-	if boss:f.title="Хранитель · "+hollows.name_of(region)
+	if boss:f.title=sites.boss.title if vault else "Хранитель · "+hollows.name_of(region)
 func engage(f:Dictionary,dt:float)->bool:
 	if g.siege.active:return g.siege.engage(f,dt)
 	if f.dead:return true
@@ -302,6 +358,9 @@ func walk(p:Vector2,key:=""):
 	prev=_pos()
 func _approach(key:String):
 	if not sites.has(key):return
+	if _locked(key):
+		g.note(vault_goal())
+		return
 	if key=="relic" and not done("secret"):
 		g.note("Сначала найди рычаг")
 		return
@@ -334,7 +393,7 @@ func drive(dt:float,manual:Vector2)->Vector2:
 func usable(key:String)->bool:
 	if g.siege.active:return g.siege.usable(key)
 	if not hostile():return true
-	if key=="boss":return false
+	if key=="boss" or _locked(key):return false
 	if key=="relic" and not done("secret"):return false
 	return not done(key)
 func near(key:String,r:=2.18)->bool:
@@ -424,13 +483,17 @@ func use(key:String):
 			hollows.take(key)
 			var loot:=[0,0,0,0,0,0]
 			loot[5 if key=="relic" else w.resources(region)[level%3]]=2+level
-			var pearl:bool=data.mode==2 and key=="relic"
+			var prize:=vault and key=="relic"
+			var pearl:bool=(data.mode==2 and key=="relic") or prize
 			var bonus:bool=data.mode==3 and key!="relic" and g.alive_count()==0
-			var coins:=14+level*3+(20 if bonus else 0)
+			var coins:=14+level*3+(20 if bonus else 0)+(42 if prize else 0)
 			if pearl:g.gear.add_pearl(1)
 			g.emit_event("chest",region,key)
-			w.gain(55+level*15,coins,loot)
+			w.gain(55+level*15+(120 if prize else 0),coins,loot)
 			g.sound.play("loot")
+			if prize:
+				g.note(Vault.BOOK[region][5]+"  ·  Жемчуг +1  ·  +56 серебра",3.5)
+				return
 			g.note("+%d серебра  ·  %s ×%d"%[coins,("Эссенция" if key=="relic" else w.data.LABELS[w.resources(region)[level%3]]),2+level]+("  ·  Жемчуг +1" if pearl else ("  ·  Премия за зачистку" if bonus else "")))
 		"dungeon":enter(region,"dungeon")
 		"stable":g.stable.open()
@@ -498,7 +561,7 @@ func route(event:String,i:int,detail:String):
 		enter(i,"city")
 		_approach("companion" if event=="meet" else "landmark")
 	elif event in ["secret","chest","boss"]:
-		if event=="boss" and active and kind=="dungeon" and region==i and not done("boss"):
+		if event=="boss" and active and kind=="dungeon" and not vault and region==i and not done("boss"):
 			g.panel("")
 		else:enter(i,"dungeon")
 		_approach("down" if event=="boss" and sites.has("down") else event)
@@ -549,7 +612,7 @@ func back():
 func command(cmd:String)->bool:
 	if not g.has_save:return false
 	if cmd=="continue" and saved and g.page=="title":
-		enter(region,kind,level,"",true)
+		enter(region,kind,level,"",true,vault)
 		return true
 	if cmd=="world_open" and g.page=="title" or cmd in ["trail_begin","trail_town"]:saved=false
 	if g.siege.active and cmd in ["home","title"] and g.page=="pause":
@@ -559,7 +622,7 @@ func command(cmd:String)->bool:
 	if cmd=="title" and active:g.save_game()
 	if cmd=="home" and active and g.page in ["dead","pause"]:saved=false
 	if cmd=="retry" and active and g.page=="dead":
-		enter(region,kind,level)
+		enter(region,kind,level,"",false,vault)
 		return true
 	if g.page=="":
 		match cmd:
@@ -586,9 +649,9 @@ func command(cmd:String)->bool:
 		"guide_prev":sheet=maxi(0,sheet-1)
 		"guide_next":sheet+=1
 		"guide_replay":
-			if active and kind=="dungeon" and not danger():_menu("restart")
+			if active and kind=="dungeon" and not vault and not danger():_menu("restart")
 		"guide_reset":
-			if guide=="restart" and active and kind=="dungeon" and not danger():
+			if guide=="restart" and active and kind=="dungeon" and not vault and not danger():
 				layouts[region]=next_layout()
 				for key in marks.keys():
 					if str(key).begins_with(str(region)+"/"):marks.erase(key)
@@ -611,6 +674,13 @@ func command(cmd:String)->bool:
 		"guide_gear":
 			g.panel("")
 			g.command("gear_open")
+		"guide_vault":
+			if w.active:
+				var i:=area()
+				g.panel("")
+				w.navigate(w.center(i)+DEPTH+Vector2(0,4.3))
+				w.auto_interact="vault"+str(i)
+			elif active and kind=="city":enter_vault(region)
 		"guide_gate","guide_cave":
 			if not w.active:return true
 			var i:=area()

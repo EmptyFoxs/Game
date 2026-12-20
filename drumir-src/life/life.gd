@@ -115,6 +115,13 @@ func read_save(cfg):
 	var kind:=_num(saved,"kind",0,3,-1)
 	if area<0 or kind<0:return
 	order=offer(area,kind)
+	# A pre-0.12.1 delivery keeps its original requirements after the
+	# local deposits change. Never import the reward or an arbitrary quota.
+	if kind==0:
+		var former:int=w.data.RESOURCES[w.biome(area)][0]
+		if _num(saved,"mat",0,5,-1)==former:
+			order.mat=former
+			order.goal=_quota(former)
 	order.done=_num(saved,"done",0,order.goal,0)
 	if kind==2:
 		order.to=_num(saved,"to",0,w.count()-1,order.to)
@@ -414,10 +421,12 @@ func destination(area:int)->int:
 			nearest=i
 	return nearest
 
+func _quota(material:int)->int:return 2 if material>=4 else 3
+
 func offer(area:int,kind:int)->Dictionary:
 	var mat:int=w.resources(area)[0]
 	var target:int=destination(area) if kind==2 else area
-	var goal:int=[2 if mat>=4 else 3,3,1,1][kind]
+	var goal:int=[_quota(mat),3,1,1][kind]
 	return {"kind":kind,"from":area,"to":target,"done":0,"goal":goal,"mat":mat,"event":0,"stage":0,"site":Vector2.ZERO,"metres":0.}
 
 func reward(job:Dictionary)->int:

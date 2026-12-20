@@ -82,7 +82,12 @@ class Frame:
         side = min(440., max(360., self.width*.285))
         w = min(self.width-side-78., (self.height-140.)*1.5)
         x = int(self.cx-(w+side+20.)*.5)+w+20.+side*.5
-        self.walk = (x, self.cy+112)
+        # The starting settlement has two adjacent actions in the atlas.
+        row = side - 40
+        self.walk = (x - row*.286, self.cy+112)
+        self.walk_width = row*.428 - 6
+        self.dungeons = (x + row*.214, self.cy+112)
+        self.close_dungeons = (self.cx+465, self.cy+298)
         self.close_chart = (x, self.cy+283)
 
     def rgb(self, x, y):
@@ -127,7 +132,12 @@ class Frame:
                 and not self.city())
 
     def chart(self):
-        return self.button(self.walk, 262) and not self.roam()
+        return self.button(self.walk, self.walk_width) and not self.roam()
+
+    def entrances(self):
+        return (self.button((self.cx-297, self.cy+9), 398)
+                and not self.button((self.cx+297, self.cy+9), 398)
+                and not self.chart())
 
     def journal(self):
         return self.button(self.begin, 335) and not self.button(self.next, 300)
@@ -269,12 +279,16 @@ def run(url, folder, size, timeout, route):
                 frame = wait_frame('05-open-world', Frame.roam)
                 touch(frame, frame.radar)
                 frame = wait_frame('06-chart', Frame.chart)
+                touch(frame, frame.dungeons)
+                frame = wait_frame('06-entrances', Frame.entrances)
+                touch(frame, frame.close_dungeons)
+                frame = wait_frame('06-chart-return', Frame.chart)
                 touch(frame, frame.close_chart)
                 frame = wait_frame('07-field', Frame.roam)
                 touch(frame, (frame.width-57, 51))
                 wait_frame('08-pause', Frame.pause)
                 check()
-                note('PASS WebGL 2 • hero creation, city, open world, world map, return and pause')
+                note('PASS WebGL 2 • hero creation, city, open world, world map, dungeon routes, return and pause')
                 return
             touch(frame, frame.campaign)
             frame = wait_frame('05-map', Frame.journal)

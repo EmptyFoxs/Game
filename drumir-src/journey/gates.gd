@@ -5,6 +5,9 @@ const District=preload("res://districts/wards.gd")
 const Caves=preload("res://delves/strata.gd")
 var meshes:={}
 func anchors(w,i:int,c:Vector2,spec:Array,things:Array):
+	var q:Vector2=w.g.locals.DEPTH+Vector2(0,4.3)
+	spec.append(q)
+	things.append({"key":"vault"+str(i),"kind":"vault","area":i,"pos":c+q,"title":"Зал · "+w.g.locals.vault_name(i)})
 	for cave in [false,true]:
 		var entry:Vector2=w.g.locals.DEPTH if cave else w.g.locals.DOOR
 		spec.append(entry)
@@ -12,6 +15,16 @@ func anchors(w,i:int,c:Vector2,spec:Array,things:Array):
 			"title":Caves.BOOK[i][0] if cave else District.LIST[i][0],"area":i,"pos":c+entry})
 func build(w,item:Dictionary,holder:Node3D,blocks:Array):
 	var i:int=item.area
+	if item.kind=="vault":
+		var gate:=MeshInstance3D.new()
+		if not meshes.has(item.key):meshes[item.key]=preload("res://journey/threshold.gd").new().build(i)
+		gate.mesh=meshes[item.key]
+		gate.material_override=w.places._material
+		gate.rotation.y=.99
+		gate.position=Vector3(-1.23,0,-.83)
+		holder.add_child(gate)
+		blocks.append(Vector3(item.pos.x-1.23,item.pos.y-.83,.84))
+		return
 	var cave:bool=item.kind=="depth"
 	var direction:=1. if cave else -1.
 	var ward:Array=District.LIST[i]

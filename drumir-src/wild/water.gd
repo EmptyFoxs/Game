@@ -40,7 +40,6 @@ func _launch(g):
 		boat.queue_free()
 	hull=chosen
 	tier=upgrade
-	style.set_shader_parameter("hull_span",Vector2(Ship.BEAM[hull],Ship.LENGTH[hull]))
 	vessel=Ship.new()
 	vessel.build(ocean.get_parent(),hull,tier)
 	boat=vessel.boat
@@ -57,11 +56,14 @@ func _launch(g):
 
 func update(g,pos:Vector2,sailing:bool,dt:float):
 	ocean.position=Vector3(pos.x,-.08,pos.y)
+	if sailing:
+		g.hero.position.y=0.
 	if sailing!=mode or (sailing and hull!=g.stable.ship):
 		mode=sailing
 		life.sea(mode)
 		g.notice_time=0
 		if sailing:
+			style.set_shader_parameter("hull_span",Vector2(Ship.BEAM[g.stable.ship],Ship.LENGTH[g.stable.ship]))
 			g.dismiss()
 			g.attack_held=false
 			g.buffer=0.
@@ -71,17 +73,23 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 				g.cast=false
 			g.note(g.stable.ship_name()+"   ·   Высадка у любого берега",2.4)
 		else:
+			# The landing step began in water mode. Sample the bank once
+			# after mode changes, keeping ordinary land motion untouched.
+			g.hero.position.y=g.floor_pos(pos).y
 			style.set_shader_parameter("hull_span",Vector2.ZERO)
-			if is_instance_valid(boat):boat.hide()
+			if is_instance_valid(boat):
+				vessel.dock()
+				boat.hide()
 			g.hero.pose(0.,"idle",0.)
 			g.note("Суша   ·   Судно у берега",1.3)
 	if not sailing:return
 	_launch(g)
 	boat.visible=true
 	var underway:bool=g.state=="run"
-	var motion:Transform3D=vessel.motion(dt,underway)
+	var forward:Vector2=g.xz(-g.hero.transform.basis.z).normalized()
+	var motion:Transform3D=vessel.motion(dt,underway,pos,forward)
 	boat.transform=g.hero.transform*motion
 	var keel:=boat.basis.z
 	style.set_shader_parameter("keel",Vector4(pos.x,pos.y,keel.x,keel.z))
 	wake.visible=underway
-	g.hero.sit(dt,motion.translated_local(Ship.SEAT),false,sin(vessel.time*1.4),vessel.force)
+	g.hero.sit(dt,motion.translated_local(Ship.SEAT),false,vessel.steering,vessel.force)

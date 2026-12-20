@@ -19,9 +19,9 @@ static func _strip(mesh:ImmediateMesh,a:Vector3,b:Vector3,width:float,color:Colo
 static func lane(fx,f,t:float,impact:=false):
 	var h:Dictionary=f.hunt
 	var charging:bool=h.role=="bison"
-	var a:=_point(h.origin)
+	var a:Vector3=fx.game.floor_pos(h.origin,.12)
 	var axis:=_point(f.dir,0.)
-	var b:Vector3=a+axis*h.range
+	var b:Vector3=fx.game.floor_pos(h.origin+f.dir*h.range,.12)
 	var side:=axis.cross(Vector3.UP)
 	var width:float=f.reach
 	var ink:Color=h.color
@@ -55,7 +55,7 @@ static func lane(fx,f,t:float,impact:=false):
 static func pool(fx,h,r:float):
 	var mesh:ImmediateMesh=fx.ribbons
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,fx.silk)
-	var origin:=_point(h.spot)
+	var origin:Vector3=fx.game.floor_pos(h.spot,.12)
 	var ink:Color=h.color
 	var fade:=smoothstep(0.,.33,h.pool)
 	for i in 10:

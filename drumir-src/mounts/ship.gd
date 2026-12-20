@@ -10,6 +10,7 @@ const LINEN=Color("ffecca")
 const FLEET=[Color("155967"),Color("204b96"),Color("176950")]
 const BEAM=[.635,.82,.933]
 const LENGTH=[1.86,2.38,2.83]
+const BANK=[.106,.088,.069]
 const SEAT=Vector3(0,.53,.27)
 var boat:Node3D
 var helm:MeshInstance3D
@@ -21,6 +22,9 @@ var time:=0.
 var sweep:=0.
 var force:=0.
 var roll:=0.
+var steering:=0.
+var heel:=0.
+var course:=Vector2.ZERO
 var form=Form.new()
 
 func _at(s:float,side:float,e:float)->Vector3:
@@ -159,18 +163,44 @@ func build(parent:Node3D,kind:int,tier:int):
 		blade.position=Vector3(side*BEAM[hull],.435+hull*.055,-.26)
 		sweeps.append(blade)
 
-func motion(dt:float,running:bool)->Transform3D:
+func dock():
+	course=Vector2.ZERO
+	steering=0.
+	heel=0.
+	force=0.
+
+func motion(dt:float,running:bool,pos:=Vector2.ZERO,forward:=Vector2.UP)->Transform3D:
 	time+=dt
 	force=move_toward(force,1. if running else 0.,dt*3.)
 	sweep+=dt*4.82*force
-	var heave:=.02*sin(time*2.7)+.008*sin(time*4.8)
-	var pitch:=.025*sin(time*2.3)+.011*force
-	roll=.038*sin(time*1.7)
+	var helm_input:=0.
+	if dt<=0. or course.is_zero_approx():
+		steering=0.
+		heel=0.
+	elif running:
+		# Read the actual heading rather than the stick, so route following
+		# and blocked turns get the same physical response as manual input.
+		helm_input=clampf(-course.angle_to(forward)/(dt*2.55),-1.,1.)
+	course=forward
+	steering=lerpf(steering,helm_input,1.-exp(-dt*11.))
+	var bank:float=BANK[hull]
+	heel=lerpf(heel,-steering*bank*force,1.-exp(-dt*6.7))
+	# Two crossing swells are anchored in sea coordinates. Long hulls are less
+	# sensitive to chop. Their translation stays entirely in the navigation code.
+	var swell:=Vector2(.57,.82)
+	var across:=swell.orthogonal()
+	var wave:=time*1.83+pos.dot(swell)*.45
+	var chop:=time*2.7+pos.dot(across)*.71
+	var response:=1.-.13*hull
+	var heave:float=response*(.025*sin(wave)+.009*sin(chop))
+	var slope:=swell*(.025*cos(wave))+across*(.013*cos(chop))
+	var pitch:float=slope.dot(forward)*response+.011*force
+	roll=slope.dot(forward.orthogonal())*response+heel
 	var rocking:=Basis.from_euler(Vector3(pitch,0,roll))
-	var steer:=.28*sin(time*1.4)
-	helm.rotation.z=steer
+	helm.rotation.z=.28*steering
 	for i in sweeps.size():
-		var s:=1. if i else -1.
-		sweeps[i].rotation=Vector3(.48*(1.-force),s*(1.07*(1.-force)+.65*force*cos(sweep)),-s*(.035+force*(.40+.25*sin(sweep))))
-	for f in flags:f.rotation.y=.28*sin(time*4.)
+		var side:=1. if i else -1.
+		var pull:=1.+.27*side*steering
+		sweeps[i].rotation=Vector3(.48*(1.-force),side*(1.07*(1.-force)+.65*force*pull*cos(sweep)),-side*(.035+force*(.40+.25*sin(sweep))))
+	for f in flags:f.rotation.y=.28*sin(time*4.)-.13*steering
 	return Transform3D(rocking,Vector3.UP*heave)

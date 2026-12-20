@@ -12,15 +12,22 @@ uniform sampler2D blades : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D contact : repeat_disable, filter_linear;
 uniform bool town;
+uniform bool geological;
+uniform vec2 wash_center;
 uniform float road_cover = 1.;
 uniform float rainfall = 0.;
 varying float beach;
+varying vec4 geology;
+varying vec3 terrain;
+
 varying vec2 world;
 varying vec2 local;
 void vertex(){
     world = (MODEL_MATRIX*vec4(VERTEX,1.)).xz;
     local = VERTEX.xz;
     beach = -VERTEX.y;
+    geology = geological ? CUSTOM0 : vec4(0.);
+    terrain = vec3(NORMAL.xz, VERTEX.y);
 }
 void fragment(){
     highp vec2 p = world;
@@ -34,7 +41,10 @@ void fragment(){
     vec4 measures = clamp(vec4(UV, UV2) + wear*.79,0.,1.);
     float salt = measures.z;
     float paved = smoothstep(.16,.98,measures.x);
-    float lava = smoothstep(.14,.86,measures.y);
+    float dune = smoothstep(.04,.96,geology.x);
+    float gorge = smoothstep(.04,.96,geology.y);
+    float arid = min(1.,dune+gorge);
+    float lava = smoothstep(.14,.86,measures.y)*(1.-arid);
     float snow = smoothstep(.13,.96,COLOR.a+wear*.78);
     float earth = smoothstep(.15,.83,measures.w);
     float stone = max(paved,lava);
@@ -76,6 +86,16 @@ void fragment(){
     bed*=mix(vec3(1.),grass_hue,ground*.82);
     vec3 glow = vec3(0.);
     float rough = .87;
+    float darkwood=smoothstep(.02,.97,geology.w);
+    if(darkwood>.001){
+        float roots=abs(.35*mid+.37*broad+.28*grit-.454);
+        float moss=1.-smoothstep(.015,.129,roots);
+        vec3 humus=leaves*vec3(.31,.29,.384)+slate*vec3(.083,.123,.172);
+        vec3 fungi=vec3(.048,.082,.105)*smoothstep(.49,.71,grit);
+        vec3 forest=mix(humus*.7,humus*vec3(.92,1.53,1.71)+fungi,moss);
+        bed=mix(bed,forest,darkwood*(1.-road*.62));
+        glow+=vec3(.021,.057,.123)*darkwood*moss*smoothstep(.61,.72,grit)*(1.-road);
+    }
     if (lava>.005) {
         // Exposed veins of incandescent basalt, broken up by cooled clinker.
         float seam = abs(broad*.53+mid*.39+grit*.08-.517);
@@ -94,9 +114,9 @@ void fragment(){
     float width = 1.91+sin(.185*p.x)*.58+wear*4.63+salt*2.16;
     float lagoon = smoothstep(.02,.23,wear+.015)*smoothstep(.28,.92,salt);
     float cover = max(1.-smoothstep(width-.49,width+.32,channel),lagoon);
-    float wet = cover*(1.-settlement)*(1.-road)*(1.-lava)*(1.-paved);
+    float wet = cover*(1.-arid)*(1.-settlement)*(1.-road)*(1.-lava)*(1.-paved);
     vec3 film = vec3(.04,.105,.118);
-    float shore_mask=(1.-settlement)*(1.-road)*(1.-lava)*(1.-paved)*(1.-snow);
+    float shore_mask=(1.-arid)*(1.-settlement)*(1.-road)*(1.-lava)*(1.-paved)*(1.-snow);
     float strand=1.-smoothstep(.04,1.25,abs(channel-width-.37));
     bed=mix(bed,mix(slate,soil,.42)*vec3(.78,.89,.73),strand*shore_mask);
     if(wet>.003){
@@ -115,6 +135,7 @@ void fragment(){
         float shine=smoothstep(.628,.811,crest);
         float foam=(1.-smoothstep(.046,.36,abs(wet-.76+fast*.15)))*smoothstep(.31,.77,slow);
         glow+=(vec3(.71,.96,1.)*shine+vec3(.22,.36,.33)*foam+vec3(.026,.101,.084)*caustic)*wet*(1.-snow);
+        film=mix(film,film*vec3(.36,.33,.64),darkwood);
         bed=mix(bed,film,wet);
         n=mix(n,pulse*.29,wet);
         rough=mix(rough,.28,wet);
@@ -132,6 +153,60 @@ void fragment(){
         glow += vec3(.076,.226,.312)*fault*cap*shelf;
         n = mix(n,vec2(drift-.5,mid-.5)*.11,cap);
         rough = mix(rough,.8-shelf*.52,cap);
+    }
+    // Ground relief is part of the shared triangle mesh, including rock
+    // ledges. Use its actual elevation to carry bedding across hillsides.
+    float slope = length(terrain.xy);
+    float exposure = smoothstep(.08,.5,slope + .114*wear);
+    float talus = exposure*geology.z*(1.-wet)*(1.-snow)*(1.-lava);
+    bed=mix(bed,slate*COLOR.rgb*vec3(1.1,1.04,1.),.77*talus);
+    float worn=1.-.56*road;
+    if(dune>.001){
+        // Ripples perpendicular to the prevailing wind. Crests reflect
+        // ochre sunlight. The shaded slip face collects a cooler red dust.
+        float ridge=p.x*9.2+p.y*16.61+sin(p.x*1.82-p.y*1.16)*1.42+mid*5.;
+        float ripple=sin(ridge)+.36*sin(2.*ridge+.61);
+        float crest=smoothstep(1.5,3.68,terrain.z+.39*wear);
+        float lee=clamp(.43+dot(terrain.xy,vec2(.78,1.39)),0.,1.);
+        vec3 sand=mix(vec3(.94,.601,.263),vec3(.58,.264,.118),lee);
+        sand=mix(sand,vec3(1.,.778,.437),.44*crest);
+        float fleck=texture(dry_soil,p*.64).r;
+        sand*=.688+mid*.168+.19*wear+.071*grit+.036*ripple+.149*fleck;
+        bed=mix(bed,sand,dune*worn);
+        n=mix(n,vec2(.049,.078)*cos(ridge)+vec2(soil.r-.32,grit-.54)*.134,dune);
+        rough=.97;
+    }
+    if(gorge>.001){
+        float level=terrain.z+.27*mid+.16*sin(p.x*.91)+.31*sin(p.x*.23+p.y*.118);
+        float stratum=fract(level*.704);
+        float ledge=1.-smoothstep(.023,.103,abs(stratum-.44));
+        float streak=smoothstep(.48,.54,stratum)*(1.-smoothstep(.68,.97,stratum));
+        vec3 clay=mix(vec3(.538,.184,.087),vec3(.84,.372,.159),smoothstep(.16,.75,mid));
+        vec3 face=mix(vec3(.389,.105,.069),vec3(.773,.312,.119),.65+.26*sin(level*9.2));
+        face=mix(face,vec3(.927,.536,.29),streak*.684);
+        face*=1.-.44*ledge;
+        vec3 stonewall=texture(rock,vec2(p.x*.238+terrain.y*.44,-terrain.z*.22+p.y*.058)).rgb;
+        face*=.64+stonewall.r*1.23;
+        float base=1.-smoothstep(.17,.76,terrain.z+.24*wear);
+        clay=mix(clay,vec3(.966,.638,.348),base*(.57+.28*mid));
+        float stones=texture(old_leaves,p*.277+wear*.126).r;
+        clay*=.441+.223*mid+.09*grit+.11*wear+.39*stones;
+        // Gravel and ribbons of ochre follow the physical wash. Its position
+        // is measured in this province's own metres, as in Relief.channel().
+        float ribbon=p.x-wash_center.x;
+        float washline=p.y-wash_center.y-sin(ribbon*.076)*3.-sin(ribbon*.146)*1.4;
+        float trackedge=abs(washline+.53*sin(.63*ribbon)+.74*wear);
+        float sandbank=1.-smoothstep(.68,1.54,trackedge);
+        float shingle=1.-smoothstep(.013,.134,abs(trackedge-1.26));
+        clay=mix(clay,vec3(.927,.594,.354)*(.724+stones*.236),sandbank*.66*base);
+        clay*=1.-.267*shingle*base;
+        clay*=.92+.17*stones;
+        face*=.855;
+        float vein=abs(2.*fract(level*1.46)-1.);
+        face*=.81+.22*smoothstep(.01,.21,vein);
+        vec3 sandstone=mix(clay,face,exposure);
+        bed=mix(bed,sandstone,gorge*worn);
+        n=mix(n,(vec2(slate.r,soil.r)-.32)*.29,gorge*.77);
     }
     if (beach>.0181) {
         // The last metre is a translucent wash over sand and stone.

@@ -10,6 +10,19 @@ var g
 var base:=""
 var selected:=0
 var remembered:=0
+var archive:=false
+var has_legacy:=false
+
+func _source(id:int)->String:
+	if not archive:return path(id)
+	return g.LEGACY_SAVE if id==0 else g.LEGACY_SAVE+".hero"+str(id+1)+".cfg"
+
+func _archive(enabled:bool):
+	archive=enabled
+	page=0
+	message=""
+	_refresh()
+
 var cards:=[]
 var page:=0
 var message:=""
@@ -18,6 +31,13 @@ var transfer=Transfer.new()
 func setup(game):
 	g=game
 	base=g.save_path
+	if base==g.SAVE:
+		archive=true
+		for i in SLOTS:
+			if FileAccess.file_exists(_source(i)):
+				has_legacy=true
+				break
+		archive=false
 	var index:=ConfigFile.new()
 	if index.load(base+".profiles")==OK:
 		var id:int=clampi(int(index.get_value("heroes","active",0)),0,SLOTS-1)
@@ -82,7 +102,7 @@ func _refresh():
 	cards.clear()
 	for id in SLOTS:
 		var cfg:=ConfigFile.new()
-		if not FileAccess.file_exists(path(id)) or cfg.load(path(id))!=OK:continue
+		if not FileAccess.file_exists(_source(id)) or cfg.load(_source(id))!=OK:continue
 		var hero=Hero.new()
 		if not hero.read_save(cfg):continue
 		var xp:=maxi(0,int(cfg.get_value("city","xp",0)))
@@ -94,6 +114,7 @@ func _pages()->int:
 	return maxi(1,ceili(cards.size()/float(ROWS)))
 
 func open():
+	archive=false
 	g.panel("profiles")
 	message=""
 	_refresh()
@@ -179,6 +200,7 @@ func back():
 	elif transfer.opened:
 		transfer.close()
 		g.hud.zones.clear()
+	elif archive:_archive(false)
 	else:g.panel("title")
 
 func command(cmd:String)->bool:
@@ -191,6 +213,22 @@ func command(cmd:String)->bool:
 		return true
 	if cmd=="heroes_back":
 		back()
+		return true
+	if cmd=="heroes_archive" and has_legacy and not transfer.opened:
+		_archive(not archive)
+		return true
+	if archive:
+		if cmd=="heroes_prev":page=maxi(0,page-1)
+		if cmd=="heroes_next":page=mini(_pages()-1,page+1)
+		for entry in cards:
+			if cmd=="restore"+str(entry.id):
+				var old:=ConfigFile.new()
+				if old.load(_source(entry.id))==OK:
+					var text:=transfer.encode(old)
+					archive=false
+					if not import_hero(text):archive=true
+					break
+		g.hud.zones.clear()
 		return true
 	if transfer.opened:
 		if cmd=="transfer_copy":
@@ -240,8 +278,9 @@ func draw(h):
 	h.draw_leather(panel,.055)
 	h.rim(panel,16,h.GOLD,h.BRASS)
 	h.rim(panel.grow(-6),12,Color("705233"),Color("483626"))
-	h.words("Герои",c+Vector2(-515,-258),50,h.IVORY,h.TITLE,0)
-	h.words(message if message!="" else "У каждого героя свой путь и отдельное сохранение",c+Vector2(508,-261),21,h.GOLD if message!="" else h.BLUE,h.BODY,1)
+	h.words("Архив" if archive else "Герои",c+Vector2(-515,-258),50,h.IVORY,h.TITLE,0)
+	if has_legacy:h.button("heroes_archive","К героям" if archive else "Архив",c+Vector2(-232,-259),167,false,53)
+	h.words(message if message!="" else ("Возврат создаст отдельную копию героя" if archive else "У каждого героя свой путь и отдельное сохранение"),c+Vector2(508,-261),21,h.GOLD if message!="" else h.BLUE,h.BODY,1)
 	h.linework(c+Vector2(0,-198),454)
 	if cards.is_empty():
 		h.words("Здесь появятся твои герои",c+Vector2(0,-42),40,h.IVORY,h.TITLE)
@@ -254,7 +293,7 @@ func draw(h):
 		var id:=str(info.id)
 		var y:float=c.y-126+i*117
 		var row:=Rect2(c.x-525,y-51,1050,102)
-		var current:bool=info.id==selected and g.has_save
+		var current:bool=info.id==selected and g.has_save and not archive
 		h.draw_colored_polygon(h.bevel(row,10),Color("372c20") if current else Color("17181ce6"))
 		h.rim(row,10,h.GOLD if current else Color("73604a"),h.BRASS if current else Color("3b332a"))
 		h.medallion(Vector2(c.x-468,y),33,[1,6,7][hero.job])
@@ -262,14 +301,17 @@ func draw(h):
 		h.words("%s   ·   %s"%[hero.RACES[hero.race],hero.JOBS[hero.job]],Vector2(c.x-409,y+21),19,h.BLUE,h.BODY,0)
 		h.words("%d опыта"%info.xp,Vector2(c.x-16,y-14),18,h.IVORY)
 		h.words("%d серебра"%info.silver,Vector2(c.x-16,y+15),18,h.GOLD)
+		if archive:
+			h.button("restore"+id,"Вернуть героя",Vector2(c.x+333,y),311,true,68)
+			continue
 		h.button("hero_rename"+id,"Имя",Vector2(c.x+121,y),106,false,69)
 		h.button("hero_copy"+id,"Код",Vector2(c.x+242,y),106,false,69)
 		h.button("hero_play"+id,"Играть",Vector2(c.x+405,y),189,true,69)
 	var y:=c.y+243
 	h.button("heroes_back","Назад",Vector2(c.x-448,y),157,false,72)
-	h.button("heroes_import","Вставить код",Vector2(c.x-232,y),216,false,72)
+	if not archive:h.button("heroes_import","Вставить код",Vector2(c.x-232,y),216,false,72)
 	if _pages()>1:
 		if page>0:h.button("heroes_prev","‹",Vector2(c.x-54,y),82,false,72)
 		h.words("%d / %d"%[page+1,_pages()],Vector2(c.x+66,y),22,h.GOLD)
 		if page<_pages()-1:h.button("heroes_next","›",Vector2(c.x+185,y),82,false,72)
-	if cards.size()<SLOTS:h.button("new","Создать героя",Vector2(c.x+389,y),276,true,72)
+	if not archive and cards.size()<SLOTS:h.button("new","Создать героя",Vector2(c.x+389,y),276,true,72)

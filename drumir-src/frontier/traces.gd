@@ -12,15 +12,15 @@ func clear():
 	footprint=null
 	tint=null
 
-func _oval(st:SurfaceTool,p:Vector2,axis:Vector2,rx:float,rz:float):
+func _oval(w,st:SurfaceTool,p:Vector2,axis:Vector2,rx:float,rz:float):
 	var a:=axis.orthogonal()*rx
 	var b:=axis*rz
-	var start:=Vector3(p.x,.052,p.y)
+	var start:Vector3=w.g.floor_pos(p,.052)
 	for i in 9:
 		st.add_vertex(start)
 		for j in [i,i+1]:
 			var v:=p+a*cos(TAU*j/9.)+b*sin(TAU*j/9.)
-			st.add_vertex(Vector3(v.x,.052,v.y))
+			st.add_vertex(w.g.floor_pos(v,.052))
 
 func show(w,region:int,to:Vector2,alpha:float):
 	if is_instance_valid(footprint) and not footprint.is_queued_for_deletion():
@@ -45,9 +45,9 @@ func show(w,region:int,to:Vector2,alpha:float):
 		var p:=to-axis*step+axis.orthogonal()*(.24 if i%2 else -.24)
 		step+=1.08
 		if not w.data.land(p) or not w.valid(p,.32):continue
-		_oval(st,p,axis,.144,.115)
+		_oval(w,st,p,axis,.144,.115)
 		for j in [-1.,0.,1.]:
 			var toe:Vector2=p+axis*(.20-.042*absf(j))+axis.orthogonal()*j*.141
-			_oval(st,toe,axis,.05,.074)
+			_oval(w,st,toe,axis,.05,.074)
 		prints+=1
 	if prints>0:footprint.mesh=st.commit()

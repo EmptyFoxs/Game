@@ -28,6 +28,14 @@ func build(region:int,roads:Dictionary)->ArrayMesh:
 			elif absf(p.x)>4.26:continue
 		if i<32 and absf(p.x)<1.569:continue
 		var old:=start(Vector3(p.x,0,p.y),-a)
+		if region==15:
+			_nightcaps(i)
+			frame=old
+			continue
+		if region==7:
+			_agave(i)
+			frame=old
+			continue
 		if roads.road==6:
 			_rushes(i)
 			frame=old
@@ -109,3 +117,36 @@ func _rushes(index:int):
 		if j%3==0:
 			rod(p,q,.019,Color("85aa53"),LEAF,4)
 			rod(q,q+Vector3.UP*.148,.042,BRONZE,LEAF,4)
+
+func _nightcaps(index:int):
+	# Fallen twigs, little fans of indigo fern and lilac mushrooms.
+	var p:=Vector3(-.423,.053,-.12)
+	var q:=Vector3(.386,.088,.163)
+	rod(p,q,.056,SOOT,WOOD,5,.021)
+	rod(p.lerp(q,.39),Vector3(.151,.157,-.293),.039,SOOT,WOOD,4,.009)
+	for j in 7:
+		var a:=(j+.45)*TAU/7
+		var tip:=q+Vector3(sin(a)*.289,.194+.116*sin(j*2.447),cos(a)*.289)
+		var mid:=tip.lerp(q,.459)+Vector3.UP*.118
+		var v:=Vector3(cos(a)*.066,0,-sin(a)*.066)
+		face([q,mid+v,tip,mid-v],vary(Color("51458c")),LEAF)
+	if index%3==0:return
+	for j in 3:
+		var x:=.132*j-.316
+		var h:=.169-.039*j
+		var z:=sin(j*2.64)*.171
+		rod(Vector3(x,0,z),Vector3(x,h,z),.031,IVORY,STONE,4)
+		ring(x,z,h,h*.786,h*1.533,.044,accent,GLASS,6)
+		ring(x,z,h*1.533,.044,h*1.691,0.,IVORY,GLASS,6)
+
+func _agave(index:int):
+	# Fan-shaped succulents on low wind-blown banks.
+	ring(0,0,-.062,.499,.079,.173,Color("d8a059"),CLOTH,7)
+	ring(0,0,.079,.173,.113,0.,Color("eeb875"),CLOTH,7)
+	if index%3!=0:return
+	for j in 12:
+		var a:=j*2.39
+		var q:=polar(0,.217+j*.018,0,.416-.023*j,a)
+		var mid:=q*.61+Vector3.UP*.049
+		var w:=Vector3(cos(a),0,-sin(a))*.081
+		face([Vector3.ZERO,mid+w,q,mid-w],vary(Color("62925e")),LEAF)

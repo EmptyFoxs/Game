@@ -426,8 +426,8 @@ func _lineup(h,box:Rect2):
 		h.button("chart_yes","Отплыть" if ferry else "Поехать",Vector2(x,y+442),width,true,64)
 		h.button("chart_back","Отмена",Vector2(x,y+527),width,false,64)
 		return
-	h.words("ДОБЫЧА" if land else "МОРСКИЕ НАХОДКИ",Vector2(x,y+174),16,BRASS)
-	var harvest:String=w.resource_names(_picked) if land else "Бирюзовые ромбы — сундуки с жемчугом"
+	h.words(("ОСНОВНОЙ РЕСУРС" if titan<0 else "ДОБЫЧА") if land else "МОРСКИЕ НАХОДКИ",Vector2(x,y+174),16,BRASS)
+	var harvest:String=w.Deposits.label(_picked,w.Deposits.primary(_picked)) if land else "Бирюзовые ромбы — сундуки с жемчугом"
 	if titan>=0:harvest="Жемчуг, кристаллы, эссенция"
 	_two_lines(h,harvest,Vector2(x,y+207),width,19,PAPER)
 	if titan>=0:
@@ -444,7 +444,11 @@ func _lineup(h,box:Rect2):
 	h.button("chart_mark","Метка",Vector2(x-width*.25-5,y+359),width*.5-10,false,57)
 	var den:="К центру" if _focus==Focus.DEN else ("Очищено" if w.packs.boss_down(_picked) else "Логово")
 	h.button("chart_den",den,Vector2(x+width*.25+5,y+359),width*.5-10,false,57)
-	h.button("chart_walk","Плыть" if w.sail() or not land or (ferry and w.region(here)!=_picked) else "Идти",Vector2(x,y+432),width,true,65)
+	var label:="Плыть" if w.sail() or not land or (ferry and w.region(here)!=_picked) else "Идти"
+	if land and titan<0:
+		h.button("chart_walk",label,Vector2(x-width*.286,y+432),width*.428-6,true,65)
+		h.button("region_open","Подземелья",Vector2(x+width*.214,y+432),width*.572-6,false,65)
+	else:h.button("chart_walk",label,Vector2(x,y+432),width,true,65)
 	var cost:int=w.travel_cost(_picked)
 	if cost>0 and near_hub and _can_pay():
 		h.button("chart_travel",("Паром" if ferry else "Караван")+"  ·  %d серебра"%cost,Vector2(x,y+507),width,false,58)

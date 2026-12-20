@@ -47,9 +47,9 @@ func _hot(p:Vector3,c:Color,radius:float):
 	lights.append([Vector2(global_point.x,global_point.z),c,radius,global_point.y])
 
 func _pave():
-	for z in range(-26,27):
-		var x:=-26
-		while x<27:
+	for z in range(1-plan.half,plan.half):
+		var x:int=1-plan.half
+		while x<plan.half:
 			var start_x:=x
 			var key:=Vector2i(x,z)
 			var dry:bool=plan.open(key)
@@ -57,7 +57,7 @@ func _pave():
 			if not dry and not wet:
 				x+=1
 				continue
-			while x<27 and plan.open(Vector2i(x,z))==dry:x+=1
+			while x<plan.half and plan.open(Vector2i(x,z))==dry:x+=1
 			var h:=0. if dry else -.26
 			var a:=start_x-.5
 			var b:=x-.5
@@ -74,8 +74,8 @@ func _pave():
 
 func _edges():
 	var coast:={}
-	for z in range(-26,27):
-		for x in range(-26,27):
+	for z in range(1-plan.half,plan.half):
+		for x in range(1-plan.half,plan.half):
 			var p:=Vector2i(x,z)
 			if not plan.open(p):continue
 			for d in CARDINALS:
@@ -239,13 +239,17 @@ func _colonnades():
 		for side in S:
 			if not plan.open(Vector2i((p+side*left*1.83).round())):width=1.53
 		var old:=start(_at(p),theta)
-		if plan.mine:_timber(width)
-		elif themed=="grove":_tree_arch(width)
-		elif nautical and rng.randf()<.6:_jetty(width)
-		elif plan.natural:_drip_arch(width)
-		else:_rib(width)
+		_arcade(width)
 		frame=old
 		built.append(p)
+
+
+func _arcade(width:float):
+	if plan.mine:_timber(width)
+	elif themed=="grove":_tree_arch(width)
+	elif nautical and rng.randf()<.6:_jetty(width)
+	elif plan.natural:_drip_arch(width)
+	else:_rib(width)
 
 func _timber(width:float):
 	for sign_ in S:
@@ -317,6 +321,8 @@ func _decorate():
 	for key in plan.halls:
 		var center:=Vector2(plan.halls[key])
 		var side:=1 if rng.randi()%2==0 else -1
+		# The near side of the stair arch can hide a large object on the left.
+		if key=="A":side=1
 		var amount:=2 if key=="A" else 1
 		for delta in [Vector2(2*side,-2),Vector2(-2*side,-2),Vector2(2*side,2)]:
 			var p:Vector2=center+delta
@@ -326,48 +332,52 @@ func _decorate():
 				if p.distance_squared_to(other)<3.05:ok=false
 			if not ok:continue
 			var old:=start(_at(p),rng.randf_range(-.29,.87))
-			var hue:=vary(ground)
-			var n:=rng.randi()%3
-			match themed:
-				"mine","gold":
-					if amount>1 or n==0:_cart()
-					else:
-						_rock(.0,.0,.0,.6,.77,wall)
-						_clump(1.)
-						lantern(-.42,-.33,0,.76)
-						_hot(Vector3.ZERO,FIRE,3.8)
-				"bone":_ossuary()
-				"crypt":
-					if plan.region_id==35 or n==2:_guardian()
-					else:_coffin()
-				"clock":_pendulum(hue)
-				"keep":
-					if amount>1 or n==2:_weapons()
-					else:_brazier()
-				"grove":_tree()
-				"wreck","canal":
-					if amount>1 or n==2:_anchor()
-					else:
-						barrel(-.23,-.33)
-						barrel(.19,.28,.0,.86)
-						lantern(-.3,.28,0,.68)
-						_hot(Vector3.ZERO,FIRE,3.1)
-				"vault","shrine","drow":
-					if n==0 or plan.region_id==35:_guardian()
-					else:_altar()
-				"ember":_basalt()
-				"void":_spire()
-				_:
-					if n==1 and not frozen:_brazier()
-					else:
-						_rock(.0,.0,.0,.67,.5,hue)
-						_clump(1.7)
+			_fixture(key=="A",amount)
 			frame=old
 			plan.result.walls.append(Rect2(p-.5*Vector2.ONE,Vector2.ONE))
 			avoid.append(p)
 			contact.append(p)
 			amount-=1
 			if amount<=0:break
+
+
+func _fixture(_entry:bool,amount:int):
+	var hue:=vary(ground)
+	var n:=rng.randi()%3
+	match themed:
+		"mine","gold":
+			if amount>1 or n==0:_cart()
+			else:
+				_rock(.0,.0,.0,.6,.77,wall)
+				_clump(1.)
+				lantern(-.42,-.33,0,.76)
+				_hot(Vector3.ZERO,FIRE,3.8)
+		"bone":_ossuary()
+		"crypt":
+			if plan.region_id==35 or n==2:_guardian()
+			else:_coffin()
+		"clock":_pendulum(hue)
+		"keep":
+			if amount>1 or n==2:_weapons()
+			else:_brazier()
+		"grove":_tree()
+		"wreck","canal":
+			if amount>1 or n==2:_anchor()
+			else:
+				barrel(-.23,-.33)
+				barrel(.19,.28,.0,.86)
+				lantern(-.3,.28,0,.68)
+				_hot(Vector3.ZERO,FIRE,3.1)
+		"vault","shrine","drow":
+			if n==0 or plan.region_id==35:_guardian()
+			else:_altar()
+		"ember":_basalt()
+		"void":_spire()
+		_:
+			if n==1 and not frozen:_brazier()
+			else:
+				_rock(.0,.0,.0,.67,.5,hue)
+				_clump(1.7)
 
 func _rails():
 	var laid:={}
@@ -578,14 +588,18 @@ func _seal(radius:float,c:Color):
 			rod(a,polar(0,.04,0,radius-.86,theta),.026,c,GLASS)
 	_hot(Vector3.ZERO,c,radius*1.5)
 
+
+func _reliquary():
+	band(.0,.0,.0,.41,.13,wall)
+	ring(.0,.0,.13,.33,.79,.19,ground)
+	band(.0,.0,.78,.37,.11,BRASS,METAL)
+
 func _treasures():
 	for s in plan.result.sites:
 		var old:=start(_at(s.pos),.49)
 		if s.key=="relic":
 			_seal(1.33,BRIGHT)
-			band(.0,.0,.0,.41,.13,wall)
-			ring(.0,.0,.13,.33,.79,.19,ground)
-			band(.0,.0,.78,.37,.11,BRASS,METAL)
+			_reliquary()
 		elif s.key=="secret":
 			band(.0,.0,.0,.45,.16,wall)
 			band(.0,.0,.16,.29,.45,BRONZE,METAL)
@@ -643,37 +657,39 @@ func lid()->ArrayMesh:
 
 # One small linear texture for the entire floor, two texels per metre.
 func bake()->ImageTexture:
-	var im:=Image.create_empty(108,108,false,Image.FORMAT_RGBA8)
+	var mid:int=plan.half*2
+	var span:int=2*mid
+	var im:=Image.create_empty(span,span,false,Image.FORMAT_RGBA8)
 	im.fill(Color(.0,.0,.0,.025))
 	for p in plan.pools:
 		var level:=.27
 		for d in CARDINALS:
 			if not plan.pools.has(p+d) and not plan.open(p+d):level-=.087
-		im.fill_rect(Rect2i(p*2+Vector2i(53,53),Vector2i(2,2)),Color(0,0,0,maxf(level,.04)))
-	for z in range(-26,27):
-		for x in range(-26,27):
+		im.fill_rect(Rect2i(p*2+Vector2i(mid-1,mid-1),Vector2i(2,2)),Color(0,0,0,maxf(level,.04)))
+	for z in range(1-plan.half,plan.half):
+		for x in range(1-plan.half,plan.half):
 			if not plan.open(Vector2i(x,z)):continue
 			for i in S:
 				for j in S:
 					var alpha:=.53
 					if plan.open(Vector2i(x+i,z)):alpha+=.235
 					if plan.open(Vector2i(x,z+j)):alpha+=.235
-					im.set_pixel(54+2*x+(i-1)*.5,54+2*z+(j-1)*.5,Color(.0,.0,.0,alpha))
+					im.set_pixel(mid+2*x+(i-1)*.5,mid+2*z+(j-1)*.5,Color(.0,.0,.0,alpha))
 	for site in plan.result.sites:
 		if site.key in ["chest","chest2","secret","relic"]:contact.append(site.pos)
 	for p in contact:
-		var center:Vector2=p*2.+Vector2.ONE*53.5
-		for y in range(int(center.y)-2,int(center.y)+4):
-			for x in range(int(center.x)-2,int(center.x)+4):
+		var center:Vector2=p*2.+Vector2.ONE*(mid-.5)
+		for y in range(maxi(0,int(center.y)-2),mini(span,int(center.y)+4)):
+			for x in range(maxi(0,int(center.x)-2),mini(span,int(center.x)+4)):
 				var t:=smoothstep(.0,3.3,center.distance_to(Vector2(x,y)))
 				var a:=im.get_pixel(x,y).a
 				im.set_pixel(x,y,Color(.0,.0,.0,a*lerpf(.18,1.,t)))
 	for source in lights:
-		var center:Vector2=source[0]*2.+Vector2.ONE*53.5
+		var center:Vector2=source[0]*2.+Vector2.ONE*(mid-.5)
 		var radius:float=source[2]*2.
 		var hue:Color=source[1]*source[1]
-		for y in range(maxi(0,floori(center.y-radius)),mini(108,ceili(center.y+radius))):
-			for x in range(maxi(0,floori(center.x-radius)),mini(108,ceili(center.x+radius))):
+		for y in range(maxi(0,floori(center.y-radius)),mini(span,ceili(center.y+radius))):
+			for x in range(maxi(0,floori(center.x-radius)),mini(span,ceili(center.x+radius))):
 				var t:=1.-center.distance_to(Vector2(x,y))/radius
 				if t<=.0:continue
 				var c:=im.get_pixel(x,y)

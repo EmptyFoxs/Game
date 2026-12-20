@@ -89,6 +89,8 @@ const ANCHORS={"A":Vector2i(0,17),"B":Vector2i(0,6),"C":Vector2i(-11,9),"D":Vect
  "I":Vector2i(11,-16),"J":Vector2i(0,-17)}
 const SIZE=54
 const HALF=27
+var half:=HALF
+var span:=SIZE
 var cells:=PackedByteArray()
 var halls:={}
 var routes:=[]
@@ -108,12 +110,14 @@ var gate_side:=1
 # Seed zero is exactly the 0.11 floor. Replay layouts are stable across
 # loads, deaths and stair travel. Only a confirmed restart changes the seed.
 const LAYOUTS:=12
+const Vault=preload("res://delves/vaults.gd")
 const MODES:=["","Гвардия","Частокол","Казна"]
 const RULES:=["","Элитный боец на каждом этаже. Награда за него — 2 кристалла.",
 	"Больше ловушек. В каждом тайнике с реликвией лежит жемчужина.",
 	"Дополнительный дозор. Перебей всех врагов на этаже до открытия сундуков, чтобы получить по 20 серебра сверху."]
 func _init(id:int,level:int,layout:=0):
-	layout=clampi(layout,0,LAYOUTS)
+	var is_vault:=layout==Vault.ID
+	if not is_vault:layout=clampi(layout,0,LAYOUTS)
 	var mode:=1+(layout-1)%3 if layout else 0
 	region_id=id
 	floor_id=level
@@ -122,11 +126,17 @@ func _init(id:int,level:int,layout:=0):
 	var volume:Array=BOOK[id]
 	var chapters:PackedStringArray=volume[1].split("|")
 	var last:=level==chapters.size()-1
-	theme=volume[2].split(" ")[level]
+	theme=Vault.BOOK[id][1] if is_vault else volume[2].split(" ")[level]
 	for hue in PALETTE[theme]:colors.append(Color(hue))
 	natural=theme in ["karst","lake","salt","crystal","grove","rime","frost","bone","void","ember"]
 	flooded=theme in ["canal","lake","wreck","salt","ember","frost","void","rime","grove"]
 	mine=theme in ["mine","gold"]
+	if is_vault:
+		half=45
+		span=half*2
+		cells.resize(span*span)
+		Vault.build(self)
+		return
 	cells.resize(SIZE*SIZE)
 	var plan:Array=PLANS[(id*11+level*7+layout*5)%PLANS.size()]
 	var finale:String=plan[0].right(1)
@@ -236,9 +246,9 @@ func _init(id:int,level:int,layout:=0):
 func _site(out:Array,key:String,title:String,v:Vector2i):
 	out.append({"key":key,"title":title,"pos":Vector2(v)})
 func open(p:Vector2i)->bool:
-	return abs(p.x)<HALF and abs(p.y)<HALF and cells[(p.y+HALF)*SIZE+p.x+HALF]==1
+	return abs(p.x)<half and abs(p.y)<half and cells[(p.y+half)*span+p.x+half]==1
 func _floor_at(p:Vector2i):
-	if abs(p.x)<HALF and abs(p.y)<HALF:cells[(p.y+HALF)*SIZE+p.x+HALF]=1
+	if abs(p.x)<half and abs(p.y)<half:cells[(p.y+half)*span+p.x+half]=1
 func _chamber(c:Vector2i,r:int,organic:bool):
 	for z in range(-r,r+1):
 		for x in range(-r,r+1):
@@ -266,14 +276,14 @@ func _tunnel(a:Vector2i,b:Vector2i,r:int)->Array:
 func _walls()->Array[Rect2]:
 	var walls:Array[Rect2]=[]
 	var seen:={}
-	for z in range(-HALF,HALF+1):
-		var x:=-HALF
-		while x<=HALF:
+	for z in range(-half,half+1):
+		var x:=-half
+		while x<=half:
 			if open(Vector2i(x,z)):
 				x+=1
 				continue
 			var a:=x
-			while x<=HALF and not open(Vector2i(x,z)):x+=1
+			while x<=half and not open(Vector2i(x,z)):x+=1
 			var key:=Vector2i(a,x)
 			var n:int=seen.get(key,-1)
 			if n!=-1 and walls[n].end.y==z-.5:

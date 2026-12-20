@@ -105,6 +105,9 @@ func _input(event):
 			return
 		if event.echo:return
 		var key=event.physical_keycode if event.physical_keycode else event.keycode
+		if game.wild.harvest.active() and key in [KEY_SPACE,KEY_E,KEY_ENTER]:
+			if event.pressed:game.command("harvest_hit")
+			return
 		if event.pressed and key==KEY_ESCAPE:
 			if game.page=="" and game.hp>0:game.command("pause")
 			elif game.page=="workshop":game.close_gear()
@@ -177,6 +180,7 @@ func press(id:int,pos:Vector2):
 			elif cmd=="meet_marker":game.command("meet")
 			else:game.command(cmd)
 			return
+	if game.wild.harvest.active():return
 	if game.page=="atlas" and game.wild.active:
 		game.wild.atlas.tap(pos)
 		return
@@ -451,7 +455,7 @@ func title_screen():
 	var links_y:=y+(292 if game.has_save else 226)
 	story_link("prologue","Пролог",Vector2(x,links_y))
 	menu_icon("sound",Vector2(size.x-57,51))
-	words("EmptyFoxs     ·     v0.12.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
+	words("EmptyFoxs     ·     v0.12.1",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
 
 func modal(page:String):
 	var c:=size*.5
@@ -523,7 +527,7 @@ func modal(page:String):
 			var points:int=game.wild.trade.free_points()
 			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
-			words("%s    ·    %d FPS в игре    ·    v0.12.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
+			words("%s    ·    %d FPS в игре    ·    v0.12.1"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
 			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
 			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)
@@ -851,6 +855,7 @@ func _draw():
 		words("Для игры нужен горизонтальный режим",size*.5+Vector2(0,155),41,GOLD)
 	elif game.page=="create":creator.paint()
 	elif game.page=="title":title_screen()
+	elif game.page=="region_book":game.region_book.draw(self)
 	elif game.page in ["adventure","keep","justice"]:game.domain.draw(self)
 	elif game.page=="dangers":game.dangers.draw(self)
 	elif game.page=="frontier":game.frontier.draw(self)
@@ -875,6 +880,12 @@ func _draw():
 	elif game.page=="caravan":game.wild.trade.draw(self)
 	elif game.page=="tale":game.wild.tales.draw(self)
 	elif game.page=="atlas" and game.wild.active:game.wild.atlas.draw(self)
+	elif game.page=="" and game.wild.active and game.wild.harvest.active():
+		game.wild.atlas._stats(self,game.wild.region(game.wild.pos()))
+		zones.clear()
+		menu_icon("pause",Vector2(size.x-57,51))
+		game.wild.harvest.draw(self)
+		return
 	elif game.page=="" and game.wild.active:
 		aim_guide()
 		if game.red>0:draw_rect(Rect2(Vector2.ZERO,size),Color(.8,0,0,minf(game.red,.23)))

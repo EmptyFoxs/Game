@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Ranges=preload("res://wild/packs/ranges.gd")
 const Book=preload("res://wild/packs/bestiary.gd")
 const GROUP_STEP:=24.
 const LOAD_DISTANCE:=24.
@@ -9,6 +10,7 @@ const ROAM_LIMIT:=7  # Two places stay free for a story encounter at the player.
 const SAFE:=22.
 var w
 var g
+var breeds=preload("res://wild/packs/breeds.gd").new()
 var art=preload("res://wild/packs/wildlife.gd").new()
 var _expiry:={}
 var _guardians:={}
@@ -63,7 +65,9 @@ func write(cfg):
 	cfg.set_value("packs","cooldowns",_expiry.duplicate())
 	cfg.set_value("packs","ambushes",_ambushes.duplicate(true))
 
-func monster_names(i:int)->String:return Book.DENS[i][4]
+func monster_names(i:int)->String:return Ranges.names(i)
+func visitor_name(i:int)->String:return Ranges.guest(i)
+func habit(i:int)->String:return Ranges.habits(i)
 func boss_name(i:int)->String:return Book.DENS[i][0]
 func lair(i:int)->Vector2:
 	var row:Array=Book.DENS[i]
@@ -115,10 +119,10 @@ func _field(k:Vector2i)->Dictionary:
 	# Random encounters must not add a second, visually identical wave.
 	for site in w.tales.sites():
 		if site.kind in ["npc","gate"] and p.distance_squared_to(site.pos)<144.:return {}
-	var roster:Array=Book.DENS[area]
-	var roles:Array=Array(String(roster[rng.randi_range(5,roster.size()-1)]).split(" "))
-	var elite:bool=rng.randf()<.14 and (w.level(area)>1 or p.length()>64.)
-	return {"pos":p,"roles":roles,"key":"f%d,%d"%[k.x,k.y],"area":area,"elite":elite}
+	var tile:={"pos":p,"roles":[],"key":"f%d,%d"%[k.x,k.y],"area":area}
+	Ranges.encounter(tile,k,relative,rng)
+	tile.elite=rng.randf()<.14 and (w.level(area)>1 or p.length()>64.)
+	return tile
 
 func _candidates(p:Vector2)->Array:
 	var result:=[]
@@ -151,10 +155,11 @@ func _candidates(p:Vector2)->Array:
 	result.append_array(near)
 	return result
 
-func _free_place(center:Vector2,offset:Vector2,radius:float,region:int,story:bool)->Vector2:
+func _free_place(center:Vector2,offset:Vector2,radius:float,region:int,story:bool,local:=false)->Vector2:
 	for j in 17:
 		var q:=center+offset if j==0 else center+Vector2.from_angle(2.4*j+offset.angle())*(1.15+.22*j)
 		if q.distance_to(w.center(region))<SAFE+1. or not w.inside(q):continue
+		if local and w.region(q)!=region:continue
 		if not w.chunks.has(w.cell(q)) or not w.data.land(q) or not w.valid(q,radius):continue
 		if story and q.distance_squared_to(w.pos())<6.25:continue
 		var free:=true
@@ -173,8 +178,9 @@ func _spawn(a:Dictionary,j:int,key:String)->bool:
 	var region:int=a.area
 	var kind:="boss" if boss else ("archer" if role in ["shaman","archer"] else "knight")
 	var offset:=Vector2.from_angle(float(key.hash()%360)*PI/180.)*j*1.93
+	if a.has("habit"):offset=Ranges.offset(a,j)
 	if story:offset=Vector2.from_angle(a.pos.angle()+j*TAU/a.roles.size())*3.4
-	var spawn:=_free_place(a.pos,offset,.72 if boss else .52,region,story)
+	var spawn:=_free_place(a.pos,offset,.72 if boss else .52,region,story,a.has("habit"))
 	if spawn==Vector2.INF:return false
 	var f:Dictionary=g.spawn_enemy(kind,spawn.x,spawn.y)
 	var n:=key.hash()
@@ -188,7 +194,11 @@ func _spawn(a:Dictionary,j:int,key:String)->bool:
 	f.pack={"key":key,"group":a.key,"member":j,"region":region,"story":story,"role":role,
 		"elite":elite,"home":spawn,"returning":false,"lost":0.,"noticed":false,
 		"phase":float(n%360)*PI/180.,"wait":float(n%6)*.52,"goal":spawn,"pose_dt":0.}
-	g.aim(f.node,Vector2.from_angle(f.pack.phase))
+	if a.has("habit"):
+		Ranges.assign(f,a,j)
+		if f.pack.native:breeds.dress(f)
+		g.aim(f.node,a.dir)
+	else:g.aim(f.node,Vector2.from_angle(f.pack.phase))
 	if story:
 		g.ring(spawn,1.42,Color("ffb060"),.8)
 		f.active=true
@@ -252,6 +262,11 @@ func _walk(f:Dictionary,p:Vector2,dt:float,distance:float):
 			a.returning=false
 			a.wait=1.42
 			f.angry=false
+	elif a.wait<=0. and a.has("habit"):
+		var q:=Ranges.next_goal(a)
+		if w.inside(q) and w.region(q)==a.region and q.distance_to(w.center(a.region))>SAFE+1. and w.data.land(q) and w.valid(q,.68) and g.clear_path(p,q,.38):
+			a.goal=q
+		else:a.goal=a.home
 	elif a.wait<=0.:
 		a.phase+=2.4
 		var r:=.95 if f.kind=="boss" else 2.45
@@ -262,7 +277,7 @@ func _walk(f:Dictionary,p:Vector2,dt:float,distance:float):
 	if f.hp<f.maximum:f.hp=minf(f.maximum,f.hp+delta*f.maximum*.085)
 	if p.distance_to(a.goal)>.18:
 		var dir:Vector2=g.direction_to(p,a.goal,g.body_radius(f.node))
-		var pace:=3.2 if a.returning else .84
+		var pace:float=3.2 if a.returning else a.get("pace",.84)
 		g.move_unit(f.node,dir*minf(delta*pace,p.distance_to(a.goal)))
 		g.aim(f.node,dir)
 		f.node.pose(delta,"run",0.)
@@ -294,6 +309,7 @@ func engage(f:Dictionary,dt:float)->bool:
 				if g.clear_path(pos,tooth,.08):marks.append(tooth)
 	var boss:bool=f.kind=="boss"
 	var aggro:=8.4 if boss else (4.55 if a.role=="stag" else 6.7)
+	if a.has("habit"):aggro=Ranges.ALERT[a.habit]
 	var leash:=18. if boss else 24.
 	var over:bool=pos.distance_to(a.home)>leash
 	if not f.active and not _safe and not a.returning and pos.distance_to(w.center(a.region))>=SAFE:
@@ -317,6 +333,7 @@ func engage(f:Dictionary,dt:float)->bool:
 				a.pose_dt=0.
 				for friend in g.foes:
 					if not friend.dead and friend.has("pack") and friend.pack.group==a.group and not friend.pack.returning:friend.active=true
+			if a.has("habit"):Ranges.contact(g,f,dt,pos,hero,d)
 			# A stag backs away after a sweep to get room for a
 			# second, telegraphed charge. It cannot move during a stun.
 			if a.role=="stag" and f.wind<=0. and f.stun<=0. and f.cool>.4 and d<2.2:
@@ -349,7 +366,7 @@ func kill(f:Dictionary):
 		_expiry[a.key]={"until":w.travel_time+cooldown,"pos":a.home}
 	var loot:=[0,0,0,0,0,0]
 	var primary:int=Book.DROPS[a.role]
-	loot[primary]=2 if a.elite or boss else 1
+	loot[primary]=2 if a.elite or boss or a.get("guest",false) else 1
 	if boss:
 		loot[4]+=2
 		loot[w.resources(a.region)[0]]+=3

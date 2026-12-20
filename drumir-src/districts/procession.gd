@@ -22,6 +22,8 @@ func build_street(n:int)->ArrayMesh:
 	for s in S:
 		var old:=start(Vector3(span*s,0,0))
 		_wing(s)
+		if n==7:_oasis(Vector3(s*.631,0,-.527),1.26,s*.63)
+		if n==15:_blackwood(Vector3(s*.541,0,-.547),1.07,s*.6,s<0.)
 		frame=old
 	match scene:
 		"studio":_line(3.47,.59,14,"flags")
@@ -48,6 +50,11 @@ func fringe(n:int)->ArrayMesh:
 		var old:=start(Vector3(s*2.91,.143,5.72),.42,.407)
 		_wing(s)
 		frame=old
+		if n!=0:
+			var pin:=Vector3(s*2.347,0,5.31)
+			rod(pin,pin+Vector3.UP*3.342,.133,BEAM,WOOD,6)
+			band(pin.x,pin.z,3.272,.632,.183,BRONZE,METAL,8)
+			_crest(pin+Vector3.UP*3.448,.745,-s*.469)
 	_freeze()
 	return finish()
 

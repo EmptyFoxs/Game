@@ -213,7 +213,11 @@ func burn(p: Vector2, axis: Vector2, radius: float, style: int, t: float, tint: 
 		center += axis*radius*.5
 		extents = Vector3(.39,1,radius*.5)
 		basis = Basis(Vector3.UP,axis.angle_to(Vector2.DOWN))
-	mark.transform = Transform3D(basis.scaled_local(extents),Vector3(center.x,.069,center.y))
+	if game.wild.active:
+		var slope:Vector2=game.wild.scenery.slope(center)
+		basis.x.y=slope.dot(Vector2(basis.x.x,basis.x.z))
+		basis.z.y=slope.dot(Vector2(basis.z.x,basis.z.z))
+	mark.transform = Transform3D(basis.scaled_local(extents),game.floor_pos(center,.085))
 
 # Each strip has a narrow, feathered leading edge, with the width tapering at both ends.
 func span(a: Vector3, b: Vector3, tint: Color) -> void:
@@ -243,7 +247,7 @@ func stroke(p: Vector2, dir: Vector2, reach: float, side: int, t: float, tint: C
 			radius = .96
 			delta = .095+.15*bell
 		var normal := Vector3(v.x,0,v.y)
-		var point := Vector3(p.x,h,p.y)+normal*radius
+		var point:Vector3 = game.floor_pos(p,h)+normal*radius
 		var edge := (normal+Vector3.UP*.39)*delta
 		span(point+edge*.16,point-edge*.84,Color(tint,bell*fade*(.39+.54*u)))
 	ribbons.surface_end()
@@ -266,7 +270,7 @@ func echo_trail(dt: float) -> void:
 	ribbons.surface_end()
 
 func project(p: Vector2, height := .07) -> Vector2:
-	return cam.unproject_position(Vector3(p.x,height,p.y))
+	return cam.unproject_position(game.floor_pos(p,height))
 
 func glow(p: Vector2, radius: float, tint: Color, opacity: float) -> void:
 	var half_size := Vector2.ONE*radius
@@ -431,7 +435,7 @@ func cinders() -> void:
 		var p := Vector2(fposmod(i*7.71,19.)-10.,fposmod(i*4.19,44.)-24.)
 		p += Vector2(phase*3.+sin(clock*.62+i),.6*cos(clock*.79+i))
 		var height := .12+phase*(2.9+sin(i*31.))
-		if not cam.is_position_in_frustum(Vector3(p.x,height,p.y)): continue
+		if not cam.is_position_in_frustum(game.floor_pos(p,height)): continue
 		var point := project(p,height)
 		var alpha := sin(phase*PI)*(.47+.27*sin(clock*3.1+i))
 		var light := BRASS if i%4 else COPPER

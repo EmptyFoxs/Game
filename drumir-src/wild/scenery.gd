@@ -38,7 +38,7 @@ const FLOWERS := [
 	Vector3(.43,.58,1.4),Vector3(1.,1.09,.39),Vector3(1.25,.25,.69),
 	Vector3(.89,.38,1.3),Vector3(1.1,.35,.68),Vector3(.41,1.,1.39),
 	Vector3(.97,.84,1.04),Vector3(1.,.39,.21),Vector3(.6,.81,1.25)]
-const SMALL := ["Clump","Fern","Fallen","Rubble","Petals","Mycelium","Rails","Cinder","Lily","Bridge","Sedge","Blossoms","Brush","Meadow","Bedrock"]
+const SMALL := ["Field_yucca","Field_scree","Field_briar","Clump","Fern","Fallen","Rubble","Petals","Mycelium","Rails","Cinder","Lily","Bridge","Sedge","Blossoms","Brush","Meadow","Bedrock"]
 const TREES := ["Birch","Gnarled","Spruce"]
 
 var quality:=1
@@ -63,6 +63,16 @@ var _zone := 0
 var _area := -1
 var _hub := false
 var _specials := []
+var _relief_tile
+var relief:=preload("res://wild/terrain/relief.gd").new()
+
+func elevation(p:Vector2)->float:
+	return relief.elevation(p)
+
+func slope(p:Vector2)->Vector2:
+	var dx:=Vector2(.75,0)
+	var dz:=Vector2(0,.75)
+	return Vector2(elevation(p+dx)-elevation(p-dx),elevation(p+dz)-elevation(p-dz))/1.5
 
 func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array, area:int = -1, entry:=Vector2(-8.6,0)) -> Array:
 	if _meshes.is_empty():
@@ -76,12 +86,22 @@ func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array, area:in
 	_rng.seed = seed_id*65537+_zone*17737+1601
 	_mask = Image.create_empty(192,192,false,Image.FORMAT_RGBA8)
 	_mask.fill(Color.WHITE)
-	_survey()
-	_riverbanks()
-	Outcrops.populate(self,_area,entry)
+	_relief_tile=null
+	if _area>=0:
+		_relief_tile=relief.tile(Vector2i((_world/48.).round()))
+		_land=_relief_tile.land
+		_coast=_relief_tile.coast
+	else:_survey()
+	if _area not in [7,10]:_riverbanks()
+	if _area==10:
+		preload("res://wild/terrain/crossing.gd").build(self)
+	if _hub or _area not in [10,15]:Outcrops.populate(self,_area,entry)
+	if _area>=0:preload("res://wild/scenery/landmarks.gd").populate(self,seed_id)
+	if _area==10:preload("res://wild/terrain/escarpment.gd").place(self,seed_id)
 	_scatter()
-	_groundcover()
-	_botany(seed_id)
+	if _area not in [7,10]:
+		_groundcover()
+		_botany(seed_id)
 	_surface(parent)
 	_commit(parent)
 	_specks(parent)
@@ -112,6 +132,7 @@ func _setup() -> void:
 	_noise = ImageTexture.create_from_image(stamp)
 	_base = ShaderMaterial.new()
 	_base.shader = EARTH
+	_base.set_shader_parameter("wash_center",relief.geo.anchors[10])
 	_base.set_shader_parameter("grain",_noise)
 	_base.set_shader_parameter("wild_grass",preload("res://abbey/wild/aerial_grass_rock_diff.webp"))
 	_base.set_shader_parameter("dry_soil",preload("res://abbey/wild/grass_path_3_diff.webp"))
@@ -214,9 +235,10 @@ func _survey() -> void:
 			_land[j*27+i] = int(dry)
 			if not dry: _coast = true
 
-func _coast_mesh(template:Array) -> ArrayMesh:
+func _ground_mesh(template:Array) -> ArrayMesh:
 	var arrays := template.duplicate()
 	var vertices:PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals:PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	for iz in 25:
 		for ix in 25:
 			var n:= (iz+1)*27+ix+1
@@ -230,8 +252,15 @@ func _coast_mesh(template:Array) -> ArrayMesh:
 				y = minf(-.083,-.08+(coverage-.5)*.164) if coverage>0. else -.65
 			elif coverage<1.:
 				y = clampf(-.08+(coverage-.5)*.164,-.077,-.022)
+			if _relief_tile:
+				y+=_relief_tile.h[n]
+				normals[iz*25+ix]=_relief_tile.normal(n)
 			vertices[iz*25+ix].y = y
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	# CUSTOM0 defaults to four normalized bytes. No texture lookup or
+	# additional draw is required for the geological blends.
+	if _relief_tile:arrays[Mesh.ARRAY_CUSTOM0]=_relief_tile.geology
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh
@@ -274,10 +303,11 @@ func _surface(parent:Node3D) -> void:
 	var floor_node := MeshInstance3D.new()
 	floor_node.name = "Soil"
 	var template := _floor_template()
-	floor_node.mesh = _coast_mesh(template.arrays) if _coast else template.mesh
+	floor_node.mesh = _ground_mesh(template.arrays) if _coast or _relief_tile else template.mesh
 	var surface := _base.duplicate() as ShaderMaterial
 	surface.set_shader_parameter("contact",ImageTexture.create_from_image(_mask))
 	surface.set_shader_parameter("town",_hub)
+	surface.set_shader_parameter("geological",_relief_tile!=null)
 	if _hub and Outcrops.SOIL.has(_area):
 		surface.set_shader_parameter("road_cover",Outcrops.SOIL[_area][2])
 	floor_node.material_override = surface
@@ -286,7 +316,7 @@ func _surface(parent:Node3D) -> void:
 	_tideline(parent)
 
 func _style(tree:bool)->ShaderMaterial:
-	var key := _zone*2+int(tree)
+	var key := _zone*2+int(tree)+(24 if _area==15 else 0)
 	if _styles.has(key): return _styles[key]
 	var look := ShaderMaterial.new()
 	look.shader = SCATTER
@@ -299,6 +329,7 @@ func _style(tree:bool)->ShaderMaterial:
 	look.set_shader_parameter("flowers",FLOWERS[_zone])
 	look.set_shader_parameter("zone",_zone)
 	look.set_shader_parameter("tree",tree)
+	look.set_shader_parameter("blackwood",_area==15)
 	_styles[key] = look
 	return look
 
@@ -358,6 +389,13 @@ func _piece(key:String, p:Vector2, yaw:=0., width:=1., height:=1., y:=0.) -> voi
 	var basis := Basis(Vector3.UP,yaw).scaled_local(Vector3(width,height,width))
 	if not _instances.has(key):
 		_instances[key]=[]
+	if _relief_tile:
+		var foot:=_world+p
+		y+=_relief_tile.sample(foot) if maxf(absf(p.x),absf(p.y))<26. else elevation(foot)
+		if key in SMALL:
+			var ix:=clampi(roundi(p.x*.5)+13,1,25)
+			var iz:=clampi(roundi(p.y*.5)+13,1,25)
+			basis=Basis(Quaternion(Vector3.UP,_relief_tile.normal(iz*27+ix)))*basis
 	_instances[key].append(Transform3D(basis,Vector3(p.x,y,p.y)))
 
 func _place(key:String, p:Vector2, s:float, vertical:=1.) -> void:
@@ -368,6 +406,9 @@ func _on_land(p:Vector2) -> bool:
 
 func _open(p:Vector2, radius:float) -> bool:
 	if maxf(absf(p.x),absf(p.y))+radius>HALF-1.10: return false
+	if _area==10:
+		var rel:Vector2=_world+p-relief.geo.anchors[10]
+		if absf(rel.y-relief.channel(rel.x))<radius+2.68:return false
 	if _hub:
 		if p.length()<16.+radius or minf(absf(p.x),absf(p.y))<3.+radius: return false
 	elif p.length()<1.66+radius:
@@ -436,6 +477,9 @@ func _scatter() -> void:
 	var desired:int = [28,22,21,19,30,37,32,17,29,25,24,24][_zone]
 	if _hub: desired = roundi(desired*.65)
 	if Outcrops.LANDSCAPES.has(_area):desired=maxi(4,desired-(7 if _hub else 11))
+	if _area>=0:desired=maxi(0,desired-(3 if _hub else 5))
+	if _area in [7,10]:desired=0
+	elif _area==15:desired=3 if _hub else 6
 	# Two column bases, with enough room to walk under the arch.
 	if not _hub and _zone in [2,3,8] and _area not in [13,29]:
 		_arc()

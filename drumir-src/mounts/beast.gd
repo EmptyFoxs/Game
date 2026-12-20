@@ -23,6 +23,7 @@ var cloth:=Color("206054")
 var time:=0.
 var phase:=0.
 var weight:=0.
+var lean:=Vector2.ZERO
 
 func build(parent:Node3D,kind:int,upgrade:int):
 	stag=kind==2
@@ -149,14 +150,21 @@ func _limbs(rear:bool):
 		var hip:=Vector3(side*.19,1.026,.513 if rear else -.467)
 		legs.append([hip,a,b,form.place(mount,"Thigh",upper),form.place(mount,"Shin",shin),form.place(mount,"Hoof",hoof)])
 
-func motion(dt:float,distance:float)->Transform3D:
+func motion(dt:float,distance:float,grade:=Vector2.ZERO)->Transform3D:
 	time+=dt
 	var stride:=3.95 if stag else 3.66
 	phase=fposmod(phase+distance/stride,1.)
 	weight=move_toward(weight,1. if distance>.0001 else 0.,dt*10.)
 	var beat:=sin(TAU*phase)*weight
 	body.position.y=.008*sin(time*2.7)+.043*beat
-	body.rotation.x=.034*weight*cos(TAU*phase)
+	# Transfer the angle to the saddle and solve each leg to its own height.
+	# The filtered torso never snaps at a crest or rotates the hero collider.
+	var pitch:=clampf(atan(grade.x)*.58,-.174,.174)
+	var roll:=clampf(atan(grade.y)*.48,-.1,.1)
+	var rest:=Vector2(pitch,roll)
+	lean=lean.lerp(rest,1.-exp(-dt*11.)) if dt>0. else rest
+	body.rotation.x=.034*weight*cos(TAU*phase)+lean.x
+	body.rotation.z=lean.y
 	neck.rotation.x=.019*sin(time*2.07)-.052*beat
 	tail.rotation.x=-.26*weight-.073*beat
 	tail.rotation.y=.27*sin(time*3.1)
@@ -171,6 +179,7 @@ func motion(dt:float,distance:float)->Transform3D:
 		var z:=cycle*stride-.37 if cycle<=stance else .37-.74*smoothstep(0.,1.,swing)
 		var hip:Vector3=body.transform*leg[0]
 		var foot:=Vector3(hip.x,.1+weight*sin(PI*swing)*.20,leg[0].z+z*weight)
+		foot.y+=clampf(grade.y*foot.x-grade.x*foot.z,-.236,.236)
 		var d:=hip.distance_to(foot)
 		var along:float=(leg[1]*leg[1]-leg[2]*leg[2]+d*d)/(2.*d)
 		var bend:=sqrt(maxf(0.,leg[1]*leg[1]-along*along))

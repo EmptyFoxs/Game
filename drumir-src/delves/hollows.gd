@@ -4,6 +4,7 @@ extends RefCounted
 # from the outside biome. Free the parent to release a whole loaded level.
 const Plan=preload("res://delves/strata.gd")
 const Mason=preload("res://delves/mason.gd")
+const Landmarks=preload("res://delves/landmarks.gd")
 const Surface=preload("res://delves/slate.gdshader")
 const Brick=preload("res://abbey/stone/castle_brick_01_diff.webp")
 const Stone=preload("res://abbey/stone/mossy_rock_diff.webp")
@@ -44,6 +45,7 @@ func build(root:Node3D,region:int,level:int,layout:=0)->Dictionary:
 	var map=Plan.new(region,clampi(level,0,floors(region)-1),layout)
 	_material=ShaderMaterial.new()
 	_material.shader=Surface
+	_material.set_shader_parameter("extent",float(map.half*2))
 	_material.set_shader_parameter("bricks",Brick)
 	_material.set_shader_parameter("rock",Stone)
 	_material.set_shader_parameter("floor_map",Bark if map.theme=="grove" else (Tile if map.natural or map.mine else Grain))
@@ -51,7 +53,7 @@ func build(root:Node3D,region:int,level:int,layout:=0)->Dictionary:
 	_material.set_shader_parameter("relief",Relief)
 	_material.set_shader_parameter("magma",map.theme=="ember")
 	_material.set_shader_parameter("woodland",map.theme=="grove")
-	var builder=Mason.new()
+	var builder=Landmarks.new()
 	builder.draw(map)
 	if not _grain:
 		var noise:=FastNoiseLite.new()

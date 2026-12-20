@@ -1,4 +1,4 @@
-extends "res://districts/panorama.gd"
+extends "res://districts/crests.gd"
 
 # Streets in a province use the same roof construction on a stable, shop
 # or inn. The doors stay centred on the original interaction positions.
@@ -392,3 +392,14 @@ func _fence():
 			rod(Vector3(x,1.069,0),Vector3(x,h,0),.097,IRON,METAL)
 			rod(Vector3(x,h,0),Vector3(x,h+.352,0),.141,SNOW if school=="stave" else BRONZE,METAL,5,.007)
 		box(0,1.713,0,10,.088,.169,BRONZE,METAL)
+
+# The streamed district has just the plaza mesh at hamlets. Reconcile its
+# scale and bearing with the three fixed sockets used by wild/places.gd.
+var roadside:=true
+func _square():
+	super._square()
+	if roadside and province in [1,2,4,6,7,8,12,13,15,17,19,20]:
+		var plan:Array=preload("res://districts/plans.gd").PLANS[province]
+		var old:=start(Vector3.ZERO,-plan[2],1./.831)
+		_road_posts()
+		frame=old
