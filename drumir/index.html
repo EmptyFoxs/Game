@@ -27,25 +27,59 @@ progress{accent-color:#e4b770;display:block;width:min(380px,100%);height:12px;ma
 [hidden]{display:none!important}
 @media (orientation:portrait){#intro::before{background-position:72% center}#intro::after{background:linear-gradient(#070e187a,#070e1826 20%,#070e18e6 68%,#070e18)}main{align-self:end;margin-top:12vh}h1{font-size:clamp(54px,13vw,80px)}#actions>*{flex:1;min-width:135px;padding-inline:12px}footer{font-size:12px}}
 @media (max-height:530px) and (orientation:landscape){#intro{padding-top:8px;padding-bottom:8px}main{padding:5px 0}h1{font-size:42px;margin:6px 0 8px}h1 span{display:inline}p{margin:8px 0 12px;font-size:14px;max-width:370px}button,.pill{min-height:43px}#msg{margin-top:8px}footer{font-size:12px}}
+nav a,#guide-open{min-height:44px;display:inline-flex;align-items:center}
+#guide-open{font:500 14px system-ui;gap:8px;color:#ffe1a3;background:#09131cc7;border:1px solid #deb57773;border-radius:22px;min-width:auto;padding:7px 15px}
+#guide-open:hover,#guide-close:hover{background:#263b48}
+#guide-open svg{width:20px;height:20px}
+#guide{width:min(920px,94vw);max-width:94vw;max-height:92vh;max-height:92dvh;background:linear-gradient(120deg,#162833,#09141d 72%);color:#eaf1f3;padding:0;border:1px solid #dcb5789c;border-radius:16px;box-shadow:0 12px 64px #01070bc9;overflow:auto;overscroll-behavior:contain}
+#guide::backdrop{background:#010710d4}
+#guide header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 22px;background:#10202bf7;border-bottom:1px solid #dcb57847;position:sticky;top:0;z-index:1}
+#guide h2{color:#ffe0a2;font:normal clamp(22px,3vw,32px)/1.2 Georgia,serif;margin:0}
+#guide-close{min-width:44px;min-height:44px;padding:0;box-shadow:none;background:transparent;color:#ffe0a2;border-color:#deb57766;border-radius:50%;font:26px/1 system-ui}
+.guide-body{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:24px;padding:22px}
+#guide ol{margin:0;padding:0;display:grid;gap:14px;list-style:none;counter-reset:step;font:15px/1.5 system-ui}
+#guide li{counter-increment:step;padding-left:40px;position:relative}
+#guide li::before{content:counter(step);position:absolute;top:1px;left:0;display:grid;place-items:center;width:26px;height:26px;font:18px/1 Georgia,serif;border:1px solid #e5b67594;color:#ffdd9e;border-radius:50%}
+#guide b{color:#ffe0a2;font-weight:600}
+#guide .chart{display:block;font:14px/1.5 system-ui;padding:0;text-align:center;color:#ffdd9e}
+#guide img{display:block;width:100%;height:auto;border-radius:8px;margin-bottom:8px;border:1px solid #e5b67594}
+#guide .hint{border-top:1px solid #dcb57847;color:#bcdae4;font:14px/1.5 system-ui;margin:0;max-width:none;padding:14px 22px}
+@media(max-width:700px){.guide-body{grid-template-columns:1fr;padding:16px;gap:18px}#guide header,#guide .hint{padding:10px 16px}nav small{display:none}#guide-open{padding-inline:12px}}
+@media(max-height:420px) and (orientation:landscape){#intro{padding-block:4px}main{padding:0}main>small{display:none}h1{font-size:38px;margin-block:3px}p{margin:6px 0 10px}#msg{margin-top:6px}progress{margin:7px 0}.guide-body{grid-template-columns:1.15fr 1fr;padding:14px;gap:14px}#guide header{padding:5px 16px}#guide ol{font-size:14px;gap:9px}}
+@media (max-width:350px) and (orientation:portrait){main{margin-top:0;padding:12px 0}main>small{font-size:10px}h1{font-size:46px;margin:12px 0}p{margin:8px 0 16px}#msg{margin-top:8px}#guide-open{font-size:13px}}
+@media(max-height:420px) and (orientation:landscape){#guide .hint{padding:7px 14px;font-size:13px}#guide ol{line-height:1.35}.guide-body{padding-block:10px}}
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="0" aria-label="Эхо Друмира"></canvas>
 <section id="intro">
-<nav><a href="../">‹ Все игры</a><small>EMPTYFOXS</small></nav>
+<nav><a href="../">‹ Все игры</a><small>EMPTYFOXS</small>
+<button id="guide-open" type="button" aria-haspopup="dialog" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 0v5m0 14v5M0 12h5m14 0h5M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg>Карта и первый маяк</button></nav>
+<dialog id="guide" aria-labelledby="guide-title">
+<header><h2 id="guide-title">Путь к первому маяку</h2><form method="dialog"><button id="guide-close" aria-label="Закрыть подсказку" autofocus>×</button></form></header>
+<div class="guide-body">
+<ol>
+<li>В Ясном городе выбери <b>«Открытый мир»</b>. Слева коснись имени <b>«Штурман Ная»</b>.</li>
+<li>Выбери <b>«Взять лоцию»</b>, чтобы начать «Последний канат».</li>
+<li>На миникарте нажми <b>«К заданию»</b>, затем <b>«Идти»</b> или <b>«Плыть»</b>. Лодка появится сама.</li>
+</ol>
+<a class="chart" href="map.png?v=080" target="_blank" rel="noopener"><img src="map.png?v=080" alt="Пенный причал в юго-западной части карты Друмира" width="1152" height="648" loading="lazy">Открыть карту целиком ↗︎</a>
+</div>
+<p class="hint">Цель — Пенный причал. Если стрелка ведёт к Раде, открой «Журнал» и выбери «Шесть маяков».</p>
+</dialog>
 <main>
 <small>ИЗОМЕТРИЧЕСКАЯ RPG</small>
 <h1>Эхо <span>Друмира</span></h1>
-<p>В «Открытом мире» поговори с Радой у ворот. Впереди 21 область, морские переходы и три развязки истории «Город без имени».</p>
-<div id="actions"><button id="start" type="button">Играть</button><a class="pill" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.7/Echo-Drumir-0.7.apk">Скачать APK</a></div>
+<p>Найди штурмана Наю у ворот Ясного города. Зажги шесть маяков и реши, кого провести сквозь туман. Обе истории доступны в журнале.</p>
+<div id="actions"><button id="start" type="button">Играть</button><a class="pill" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.8/Echo-Drumir-0.8.apk">Скачать APK</a></div>
 <progress id="progress" max="100" value="0" hidden></progress>
 <div id="msg" role="status">Для игры поверни телефон горизонтально.</div>
 </main>
-<footer><span>0.7.0 · Локальные сохранения</span><a href="android.html">Запасная ссылка на APK</a></footer>
+<footer><span>0.8.0 · Локальные сохранения</span><a href="android.html">Запасная ссылка на APK</a></footer>
 </section>
 <noscript>Включи JavaScript для запуска игры.</noscript>
 <script src="index.js"></script>
-<script src="files.js?v=070"></script>
+<script src="files.js?v=080a"></script>
 
-<script src="launch.js?v=070"></script>
+<script src="launch.js?v=080a"></script>
 </body></html>

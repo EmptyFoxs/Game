@@ -19,6 +19,7 @@ uniform float reach;
 uniform float progress;
 uniform int style;
 uniform bool expedition;
+uniform bool open_world;
 uniform vec3 tint;
 varying vec2 stone;
 void vertex(){
@@ -37,6 +38,7 @@ void fragment(){
 	float bank = (1.0-smoothstep(border-.10,border,abs(stone.x))) *
 		smoothstep(-24.0,-23.8,stone.y) * (1.0-smoothstep(19.8,20.0,stone.y));
 	if(expedition) bank=(1.0-smoothstep(14.98,15.2,abs(stone.x)))*(1.0-smoothstep(18.98,19.2,abs(stone.y)));
+	if(open_world) bank=1.0;
 	if(style==0){
 		rim = min(r,along-0.380925*radius);
 	} else if(style==2){
@@ -186,7 +188,8 @@ func burn(p: Vector2, axis: Vector2, radius: float, style: int, t: float, tint: 
 	mark.visible = true
 	var mat: ShaderMaterial = mark.material_override
 	mat.set_shader_parameter("origin",p)
-	mat.set_shader_parameter("expedition",game.trail.active or game.wild.active)
+	mat.set_shader_parameter("expedition",game.trail.active)
+	mat.set_shader_parameter("open_world",game.wild.active)
 	mat.set_shader_parameter("aim",axis)
 	mat.set_shader_parameter("reach",radius)
 	mat.set_shader_parameter("progress",t)

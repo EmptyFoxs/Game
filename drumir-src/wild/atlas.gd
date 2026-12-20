@@ -5,6 +5,7 @@ const CHART=preload("res://drumir.png")
 const DARK=Color("090e15ed")
 const NIGHT=Color("080d12")
 const BLUE=Color("79f6fc")
+const TURQUOISE=Color("34ffe3")
 const BRASS=Color("c49b62")
 const AMBER=Color("ffdc91")
 const RED=Color("ff8c76")
@@ -24,6 +25,7 @@ var _picked:=0
 var _point:=Vector2.ZERO
 var _center:=Vector2.ZERO
 var _confirm:=false
+var _port_labels:={}
 
 func _player()->Vector2:
 	return g.xz(g.hero.position)
@@ -83,6 +85,8 @@ func _near_hub(pos:Vector2)->int:
 		if dist<radius and _chart_box.has_point(marker):
 			closest=i
 			radius=dist
+	for i in _port_labels:
+		if _port_labels[i].has_point(pos):return i
 	return closest
 
 func tap(pos:Vector2)->bool:
@@ -196,6 +200,56 @@ func _city_icon(h,pt:Vector2,col:Color,r:float):
 	for dx in [-6,-1,4]:h.draw_rect(Rect2(pt+Vector2(dx,-6),Vector2(2,4)),col)
 	h.draw_rect(Rect2(pt+Vector2(-1,2),Vector2(3,4)),NIGHT)
 
+func _hub_icon(h,i:int,pt:Vector2,col:Color,r:float):
+	if i<w.data.PORT_START:
+		_city_icon(h,pt,col,r)
+		return
+	var light:Color=AMBER if w.tales.lit(i) else col
+	h.draw_circle(pt,r+2.,NIGHT,true,-1,true)
+	h.draw_circle(pt,r,light,false,1.8,true)
+	h.draw_colored_polygon(PackedVector2Array([
+		pt+Vector2(-2,-2),pt+Vector2(2,-2),pt+Vector2(4,6),pt+Vector2(-4,6)]),col)
+	h.draw_line(pt+Vector2(-4,-2),pt+Vector2(4,-2),col,1.5,true)
+	if w.tales.lit(i):
+		h.draw_circle(pt+Vector2(0,-5),6.,Color(AMBER,.4),true,-1,true)
+		h.draw_line(pt+Vector2(-7,-5),pt+Vector2(7,-5),AMBER,1.3,true)
+	h.gem(pt+Vector2(0,-5),2.7,light)
+
+# Printed names belong to the old chart. Anchor new names to the island seals,
+# and keep their tappable areas separate from quest and player markers.
+const PLATES=[Vector2(0,-1),Vector2(-1,0),Vector2(1,0),Vector2(-1,0),Vector2(1,0),Vector2(0,-1)]
+func _port_label(h,i:int,p:Vector2,here:Vector2,pin:Vector2,goal):
+	var selected:=_picked==i
+	var name:String=w.hub_name(i)
+	var px:=16 if _magnify==0 else 19
+	var span:float=h.BODY.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+18.
+	var size:=Vector2(span,px+9.)
+	var dir:Vector2=PLATES[i-w.data.PORT_START]
+	for v in [dir,-dir,Vector2.DOWN,Vector2.UP,Vector2.LEFT,Vector2.RIGHT]:
+		var gap:=16.
+		if selected:gap=25.+clampf((pin-p).dot(v),0.,14.)
+		var box:=Rect2((p+v*(size*.5+Vector2.ONE*gap)-size*.5).round(),size)
+		if not _chart_box.grow(-5.).encloses(box):continue
+		if box.grow(16.).has_point(here) or box.grow(23.).has_point(pin):continue
+		if goal!=null and box.grow(12.).has_point(_screen(goal)):continue
+		if w.waypoint!=null and box.grow(12.).has_point(_screen(w.waypoint)):continue
+		var blocked:=false
+		for j in w.count():
+			if i!=j and box.grow(12.).has_point(_seal(j)):
+				blocked=true
+				break
+		for other in _port_labels.values():
+			if box.grow(4.).intersects(other):
+				blocked=true
+				break
+		if blocked:continue
+		var hue:=AMBER if selected or w.tales.lit(i) else (BLUE if w.visited(i) else PAPER)
+		h.draw_colored_polygon(h.bevel(box,6.),Color("051423dc"))
+		h.rim(box,6.,Color(hue,.56),Color(BRASS,.43))
+		h.words(name,box.get_center(),px,hue)
+		_port_labels[i]=box
+		break
+
 func _star(h,p:Vector2,r:float,col:Color):
 	h.gem(p,r+3,NIGHT)
 	h.gem(p,r,col)
@@ -219,24 +273,30 @@ func _picture(h,box:Rect2):
 	if unique and inside.has_point(here) and inside.has_point(pin):
 		h.draw_dashed_line(here,pin,Color("040608c5"),4.5,9.)
 		h.draw_dashed_line(here,pin,AMBER,2.,9.)
+	var goal=w.tales.target()
+	var q:=_screen(goal) if goal!=null else Vector2.INF
+	var wp:=_screen(w.waypoint) if w.waypoint!=null else Vector2.INF
+	var show_goal:=inside.has_point(q) and q.distance_squared_to(pin)>361. and q.distance_squared_to(here)>361.
+	var show_pin:=inside.has_point(wp) and wp.distance_squared_to(pin)>361. and wp.distance_squared_to(here)>361.
 	for i in w.count():
 		var p:=_seal(i)
 		if not inside.has_point(_screen(w.center(i))):continue
+		if show_goal and p.distance_squared_to(q)<625.:continue
+		if show_pin and p.distance_squared_to(wp)<625.:continue
 		if _focus==Focus.HUB and _picked==i:continue
 		if minf(here.distance_squared_to(p),pin.distance_squared_to(p))<625.:continue
-		_city_icon(h,p,BLUE if w.visited(i) else Color("dbc5a3"),10.)
-	var goal=w.tales.target()
-	if goal!=null:
-		var q:=_screen(goal)
-		if inside.has_point(q) and q.distance_squared_to(pin)>361. and q.distance_squared_to(here)>361.:_star(h,q,11.,QUEST)
-	if w.waypoint!=null:
-		var wp:=_screen(w.waypoint)
-		if inside.has_point(wp) and wp.distance_squared_to(pin)>361. and wp.distance_squared_to(here)>361.:_star(h,wp,11.,BLUE)
+		_hub_icon(h,i,p,BLUE if w.visited(i) else Color("dbc5a3"),10.)
+	if show_goal:_star(h,q,11.,QUEST)
+	if show_pin and (not show_goal or wp.distance_squared_to(q)>361.):_star(h,wp,11.,BLUE)
 	if inside.has_point(pin):
 		h.draw_circle(pin,20,NIGHT,false,5,true)
 		h.draw_circle(pin,20,AMBER,false,2,true)
-		if _focus==Focus.HUB:_city_icon(h,pin,AMBER,14.)
+		if _focus==Focus.HUB:_hub_icon(h,_picked,pin,AMBER,14.)
 		else:_star(h,pin,14.,AMBER)
+	_port_labels.clear()
+	for i in range(w.data.PORT_START,w.count()):
+		var pos:=_seal(i)
+		if inside.has_point(pos):_port_label(h,i,pos,here,pin,goal)
 	if box.has_point(here):
 		h.draw_circle(here,14,NIGHT,true,-1,true)
 		h.draw_circle(here,13,BLUE,false,2,true)
@@ -257,6 +317,7 @@ func _lineup(h,box:Rect2):
 		if w.visited(i):seen+=1
 	var dist:=ceili(here.distance_to(_point))
 	var near_hub:=_point.distance_to(w.center(_picked))<.6
+	var ferry:bool=_picked>=w.data.PORT_START or w.region(here)>=w.data.PORT_START
 	var low:int=w.level(_picked)
 	var current:int=g.town.level()
 	var land:=_terrain(_point)
@@ -275,6 +336,8 @@ func _lineup(h,box:Rect2):
 	_fit(h,region,Vector2(x,y+90),width,36,PAPER,true)
 	if not land:band="Лодка"
 	var tag:="Открыто" if w.visited(_picked) else "Не посещено"
+	if _picked>=w.data.PORT_START and near_hub:
+		tag="Маяк горит" if w.tales.lit(_picked) else "Маяк погас"
 	match _focus:
 		Focus.QUEST_SITE:tag="Задание"
 		Focus.DEN:tag="Логово"
@@ -282,15 +345,15 @@ func _lineup(h,box:Rect2):
 		Focus.SHIP:tag="Метка"
 	_fit(h,band+"   ·   "+distance+"   ·   "+tag,Vector2(x,y+129),width,19,danger if land else BLUE)
 	if _confirm:
-		_fit(h,"Поездка с караваном",Vector2(x,y+219),width,30,AMBER,true)
+		_fit(h,"Переправа на пароме" if ferry else "Поездка с караваном",Vector2(x,y+219),width,30,AMBER,true)
 		_two_lines(h,"До места назначения %d м. После поездки ты окажешься на площади."%ceili(here.distance_to(w.center(_picked))),Vector2(x,y+277),width,20,PAPER)
 		var fare:int=w.travel_cost(_picked)
 		_fit(h,"Плата  %d    ·    В кошельке  %d"%[fare,g.town.data.silver],Vector2(x,y+348),width,20,BLUE)
-		h.button("chart_yes","Поехать",Vector2(x,y+442),width,true,64)
+		h.button("chart_yes","Отплыть" if ferry else "Поехать",Vector2(x,y+442),width,true,64)
 		h.button("chart_back","Отмена",Vector2(x,y+527),width,false,64)
 		return
-	h.words("ДОБЫЧА" if land else "ПЕРЕПРАВА",Vector2(x,y+174),16,BRASS)
-	_two_lines(h,w.resource_names(_picked) if land else "Лодка появится у воды сама",Vector2(x,y+207),width,19,PAPER)
+	h.words("ДОБЫЧА" if land else "МОРСКИЕ НАХОДКИ",Vector2(x,y+174),16,BRASS)
+	_two_lines(h,w.resource_names(_picked) if land else "Бирюзовые ромбы — сундуки с жемчугом",Vector2(x,y+207),width,19,PAPER)
 	if _focus==Focus.DEN:
 		var cleared:bool=w.packs.boss_down(_picked)
 		h.words("ПОБЕЖДЁН" if cleared else "ХРАНИТЕЛЬ",Vector2(x,y+248),16,GREEN if cleared else RED)
@@ -302,21 +365,21 @@ func _lineup(h,box:Rect2):
 	h.button("chart_mark","Метка",Vector2(x-width*.25-5,y+359),width*.5-10,false,57)
 	var den:="К центру" if _focus==Focus.DEN else ("Очищено" if w.packs.boss_down(_picked) else "Логово")
 	h.button("chart_den",den,Vector2(x+width*.25+5,y+359),width*.5-10,false,57)
-	h.button("chart_walk","Плыть" if not land else "Идти",Vector2(x,y+432),width,true,65)
+	h.button("chart_walk","Плыть" if w.sail() or not land or (ferry and w.region(here)!=_picked) else "Идти",Vector2(x,y+432),width,true,65)
 	var cost:int=w.travel_cost(_picked)
 	if cost>0 and near_hub and _can_pay():
-		h.button("chart_travel","Караван  ·  %d серебра"%cost,Vector2(x,y+507),width,false,58)
+		h.button("chart_travel",("Паром" if ferry else "Караван")+"  ·  %d серебра"%cost,Vector2(x,y+507),width,false,58)
 	else:
 		var msg:="Для поездки выбери поселение на карте"
 		if _focus==Focus.QUEST_SITE:msg=w.tales.detail()
 		elif _focus==Focus.DEN:msg="Хранитель повержен. Логово временно пустует." if w.packs.boss_down(_picked) else "Запасись зельями перед боем с хранителем"
-		elif not land:msg="Сойди на сушу у любого берега"
+		elif not land:msg="Лодка появится у берега сама"
 		elif near_hub:
-			if not w.visited(_picked):msg="Посети этот город, чтобы открыть караван"
+			if not w.visited(_picked):msg="Посети это место, чтобы открыть паром" if ferry else "Посети этот город, чтобы открыть караван"
 			elif w.center(_picked).distance_to(here)<=16.:msg="Ты в этом поселении"
 			elif cost>0:msg="Нужно %d серебра. Есть %d"%[cost,g.town.data.silver]
-			elif w.danger():msg="Закончи бой, чтобы отправиться с караваном"
-			else:msg="Караваны отправляются с площади поселения"
+			elif w.danger():msg="Закончи бой перед поездкой"
+			else:msg="Перейди на площадь для быстрой переправы" if ferry else "Караваны отправляются с площади поселения"
 		_two_lines(h,msg,Vector2(x,y+508),width,18,MUTED)
 	h.button("chart_back","К игре",Vector2(x,y+603),width,false,61)
 
@@ -411,10 +474,33 @@ func _radar_plate(h,at:Vector2,p:Vector2,radius:float):
 			h.words("С",mark,15,PAPER)
 
 func _color(kind:String)->Color:
+	if kind=="flotsam":return TURQUOISE
 	var k:int=w.data.KINDS.find(kind)
 	if k>=0:return RESOURCE_TINTS[k]
 	if kind in ["market","workshop","inn","gate"]:return BLUE
 	return QUEST
+
+# At a tile boundary the radar can reach beyond the nine rendered tiles.
+# Recompute the outer salvage locations only when passing into a new tile.
+var _scan_cell:=Vector2i(-200,-200)
+var _salvage:=[]
+func _nearest_chest(p:Vector2,range_m:float)->Vector2:
+	var here:Vector2i=w.cell(p)
+	if here!=_scan_cell:
+		_scan_cell=here
+		_salvage.clear()
+		for x in range(-2,3):
+			for y in range(-2,3):
+				var chest:Dictionary=w.salvage_site(here+Vector2i(x,y))
+				if not chest.is_empty():_salvage.append(chest)
+	var closest:=Vector2.INF
+	var limit:=range_m*range_m
+	for chest in _salvage:
+		var distance:=p.distance_squared_to(chest.pos)
+		if distance<=limit and w.available(chest):
+			closest=chest.pos
+			limit=distance
+	return closest
 
 func _radar(h,at:Vector2,p:Vector2,area:int,goal,nearby:Array):
 	var range_m:=74. if w.sail() else 36.
@@ -422,13 +508,15 @@ func _radar(h,at:Vector2,p:Vector2,area:int,goal,nearby:Array):
 	_radar_plate(h,at,p,range_m)
 	var hub:Vector2=w.center(area)-p
 	if hub.length()*scale<RADIUS-10:
-		_city_icon(h,at+hub.rotated(g.YAW)*scale,BRASS,9.)
+		_hub_icon(h,area,at+hub.rotated(g.YAW)*scale,BRASS,9.)
+	var treasure:=_nearest_chest(p,range_m) if w.sail() else Vector2.INF
 	for object in nearby:
 		var delta:Vector2=(object.pos-p).rotated(g.YAW)*scale
+		if object.kind=="flotsam" and w.sail():continue
 		if delta.length_squared()>pow(RADIUS-6,2):continue
 		var point:=at+delta
 		var hue:=_color(object.kind)
-		if w.data.KINDS.has(object.kind):
+		if object.kind=="flotsam" or w.data.KINDS.has(object.kind):
 			h.gem(point,4.7,NIGHT)
 			h.gem(point,3.8,hue)
 		else:
@@ -452,6 +540,16 @@ func _radar(h,at:Vector2,p:Vector2,area:int,goal,nearby:Array):
 		var color:=BLUE if selected else QUEST
 		if delta.length_squared()>pow(RADIUS-6,2):_arrow(h,at+delta.normalized()*(RADIUS-9.),delta,8.,color)
 		elif delta.length()>9.:_star(h,at+delta,6.,color)
+	if treasure.is_finite():
+		# Keep the nearby marker clear of the player arrow and the bottom tab.
+		var bearing:=(treasure-p).rotated(g.YAW)
+		var marker:=at+bearing.normalized()*clampf(bearing.length()*scale,20.,RADIUS-14.)
+		if bearing.length()<=w.DIST:
+			h.draw_circle(at,16.,TURQUOISE,false,2.,true)
+		else:
+			h.gem(marker,9.,NIGHT)
+			h.gem(marker,7.,_color("flotsam"))
+			h.gem(marker,3.,NIGHT)
 	_arrow(h,at,g.face.rotated(g.YAW),10.,PAPER)
 	var label:=Rect2(at+Vector2(-49,RADIUS-4),Vector2(98,33))
 	_badge(h,label)

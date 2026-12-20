@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Город без имени. Каждый узел живёт в мире, шаги ветвей независимы.
+const Voyage = preload("res://wild/tales/voyage.gd")
 const Pages = preload("res://wild/tales/pages.gd")
 const TalePanel = preload("res://wild/tales/panel.gd")
 # id, land, local x/z, visual, label, character
@@ -73,6 +74,7 @@ var bell_clock:=0.
 var here:=""
 var before:=""
 var hint:=""
+var voyage:=Voyage.new()
 var book:=Pages.new()
 var panel:=TalePanel.new()
 var anchors:={}
@@ -83,6 +85,7 @@ var beat_started:=0
 var strikes:=0
 
 func fresh():
+	voyage=Voyage.new()
 	act="post"
 	steps=[0,0,0,0]
 	path=0
@@ -103,6 +106,7 @@ func fresh():
 
 func read_save(cfg):
 	fresh()
+	voyage.read_save(cfg)
 	if not cfg.has_section("voices"):return
 	var record=cfg.get_value("voices","story",{})
 	if not record is Dictionary:return
@@ -122,13 +126,14 @@ func read_save(cfg):
 	_adjust()
 
 func write(cfg):
+	voyage.write(cfg)
 	cfg.set_value("voices","story",{"act":act,"steps":steps.duplicate(),"facts":facts.duplicate(),"side":side.duplicate(),
 		"path":path,"outcome":outcome,"small":vessels[0],"big":vessels[1],"race":race,
 		"heat":heat,"stop":stop,"strikes":strikes})
 
 func sites()->Array:
 	if built.is_empty():
-		for row in LOCATIONS:
+		for row in LOCATIONS+voyage.locations():
 			var p:Vector2=w.center(row[1])+Vector2(row[2],row[3])
 			anchors[row[0]]=p
 			zones[row[0]]=row[1]
@@ -168,6 +173,7 @@ func _thread(site:String)->int:
 	return -1
 
 func _exists(key:String)->bool:
+	if voyage.owns(key):return voyage.active(key)
 	if key in EXTRAS:return not side.has(key)
 	if act=="threads":
 		var i:=_thread(key)
@@ -183,14 +189,20 @@ func optional(key:String)->bool:
 func active(key:String)->bool:
 	return key.begins_with("t_") and _exists(key.substr(2))
 
+func lit(i:int)->bool:return voyage.lit(i)
+func guardian_down(i:int):voyage.guardian_down(self,i)
+
 func target()->Variant:
+	if voyage.selected:return voyage.target(self)
 	if act=="home":return null
 	return point(_key())
 
 func label()->String:
+	if voyage.selected:return voyage.label()
 	return TRACKS[path] if act=="threads" else MILESTONE[act]
 
 func brief()->String:
+	if voyage.selected:return voyage.brief(self)
 	match act:
 		"post":return "Поговори с Радой"
 		"axle":return "Осмотри разбитый фургон"
@@ -215,6 +227,7 @@ func brief()->String:
 		_:return ENDINGS[outcome]
 
 func detail()->String:
+	if voyage.selected:return voyage.detail(self)
 	match act:
 		"post":return "У заставы ждёт посыльная с письмом без адреса."
 		"axle":return "На фургоне у кромки леса висит такая же синяя печать."
@@ -232,9 +245,9 @@ func detail()->String:
 		"bell":return "Поговори с хранителями через бронзу. Решение навсегда."
 		_:return "Судьба города решена. У Рады можно перечитать развязку."
 
-func _stamp():
+func _stamp(clear_pin:=true):
 	revision+=1
-	w.waypoint=null
+	if clear_pin:w.waypoint=null
 	g.save_game()
 
 func _award(xp:int,silver:int,loot:Array,text:String):
@@ -292,6 +305,7 @@ func kills(region:int,role:String,boss:bool,story:=true):
 
 func tick(dt:float):
 	if g.hp<=0:return
+	voyage.tick(self)
 	if act=="run":
 		race=maxf(0.,race-dt)
 		if race<=0.:
@@ -329,6 +343,12 @@ func _open(key:String):
 func use(key:String):
 	if not active(key) or g.page!="":return
 	var id:=key.substr(2)
+	if voyage.owns(id):
+		_open(id)
+		return
+	if voyage.selected and not id in EXTRAS:
+		voyage.selected=false
+		_stamp()
 	if act=="threads" and _thread(id)>=0 and path!=_thread(id):
 		path=_thread(id)
 		_stamp()
@@ -446,10 +466,21 @@ func command(cmd:String)->bool:
 		back()
 		return true
 	var id:=cmd.trim_prefix("tale_")
+	if here=="log" and id in ["city","sea"]:
+		if voyage.selected!=(id=="sea"):
+			voyage.selected=id=="sea"
+			w.stop_walk()
+			_stamp()
+			g.hud.zones.clear()
+			g.hud.queue_redraw()
+		return true
 	var allowed:=false
 	for entry in book.options(self):
 		if entry[0]==id:allowed=true
 	if not allowed:return true
+	if voyage.ocean_page(self):
+		voyage.choose(self,id)
+		return true
 	if here=="log":
 		path=int(id.right(1))
 		_stamp()

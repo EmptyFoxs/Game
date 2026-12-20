@@ -82,6 +82,11 @@ func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array) -> Arra
 	_mask = null
 	return _blocked
 
+func grain() -> Texture2D:
+	# The sea uses this same seamless noise field for short cross-waves.
+	if not _noise:_setup()
+	return _noise
+
 func _setup() -> void:
 	var collection := BANK.instantiate()
 	for node in collection.get_children():
@@ -264,7 +269,8 @@ func _commit(parent:Node3D) -> void:
 	_instances.clear()
 
 func _specks(parent:Node3D) -> void:
-	if _zone==2: return
+	# Snow falls in a single camera-local batch over both land and sea.
+	if _zone in [2,11]: return
 	if not _dust.has(_zone):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1982+_zone*241
@@ -272,7 +278,7 @@ func _specks(parent:Node3D) -> void:
 		field.transform_format = MultiMesh.TRANSFORM_3D
 		field.use_custom_data = true
 		field.mesh = QuadMesh.new()
-		field.instance_count = [246,157,0,169,231,275,302,223,297,315,440,931][_zone]
+		field.instance_count = [246,157,0,169,231,275,302,223,297,315,440,0][_zone]
 		field.custom_aabb = AABB(Vector3(-29,-1,-29),Vector3(58,10,58))
 		for i in field.instance_count:
 			var p := Vector3(rng.randf_range(-24.,24.),0,rng.randf_range(-24.,24.))

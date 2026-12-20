@@ -18,6 +18,7 @@ const EXTRA={
 }
 
 func head(t)->String:
+	if t.voyage.ocean_page(t):return t.voyage.head(t)
 	if t.here in EXTRA:return EXTRA[t.here].head
 	match t.here:
 		"log":return "Город без имени"
@@ -41,6 +42,7 @@ func head(t)->String:
 	return ""
 
 func subtitle(t)->String:
+	if t.voyage.ocean_page(t):return t.voyage.subtitle(t)
 	match t.here:
 		"log":return "ДНЕВНИК    /    НАЙДЕНО %d ИЗ %d ТАЙН"%[t.side.size(),EXTRA.size()]
 		"end":return "ПОСЛЕСЛОВИЕ    /    РАДА"
@@ -51,6 +53,7 @@ func subtitle(t)->String:
 			return area.to_upper()
 
 func text(t)->String:
+	if t.voyage.ocean_page(t):return t.voyage.text(t)
 	var f:Dictionary=t.facts
 	if t.here in EXTRA:return EXTRA[t.here].text
 	match t.here:
@@ -107,6 +110,7 @@ func ending(t)->String:
 	return ""
 
 func options(t)->Array:
+	if t.voyage.ocean_page(t):return t.voyage.choices(t)
 	var f:Dictionary=t.facts
 	if t.here in EXTRA:
 		var record:Dictionary=EXTRA[t.here]

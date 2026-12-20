@@ -80,6 +80,22 @@ func start():
 	await snap("start")
 	await press("world_map")
 	await snap("world")
+	check(w.count()==27 and w.atlas._port_labels.size()==6,"six harbour labels on the chart")
+	for i in range(w.data.PORT_START,w.count()):
+		var pt:Vector2=w.atlas._seal(i)
+		touch(1,pt,true)
+		touch(1,pt,false)
+		await frames()
+		check(w.atlas._picked==i and w.atlas._point==w.center(i),"tap harbour "+str(i))
+		var next:int=21 if i==26 else i+1
+		if w.atlas._port_labels.has(next):
+			var label:Vector2=w.atlas._port_labels[next].get_center()
+			touch(1,label,true)
+			touch(1,label,false)
+			await frames()
+			check(w.atlas._picked==next and w.atlas._point==w.center(next),"tap name "+str(next))
+	await press("chart_den")
+	check(w.atlas._point==w.packs.lair(w.atlas._picked),"harbour den marker")
 	await press("chart_back")
 	await press("gear_open")
 	await snap("gear")
@@ -113,14 +129,26 @@ func start():
 	w=game.wild
 	check(w.active and w.pos().distance_to(prev)<.01,"resume")
 	check(game.gear.materials==loot and w.depleted.size()>=3,"loot stored")
-	for i in [4,7,10,11,14,16,19,20]:
+	for i in [4,7,10,11,14,16,19,20,21,22,23,24,25,26]:
 		w.enter(w.center(i)+w.START)
 		advance(161)
 		check(w.known.has(i) and w.active,"discover "+str(i))
+		if i>=w.data.PORT_START:
+			var lamp:Vector2=w.center(i)+Vector2(0,-7)
+			check(not w.sail() and w.data.land(lamp) and w.valid(lamp),"beacon access "+str(i))
+			check(w.clear(w.center(i),lamp,.4),"open route to beacon "+str(i))
 		await snap("region"+str(i))
 		await frames()
+	game.town.data.silver=265
+	await press("world_map")
+	await press("chart_left")
+	check(w.atlas._picked==25,"destination on the next island")
+	await press("chart_travel")
+	await press("chart_yes")
+	check(w.region(w.pos())==25 and game.town.data.silver<265 and not w.sail(),"ferry arrives in the port")
 	w.enter(Vector2(-420,16))
 	advance(52)
+	check(w.sail(),"boat at sea")
 	print("sail mode ",w.sail())
 	await snap("sea")
 	w.enter(w.center(4)+w.START)

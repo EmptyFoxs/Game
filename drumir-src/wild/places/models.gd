@@ -22,7 +22,13 @@ const HERALDRY=[
 	["7d6158","cc4b23","4b3439","fbb17e"],
 	["f0e2ba","c97127","48777a","ffcf62"],
 	["8c8987","582353","31243f","a780e5"],
-	["635c75","9a81b8","42315d","e1b5ff"]]
+	["635c75","9a81b8","42315d","e1b5ff"],
+	["fff2c7","e45738","177484","ffe59f"],
+	["ac7762","189489","9c4a2d","ffa447"],
+	["d5d9f8","578ce5","533683","85f1ff"],
+	["e5d7ab","de6681","258474","ceff92"],
+	["e5f3fd","284896","5e82a1","a5dfff"],
+	["584953","b71e26","2e2634","ff683f"]]
 const WELLS=[3,5,9,11,14,16,18,20]
 var id:int
 var wall:Color
@@ -100,9 +106,9 @@ func _portal(x:float,y:float,z:float,w:float,h:float,door:=false):
 func _house(w:float,d:float,h:float):
 	var a:=w/2.
 	var b:=d/2.
-	var timber:=id in [1,2,4,5,6,7,8,9,10,11,12,14]
+	var timber:=id in [1,2,4,5,6,7,8,9,10,11,12,14,21,22,25]
 	var plinth:=.4
-	if id in [9,14]:
+	if id in [9,14,21]:
 		plinth=.72
 		for x in [-a+.21,a-.21]:
 			for z in [-b+.19,b-.19]:
@@ -128,23 +134,23 @@ func _house(w:float,d:float,h:float):
 		_portal(0,1.18,.065,.36,1.18)
 		if h>4.:flag(0,4.6,.18,.89,1.78,cloth)
 		frame=old
-	_portal(0,.095 if id not in [9,14] else .72,b+.063,.61,2.4 if id not in [9,14] else 1.91,true)
+	_portal(0,.095 if plinth<.7 else .72,b+.063,.61,2.4 if plinth<.7 else 1.91,true)
 	if h>4.:
 		_frieze(0,2.73,0,w+.31,d+.28)
 		flag(0,4.66,b+.143,.83,1.69,cloth)
 		for s in S:
 			box(s*.852,3.79,b+.035,.137,2.18,.13,BEAM,WOOD)
 	_frieze(0,h-.11,0,w+.41,d+.43)
-	var steep:=2.23 if id==11 else (1.22 if id in [5,9,14] else 1.63)
+	var steep:=2.23 if id in [11,25] else (1.22 if id in [5,9,14,21] else 1.63)
 	_roof(a+.39,b+.37,h,steep)
-	if id in [1,3,7,10,11]:
+	if id in [1,3,7,10,11,22,25]:
 		box(-a*.62,h+.98,-b*.48,.6,2.,.61,STONE_GREY)
 		_frieze(-a*.62,h+1.94,-b*.48,.72,.72)
 		box(-a*.62,h+2.03,-b*.48,.41,.035,.43,SOOT,METAL)
 
 func _roof(a:float,b:float,y:float,h:float):
 	var eave:=roof
-	if id==11:eave=Color("acc6de")
+	if id in [11,25]:eave=Color("acc6de")
 	var v:=y+h
 	var j:=a*.57
 	for s in S:
@@ -154,10 +160,10 @@ func _roof(a:float,b:float,y:float,h:float):
 		face([Vector3(s*a,y,b_side),Vector3(s*a,y,-b_side),Vector3(s*j,v,0)],eave,TILE)
 		for edge in S:rod(Vector3(s*a,y,b*edge),Vector3(s*j,v,0),.074,BRASS,METAL)
 		for edge in [-.61,0.,.61]:rod(Vector3(edge*a,y,b_side),Vector3(edge*j,v,0),.042,BRONZE,METAL)
-		rod(Vector3(-a,y,b_side),Vector3(a,y,b_side),.12,SNOW if id==11 else BRONZE,METAL)
+		rod(Vector3(-a,y,b_side),Vector3(a,y,b_side),.12,SNOW if id in [11,25] else BRONZE,METAL)
 		rod(Vector3(s*a,y,b),Vector3(s*a,y,-b),.104,BRONZE,METAL)
 		rod(Vector3(j*s,v,0),Vector3(j*s,v+.58,0),.1,BRASS,METAL,5,.004)
-		if id==11:
+		if id in [11,25]:
 			for i in 12:
 				var p:=Vector3(rng.randf_range(-a,a),y,b_side)
 				rod(p,p-Vector3.UP*rng.randf_range(.13,.62),.062,Color("94bece"),GLASS,4,.013)
@@ -437,7 +443,7 @@ func _arch():
 func _square():
 	# Keep all decorative inlays below the hero's feet. Docks have planks,
 	# the two sanctuaries have marble and the lost city has a broken rim.
-	var deck:=id in [9,14]
+	var deck:=id in [9,14,21,22]
 	var paving:=OAK if deck else wall
 	var rim:=IVORY if id==18 else BRASS
 	var finish:=WOOD if deck else STONE
@@ -538,7 +544,7 @@ func _tree():
 	var base:=Vector3.ZERO
 	var tip:=Vector3(.1,5.23,.27)
 	rod(base,tip,.71,BEAM,WOOD,9,.29)
-	var leaves:=Color("628344") if id in [4,5,18] else Color("8a522e")
+	var leaves:=Color("628344") if id in [4,5,18,24] else Color("8a522e")
 	for i in 9:
 		var a:=i*TAU/9
 		var b:=polar(0,-.076,0,rng.randf_range(1.05,1.61),a+.14)

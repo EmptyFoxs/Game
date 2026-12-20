@@ -4,6 +4,7 @@ var g
 var active:=false
 var data=preload("res://wild/geo.gd").new()
 var sea=preload("res://wild/water.gd").new()
+var climate=preload("res://wild/climate.gd").new()
 var atlas=preload("res://wild/atlas.gd").new()
 var places=preload("res://wild/places.gd").new()
 var scenery=preload("res://wild/scenery.gd").new()
@@ -55,6 +56,7 @@ const SERVICE=["Верстак","Рынок","Трактир","В Ясный г�
 const REST=["Гостиница","Постоялый двор","Палатка лекаря","Лазарет"]
 const RESPAWN=[220.,175.,180.,145.,305.,365.]
 const SEED=89763
+const SALVAGE_TIME=300.
 
 func setup(game):
 	g=game
@@ -133,6 +135,7 @@ func write(cfg):
 func unload():
 	if not active:return
 	stop_walk()
+	climate.stop()
 	active=false
 	packs.reset()
 	if is_instance_valid(root):
@@ -157,6 +160,7 @@ func enter(at:Vector2,resuming:=false):
 	root.name="Друмир"
 	g.add_child(root)
 	sea.build(root)
+	climate.start(self)
 	stream(loc,true)
 	if not valid(loc,.35):
 		loc=nearest_free(at,.4)
@@ -174,7 +178,7 @@ func enter(at:Vector2,resuming:=false):
 	refresh()
 	g.save_game()
 	if not resuming and at==START:
-		g.note("Коснись имени, чтобы подойти и поговорить",3.3)
+		g.note("Коснись имени  ·  Ная ведёт к маякам, Рада — в город",4.)
 func nearest_free(p:Vector2,r:float)->Vector2:
 	if valid(p,r):return p
 	for k in range(1,21):
@@ -190,13 +194,14 @@ func travel_cost(i:int)->int:
 func travel(i:int):
 	var price:=travel_cost(i)
 	if price<0 or g.town.data.silver<price:return
+	var ferry:bool=i>=data.PORT_START or region(pos())>=data.PORT_START
 	g.town.data.silver-=price
 	waypoint=null
 	last_hp=g.hp/g.max_hp
 	last_mp=g.mana/g.max_mana
 	remaining=g.potions
 	enter(center(i)+START,true)
-	g.note("Карета   ·   "+hub_name(i)+"   −%d серебра"%price)
+	g.note(("Паром" if ferry else "Карета")+"   ·   "+hub_name(i)+"   −%d серебра"%price)
 func danger()->bool:
 	for f in g.foes:
 		if not f.dead and f.active and pos().distance_squared_to(g.xz(f.node.position))<144.:return true
@@ -244,6 +249,26 @@ func shore(c:Vector2)->bool:
 		for offset in [Vector2(-24,n),Vector2(24,n),Vector2(n,-24),Vector2(n,24)]:
 			if data.land(c+offset):return true
 	return false
+# A fixed location and cargo per sea cell prevent rerolling the chest by
+# crossing a streaming boundary, reloading the save or changing the route.
+func salvage_site(k:Vector2i)->Dictionary:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=SEED+(k.x+31)*51599+(k.y+31)*107867
+	if rng.randf()>.44:return {}
+	for attempt in 4:
+		var at:=Vector2(k)*CELL+Vector2(rng.randf_range(-18.,18.),rng.randf_range(-18.,18.))
+		if not inside(at-Vector2.ONE*3.) or not inside(at+Vector2.ONE*3.) or data.land(at):continue
+		var clear_water:=true
+		for n in 8:
+			if data.land(at+Vector2.from_angle(n*TAU/8.)*7.):
+				clear_water=false
+				break
+		if clear_water:
+			var roll:=rng.randf()
+			return {"key":"sea_%d_%d"%[k.x,k.y],"kind":"flotsam","title":"Сундук с обломков",
+				"pos":at,"pearls":3 if roll<.09 else (2 if roll<.39 else 1)}
+	return {}
+
 func build_chunk(k:Vector2i):
 	var c:=Vector2(k)*CELL
 	var i:=region(c)
@@ -253,6 +278,8 @@ func build_chunk(k:Vector2i):
 	section.position=g.floor_pos(c)
 	var empty:=[]
 	chunks[k]={"root":section,"ids":[],"solid":empty}
+	var chest:=salvage_site(k)
+	if not chest.is_empty():spawn_site(k,chest)
 	if not shore(c) and not sites.has(k):return
 	var seed_id:=SEED+(k.x+27)*901+(k.y+27)*82117
 	var rng:=RandomNumberGenerator.new()
@@ -282,6 +309,7 @@ func build_chunk(k:Vector2i):
 	for j in count():
 		var lair:Vector2=packs.lair(j)-c
 		if lair.length_squared()<1600.:spec.append(lair)
+	var jetty:Array=places.pier(data,k,section,spec)
 	for n in (6 if hub else 9):
 		var q:=Vector2(rng.randf_range(-20.,20.),rng.randf_range(-20.,20.))
 		if hub and q.length()<17.:continue
@@ -301,7 +329,9 @@ func build_chunk(k:Vector2i):
 			spec.append(local)
 			things.append({"key":"starter"+str(j),"pos":c+local,"kind":data.KINDS[j],"title":data.LABELS[j],"slot":j})
 	var blocks:Array=scenery.build(biome(i),seed_id,section,hub,spec)
+	blocks.append_array(jetty)
 	if hub:blocks.append_array(places.build(i,section))
+	climate.chunk(section,i,hub)
 	for b in blocks:
 		empty.append(Vector3(c.x+b.x,c.y+b.y,b.z))
 	for item in things:spawn_site(k,item)
@@ -318,6 +348,10 @@ func spawn_site(k:Vector2i,item:Dictionary):
 		unit.setup(item.get("model","citizen"))
 		unit.rotation.y=-2.6
 		unit.walking(false)
+	elif kind=="beacon":
+		item.port=region(item.pos)
+		places.beacon(holder,item.port)
+		places.set_lit(holder,tales.lit(item.port))
 	elif kind!="city":places.prop("lamp" if kind=="legacy" else kind,holder)
 	item.node=holder
 	objs[key]=item
@@ -333,6 +367,7 @@ func refresh():
 	for key in objs:
 		var it:Dictionary=objs[key]
 		it.node.visible=available(it)
+		if it.kind=="beacon":places.set_lit(it.node,tales.lit(it.port))
 		if not it.node.visible:continue
 		var dd:=p.distance_squared_to(it.pos)
 		if dd<d:
@@ -347,15 +382,26 @@ func nearby()->Array:
 func action_label()->String:
 	if focus.is_empty() or not objs.has(focus):return ""
 	var s:Dictionary=objs[focus]
+	if s.kind=="flotsam":return "Поднять сундук"
 	return ("Собрать · " if s.has("slot") else "")+str(s.title)
 func use(selected:=""):
 	refresh()
-	if selected!="" and objs.has(selected) and pos().distance_to(objs[selected].pos)<=DIST:focus=selected
+	if selected!="":
+		if not objs.has(selected) or not available(objs[selected]) or pos().distance_to(objs[selected].pos)>DIST:return
+		focus=selected
 	if focus.is_empty() or g.hp<=0 or g.page!="":return
 	stop_walk()
 	var s:Dictionary=objs[focus]
 	if s.has("quest"):
 		tales.use(s.key)
+	elif s.kind=="flotsam":
+		if not sail():return
+		depleted[s.key]=travel_time+SALVAGE_TIME
+		g.gear.add_pearl(s.pearls)
+		gain(12,0,[])
+		g.sound.play("loot")
+		g.ring(s.pos,1.08,Color("66f4d8"),.66)
+		g.note("Жемчуг  +%d   ·   В сумке %d   ·   Для комплекта «Прилив»"%[s.pearls,g.gear.pearls],3.2)
 	elif s.has("slot"):
 		var n:int=s.slot
 		var quantity:=1+int(n<4)+int(trade.gather_bonus())
@@ -558,6 +604,7 @@ func tick(dt:float):
 	stream(p)
 	places.set_focus(p)
 	sea.update(g,p,not data.land(p),dt)
+	climate.update(dt)
 	check_area(p)
 	since_scan-=dt
 	if since_scan<=0 or tales.revision!=live_revision:
@@ -571,14 +618,17 @@ func tick(dt:float):
 	if save_age>9.:g.save_game()
 func marker_overlay(h):
 	var p:=pos()
-	var c:Vector2=h.size*.5
 	var occupied:=[]
 	for it in objs.values():
 		if not it.node.visible or p.distance_squared_to(it.pos)>135.:continue
+		if it.key==focus and p.distance_squared_to(it.pos)<1.:continue
 		var place:Vector3=g.floor_pos(it.pos,2.52 if it.kind=="npc" else 1.64)
 		if not g.camera.is_position_in_frustum(place):continue
 		var pt:Vector2=g.camera.unproject_position(place)
-		if pt.x<48 or pt.y<168 or pt.x>h.size.x-65 or pt.y>h.size.y-105:continue
+		if pt.x<48 or pt.y<96 or pt.x>h.size.x-65 or pt.y>h.size.y-105:continue
+		if pt.y<168:
+			if not it.has("quest") and it.kind!="flotsam":continue
+			pt.y=175.
 		if pt.y>h.size.y-314 and (pt.x>h.size.x-430 or pt.x<236):continue
 		var color:Color=h.GOLD if not it.has("slot") else Color("94e5c7")
 		var title:String=it.title

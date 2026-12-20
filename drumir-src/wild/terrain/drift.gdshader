@@ -12,12 +12,7 @@ void vertex(){
     float size = .036+.063*k;
     vec2 sheet = VERTEX.xy*size;
     opacity = sin(3.14159*t);
-    if (zone==11) {
-        origin.y=7.1*(1.-t)-.23;
-        origin.x+=t*5.1-2.55+sin(TIME*1.9+seed*42.)*.52;
-        origin.z+=t*1.57+sin(seed*22.+TIME*1.612);
-        sheet.x+=sheet.y*-.61;
-    } else if(zone==10 || zone==1){
+    if(zone==10 || zone==1){
         origin.y=4.2*t-.05;
         origin.x+=sin(seed*63.+TIME*1.72)*t;
         sheet.y*=2.;

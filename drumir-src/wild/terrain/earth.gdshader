@@ -12,6 +12,7 @@ uniform sampler2D blades : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D contact : repeat_disable, filter_linear;
 uniform bool town;
+uniform float rainfall = 0.;
 varying float beach;
 varying vec2 world;
 varying vec2 local;
@@ -100,7 +101,9 @@ void fragment(){
         float drift = texture(grain,vec2(p.x*.044+p.y*.112,p.y*.368+p.x*.094)+wear*.73).r;
         vec3 powder = mix(vec3(.45,.58,.72),vec3(.85,.91,.98),.43*grit+.57*drift);
         vec3 ice = mix(vec3(.037,.135,.21),vec3(.143,.359,.441),mid)+slate*.108;
-        float cap = snow*(1.-.86*road);
+        // Even on the packed paths, banks of snow survive away from cart tracks.
+        float tracks = 1.-smoothstep(.06,.32,abs(min(abs(local.x),abs(local.y))-1.11+.17*wear));
+        float cap = snow*(1.-(.34+tracks*.40)*road);
         bed = mix(bed, mix(powder*(.76+.26*mid),ice,shelf),cap);
         glow += vec3(.076,.226,.312)*fault*cap*shelf;
         n = mix(n,vec2(drift-.5,mid-.5)*.11,cap);
@@ -121,6 +124,13 @@ void fragment(){
         rough = mix(rough,.31,wash);
         n = mix(n, n*.28, wash);
     }
+    // A wet road remains darker after the shower passes. Reuse the grain
+    // taps so pooled rain adds no additional texture lookups.
+    float damp = rainfall*(1.-lava)*(1.-snow)*(1.-wet);
+    float puddle = smoothstep(.47,.67,mid+.08*broad)*damp;
+    bed *= 1.-.23*damp;
+    rough = mix(rough,.17,puddle);
+    n *= 1.-.55*puddle;
     float shade = texture(contact,local/48.+.5).r;
     vec3 ambient = mix(vec3(.76,.81,.9),vec3(1.08,1.05,.97),smoothstep(.18,.78,broad));
     ALBEDO = bed*shade*ambient*(OUTPUT_IS_SRGB?.83:1.);

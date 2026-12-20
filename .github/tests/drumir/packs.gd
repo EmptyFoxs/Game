@@ -229,9 +229,28 @@ func run():
 		g.take_hit(15.,defender)
 		var injury:float=life-g.hp
 		if i==0:last_damage=injury
-		if i==w.count()-1:require(injury>3.*last_damage,"late guardian damage scales with level")
+		if i==20 or i==w.count()-1:require(injury>3.*last_damage,"late guardian damage scales with level")
 		print("DEN ",i," ",defender.title," hp ",defender.hp," damage ",injury," roster ",g.foes.size())
-	require(den_count==w.count(),"all dens represented")
+		if i>=w.data.PORT_START:
+			var previous:int=g.gear.pearls
+			g.damage_foe(defender,10000.,Vector2.ZERO,true)
+			require(packs.guardian_defeated(i) and g.gear.pearls==previous+2,"first island kill "+str(i))
+			g.damage_foe(defender,10000.,Vector2.ZERO,true)
+			require(g.gear.pearls==previous+2,"no duplicate pearls "+str(i))
+	require(den_count==w.count() and den_count==27,"all dens represented")
+	require(cfg.load(g.save_path)==OK,"load all six first clearance rewards")
+	packs.read_save(cfg)
+	g.gear.read_save(cfg)
+	require(g.gear.pearls==12,"guardian rewards and unlocks saved together")
+	w.travel_time+=365.
+	await enter(w.center(0)+w.START)
+	for i in range(w.data.PORT_START,w.count()):
+		require(packs.guardian_defeated(i) and not packs.boss_down(i),"first clear persists through respawn "+str(i))
+	await enter(packs.lair(21)+Vector2.RIGHT*3.)
+	var repeated=find_actor("b21/0")
+	if require(repeated!=null,"island guardian respawns"):
+		g.damage_foe(repeated,10000.,Vector2.ZERO,true)
+		require(g.gear.pearls==12,"no second first-clear reward")
 	for key in ["guard","salt","bell"]:
 		var p:Vector2=w.tales.point(key)
 		var roster:Array={"guard":["guard","scout"],"salt":["marsh","marsh"],"bell":["warden","frost"]}[key]

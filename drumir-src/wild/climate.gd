@@ -1,0 +1,195 @@
+extends RefCounted
+
+# One day is eight minutes of actual travel, including time on board.
+# The same saved clock drives the sunlight, the weather and the water.
+const DAY:=480.
+const FALL=preload("res://wild/terrain/fall.gdshader")
+const LANTERN=preload("res://wild/terrain/lantern.gdshader")
+const PLACES=preload("res://wild/places.gd")
+const COUNTS:=[480,920,1380]
+
+var _game
+var _env:Environment
+var _original:Environment
+var _sun_state:Dictionary
+var _lanterns:=ShaderMaterial.new()
+var _drops:MultiMesh
+var _fall:MultiMeshInstance3D
+var _light:=0.
+var _age:=0.
+var _rain:=0.
+var _snow:=0.
+var _wet:=0.
+
+func start(wild):
+	if _game!=null:stop()
+	_game=wild.g
+	var sun:DirectionalLight3D=_game.sun
+	_sun_state={"basis":sun.basis,"light_color":sun.light_color,
+		"light_energy":sun.light_energy,"shadow_opacity":sun.shadow_opacity,
+		"sky_mode":sun.sky_mode}
+	# A mobile reflection cubemap should not be re-baked for each shadow angle.
+	sun.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	_original=_game.camera.environment
+	var base:Environment=_original if _original else _game.get_world_3d().environment
+	_env=base.duplicate()
+	_game.camera.environment=_env
+	if not _drops:
+		_drops=_weather_field()
+		_lanterns.shader=LANTERN
+	_fall=MultiMeshInstance3D.new()
+	_fall.name="Weather"
+	_fall.multimesh=_drops
+	_fall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wild.root.add_child(_fall)
+	wild.sea.style.set_shader_parameter("grain",wild.scenery.grain())
+	_age=0.
+	_forecast(0.,true)
+	_follow()
+
+func stop():
+	if not is_instance_valid(_game):return
+	_game.camera.environment=_original
+	for key in _sun_state:_game.sun.set(key,_sun_state[key])
+	_env=null
+	_original=null
+	_fall=null
+	_game=null
+
+func _weather_field()->MultiMesh:
+	# A single GPU batch follows the camera. Individual drops are wrapped in
+	# world space in the vertex shader so they don't move with the character.
+	var field:=MultiMesh.new()
+	field.transform_format=MultiMesh.TRANSFORM_3D
+	field.use_custom_data=true
+	var quad:=QuadMesh.new()
+	var effect:=ShaderMaterial.new()
+	effect.shader=FALL
+	quad.material=effect
+	field.mesh=quad
+	field.instance_count=COUNTS[-1]
+	field.custom_aabb=AABB(Vector3(-21,-1,-21),Vector3(42,12,42))
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=70782
+	for i in field.instance_count:
+		field.set_instance_transform(i,Transform3D.IDENTITY)
+		field.set_instance_custom_data(i,Color(rng.randf(),rng.randf(),rng.randf(),rng.randf()))
+	return field
+
+func chunk(section:Node3D,area:int,hub:bool):
+	var soil:=section.get_node_or_null("Soil") as MeshInstance3D
+	if soil:soil.material_override.set_shader_parameter("rainfall",_wet)
+	if not hub:return
+	# Reuse real lamp locations. Each town has just one glow batch, including
+	# the pools of light on the paving, with no extra dynamic light slots.
+	var lamps:Array[Vector3]=[]
+	if area in PLACES.CITIES:
+		for x in [-2.347,2.347]:
+			for z in [-5.31,5.31]:lamps.append(Vector3(x,1.68,z))
+	if area==0:
+		for x in [-2.92,2.92]:lamps.append(Vector3(x,1.18,1.))
+	else:
+		lamps.append(Vector3(0,1.79 if area in PLACES.Models.WELLS else .63,0))
+	var lights:=MultiMesh.new()
+	lights.transform_format=MultiMesh.TRANSFORM_3D
+	lights.use_custom_data=true
+	lights.mesh=QuadMesh.new()
+	lights.instance_count=lamps.size()*2
+	for i in lamps.size():
+		var lamp:=lamps[i]
+		var color:=Color("ff973c")
+		if lamp.x==0. and area in PLACES.Models.WELLS:
+			color=Color(PLACES.Models.HERALDRY[area][3])
+		for j in 2:
+			var at:=lamp
+			if j==1:at.y=.045
+			lights.set_instance_transform(i*2+j,Transform3D(Basis.IDENTITY,at))
+			lights.set_instance_custom_data(i*2+j,Color(color.r,color.g,color.b,j))
+	var node:=MultiMeshInstance3D.new()
+	node.name="LampGlow"
+	node.multimesh=lights
+	node.material_override=_lanterns
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.extra_cull_margin=3.
+	node.visible=_light>.01
+	section.add_child(node)
+
+func update(dt:float):
+	if not is_instance_valid(_game):return
+	_age+=dt
+	# Only the rainfall needs frame-rate motion. Lighting is slow and smooth.
+	if _age>=.125:
+		_forecast(_age,false)
+		_age=0.
+	_follow()
+
+func _follow():
+	if not _fall.visible:return
+	_fall.position=_game.hero.position
+	_drops.mesh.material.set_shader_parameter("clock",_game.wild.travel_time)
+
+func _weather(t:float,zone:int)->Vector2:
+	# Wet coasts and marshland keep drizzle between showers. The glacier
+	# receives only snow and the volcanic canyon stays dry.
+	var wave:=.63*cos(t*.047+zone*2.7)+.37*sin(t*.086+zone*1.91)
+	if zone==11:return Vector2(0.,.74+.25*wave)
+	if zone==10:return Vector2.ZERO
+	if zone==9:return Vector2(.76+.23*wave,0.)
+	var threshold:float=[.55,.76,.55,.49,.28,.18,.05,.68,.01,.0,.0,.0][zone]
+	# At t=0 the capital is clear.
+	return Vector2(smoothstep(threshold,.99,-wave),0.)
+
+func _forecast(dt:float,first:bool):
+	var w=_game.wild
+	var t:float=w.travel_time
+	var zone:int=w.biome(w.region(w.pos()))
+	var target:=_weather(t,zone)
+	var blend:=1. if first else 1.-exp(-dt*.83)
+	_rain=lerpf(_rain,target.x,blend)
+	_snow=lerpf(_snow,target.y,blend)
+	var clouds:=_rain+.69*_snow
+	_fall.visible=_rain+_snow>.016
+	if _fall.visible:
+		_drops.visible_instance_count=COUNTS[_game.quality]
+		_drops.mesh.material.set_shader_parameter("fall",Vector2(_rain,_snow))
+
+	var phase:=TAU*(fposmod(t,DAY)/DAY+.4)
+	var height:=-cos(phase)
+	var day:=smoothstep(-.21,.28,height)
+	var gold:=smoothstep(-.23,.1,height)*(1.-smoothstep(.1,.58,height))
+	var rising:=sin(phase)>0.
+	var sun:DirectionalLight3D=_game.sun
+	var warm:=Color("ffb282") if rising else Color("ff9454")
+	sun.light_color=Color("89b2f3").lerp(Color("ffddaa"),day).lerp(warm,gold).lerp(Color("c3d5eb"),clouds*.82)
+	sun.light_energy=lerpf(.26,.9,day)*(1.-clouds*.51)
+	sun.shadow_opacity=(.53+.37*day)*(1.-clouds*.68)
+	var angle:=-23.-17.*absf(height)
+	sun.rotation_degrees=Vector3(angle,-51.+78.*sin(phase-TAU*.4),0)
+	var mist:=Color("334f78").lerp(Color("758ba4"),day)
+	mist=mist.lerp(Color("e5a89a") if rising else Color("cb806d"),gold*.64)
+	_env.fog_light_color=mist.lerp(Color("728fa2")*day+Color("25364a")*(1.-day),clouds*.8)
+	_env.background_color=_env.fog_light_color
+	_env.fog_density=.0043+.003*(1.-day)+gold*.001+clouds*.0065
+	_env.ambient_light_color=Color("719bdb").lerp(Color("a1bfdf"),day).lerp(Color("a695d4"),gold*.5)
+	_env.ambient_light_energy=.245+.075*day+.064*clouds
+	var tint:=Vector3(.34,.48,.72).lerp(Vector3.ONE,day).lerp(Vector3(.83,.87,.94),clouds*.56)
+	var glint:=Vector3(.05,.13,.24)*(1.-day)+Vector3(.75,.31,.095)*gold
+	w.sea.style.set_shader_parameter("sea_light",tint)
+	w.sea.style.set_shader_parameter("glint",glint*(1.-clouds*.74))
+
+	var old_light:=_light
+	_light=(1.-smoothstep(-.21,.19,height))+.25*clouds
+	_lanterns.set_shader_parameter("strength",_light)
+	var wet:=lerpf(_wet,_rain,1. if first else 1.-exp(-dt*(.4 if _rain>_wet else .095)))
+	var change:=absf(wet-_wet)>.001 or first
+	_wet=wet
+	var toggle:=(old_light>.01)!=(_light>.01)
+	if not toggle and not change:return
+	for tile in w.chunks.values():
+		var section:Node3D=tile.root
+		if toggle:
+			var glow:=section.get_node_or_null("LampGlow") as Node3D
+			if glow:glow.visible=_light>.01
+		if change:
+			var soil:=section.get_node_or_null("Soil") as MeshInstance3D
+			if soil:soil.material_override.set_shader_parameter("rainfall",_wet)

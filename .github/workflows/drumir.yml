@@ -37,14 +37,14 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Проверить установочный файл и подпись версии 0.7
+      - name: Проверить установочный файл и подпись версии 0.8
         if: steps.changed.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/Echo-Drumir-0.7.apk"
-          cat drumir/android/0.7-?? > "$apk"
-          echo "10065f48fd32983f7746a69575eec35389f2d84d634073daa71bae0784eb503d  $apk" | sha256sum --check
+          apk="$RUNNER_TEMP/Echo-Drumir-0.8.apk"
+          cat drumir/android/0.8-?? > "$apk"
+          echo "dceadfced3ccf04a3de6f385003b6881a7aed2e7446d22f7082207a3ed606dda  $apk" | sha256sum --check
           signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/certs.log"
           grep -F 'certificate SHA-256 digest: 413b5546be122b24e5134ce38f1667c59678a01e6a06d7b3c24254f1e72a1d59' "$RUNNER_TEMP/certs.log"
@@ -55,16 +55,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=drumir-0.7
-          apk="$RUNNER_TEMP/Echo-Drumir-0.7.apk"
+          tag=drumir-0.8
+          apk="$RUNNER_TEMP/Echo-Drumir-0.8.apk"
           if git show-ref --verify --quiet "refs/tags/$tag"; then
-            gh release download "$tag" --pattern "Echo-Drumir-0.7.apk" --dir "$RUNNER_TEMP/existing"
-            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.7.apk"
+            gh release download "$tag" --pattern "Echo-Drumir-0.8.apk" --dir "$RUNNER_TEMP/existing"
+            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.8.apk"
             exit 0
           fi
           gh release create "$tag" "$apk" --target "$GITHUB_SHA" --prerelease \
-            --title "Эхо Друмира · Android 0.7.0" \
-            --notes "EmptyFoxs · Открытый мир, 21 область, лодка, мастерская и сюжет «Город без имени». Весь контент доступен без интернета. Для обновления с 0.6 установите APK поверх игры. Сохранения браузера и приложения раздельные."
+            --title "Эхо Друмира · Android 0.8.0" \
+            --notes "EmptyFoxs · Шесть маяков. 27 областей, две истории, морские находки и снаряжение «Прилив». Весь контент доступен без интернета. Для обновления с 0.7 установите APK поверх игры. Сохранения браузера и приложения раздельные."
 
   build:
     if: github.ref == 'refs/heads/main'
@@ -129,7 +129,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          for suite in newareas beasts talents roam story packs play save routes; do
+          for suite in newareas beasts talents roam story packs play save portrait salvage climate pearls beacons routes; do
             timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
               --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -Eq 'ERROR:|^ERROR|FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi

@@ -23,7 +23,13 @@ const DENS := [
 	["Бледная охота","frost",18,-30,"Волки, шаманы","shaman frost","frost","frost frost"],
 	["Золотая ветвь","stag",18,30,"Олени, стражи, шаманы","stag guard","stag","guard shaman"],
 	["Костяная игла","sting",30,-18,"Скорпионы, ловчие","sting stalker","archer stalker","sting"],
-	["Последний час","",30,18,"Стражи, големы, шаманы","guard shaman","ember","shaman ember"]
+	["Последний час","",30,18,"Стражи, големы, шаманы","guard shaman","ember","shaman ember"],
+	["Панцирь прибоя","marsh",30,14,"Крабы, караульные","marsh","guard","marsh scout"],
+	["Медный клык","boar",30,-16,"Секачи, рудокопы","boar","worker worker","worker boar"],
+	["Зеркальное жало","sting",32,11,"Скорпионы, шаманы","sting","shaman","sting shaman"],
+	["Коралловый рог","stag",30,-8,"Олени, ловчие","stalker","stag","stag scout"],
+	["Белая пасть","frost",31,-9,"Волки, стрелки","archer frost","frost frost","frost scout"],
+	["Сердце кальдеры","ember",29,12,"Големы, шаманы","shaman ember","ember","guard shaman"]
 ]
 const RIG := {"stag":"frost","boar":"frost","sting":"marsh"}
 const NAMES := {"stag":"Янтарный олень","boar":"Лесной секач","sting":"Чёрный скорпион"}

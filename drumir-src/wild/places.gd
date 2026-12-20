@@ -3,12 +3,16 @@ extends RefCounted
 # Public coordinates are in metres relative to the settlement centre. Materials
 # and immutable geometry are reused when streamed cells leave and come back.
 const Models=preload("res://wild/places/models.gd")
+const Harbours=preload("res://wild/places/harbours.gd")
+const SHAFT=preload("res://wild/places/beam.gdshader")
+const PORT=21
+const STEP_BACK=1.62
 const WALL=preload("res://city/district.gdshader")
 const STONE=preload("res://abbey/stone/castle_brick_01_diff.webp")
 const RELIEF=preload("res://abbey/stone/castle_brick_01_nor_gl.webp")
 const TIMBER=preload("res://abbey/wild/weathered_planks_diff.webp")
 const PORES=preload("res://abbey/stone/rock_tile_floor_diff.webp")
-const CITIES=[0,3,5,9,10,11,14,16,18]
+const CITIES=[0,3,5,9,10,11,14,16,18,21,22,23,24,25,26]
 const PLANS=[
 	"spire cottage stall croft hall bastion cottage spire stall cottage banner pavilion",
 	"stockade tent tent stall pit stockade ruin banner",
@@ -30,7 +34,13 @@ const PLANS=[
 	"shrine tree ruin tent tree stockade banner",
 	"temple pavilion shrine stall spire temple pavilion shrine spire tree croft banner",
 	"bastion ruin stockade shrine ruin bastion stockade",
-	"clock shrine ruin pavilion spire clock ruin shrine"
+	"clock shrine ruin pavilion spire clock ruin shrine",
+	"barge cottage nets stall mill hall cottage nets barge stall banner barge",
+	"derrick forge stall barge forge hall cottage pit derrick pit banner forge",
+	"prism pavilion geode stall stars prism spire pavilion cottage geode barge banner",
+	"pavilion tree lotus stall tree temple cottage lotus tree croft banner barge",
+	"belfry cottage stall barge bastion hall spire belfry cottage stockade banner tent",
+	"vent bastion ruin stall forge vent bastion shrine pit stockade barge banner"
 ]
 # Quadrants avoid the four axial streets. A district has civic buildings on the
 # north frontage, a second ring of workshops and low roofs near the camera.
@@ -42,6 +52,7 @@ const SITES=[
 	Vector2(-11.32,4.32),Vector2(11.32,4.47),
 	Vector2(-4.86,11.15),Vector2(4.76,11.31)]
 const RADIUS={
+	"nets":1.59,"derrick":1.79,"prism":1.84,"lotus":1.89,"belfry":1.69,"vent":1.77,
 	"hall":2.56,"cottage":2.23,"spire":1.79,"bastion":1.85,
 	"tent":1.91,"pavilion":1.99,"ruin":1.81,"shrine":1.62,"stockade":.3,
 	"pit":1.94,"forge":1.69,"stars":1.835,"temple":2.33,"beacon":1.844,"geode":1.42,"clock":1.745,
@@ -68,7 +79,8 @@ func set_focus(p:Vector2):
 func _piece(root:Node3D,id:int,kind:String,p:Vector2,rot:=0.,scale:=1.):
 	var key:=str(id)+"/"+kind
 	if not _bank.has(key):
-		_bank[key]=Models.new().mesh(id,kind)
+		var builder=Harbours.new() if id>=PORT or kind=="flotsam" else Models.new()
+		_bank[key]=builder.mesh(id,kind)
 	var inst:=MeshInstance3D.new()
 	inst.mesh=_bank[key]
 	inst.material_override=_material
@@ -90,6 +102,16 @@ func _lantern(root:Node3D,kind:String):
 	root.add_child(point)
 
 func prop(kind:String,parent:Node3D):
+	if kind=="flotsam":
+		var raft:=Node3D.new()
+		parent.add_child(raft)
+		_piece(raft,0,kind,Vector2.ZERO,.42)
+		if raft.is_inside_tree():
+			var bob:=raft.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			for side in [1.,-1.]:
+				bob.tween_property(raft,"position:y",side*.053,1.31)
+				bob.parallel().tween_property(raft,"rotation:z",side*.059,1.31)
+		return
 	var angle:float={"inn":.43,"market":-.96,"wood":-.54,"workshop":-.33}.get(kind,0.)
 	var district:=0
 	if kind=="market" and parent.get_parent():
@@ -101,6 +123,7 @@ func build(id:int,parent:Node3D)->Array:
 	# Keep hit radii smaller than the approach distance, including the hero.
 	var solids:Array=[Vector3(-4.,2.,.54),Vector3(-4.,-3.,.35),Vector3(4.,-2.,.54)]
 	parent.set_meta("district",id)
+	if id>=PORT:solids.append(Vector3(0,-7.-STEP_BACK,1.10))
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=41791+931*id
 	if id in CITIES:
@@ -135,3 +158,72 @@ func build(id:int,parent:Node3D)->Array:
 				_piece(parent,id,"street",p,0.,.86)
 				solids.push_back(Vector3(p.x,p.y,.166))
 	return solids
+
+func _beam()->Mesh:
+	if not _bank.has("shaft"):
+		var form:=Harbours.new()
+		for j in 16:
+			var a:=TAU*j/16.
+			var b:=TAU*(j+1)/16.
+			var p:=Vector3(0,sin(a),cos(a))
+			var q:=Vector3(0,sin(b),cos(b))
+			form.face([Vector3.RIGHT*.61+p*.38,Vector3.RIGHT*12.+p*1.72,
+				Vector3.RIGHT*12.+q*1.72,Vector3.RIGHT*.61+q*.38],Color.WHITE,0)
+		var m:=form.finish()
+		var surface:=ShaderMaterial.new()
+		surface.shader=SHAFT
+		m.surface_set_material(0,surface)
+		_bank["shaft"]=m
+	return _bank["shaft"]
+
+func beacon(holder:Node3D,i:int):
+	var at:=Vector2(0,-STEP_BACK)
+	_piece(holder,i,"watchlight",at)
+	var flame:=Node3D.new()
+	flame.name="Burning"
+	holder.add_child(flame)
+	flame.hide()
+	_piece(flame,i,"flame",at)
+	var beam:=MeshInstance3D.new()
+	beam.mesh=_beam()
+	beam.position=Vector3(0,Harbours.LENS_Y,-STEP_BACK)
+	beam.custom_aabb=AABB(Vector3(-12.2,-1.75,-12.2),Vector3(24.4,3.5,24.4))
+	beam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flame.add_child(beam)
+	var point:=OmniLight3D.new()
+	point.light_color=Color(Models.HERALDRY[i][3])
+	point.light_energy=3.1
+	point.omni_range=6.9
+	point.position=Vector3(0,Harbours.LENS_Y-.14,1.-STEP_BACK)
+	point.distance_fade_enabled=true
+	point.distance_fade_begin=22.
+	point.distance_fade_length=8.
+	flame.add_child(point)
+
+func set_lit(holder:Node3D,lit:bool):
+	var flame:=holder.get_node_or_null("Burning") as Node3D
+	if flame and flame.visible!=lit:flame.visible=lit
+
+# Match the landing to the actual high water mark in the western cell.
+# Keep the east-west route open beside the pier. The moored boat and
+# projecting end of the pier have solid edges on the water side.
+func pier(data,k:Vector2i,section:Node3D,spec:Array)->Array:
+	var i:int=data.CELLS.find(k+Vector2i.RIGHT)
+	if i<PORT:return []
+	var origin:=Vector2(k)*48.
+	var at:=Vector2(19,Harbours.PIER_Z)
+	while at.x> -15. and data.land(origin+at):at.x-=.35
+	if at.x<= -15. or at.x>=19.:return []
+	_piece(section,i,"pier",at)
+	var lantern:=Node3D.new()
+	lantern.position=Vector3(at.x+3.83,.21,at.y+.879)
+	section.add_child(lantern)
+	_lantern(lantern,"lamp")
+	var blocks:=[]
+	for x in [-3.85,-1.29,1.27,3.83]:
+		spec.append(at+Vector2(x,0))
+		for s in [-1.,1.]:blocks.append(Vector3(at.x+x,at.y+s*1.089,.168))
+	for x in [-3.45,-2.36,-1.28]:
+		blocks.append(Vector3(at.x+x,at.y-2.576,1.024))
+	for j in 4:blocks.append(Vector3(at.x-.544-j,at.y,1.05))
+	return blocks

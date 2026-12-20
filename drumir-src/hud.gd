@@ -423,7 +423,7 @@ func title_screen():
 	words("ЭХО",Vector2(x,y-143),139,IVORY,TITLE)
 	words("ДРУМИРА",Vector2(x,y-43),57,Color("e6c38e"),TITLE)
 	linework(Vector2(x,y+10),218)
-	words("Город без имени",Vector2(x,y+58),27,IVORY,TITLE)
+	words("Шесть маяков",Vector2(x,y+58),27,IVORY,TITLE)
 	var action:="continue" if game.has_save else "new"
 	button(action,"Продолжить" if game.has_save else "Начать игру",Vector2(x,y+154),352,true,64)
 	if game.has_save:
@@ -434,7 +434,7 @@ func title_screen():
 	var links_y:=y+(292 if game.has_save else 226)
 	story_link("prologue","Пролог",Vector2(x,links_y))
 	menu_icon("sound",Vector2(size.x-57,51))
-	words("EmptyFoxs     ·     v0.7.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
+	words("EmptyFoxs     ·     v0.8.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
 
 func modal(page:String):
 	var c:=size*.5
@@ -506,7 +506,7 @@ func modal(page:String):
 			var points:int=game.wild.trade.free_points()
 			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
-			words("%s    ·    %d FPS в игре    ·    v0.7.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
+			words("%s    ·    %d FPS в игре    ·    v0.8.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
 			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
 			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)

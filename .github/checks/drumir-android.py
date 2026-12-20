@@ -51,7 +51,7 @@ def run():
     installed = adb("install", "-r", "game.apk", timeout=180)
     assert "Success" in installed, installed
     version = adb("shell", "pm", "list", "packages", "--show-versioncode", package)
-    assert package in version and "versionCode:11" in version, version
+    assert package in version and "versionCode:12" in version, version
     print(version)
     time.sleep(6)
     adb("logcat", "-c")

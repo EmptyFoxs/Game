@@ -4,22 +4,26 @@ extends RefCounted
 # joint, no processing callbacks. Decorations never change sword reach or sockets.
 const BONES := ["weapon", "chest", "head", "mantle"]
 const SOCKET := "EquippedPiece"
-const GILT := [Color("ffcc78"), Color("dcecf2")]
-const STEEL := [Color("be6234"), Color("407f9f")]
-const ENAMEL := [Color("702826"), Color("1f355a")]
-const JEWEL := [Color("ff8e45"), Color("65fff8")]
+const GILT := [Color("ffcc78"), Color("dcecf2"), Color("e6b15e")]
+const STEEL := [Color("be6234"), Color("407f9f"), Color("158b85")]
+const ENAMEL := [Color("702826"), Color("1f355a"), Color("063846")]
+const JEWEL := [Color("ff8e45"), Color("65fff8"), Color("9bffca")]
 const WOOL := [[Color("cc522d"), Color("a82a24"), Color("9b1530")],
-	[Color("337ca0"), Color("2747a0"), Color("262163")]]
+	[Color("337ca0"), Color("2747a0"), Color("262163")],
+	[Color("0c837b"), Color("075f60"), Color("003d4a")]]
 var light:Color
 var mid:Color
 var shade:Color
 var gem:Color
 var cold:bool
+var tide:bool
 var rank:int
 var vertices:=PackedVector3Array()
 var colors:=PackedColorArray()
 var normals:=PackedVector3Array()
 var cache:Dictionary={}
+
+func _line(value:int)->int:return int(value>3)+int(value>6)
 
 func dress(body,items:Array):
 	if not is_instance_valid(body) or not is_instance_valid(body._rig) or body._job<0:return
@@ -33,9 +37,10 @@ func dress(body,items:Array):
 			if val>0 and prev.get_meta("design")==key:continue
 			prev.free()
 		if val<=0:continue
-		cold=val>3
-		rank=val-3 if cold else val
-		var side:=int(cold)
+		var side:=_line(val)
+		cold=side==1
+		tide=side==2
+		rank=val-side*3
 		light=GILT[side]
 		mid=STEEL[side].lightened(.065*(rank-1))
 		shade=ENAMEL[side]
@@ -58,7 +63,7 @@ func dress(body,items:Array):
 	# Actor.outfit restores the original colors first. These materials are local
 	# to the actor, so this never changes NPCs or the player's summoned echo.
 	if items[0]:
-		var color:Color=JEWEL[int(items[0]>3)]
+		var color:Color=JEWEL[_line(items[0])]
 		body._garb["Edge"].albedo_color=color.lerp(Color.WHITE,.43)
 		body._garb["Rune"].albedo_color=color
 		body._garb["Rune"].emission=color
@@ -71,14 +76,14 @@ func dress(body,items:Array):
 	else:
 		leather.albedo_color=leather.get_meta("unworked")
 	if items[1]:
-		var side:=int(items[1]>3)
+		var side:=_line(items[1])
 		var tier:=int(items[1])-side*3
 		body._garb["Plate"].albedo_color=STEEL[side].lightened(.10*(tier-1))
 		body._garb["Inlay"].albedo_color=GILT[side]
 		body._garb["Plate"].roughness=.54-.045*tier
-		leather.albedo_color*=Color("ffd19a") if side==0 else Color("87adc7")
+		leather.albedo_color*=[Color("ffd19a"),Color("87adc7"),Color("5eb6a1")][side]
 	if items[3]:
-		var side:=int(items[3]>3)
+		var side:=_line(items[3])
 		body._garb["Cloth"].albedo_color=WOOL[side][items[3]-1-side*3]
 
 func _finish()->ArrayMesh:
@@ -139,6 +144,10 @@ func _arc(a:Vector3,b:Vector3,c:Vector3,r1:float,r2:float,tint:Color,segments:=6
 		r=s
 
 func _jewel(pos:Vector3,w:float,h:float,dir:=1.):
+	if tide:
+		_rod(pos,pos+Vector3.BACK*dir*w*.4,w*.91,w,light,10)
+		_pearl(pos+Vector3.BACK*dir*w*.62,w*.83)
+		return
 	for layer in 2:
 		var f:=1.0 if layer==0 else .7
 		var o:Vector3=pos+Vector3.BACK*dir*(0 if layer==0 else w*.39)
@@ -146,6 +155,21 @@ func _jewel(pos:Vector3,w:float,h:float,dir:=1.):
 		var edges:=[o+Vector3.UP*h*f,o+Vector3.RIGHT*w*f,o+Vector3.DOWN*h*f,o+Vector3.LEFT*w*f]
 		for i in 4:
 			_facet(edges[i],edges[(i+1)%4],tip,light if layer==0 else gem.lightened(.42 if i==0 else 0.))
+
+# One faceted bead, batched into the same surface as the mount.
+func _pearl(center:Vector3,r:float):
+	for i in 8:
+		var a:=TAU*i/8.
+		var b:=TAU*(i+1)/8.
+		var v:=Vector3(cos(a),0,sin(a))*r
+		var u:=Vector3(cos(b),0,sin(b))*r
+		for sign_y in [-1.,1.]:
+			var up:=Vector3.UP*r*float(sign_y)
+			var p:=center+up*.64+v*.74
+			var q:=center+up*.64+u*.74
+			var tone:=Color("fff1eb") if sign_y>0 else Color("a5c4dd")
+			_quad(center+v,center+u,q,p,tone.lerp(gem,.18))
+			_facet(p,q,center+up,Color.WHITE if sign_y>0 else Color("8699cb"))
 
 # A folded leaf tapers along its axis, raised center with a contrasting vein.
 func _leaf(start:Vector3,end:Vector3,w:float,normal:Vector3,tint:Color):
@@ -169,7 +193,13 @@ func _weapon(job:int):
 		for side in [-1,1]:
 			var s:=float(side)
 			var width:=184.+rank*14.
-			if cold:
+			if tide:
+				# Twin tines leave the staff's casting socket clear.
+				var knuckle:=Vector3(width*s,990,0)
+				_arc(Vector3(0,756,0),Vector3(width*s,812,0),knuckle,26,17,light)
+				_leaf(knuckle,Vector3((width+12)*s,1175+rank*23,0),38,Vector3.BACK,mid)
+				_pearl(knuckle,30.)
+			elif cold:
 				_arc(Vector3(0,740,0),Vector3(width*1.72*s,868,0),Vector3(width*s,1160+rank*34,0),21,1,light)
 			else:
 				_arc(Vector3(width*s,957,0),Vector3(width*s,1155,0),Vector3(80*s,1220,0),14,3,light)
@@ -183,6 +213,10 @@ func _weapon(job:int):
 		for side in [-1,1]:
 			var s:=float(side)
 			var wing:=Vector3((188+rank*14)*s,y+(61 if cold else -28),0)
+			if tide:
+				wing.y=y+110.
+				_leaf(wing-Vector3(24*s,51,0),wing+Vector3(-44*s,54,0),31,Vector3.BACK,light)
+				_pearl(wing,22.)
 			_arc(Vector3(0,y,0),Vector3(117*s,y+32,0),wing,21,5,light)
 			_leaf(Vector3(34*s,y,0),wing+Vector3(0,47,0),30,Vector3.BACK,mid)
 			_jewel(Vector3(0,y+9,27*s),37,64,s)
@@ -230,6 +264,11 @@ func _pauldrons():
 		for n in rank:
 			var root:=Vector3((201+49*n)*s,227,4)
 			var tip:=Vector3((outer+25+9*n)*s,324+rank*13-39*n,-48)
+			if tide:
+				# Scalloped ribs on the pauldrons.
+				var clasp:=_shoulder(s,outer-24-31*n,1.18)
+				_pearl(clasp+Vector3(0,3,7),16.)
+				tip=Vector3((outer+22-48*n)*s,300+27*n,-80-21*n)
 			_leaf(root,tip,33,Vector3.BACK,mid)
 			_rod(root,tip,6.,1.,light,4)
 		_arc(Vector3(212*s,152,157),Vector3(91*s,92,266),Vector3(0,32,246),7,8,light)
@@ -244,6 +283,12 @@ func _diadem():
 		_arc(ear,Vector3(125*s,208,-159),Vector3(0,217,-164),15,7,mid)
 		if cold:
 			_arc(ear,Vector3(270*s,230,-67),Vector3((194-18*rank)*s,345+rank*40,-140),30,1,light,8)
+		if tide:
+			for j in 3:
+				var p:=Vector3(35*s*j+18*s,185,158-j*9)
+				var tip:=p+Vector3(44*s,100+21*rank-26*j,-32)
+				_leaf(p,tip,24,Vector3.BACK,mid)
+				_pearl(tip,14.-j)
 		for i in rank:
 			var start:=ear+Vector3(0,7,36-37*i)
 			var end:=Vector3((222-i*12)*s,302+48*rank-45*i,-84-i*57)
@@ -259,6 +304,12 @@ func _mantle():
 		var pin:=Vector3(s*205,-45,-116)
 		_arc(pin,Vector3(145*s,-220,-296),crest,15,12,light,7)
 		_rod(pin,pin+Vector3(0,0,-12),32,24,mid,8)
+		if tide:
+			# Anchor embroidered on the back of the cloak.
+			var fluke:=Vector3(161*s,-417,-335)
+			_arc(Vector3(0,-522,-337),Vector3(118*s,-498,-339),fluke,15,9,light)
+			_leaf(fluke+Vector3(-16*s,-31,0),fluke+Vector3(33*s,33,0),29,Vector3.FORWARD,light)
+			_pearl(Vector3(92*s,-362,-319),17.)
 		for i in range(rank+1):
 			var end:=Vector3(s*(295-30*i),-108-i*118,-196-i*32)
 			_leaf(crest+Vector3(s*32,-20*i,-13*i),end,42,Vector3.FORWARD,mid)

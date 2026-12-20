@@ -1,13 +1,26 @@
 'use strict';
 const start=document.getElementById('start'),meter=document.getElementById('progress'),msg=document.getElementById('msg'),intro=document.getElementById('intro');
 const touch=navigator.maxTouchPoints>0;
-msg.textContent=touch?'Для игры поверни телефон горизонтально.':'Движение — WASD. Управление доступно в меню паузы.';
+const guideDialog=document.getElementById('guide');
+document.getElementById('guide-open').addEventListener('click',()=>{
+  if(typeof guideDialog.showModal!=='function'){window.open('map.png?v=080','_blank','noopener');return}
+  guideDialog.showModal();
+  guideDialog.scrollTop=0;
+});
+const portrait=matchMedia('(orientation: portrait)');
+function showControls(){
+  msg.textContent=!touch?'Движение — WASD. Управление доступно в меню паузы.':
+    portrait.matches?'Для игры поверни телефон горизонтально.':'Движение — левым стиком. Способности — справа.';
+}
+showControls();
+portrait.addEventListener?.('change',showControls);
 function fail(e){
   console.error(e);intro.hidden=false;meter.hidden=true;
   msg.textContent='Не удалось загрузить игру. Проверь подключение или установи APK на Android.';
   start.disabled=false;start.textContent='Повторить';start.onclick=()=>location.reload();
 }
 start.onclick=async()=>{
+  portrait.removeEventListener?.('change',showControls);
   if(typeof Engine==='undefined'){fail(Error('Web engine'));return}
   if(Engine.getMissingFeatures({threads:false}).length){
     msg.textContent='Для игры нужен WebGL 2. Открой страницу в другом браузере или скачай APK для Android.';
@@ -31,9 +44,10 @@ start.onclick=async()=>{
       onExit:()=>{location.replace('../')}});
     await Promise.all([
       engine.init('index').then(()=>{core=1;update()}),
-      downloadParts('packs',64428344,'f95f2cf33fb83d78d64dc1a0cadbee3ff1380b49794df8f212d7c287b877e34f',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
+      downloadParts('packs',64487852,'a148ed834bca035288981f644433cab3c93b14ca70b9b752f56d563141edb74c',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
     ]);
     await engine.start();
+    if(guideDialog.open)guideDialog.close();
     intro.hidden=true;
     document.getElementById('canvas').focus();
   }catch(e){fail(e)}

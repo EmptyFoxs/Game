@@ -12,11 +12,11 @@ for (const link of document.querySelectorAll('a[data-apk]')) {
       if (!globalThis.crypto?.subtle) throw Error('Для проверки файла нужен HTTPS.');
       status.textContent = 'Не закрывай страницу. После загрузки проверим файл.';
       update('Загрузка 0%');
-      const data = await downloadParts(new URL('android',link.href).href,106981086,
-        '10065f48fd32983f7746a69575eec35389f2d84d634073daa71bae0784eb503d',
+      const data = await downloadParts(new URL('android',link.href).href,107039124,
+        'dceadfced3ccf04a3de6f385003b6881a7aed2e7446d22f7082207a3ed606dda',
         v => update(v === 1 ? 'Проверка…' : Math.floor(v*100)+'%'));
       link.href = URL.createObjectURL(new Blob([data], {type:'application/vnd.android.package-archive'}));
-      link.download = 'Echo-Drumir-0.7.apk';
+      link.download = 'Echo-Drumir-0.8.apk';
       update('Сохранить APK');
       status.textContent = 'Файл проверен. Если загрузка не началась, нажми «Сохранить APK».';
       link.click();

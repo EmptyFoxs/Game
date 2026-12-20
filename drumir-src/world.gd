@@ -202,12 +202,24 @@ func update_portrait():
 	var ratio:float=get_viewport().get_visible_rect().size.aspect()
 	var across:=Vector3(cos(YAW),0,-sin(YAW))
 	var away:=Vector3(sin(YAW),0,cos(YAW))
-	var focus:Vector3=hero.position+Vector3.UP*(.85 if draft.race==2 else (1.13 if draft.job==1 else 1.04))
+	var height:=.9 if draft.race==2 else 1.04
+	if draft.job==1:height+=.18
+	var focus:Vector3=hero.position+Vector3.UP*height
 	var viewport_w:float=maxf(1,get_viewport().get_visible_rect().size.x)
 	var axis:float=hud.creator.portrait_axis(viewport_w)/viewport_w
-	# Leave room for the outstretched blade even on 4:3 screens.
-	var dist:=(5.96 if draft.job==1 else 5.58)*maxf(1.,.46/maxf(.1,axis*ratio))
-	focus+=across*((1.-2.*axis)*Vector2(dist,.72).length()*tan(deg_to_rad(camera.fov*.5))*ratio)
+	# Keep the preview at a fixed scale as it turns. Only pan when the
+	# weapon would go beyond the left margin or under the creation card.
+	var dist:=(6.12 if draft.job==1 else 5.94)*maxf(1.,.45/maxf(.1,axis*ratio))
+	var depth:=Vector2(dist,.72).length()
+	var half_width:=tan(deg_to_rad(camera.fov*.5))*ratio
+	var shift:float=(1.-2.*axis)*depth*half_width
+	var tip:Vector3=hero.blade_points()[1]-focus
+	var tip_depth:=depth-tip.dot((away*dist+Vector3.UP*.72)/depth)
+	var frame_edge:float=hud.creator.panel_center(viewport_w)-hud.creator.panel_width(viewport_w)*.5-38.
+	var right_limit:float=1.-2.*(frame_edge-26.)/viewport_w
+	var left_limit:float=1.-52./viewport_w
+	shift=clampf(shift,tip.dot(across)+tip_depth*half_width*right_limit,tip.dot(across)+tip_depth*half_width*left_limit)
+	focus+=across*shift
 	camera.position=focus+away*dist+Vector3.UP*.72
 	camera.look_at(focus)
 
@@ -1046,7 +1058,7 @@ func update_hero(dt:float):
 				aim(hero,face)
 				var start:=xz(hero.position)
 				var speed:float=5.12*build.pace()*(1.+gear.speed())
-				if wild.sail():speed=10.4
+				if wild.sail():speed=10.4*(1.+gear.sailing())
 				elif wild.active and not wild.danger():speed*=1.32
 				move_unit(hero,travel.limit_length(1)*dt*speed)
 				if start.distance_squared_to(xz(hero.position))>.0000001:state="run"

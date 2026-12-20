@@ -67,6 +67,35 @@ func _forge(h,t,p:Vector2,width:float):
 		h.gem(Vector2(p.x+width*.5+float(i-1)*37.,p.y+63),10.,h.GOLD if i<t.strikes else DULL)
 		if i>=t.strikes:h.gem(Vector2(p.x+width*.5+float(i-1)*37.,p.y+63),7.,BACK)
 
+func _dials(h,t,p:Vector2,width:float):
+	for k in 2:
+		var step:int=t.voyage.wheels[k]
+		var at:=p+Vector2(width*(.25+.5*k),0)
+		var ink:Color=LIGHT if k==0 else Color("efad89")
+		h.draw_circle(at,72.,BACK)
+		h.draw_circle(at,72.,ink,false,2.,true)
+		h.draw_circle(at,43.,SALT,false,1.,true)
+		for j in 6:
+			var dir:=Vector2.UP.rotated(j*TAU/6.)
+			h.draw_line(at+dir*37.,at+dir*46.,ink,2.)
+			h.words(str(j),at+dir*57.,20,h.BLUE if j==0 else ink)
+		var needle:=Vector2.UP.rotated(step*TAU/6.)
+		h.draw_line(at-needle*14.,at+needle*37.,h.BLUE,4.,true)
+		h.gem(at+needle*37.,6.,h.BLUE)
+		h.gem(at,8.,ink)
+		h.words("Внешняя" if k==0 else "Внутренняя",at+Vector2.DOWN*94.,19,ink)
+
+func _ports(h,t,p:Vector2,width:float):
+	for i in range(21,27):
+		var y:=p.y+54.*(i-21)
+		var lit:bool=t.lit(i)
+		var current:bool=t.voyage.started and i==t.voyage.route and not lit
+		var col:Color=LIGHT if lit else (h.BLUE if current else DULL)
+		h.gem(Vector2(p.x+10.,y),8,col)
+		if not lit:h.gem(Vector2(p.x+10.,y),5,BACK)
+		_fit(h,t.w.hub_name(i),p.x+36.,y,width-134.,col,h.BODY,21,0.)
+		_fit(h,"Горит" if lit else ("Цель" if current else "Ур. %d"%t.w.level(i)),p.x+width,y,96.,col,h.BODY,18,1.)
+
 func _register(h,t,p:Vector2,width:float):
 	var lines:Array=[]
 	if t.facts.has("boy"):lines.append("Савва жив")
@@ -102,32 +131,46 @@ func draw(h,t):
 	h.rim(shell,16,h.GOLD,h.BRASS)
 	h.rim(shell.grow(-6.),12,h.BRASS,h.INK)
 	var x:=left+gap
-	_fit(h,t.book.subtitle(t),x,c.y-266.,cw,h.BLUE,h.BODY,19,0.)
-	_fit(h,t.book.head(t),x,c.y-205.,cw,LIGHT,h.TITLE,50,0.)
+	var marine:bool=t.voyage.ocean_page(t)
+	if t.here=="log":
+		var tab:=(cw-18.)*.5
+		h.button("tale_city","Город без имени",Vector2(x+tab*.5,c.y-260.),tab,not marine,58.)
+		h.button("tale_sea","Шесть маяков",Vector2(x+cw-tab*.5,c.y-260.),tab,marine,58.)
+		_fit(h,t.book.subtitle(t),x,c.y-192.,cw,h.BLUE,h.BODY,19,0.)
+	else:
+		_fit(h,t.book.subtitle(t),x,c.y-266.,cw,h.BLUE,h.BODY,19,0.)
+		_fit(h,t.book.head(t),x,c.y-205.,cw,LIGHT,h.TITLE,50,0.)
 	_bar(h,Vector2(x,c.y-157.),cw)
 	var puzzle:bool=t.here in ["metal","pump"]
-	_paragraph(h,t.book.text(t),Vector2(x,c.y-122.),cw,240. if puzzle else 310.)
-	if t.here=="pump":_sluice(h,t,Vector2(x,c.y+147.),cw)
+	var dials:bool=t.here=="beacon22" and t.voyage.unlocked(22)
+	_paragraph(h,t.book.text(t),Vector2(x,c.y-122.),cw,150. if dials else (240. if puzzle else 297.))
+	if dials:_dials(h,t,Vector2(x,c.y+108.),cw)
+	elif t.here=="pump":_sluice(h,t,Vector2(x,c.y+147.),cw)
 	elif t.here=="metal":_forge(h,t,Vector2(x,c.y+132.),cw)
 	else:
 		var sub:String=t.brief() if t.here=="log" else ("Придорожная история" if t.here in t.EXTRAS else "Город без имени")
+		if marine and t.here!="log":sub="Шесть маяков  ·  %d/6"%t.voyage.count()
 		_fit(h,sub,x,c.y+194.,cw,h.GOLD,h.TITLE,30,0.)
 	_bar(h,Vector2(x,c.y+232.),cw)
 	var line:String=t.hint
+	if line.is_empty() and marine:
+		line="Жемчуг   %d     ·     Серебро   %d"%[t.g.gear.pearls,t.g.town.data.silver]
 	if line.is_empty():
 		line="Серебро   %d     ·     Руда   %d     ·     Кристаллы   %d"%[t.g.town.data.silver,t.g.gear.materials[0],t.g.gear.materials[4]]
 	_fit(h,line,x,c.y+269.,cw,h.HIGHLIGHT if t.hint!="" else DULL,h.BODY,20,0.)
 	var choices:Array=t.book.options(t)
 	var caption:="Твой выбор"
-	if choices.is_empty():caption="Последствия"
-	elif t.here=="log":caption="Какой след взять?"
+	if choices.is_empty():caption="Огни архипелага" if marine else "Последствия"
+	elif t.here=="log":caption="Выбери маяк" if marine else "Какой след взять?"
+	elif dials:caption="Две стрелки"
 	elif t.here=="pump":caption="Управление шлюзом"
 	elif t.here=="metal":caption="У горна"
 	elif t.here=="bell" and (t.facts.has("won") or t.facts.has("lull")):caption="Последний удар"
 	_fit(h,caption,mid,c.y-260.,rw,h.IVORY,h.TITLE,36)
 	h.linework(Vector2(mid,c.y-216.),rw*.46)
 	if choices.is_empty():
-		_register(h,t,Vector2(split+gap,c.y-145.),rw)
+		if marine:_ports(h,t,Vector2(split+gap,c.y-145.),rw)
+		else:_register(h,t,Vector2(split+gap,c.y-145.),rw)
 	else:
 		var first:float=-151. if choices.size()==4 else -133. if choices.size()==3 else -80.
 		var step:float=104. if choices.size()==4 else 126.
@@ -135,6 +178,7 @@ func draw(h,t):
 			var entry:Array=choices[i]
 			var y:=c.y+first+step*i
 			var primary:bool=(i==0 and t.here not in ["guard","cave","log","time","font"]) or (t.here=="log" and entry[0]=="track"+str(t.path))
+			if marine:primary=entry[0]=="port"+str(t.voyage.route) if t.here=="log" else choices.size()==1
 			h.button("tale_"+entry[0],entry[1],Vector2(mid,y),rw,primary,62.)
 			_fit(h,entry[2],mid,y+48.,rw,MIST,h.BODY,18)
 	h.button("tale_close","Закрыть" if t.here in ["end","log"] else "Вернуться",Vector2(mid,c.y+265.),rw*.78,false,60.)

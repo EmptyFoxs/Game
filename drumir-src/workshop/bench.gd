@@ -7,15 +7,17 @@ const COLD:=Color("93d6ec")
 const PALE:=Color("c4d2d3")
 const GOOD:=Color("92e3bb")
 const BAD:=Color("ff9880")
-const LINES:=[WARM,COLD]
-const RESOURCE:=[Color("b1c7d4"),Color("c28552"),Color("e5996f"),Color("c8c692"),Color("67caf1"),Color("c09afd")]
+const TIDE:=Color("68ebc1")
+const LINES:=[WARM,COLD,TIDE]
+const RESOURCE:=[Color("b1c7d4"),Color("c28552"),Color("e5996f"),Color("c8c692"),Color("67caf1"),Color("c09afd"),TIDE]
 const HINT:=[
 	"Руда • Ищи жилы в копях или загляни на рынок поселения.",
 	"Древесина • Руби деревья в Зелёном лесу или купи на рынке.",
 	"Шкуры • Добывай в лесу и в боях со зверями. Проверь рынок.",
 	"Лён • Собирай на полях за воротами и в болотах. Проверь рынок.",
 	"Кристалл • Ищи в шахтах и среди ледников. Проверь рынок.",
-	"Эссенция • Побеждай главарей и исследуй глушь. Проверь рынок."]
+	"Эссенция • Побеждай главарей и исследуй глушь. Проверь рынок.",
+	"Жемчуг • Ищи сундуки в море, зажигай маяки и побеждай хранителей островов."]
 
 func _fitted(h,content:String,p:Vector2,px:int,col:Color,font,width:float,align:=.5):
 	while px>16 and font.get_string_size(content,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width:px-=1
@@ -35,7 +37,7 @@ func _chip(h,cmd:String,p:Vector2,size:Vector2,title:String,tint:Color,active:bo
 	h.draw_colored_polygon(h.bevel(b,8),Color(border,.21 if active else .08))
 	h.rim(b,8,border,Color(border,.62))
 	h.zones[cmd]=b
-	h.words(title,p,31 if title in ["‹","›"] else 22,tint if active else h.IVORY)
+	_fitted(h,title,p,31 if title in ["‹","›"] else 22,tint if active else h.IVORY,h.BODY,size.x-10)
 	if check:h.gem(p+Vector2(size.x*.5-17,0),6,GOOD)
 
 func _symbol(h,origin:Vector2,kind:int,col:Color,scale:float,job:int=0):
@@ -70,6 +72,19 @@ func _symbol(h,origin:Vector2,kind:int,col:Color,scale:float,job:int=0):
 
 func _resource(h,c:Vector2,index:int):
 	var rgba:Color=RESOURCE[index]
+	if index==6:
+		# Nacre over a small, fluted shell.
+		for i in range(-3,4):
+			var ray:=Vector2.UP.rotated(i*.44)
+			var foot:=c+Vector2(0,12)
+			var end:=foot+ray*(26.-absf(i)*3.)
+			h.draw_line(foot,end,rgba.darkened(.5 if i%2 else .21),6.,true)
+			h.draw_circle(end,3.,rgba,true,-1,true)
+		h.draw_circle(c+Vector2(0,3),11.,Color("295167"),true,-1,true)
+		h.draw_circle(c+Vector2(0,2),9.,Color("a7cee3"),true,-1,true)
+		h.draw_circle(c,7.,Color("ffe5de"),true,-1,true)
+		h.draw_circle(c+Vector2(-2,-3),4.,Color.WHITE,true,-1,true)
+		return
 	var shape:Array
 	match index:
 		0:shape=[[-15,5],[-10,-10],[2,-14],[12,-7],[15,5],[5,13],[-7,12]]
@@ -87,15 +102,15 @@ func _resource(h,c:Vector2,index:int):
 	if index==5:h.gem(c+Vector2(0,3),5,Color("eedcff"))
 
 func _stock(h,gear,b:Rect2):
-	h.words("Мастерская",b.position+Vector2(2,34),47,h.IVORY,h.TITLE,0)
-	var sw:=(b.size.x-260)/6.
-	for i in 6:
-		var left:=b.position+Vector2(260+i*sw,0)
-		var center:=left+Vector2(27,34)
+	_fitted(h,"Мастерская",b.position+Vector2(2,34),43,h.IVORY,h.TITLE,200,0.)
+	var sw:=(b.size.x-214)/7.
+	for i in 7:
+		var left:=b.position+Vector2(214+i*sw,0)
+		var center:=left+Vector2(23,34)
 		h.draw_line(left+Vector2(1,11),left+Vector2(1,55),Color(h.BRASS,.5),1.)
 		_resource(h,center,i)
-		_fitted(h,gear.MATERIALS[i],left+Vector2(51,19),18,RESOURCE[i],h.BODY,sw-53.,0.)
-		_fitted(h,str(gear.materials[i]),left+Vector2(51,45),23,h.IVORY,h.BODY,sw-53.,0.)
+		_fitted(h,gear.label(i),left+Vector2(45,19),18,RESOURCE[i],h.BODY,sw-50.,0.)
+		_fitted(h,str(gear.stock(i)),left+Vector2(45,45),23,h.IVORY,h.BODY,sw-50.,0.)
 		h.zones["gear_info"+str(i)]=Rect2(left,Vector2(sw,66))
 
 func _inventory(h,gear,b:Rect2):
@@ -103,9 +118,9 @@ func _inventory(h,gear,b:Rect2):
 	var c:=b.get_center()
 	var x:=b.position.x
 	var top:=b.position.y
-	h.words("На герое",Vector2(c.x,top+40),33,h.IVORY,h.TITLE)
+	h.words("На герое",Vector2(c.x,top+32),33,h.IVORY,h.TITLE)
 	for i in 4:
-		var r:=Rect2(x+16,top+76+i*87,b.size.x-32,79)
+		var r:=Rect2(x+16,top+62+i*77,b.size.x-32,70)
 		var p:=r.get_center()
 		var value:int=gear.worn[i]
 		var selected:bool=i==gear.slot
@@ -119,16 +134,17 @@ func _inventory(h,gear,b:Rect2):
 		_fitted(h,title,Vector2(x+86,p.y+13),22,h.IVORY if value else PALE,h.BODY,b.size.x-112,0.)
 		h.zones["gear_slot"+str(i)]=r
 	var count:Array=gear.pairs(gear.worn)
-	for i in 2:
+	for i in LINES.size():
 		var tint:Color=LINES[i]
-		var y:=top+438+29*i
-		var txt:="Рассвет • урон" if i==0 else "Сумерки • защита"
-		h.words(txt,Vector2(x+31,y),19,tint,h.BODY,0.)
+		var y:=top+386+29*i
+		var txt:String=gear.LINES[i]+" • "+["урон","защита","бег"][i]
+		_fitted(h,txt,Vector2(x+25,y),19,tint,h.BODY,b.size.x-139,0.)
 		for j in 4:
 			var crystal:=Vector2(b.end.x-94+18*j,y)
 			h.gem(crystal,7,tint)
 			if count[i]<=j:h.gem(crystal,5,BACK)
-	h.words("2 вещи  +2%    •    4 вещи  +4%",Vector2(c.x,top+494),17,PALE)
+	h.words("2 вещи  +2%    •    4 вещи  +4%",Vector2(c.x,top+473),17,PALE)
+	_fitted(h,"Лодка с «Приливом»  +10 / 20%",Vector2(c.x,top+496),17,TIDE,h.BODY,b.size.x-28)
 
 func _doll(h,gear,b:Rect2,tex,tint:Color):
 	var p:=b.get_center()
@@ -175,12 +191,12 @@ func _recipe(h,gear,b:Rect2,tint:Color):
 	var current:bool=gear.worn[gear.slot]==pick
 	var kept:bool=gear.owns(gear.slot,pick)
 	var missing:int=gear.missing()
-	var locked:bool=gear.made[gear.slot*2+gear.pattern]<gear.tier-1
+	var locked:bool=gear.made[gear.design(gear.slot,gear.pattern)]<gear.tier-1
 	var title:String=gear.item_name(gear.slot,pick)
 	h.words(title,Vector2(c.x,top+36),34,tint,h.TITLE)
-	for i in 2:
-		var p:=Vector2(left+(i+.5)*width*.5,top+97)
-		_chip(h,"gear_line"+str(i),p,Vector2(width*.5-9,55),gear.LINES[i],LINES[i],i==gear.pattern)
+	for i in LINES.size():
+		var p:=Vector2(left+(i+.5)*width/3.,top+97)
+		_chip(h,"gear_line"+str(i),p,Vector2(width/3.-9,55),gear.LINES[i],LINES[i],i==gear.pattern)
 	for i in 3:
 		var p:=Vector2(left+(i+.5)*width/3.,top+160)
 		var learned:bool=gear.owns(gear.slot,i+1+gear.pattern*3)
@@ -199,9 +215,9 @@ func _recipe(h,gear,b:Rect2,tint:Color):
 		for i in recipe:
 			var p:=Vector2(left+(j%2)*width*.5,top+339+floorf(j*.5)*50.)
 			_resource(h,p+Vector2(22,0),i)
-			h.words(gear.MATERIALS[i],p+Vector2(47,0),19,PALE,h.BODY,0.)
-			var qty:="%d / %d"%[gear.materials[i],recipe[i]]
-			_fitted(h,qty,p+Vector2(width*.5-12,0),20,GOOD if gear.materials[i]>=recipe[i] else BAD,h.BODY,width*.5-168,1.)
+			_fitted(h,gear.label(i),p+Vector2(46,0),19,TIDE if i==gear.PEARL else PALE,h.BODY,105,0.)
+			var qty:="%d / %d"%[gear.stock(i),recipe[i]]
+			_fitted(h,qty,p+Vector2(width*.5-12,0),20,GOOD if gear.stock(i)>=recipe[i] else BAD,h.BODY,width*.5-168,1.)
 			j+=1
 	var p:=Vector2(c.x,top+463)
 	if current:
@@ -211,7 +227,7 @@ func _recipe(h,gear,b:Rect2,tint:Color):
 	elif locked:
 		h.button("gear_previous","Сначала нужна ступень "+gear.RANKS[gear.tier-1],p,width-10,false,66)
 	elif missing>=0:
-		h.button("gear_info"+str(missing)+"_need","Где добыть • "+gear.MATERIALS[missing],p,width-10,false,66)
+		h.button("gear_info"+str(missing)+"_need","Где добыть • "+gear.label(missing),p,width-10,false,66)
 	else:
 		h.button("gear_wear","Создать и надеть",p,width-10,true,66)
 

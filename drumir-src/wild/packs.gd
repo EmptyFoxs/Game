@@ -11,6 +11,7 @@ var w
 var g
 var art=preload("res://wild/packs/wildlife.gd").new()
 var _expiry:={}
+var _guardians:={}
 var _ambushes:={}
 var _next_scan:=0.
 var _cache:={}
@@ -19,6 +20,7 @@ var _safe:=false
 
 func fresh():
 	_expiry.clear()
+	_guardians.clear()
 	_ambushes.clear()
 	reset()
 
@@ -29,6 +31,10 @@ func reset():
 
 func read_save(cfg):
 	fresh()
+	var cleared=cfg.get_value("packs","guardians",{})
+	if cleared is Dictionary:
+		for i in range(w.data.PORT_START,w.count()):
+			if cleared.get(i,false)==true:_guardians[i]=true
 	var saved=cfg.get_value("packs","cooldowns",{})
 	if saved is Dictionary:
 		for key in saved:
@@ -50,6 +56,7 @@ func read_save(cfg):
 			if valid:_ambushes[key]=a.duplicate(true)
 
 func write(cfg):
+	cfg.set_value("packs","guardians",_guardians.duplicate())
 	cfg.set_value("packs","cooldowns",_expiry.duplicate())
 	cfg.set_value("packs","ambushes",_ambushes.duplicate(true))
 
@@ -58,6 +65,7 @@ func boss_name(i:int)->String:return Book.DENS[i][0]
 func lair(i:int)->Vector2:
 	var row:Array=Book.DENS[i]
 	return w.center(i)+Vector2(row[2],row[3])
+func guardian_defeated(i:int)->bool:return _guardians.has(i)
 func boss_down(i:int)->bool:return _expiry.has("b%d/0"%i)
 
 func _quest_key(pos:Vector2)->String:return "q%d,%d"%[roundi(pos.x),roundi(pos.y)]
@@ -97,6 +105,9 @@ func _field(k:Vector2i)->Dictionary:
 	if not w.inside(p) or not w.data.land(p):return {}
 	var area:int=w.region(p)
 	if p.distance_to(w.center(area))<26. or p.distance_to(lair(area))<15.:return {}
+	# The western pier and crew occupy a narrow approach north of z=7.
+	var relative:Vector2=p-w.center(area)
+	if area>=w.data.PORT_START and relative.x<0. and absf(relative.y-3.5)<12.5:return {}
 	# The guard, salt and bell encounters are opened by a conversation.
 	# Random encounters must not add a second, visually identical wave.
 	for site in w.tales.sites():
@@ -330,5 +341,12 @@ func kill(f:Dictionary):
 	var advantage:int=g.town.level()-f.level
 	if advantage>5:xp=maxi(1,roundi(xp*maxf(.14,1.-(advantage-5)*.11)))
 	a.reward="+%d опыта  ·  +%d серебра"%[xp,silver]
+	# Cooldowns expire when the player leaves. First-clear rewards never do.
+	if boss and not a.story and a.region>=w.data.PORT_START:
+		if not guardian_defeated(a.region):
+			_guardians[a.region]=true
+			g.gear.add_pearl(2)
+			a.reward+="  ·  +2 жемчуга"
+		w.tales.guardian_down(a.region)
 	w.tales.kills(a.region,a.role,boss,a.story)
 	w.gain(xp,silver,loot)
