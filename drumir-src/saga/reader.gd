@@ -41,11 +41,11 @@ func _card(h,saga,b:int,p:Vector2):
 	h.gem(p+Vector2(188,28),6,edge)
 	if not sel:h.gem(p+Vector2(188,28),4,h.INK)
 	_fit(h,BOOK.TITLES[b],p.x+116,p.y+65,187,h.IVORY if open or sel else DIM,h.TITLE,29)
-	for j in BOOK.STEPS:
-		var dot:=p+Vector2(61+22*j,101)
-		h.gem(dot,6,edge if j<done else Color(edge,.5))
-		if j>=done:h.gem(dot,4,PAPER)
-	var status:="Завершена" if done==BOOK.STEPS else ("Глава %d"%(done+1) if open else "Впереди")
+	var rail:=Rect2(p+Vector2(36,98),Vector2(160,6))
+	h.draw_rect(rail,PAPER)
+	h.draw_rect(Rect2(rail.position,Vector2(160.*done/BOOK.STEPS,6)),edge)
+	for j in range(1,6):h.draw_rect(Rect2(rail.position+Vector2(j*160./6.,0),Vector2(2,6)),PAPER)
+	var status:="Завершена" if done==BOOK.STEPS else ("Глава %d / %d"%[done+1,BOOK.STEPS] if open else "Впереди")
 	if current and saga.receipt:status="Итог главы"
 	h.words(status,p+Vector2(116,124),17,edge if open or sel else DIM)
 
@@ -70,7 +70,8 @@ func _shelf(h,saga,p:Vector2):
 	_bar(h,aside+Vector2(30,120),437)
 	_paragraph(h,BOOK.INTRO[b],aside+Vector2(30,144),437,188)
 	var line:String="После книги «"+BOOK.TITLES[maxi(0,b-1)]+"»"
-	if valid:line="Завершено глав   %d  /  %d"%[done,BOOK.STEPS]
+	if current and not saga.imported.is_empty():line="Сохранённые главы пропускаются · ещё %d"%saga.imported.size()
+	elif valid:line="Завершено глав   %d  /  %d"%[done,BOOK.STEPS]
 	_fit(h,line,aside.x+249,aside.y+353,438,c,h.BODY,20)
 	var at:=aside+Vector2(249,413)
 	if current:
@@ -96,8 +97,9 @@ func _left(h,saga,i:int,p:Vector2):
 	var c:=_accent(saga.book(i))
 	_plate(h,Rect2(p,Vector2(526,468)),c)
 	h.medallion(p+Vector2(59,60),32,ICON[saga.book(i)],c)
-	_fit(h,ch[1],p.x+112,p.y+47,386,h.IVORY,h.TITLE,31,0.)
-	_fit(h,saga.g.wild.hub_name(ch[3][1]),p.x+112,p.y+79,386,c,h.BODY,19,0.)
+	h.button("saga_cast","Облик",p+Vector2(443,59),132,false,63)
+	_fit(h,ch[1],p.x+108,p.y+47,256,h.IVORY,h.TITLE,31,0.)
+	_fit(h,saga.g.wild.hub_name(ch[3][1]),p.x+108,p.y+79,256,c,h.BODY,19,0.)
 	_bar(h,p+Vector2(30,116),466)
 	var echo:String=saga.echo(i)
 	if saga.view=="chapter" and saga.scout==3:echo="Разведка завершена. Отряд прошёл без боя."
@@ -205,6 +207,7 @@ func _encounter(h,saga,p:Vector2):
 	var kind:String=e[0]
 	h.words("Донесение разведки" if saga.scout==2 else SUBTITLES[kind],p+Vector2(329,38),31,h.HIGHLIGHT,h.TITLE)
 	if kind=="vow":
+		if not saga.rewarded(saga.current()):h.words("Решение повлияет на земли и отношения кланов",p+Vector2(329,83),18,DIM)
 		for n in 2:
 			var at:=p+Vector2(329,137+166*n)
 			var line:="Забота   ·   2 льна" if n==0 else "Дозор   ·   1 кристалл"
@@ -253,7 +256,7 @@ func _chapter(h,saga,p:Vector2):
 	_footer(h,saga,p)
 	if history:h.words("Записи разведчика",p+Vector2(1045,654),24,h.GOLD)
 	else:
-		var seen:bool=saga.current()<saga.paid
+		var seen:bool=saga.rewarded(saga.current())
 		var line:="Итог главы" if saga.receipt else ("Повторное прохождение" if seen else "+%d опыта   ·   +%d серебра"%[saga.xp(i),saga.silver(i)])
 		_fit(h,line,p.x+1048,p.y+654,350,JADE,h.BODY,21)
 

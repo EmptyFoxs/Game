@@ -20,6 +20,11 @@ class Expedition:
 	var locals:={"region":0,"kind":"city","active":false}
 	var wild:
 		get:return self
+	var politics:
+		get:return self
+	var consequences:=0
+	func change(_region:int,_good:bool,_title:String):
+		consequences+=1
 	var logbook:=""
 	var xp:=0
 	var coins:=0
@@ -131,6 +136,28 @@ func puzzles():
 	check(trials.sail(0,0)==-1 and trials.sail(0,1)==10,"unsafe pairs")
 	check(trials.sail(10,1)==0 and trials.sail(10,0)==-1,"return boat")
 
+func migration():
+	var cfg:=ConfigFile.new()
+	var old:=[]
+	for i in 54:old.append((i%2) if BOOK.LEGACY[i][4][0]=="vow" else -1)
+	for end in 55:
+		cfg.set_value("saga","answers",old.slice(0,end))
+		cfg.set_value("saga","paid",end)
+		cfg.set_value("saga","active",true)
+		s.read_save(cfg)
+		check(s.current()==mini(1,end) and s.active,"first unseen after import")
+		for i in 54:check(s.rewarded(BOOK.expanded(i))==(i<end),"old loot")
+		g.save_game()
+		reload()
+		for i in 270:
+			if s.current()!=i or s.finished():continue
+			check(not s.rewarded(i),"new mission not paid")
+			s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
+			s._advance()
+		check(s.finished(),"import finished")
+		for i in end:check(s.answers[BOOK.expanded(i)]==old[i],"preserve decision")
+	s.fresh()
+
 func begin():
 	root.disable_3d=true
 	g=Expedition.new()
@@ -145,6 +172,8 @@ func begin():
 	s.signal_event("city",0,"")
 	check(s.count==0,"no hidden start")
 	puzzles()
+	migration()
+	s.open()
 	await snap("shelf")
 	await tap("book8",true)
 	s.command("saga_play")
@@ -159,6 +188,7 @@ func begin():
 	check(not s.active,"pause persisted")
 	var titles:=[]
 	var first:=[]
+	var chapter_titles:={}
 	for path in 3:
 		var visible:=path==0
 		var choice_no:=0
@@ -168,26 +198,34 @@ func begin():
 			check(s.view=="ending","cancel before replay")
 			await tap("repeat",false)
 			await tap("again",false)
-			check(s.view=="chapter" and s.answers.is_empty() and s.paid==54,"replay reset")
+			check(s.view=="chapter" and s.answers.is_empty() and s.paid==270,"replay reset")
 			reload()
 		for i in s.TOTAL:
+			if path==0:
+				var record:Array=BOOK.CHAPTERS[i]
+				check(not chapter_titles.has(record[0]),"duplicate "+record[0])
+				chapter_titles[record[0]]=true
+				check(record[3][1] in range(MAP.NAMES.size()),"location in range")
 			if s.view=="shelf":await tap("play",visible)
 			if not s.active or s.current()!=i:
 				check(false,"start chapter "+str(i))
 				return finish()
-			if path==2 and s.goal()[0]=="kill":
-				if i==2:
+			if path==2 and BOOK.SCOUT.has(i):
+				if i==10:
 					s.signal_event("kill",1,"worker")
 					await tap("scout",true)
 					reload()
 					check(s.scout==1 and not s.ready(),"scouting after first enemy")
 					await tap("fight",true)
 					check(s.count==1 and s.scout==0,"retain combat progress")
-				await tap("scout",i==2)
+				await tap("scout",i==10)
 				reload()
 				check(s.goal()[0]=="room" and s.scout==1,"reconnaissance")
 			var goal:Array=s.goal()
 			var extra:String=s.detail()
+			var event_detail:String=extra
+			if goal[0]=="meet":event_detail=s.speaker()
+			elif goal[0]=="boss":event_detail="dungeon"
 			if visible and i==0:await snap("route")
 			check(s.short_goal()!="" and s.short_goal().length()<=28,"tracker")
 			s.command("saga_pick0")
@@ -197,18 +235,18 @@ func begin():
 			var progress:int=s.count
 			s.signal_event("none",goal[1],extra)
 			s.signal_event(goal[0],-1,extra)
-			if extra!="":s.signal_event(goal[0],goal[1],"unknown")
+			if event_detail!="":s.signal_event(goal[0],goal[1],"unknown")
 			check(s.count==progress and not s.ready(),"irrelevant events")
 			for n in s.needed():
 				if n>0:reload()
-				s.signal_event(goal[0],goal[1],extra)
-			s.signal_event(goal[0],goal[1],extra)
+				s.signal_event(goal[0],goal[1],event_detail)
+			s.signal_event(goal[0],goal[1],event_detail)
 			check(s.ready() and (s.scout==2 or s.count==s.needed()),"goal")
 			reload()
 			if s.scout==2:
 				for n in 4:
-					await tap("hint",i==2)
-					await tap("pick"+str(s.suggested),i==2)
+					await tap("hint",i==10)
+					await tap("pick"+str(s.suggested),i==10)
 					reload()
 				check(s.scout==3 and not s.receipt,"reconnaissance dispatch")
 			var entry:Array=s.scene(i)
@@ -243,14 +281,14 @@ func begin():
 			check(g.xp-before==(0 if was_paid else s.xp(i)) and s.answers.size()==i+1,"single grant")
 			reload()
 			check(s.awarded==not was_paid,"reward shown")
-			if i==6:check(s.bond()==(1 if path==1 else 0),"companion")
+			if i==30:check(s.bond()==s.answers[30],"companion")
 			await tap("next",visible)
-			if i==5 and visible:
+			if i==29 and visible:
 				check(s.view=="shelf" and s.selected==1,"book two")
 				await tap("book0",true)
 				await tap("history",true)
 				await tap("prev",true)
-				check(s.diary==4,"archive")
+				check(s.diary==28,"archive")
 				await tap("forward",true)
 				await tap("back",true)
 				await tap("book1",true)
@@ -258,8 +296,8 @@ func begin():
 		check(s.view=="ending" and s.finished() and s.short_goal()=="","ending")
 		if visible:await snap("ending")
 		titles.append(s.ending())
-		if path==0:first=[g.xp,g.coins,g.items.duplicate()]
-		check([g.xp,g.coins,g.items]==first,"no replay loot")
+		if path==0:first=[g.xp,g.coins,g.items.duplicate(),g.consequences]
+		check([g.xp,g.coins,g.items,g.consequences]==first,"no replay loot")
 		reload()
 		check(s.view=="ending","ending persists")
 	check(titles[0]!=titles[1] and titles[1]!=titles[2] and titles[0]!=titles[2],"three titles")

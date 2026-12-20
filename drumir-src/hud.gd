@@ -438,7 +438,7 @@ func title_screen():
 	var links_y:=y+(292 if game.has_save else 226)
 	story_link("prologue","Пролог",Vector2(x,links_y))
 	menu_icon("sound",Vector2(size.x-57,51))
-	words("EmptyFoxs     ·     v0.9.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
+	words("EmptyFoxs     ·     v0.10.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
 
 func modal(page:String):
 	var c:=size*.5
@@ -510,7 +510,7 @@ func modal(page:String):
 			var points:int=game.wild.trade.free_points()
 			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
-			words("%s    ·    %d FPS в игре    ·    v0.9.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
+			words("%s    ·    %d FPS в игре    ·    v0.10.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
 			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
 			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)
@@ -518,7 +518,7 @@ func modal(page:String):
 			button("zoom","Вид · "+["Обычный","Ближе","Дальше"][game.zoom_mode],c+Vector2(128,84),236,false,60)
 			button("sheet","Персонаж",c+Vector2(-128,154),236,false,60)
 			button("help","Управление",c+Vector2(128,154),236,false,60)
-			button("journal" if game.in_city else "home","План города" if game.in_city else "В город",c+Vector2(-128,224),236,false,60)
+			button("journal" if game.in_city else "home","План города" if game.in_city else ("Отступить" if game.siege.active else "В город"),c+Vector2(-128,224),236,false,60)
 			button("title","В главное меню",c+Vector2(128,224),236,false,60)
 		"help":
 			var rows=[
@@ -840,13 +840,16 @@ func _draw():
 	elif game.page=="title":title_screen()
 	elif game.page=="profiles":game.profiles.draw(self)
 	elif game.page=="saga":game.saga.draw(self)
+	elif game.page=="politics":game.politics.draw(self)
+	elif game.page=="castbook":game.castbook.draw(self)
 	elif game.page=="life":game.life.draw(self)
 	elif game.page=="stable":game.stable.draw(self)
 	elif game.page=="district":game.locals.draw(self)
 	elif game.page=="" and game.locals.active:
 		aim_guide()
 		if game.red>0:draw_rect(Rect2(Vector2.ZERO,size),Color(.8,0,0,minf(game.red,.23)))
-		game.locals.hud(self)
+		if game.siege.active:game.siege.hud(self)
+		else:game.locals.hud(self)
 		controls()
 	elif game.page=="talents":game.paths.draw(self)
 	elif game.page=="workshop":game.gear.draw(self)

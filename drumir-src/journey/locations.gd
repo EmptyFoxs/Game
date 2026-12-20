@@ -34,6 +34,8 @@ var stuck:=0.
 var prev:Vector2
 var guide:="sites"
 var sheet:=0
+var visitor:=""
+var withdraw_to_title:=false
 
 func setup(game):
 	g=game
@@ -65,6 +67,12 @@ func read_save(cfg):
 	energy=clampf(cfg.get_value("district","mana",1.),0.,1.)
 	bottles=clampi(cfg.get_value("district","flasks",3),0,5)
 	marks=cfg.get_value("district","marks",{})
+	if saved and cfg.get_value("district","kind","")=="siege":
+		# A suspended battle has no surviving troop nodes. Return safely
+		# to the city, with the same cost as a retreat and no victory loot.
+		g.politics.siege_result(region,false,level==1)
+		level=0
+		last=Vector2.ZERO
 func _capture():
 	health=g.hp/g.max_hp if g.hp>0 else 1.
 	energy=g.mana/g.max_mana if g.hp>0 else 1.
@@ -81,6 +89,8 @@ func unload():
 	if not active:return
 	stop()
 	active=false
+	g.castbook.clear()
+	if g.siege.active:g.siege.unload()
 	streets=null
 	hollows=null
 	nav.grids.clear()
@@ -91,7 +101,7 @@ func unload():
 	data={}
 	sites.clear()
 func _pos()->Vector2:return g.xz(g.hero.position)
-func hostile()->bool:return active and kind=="dungeon"
+func hostile()->bool:return active and kind in ["dungeon","siege"]
 func area()->int:return region if active else (w.region(w.pos()) if w.active else 0)
 func _tag(key:String)->String:return "%d/%d/%s"%[region,level,key]
 func done(key:String)->bool:return marks.has(_tag(key))
@@ -102,7 +112,7 @@ func slide(p:Vector2,d:Vector2,r:float)->Vector2:return nav.slide(p,d,r)
 func towards(p:Vector2,to:Vector2,r:float)->Vector2:return nav.towards(p,to,r)
 
 func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
-	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon"]:return
+	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon","siege"]:return
 	if not resume:
 		if not active or i!=region:origin="town" if g.in_city and i==0 else "world"
 		if place=="dungeon" and not hostile():under_city=active and kind=="city"
@@ -121,17 +131,25 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
 	root=Node3D.new()
 	root.name="District"
 	g.add_child(root)
-	if hostile():
+	if place=="siege":
+		level=int(floor_id==1)
+		data=g.siege.build(root,i,level==1)
+	elif place=="dungeon":
 		hollows=load("res://delves/hollows.gd").new()
 		level=clampi(floor_id,0,hollows.floors(i)-1)
 		data=hollows.build(root,i,level)
+		# A quest can lead back to a previously cleared chamber.
+		for k in ["chest","secret","boss"]:
+			if g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
 	else:
 		streets=load("res://districts/streets.gd").new()
 		data=streets.city(root,i) if place=="city" else streets.interior(root,i,place)
+		streets.present(g.politics.presentation(i))
 		if place=="house":g.life.decorate()
 	nav.setup(data)
 	for site in data.sites:sites[site.key]=site
-	if hostile():
+	if place=="city":_visitor()
+	if place=="dungeon":
 		if done("secret"):hollows.unlock()
 		else:nav.walls.append(data.gate)
 		for key in ["chest","chest2","relic"]:
@@ -153,9 +171,10 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
 	g.grace=1.5
 	g.panel("")
 	g.update_camera(1.)
-	if hostile():hollows.tick(0.,p)
+	if place=="siege":g.siege.start()
+	elif place=="dungeon":hollows.tick(0.,p)
 	else:streets.tick(0.,p)
-	if not resume:
+	if not resume and place!="siege":
 		g.note(data.title,2.4)
 		if hostile():g.emit_event("dungeon",i,str(level))
 		elif place=="city":g.emit_event("city",i)
@@ -163,6 +182,26 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
 			g.emit_event("room",i,place)
 			g.emit_event("interior",i,place)
 	g.save_game()
+
+func _visitor():
+	var names:Array=[]
+	for chapter in g.saga.BOOK.CHAPTERS:
+		if chapter[3][1]==region and chapter[3][0]=="meet" and chapter[1] not in names:names.append(chapter[1])
+	visitor=names[g.saga.answers.size()%names.size()] if not names.is_empty() else ""
+	if g.saga.targets("meet",region):visitor=g.saga.speaker()
+	if visitor.is_empty():return
+	# Keep the approach clear even in quarters with different street layouts.
+	for radius in [3.,4.6,2.,6.,7.5]:
+		for j in 16:
+			var spot:Vector2=data.start+Vector2.RIGHT.rotated(-PI*.25+j*TAU/16.)*radius
+			if not valid(spot,.55) or not clear_path(data.start,spot,.38):continue
+			var occupied:=false
+			for key in sites:
+				if sites[key].pos.distance_squared_to(spot)<3.24:occupied=true
+			if occupied:continue
+			var node:Node3D=g.castbook.spawn(root,visitor,spot)
+			sites["companion"]={"key":"companion","title":visitor,"pos":spot,"node":node}
+			return
 
 func _leave():
 	if kind in ROOMS:enter(region,"city",0,kind)
@@ -186,11 +225,14 @@ func _enemy(key:String,p:Vector2,role:String):
 	f.local_key=key
 	f.role=role
 	f.level=mini(40,w.level(region)+level+int(boss))
+	for event in ["secret","chest","boss"]:
+		if g.saga.targets(event,region):f.level=mini(f.level,g.town.level()+3+int(boss))
 	Bestiary.outfit(g,w.packs.art,f,role,region,w.biome(region),false,false)
 	f.active=false
 	f.cool=1.1
 	if boss:f.title="Хранитель · "+hollows.name_of(region)
 func engage(f:Dictionary,dt:float)->bool:
+	if g.siege.active:return g.siege.engage(f,dt)
 	if f.dead:return true
 	var p:Vector2=g.xz(f.node.position)
 	var dist:=p.distance_squared_to(_pos())
@@ -207,6 +249,9 @@ func danger()->bool:
 		if f.active and not f.dead and _pos().distance_squared_to(g.xz(f.node.position))<100.:return true
 	return false
 func kill(f:Dictionary):
+	if g.siege.active:
+		g.siege.kill(f)
+		return
 	if done(f.local_key):return
 	_mark(f.local_key)
 	var boss:bool=f.local_key=="boss"
@@ -264,6 +309,7 @@ func drive(dt:float,manual:Vector2)->Vector2:
 		return Vector2.ZERO
 	return (trail[0]-p).limit_length(dt*5.7)/maxf(.001,dt*5.7)
 func usable(key:String)->bool:
+	if g.siege.active:return g.siege.usable(key)
 	if not hostile():return true
 	if key=="boss":return false
 	if key=="relic" and not done("secret"):return false
@@ -292,7 +338,10 @@ func tap(pos:Vector2)->bool:
 	return true
 func tick(dt:float):
 	var p:=_pos()
-	if hostile():
+	if g.siege.active:
+		g.siege.tick(dt)
+		if g.resolving:return
+	elif kind=="dungeon":
 		hollows.tick(dt,p)
 		for i in data.traps.size():
 			var key:="trap"+str(i)
@@ -301,11 +350,12 @@ func tick(dt:float):
 			hollows.disarm(i)
 			if g.state=="dodge":g.note("Перекат через шипы")
 			else:
-				g.take_hit(12.+w.level(region)*.9,null,true)
+				g.take_hit(12.+minf(w.level(region),g.town.level()+5.)*.9,null,true)
 				g.note("Шипы! Перекат защищает от ловушки")
 				if g.hp<=0:return
 	else:
 		streets.tick(dt,p)
+		g.castbook.tick(dt,p)
 		for k in sites:
 			if sites[k].has("node"):sites[k].pos=g.xz(sites[k].node.global_position)
 	timer+=dt
@@ -317,6 +367,12 @@ func tick(dt:float):
 func use(key:String):
 	if not near(key) or not usable(key) or g.page!="":return
 	stop()
+	if g.siege.active:
+		if key=="exit":
+			withdraw_to_title=false
+			_menu("retreat")
+		else:g.siege.use(key)
+		return
 	if hostile() and danger():
 		g.note("Рядом враги. Сначала закончи бой")
 		return
@@ -345,6 +401,12 @@ func use(key:String):
 		"stable":g.stable.open()
 		"portal":_menu("portals")
 		"saga":g.saga.open()
+		"companion","landmark":
+			if key=="companion":
+				g.emit_event("meet",region,visitor)
+				g.emit_event("talk",region,visitor)
+			else:g.emit_event("landmark",region)
+			_menu(key)
 		_:
 			if kind=="city" and key in ROOMS:
 				enter(region,key)
@@ -356,13 +418,56 @@ func use(key:String):
 			g.life.greeting=sites[key].get("say","")
 			g.life.open(action,region)
 
+# Encounters use the existing roaming combat and save partial kills in the
+# pack ledger. Their makeup follows the scene, even after a den was cleared.
+const PATROLS={
+	"След Тузика":"scout worker","За когтем мантикоры":"guard archer","Под куполом":"archer guard scout",
+	"Звезда Оркуса":"guard scout shaman","На весах Ллос":"archer stalker guard","Последний зверолов":"stalker archer scout",
+	"Очередь на вылет":"guard archer guard","Ноль Пятый":"ember shaman stalker",
+	"Стая за спиной":"worker scout","Линия загонщиков":"archer archer","Стая в сумерках":"frost frost",
+	"Зов Чёрной Смерти":"stalker stalker","Комок Нервов":"ember shaman","Удержать выход":"guard archer",
+	"Шёлк на стрелах":"archer scout","Гул под мостовой":"frost frost","Тёплый песок":"marsh marsh",
+	"Тринадцатый след":"ember stalker","Слабое звено":"frost frost","Билет Бэрримора":"boar frost",
+	"След на хлысте":"sting sting","Охотники за богами":"stalker stalker","Ложная ветвь":"guard archer"
+}
+
+func _patrol(i:int)->Vector2:
+	var here:Vector2=w.center(i)
+	var den:Vector2=w.packs.lair(i)
+	var default_pos:Vector2=here+here.direction_to(den)*26.
+	if not g.saga.targets("kill",i):return default_pos
+	var number:int=g.saga.current()
+	var title:String=g.saga.BOOK.CHAPTERS[number][0]
+	var roles:=String(PATROLS.get(title,"guard scout archer")).split(" ")
+	var squad:=[]
+	for n in g.saga.needed()-g.saga.count:squad.append(roles[n%roles.size()])
+	for j in 36:
+		var side:Vector2=Vector2.RIGHT.rotated(TAU*(j+number*7)/36.)
+		var target:Vector2=here+side*28.
+		if w.region(target)!=i or not w.data.land(target) or target.distance_to(den)<20.:continue
+		if not w.valid(target,.85):continue
+		w.packs.ambush(target,squad)
+		return target
+	w.packs.ambush(default_pos,squad)
+	return default_pos
+
 func route(event:String,i:int,detail:String):
 	if i<0 or i>=w.count():return
 	if (hostile() and danger()) or (w.active and w.danger()):
 		g.panel("")
 		g.note("Заверши бой, чтобы отправиться в путь")
 		return
-	if event=="room" and detail in ROOMS:
+	if event=="siege":
+		g.start_siege(i,detail=="defend")
+	elif event in ["meet","landmark"]:
+		enter(i,"city")
+		_approach("companion" if event=="meet" else "landmark")
+	elif event in ["secret","chest","boss"]:
+		if event=="boss" and active and kind=="dungeon" and region==i and not done("boss"):
+			g.panel("")
+		else:enter(i,"dungeon")
+		_approach("down" if event=="boss" and sites.has("down") else event)
+	elif event=="room" and detail in ROOMS:
 		enter(i,"city")
 		_approach(detail)
 	elif event=="city":enter(i,"city")
@@ -391,8 +496,8 @@ func route(event:String,i:int,detail:String):
 				g.note("Запасы истощены. Ищи материалы за стенами")
 				return
 		elif event=="kill":
-			point=w.center(i)+w.center(i).direction_to(point)*26.
-			g.note("Ищи противников за городской чертой")
+			point=_patrol(i)
+			g.note("Следуй к отряду за городской чертой")
 		w.navigate(point)
 		w.auto_interact=key
 
@@ -412,6 +517,10 @@ func command(cmd:String)->bool:
 		enter(region,kind,level,"",true)
 		return true
 	if cmd=="world_open" and g.page=="title" or cmd in ["trail_begin","trail_town"]:saved=false
+	if g.siege.active and cmd in ["home","title"] and g.page=="pause":
+		withdraw_to_title=cmd=="title"
+		_menu("retreat")
+		return true
 	if cmd=="title" and active:g.save_game()
 	if cmd=="home" and active and g.page in ["dead","pause"]:saved=false
 	if cmd=="retry" and active and g.page=="dead":
@@ -433,6 +542,12 @@ func command(cmd:String)->bool:
 	if g.page!="district":return false
 	match cmd:
 		"guide_back":back()
+		"guide_retreat":
+			if guide=="retreat" and g.siege.active:
+				g.finish_siege(false)
+				if withdraw_to_title:g.command.call_deferred("title")
+		"guide_council":g.politics.open()
+		"guide_heroes":g.castbook.open(visitor if kind=="city" and active and visitor!="" else "Лаит")
 		"guide_prev":sheet=maxi(0,sheet-1)
 		"guide_next":sheet+=1
 		"guide_replay":_menu("restart")

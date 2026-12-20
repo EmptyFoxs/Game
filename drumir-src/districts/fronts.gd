@@ -2,18 +2,34 @@ extends "res://wild/places/harbours.gd"
 
 # Wrapping the original atelier keeps each complete house, its shutters,
 # canopy, flowerpots and signs on a single material / one draw call.
+var province:=0
 var biome: String
+const LOCAL_COLORS = {
+	2:["d7c698","7d1e26","494447","f6ac67"], 16:["716383","65245e","241d35","65d6bc"],
+	17:["817679","963c38","4b3444","ceaf8c"], 18:["685567","731e4e","241e32","f06986"],
+	27:["868c97","70413b","454554","ec9781"], 28:["b99f71","4a8843","274730","59e7c7"],
+	29:["837b78","696854","555b73","867aff"], 30:["5c3c46","b91d2a","20162d","ee5630"],
+	31:["d8c49e","a03f29","8a553d","f6c867"], 32:["d8be97","4e922f","236646","90e571"],
+	33:["cedebc","287952","206350","4dffba"], 34:["716f83","452b6e","332950","ab8bf9"],
+	35:["deb393","ad592a","756749","f4be5c"]
+}
 
-func build(palette:int,theme:String,kind:String)->ArrayMesh:
+func _local(palette:int,theme:String,kind:String):
 	id=palette
 	biome=theme
 	rng.seed=12371+id*319+kind.hash()
-	wall=Color(HERALDRY[id][0])
-	cloth=Color(HERALDRY[id][1])
-	roof=Color(HERALDRY[id][2])
-	light=Color(HERALDRY[id][3])
+	var swatch:Array=LOCAL_COLORS.get(province,HERALDRY[id])
+	wall=Color(swatch[0])
+	cloth=Color(swatch[1])
+	roof=Color(swatch[2])
+	light=Color(swatch[3])
+
+func build(palette:int,theme:String,kind:String)->ArrayMesh:
+	_local(palette,theme,kind)
 	match kind:
 		"castle":_keep()
+		"square":_square()
+		"arch":_arch()
 		"chapel":
 			_temple()
 			_portal(0,.35,1.88,.75,2.77,true)

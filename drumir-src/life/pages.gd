@@ -68,7 +68,7 @@ func make(l)->Dictionary:
 		"exports":
 			for n in 3:_row(v,Lore.GOODS[n],"В сумке   × %d"%l.goods[n],WORK_ICON[n])
 			_body(v,Lore.GOODS[i],"Предложи скупщику готовую работу из мастерской. Городская репутация и звание в Союзе купцов повышают цену.",
-				["Ставка   %d    ·    Надбавка   +%d"%[Lore.PRICES[i],l.price(i)-Lore.PRICES[i]],"В сумке   × %d"%l.goods[i]],
+				["Ставка   %d    ·    Поправка   %+d"%[Lore.PRICES[i],l.price(i)-Lore.PRICES[i]],"В сумке   × %d"%l.goods[i]],
 				[["export","Продать за %d серебра"%l.price(i)]])
 		"house","cellar","bed","chest":_property(v,l,i)
 		"forge","skills","relics","pack":_workshop(v,l,i)
@@ -113,10 +113,15 @@ func _people(v,l,i:int,town:Array):
 			if i==0:
 				_body(v,who if not l.speaker.is_empty() else "Торговец","«Местные приносят мне то, что найдут за стенами. Пригляди запас для мастерской, пока не поднялась цена».",
 					["Ресурсы поблизости",l.w.resource_names(l.city)],[["go_market","На рынок"]])
-			else:_body(v,"Заказчики издалека","«Шкуры да лён куплю недорого. Сшей из них парусину, и договоримся об особой цене».",["Надбавка к цене   +%d серебра"%(l.price(0)-Lore.PRICES[0])],[["go_exports","Предложить товар"]])
+			else:_body(v,"Заказчики издалека","«Шкуры да лён куплю недорого. Сшей из них парусину, и договоримся об особой цене».",["Поправка к цене   %+d серебра"%(l.price(0)-Lore.PRICES[0])],[["go_exports","Предложить товар"]])
 		"inn":
 			_row(v,"Ночлег","Койка, ужин и зелья",HOUSE)
 			_row(v,"Местные слухи",who,SCROLL)
+			_row(v,"Кто правит городом?",g.politics.clan(g.politics.owner(l.city)),SHIELD)
+			if i==2:
+				_body(v,"Вести от дозорных",g.politics.rumor(l.city),
+					["Гарнизон   %d/5     ·     Разрушения   %d%%"%[g.politics.power(l.city),g.politics.damage[l.city]],"Изменение цены скупки   %+d серебра"%g.politics.subsidy(l.city)],[["council","Совет кланов"]])
+				return
 			if i==0:_body(v,"Тёплый ужин","Отдых полностью восстанавливает здоровье, ману и запас зелий. Для постоянных гостей действует скидка за репутацию.",
 				["Здоровье   %d/%d    ·    Мана   %d/%d"%[g.hp,g.max_hp,g.mana,g.max_mana],"Зелья   %d/%d"%[g.potions,3+g.town.data.bag]],[["rest","Отдохнуть за %d серебра"%l.rest_price()]])
 			else:_body(v,"Слышал новости?","«"+town[2]+"»",["На доске   ·   "+town[1]],[["go_board","Взять поручение"]])
@@ -192,6 +197,10 @@ func _workshop(v,l,i:int):
 
 func _guilds(v,l,i:int):
 	for n in 3:_row(v,Lore.GUILDS[n],("В гильдии   ·   " if n==l.guild else "")+TERMS[n],GUILD_ICON[n])
+	_row(v,"Совет кланов",l.g.politics.clan(l.g.politics.member),EMBLEM)
+	if i==3:
+		_body(v,"Совет кланов","Здесь решают, кто владеет замками. Вступи в один из восьми кланов или создай свой. Присяга гильдии при этом сохранится.",["Владелец   ·   "+l.g.politics.clan(l.g.politics.owner(l.city))],[["council","Войти в совет"]])
+		return
 	var powers:=["За каждый ранг получаешь +1% к защите в бою.","С ранга «Соратник» двойная партия в мастерской выпадает на одну работу чаще.","За каждый ранг скупщик платит на 2 серебра больше за товар."]
 	var points:int=l.standing[i]
 	var member:bool=l.guild==i

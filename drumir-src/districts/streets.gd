@@ -3,7 +3,9 @@ extends RefCounted
 # A district owns the small mesh cache, route grid and actors of one active
 # map only. The caller owns its root, and may discard it on every transition.
 const Wards = preload("res://districts/wards.gd")
-const Front = preload("res://districts/fronts.gd")
+const Front = preload("res://districts/landmarks.gd")
+const Chronicle = preload("res://districts/chronicle.gd")
+const Standard = preload("res://districts/colors.gd")
 const Rooms = preload("res://districts/rooms.gd")
 const Paving = preload("res://districts/paving.gd")
 const Places = preload("res://wild/places.gd")
@@ -17,6 +19,12 @@ const GUIDES = [
 ]
 var _parent:Node3D
 var _palette:int
+var _province:int
+var _kind:String
+var _castle:Transform3D
+var _board:Vector2
+var _standard:MeshInstance3D
+var _livery:Dictionary
 var _theme:String
 var _map:Dictionary
 var _models:Dictionary
@@ -27,6 +35,9 @@ var _routes:=preload("res://journey/navigation.gd").new()
 
 func _init_map(parent:Node3D,region:int,title:String,half:Vector2,start:Vector2):
 	_parent=parent
+	_province=region
+	_livery={}
+	_standard=null
 	_models={}
 	_walkers=[]
 	_map={"title":title,"bounds":Rect2(-half,half*2.),"start":start,"walls":[] as Array[Rect2],"sites":[] as Array[Dictionary]}
@@ -38,6 +49,7 @@ func _init_map(parent:Node3D,region:int,title:String,half:Vector2,start:Vector2)
 func _piece(kind:String,p:Vector2,angle:=0.,scale:=1.,indoor:=false)->MeshInstance3D:
 	if not _models.has(kind):
 		var builder:=Rooms.new() if indoor else Front.new()
+		builder.province=_province
 		_models[kind]=builder.build(_palette,_theme,kind)
 	var mesh:=MeshInstance3D.new()
 	mesh.mesh=_models[kind]
@@ -76,7 +88,9 @@ func _actor(role:String,p:Vector2,angle:=0.)->Node3D:
 func _front(key:String,p:Vector2,quarter:int):
 	var angle:=quarter*PI*.5
 	var size:Vector2=Wards.SIZE[key]
-	_piece(SHOPS.get(key,key),p,angle)
+	var building:=_piece(SHOPS.get(key,key),p,angle)
+	if key=="castle":_castle=building.transform
+	if key=="board":_board=p
 	_wall(p,Vector2(size.y,size.x) if quarter%2 else size)
 	var door:=p+Vector2(-.84 if key=="forge" else 0.,size.y*.5+1.).rotated(-angle)
 	_site(key,door)
@@ -107,7 +121,13 @@ func _perimeter(region:int):
 				var item:=_piece(prop,q,rot+_rng.randf_range(-.37,.37),_rng.randf_range(.85,1.29))
 				if prop=="barge":item.position.y=-1.
 	_piece("arch",Vector2(0,19.37),PI)
-	for s in [-1,1]:_wall(Vector2(2.92*s,19.17),Vector2(1.71,1.65))
+	# Reserve the embrasures at all times. Siege fires and repair debris
+	# never appear under a hero already standing in the district.
+	for s in [-1,1]:
+		_wall(Vector2(2.92*s,19.17),Vector2(1.71,1.65))
+		_wall(Vector2(11.781*s,19.863),Vector2(16.632,1.486))
+		if region==2:_wall(Vector2(19.768*s,0),Vector2(1.464,40))
+	if region==2:_wall(Vector2(0,-19.768),Vector2(40,1.464))
 	_site("exit",Vector2(0,17.41))
 
 func _clear(rect:Rect2)->bool:
@@ -155,18 +175,25 @@ func city(root:Node3D,region:int)->Dictionary:
 	var plan:int=ward[2]
 	_perimeter(region)
 	var plaza:Array=Wards.PLAZAS[plan]
-	var heart:Array=Wards.HEARTS[region]
+	_kind="city"
 	_piece("square",Vector2.ZERO,.091*plan,1.-.041*plan)
-	if heart[0]!="":
-		_piece(heart[0],Vector2.ZERO,.518,heart[1])
-		_wall(Vector2.ZERO,Vector2.ONE*2.*heart[1]*heart[2])
+	var sight:=_piece("relic",Vector2.ZERO,.518)
+	sight.name="Landmark"
+	_wall(Vector2.ZERO,Vector2(2.49,2.49))
+	var entry:=_site("landmark",Vector2(.792,1.976),Chronicle.PLACES[region][0])
+	entry.say=Chronicle.PLACES[region][1]
 	if _theme=="ash":_light(Vector2(0,1.02),.967,Color("ff5513"),2.29,4.71)
 	_front("portal",plaza[0],0)
 	_front("board",plaza[1],0)
 	_front("saga",plaza[2],0)
+	var order:String=Wards.ORDERS[region]
 	for i in 9:
 		var lot:Array=Wards.BLOCKS[plan][i]
-		_front(Wards.LOTS[plan][i],Vector2(lot[0],lot[1]),lot[2])
+		var point:=Vector2(lot[0],lot[1])
+		# Independent frontages avoid repeating the same aligned streets.
+		point.x+=.563*sin(region*.57+i*2.39)
+		point.y+=.647*cos(region*.96+i*1.63)
+		_front(Wards.LOTS[plan][int(order[i])],point,lot[2])
 	_street_details(region)
 	Paving.new().lay(root,_map,_theme,"")
 	_patrol(region)
@@ -235,6 +262,7 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	region=clampi(region,0,Wards.LIST.size()-1)
 	if not Wards.HOST.has(kind):kind="house"
 	_init_map(root,region,Wards.LABEL[kind],Vector2(7.8,6.5),Vector2(0,3.34))
+	_kind=kind
 	_piece("room_"+kind,Vector2.ZERO,0.,1.,true)
 	_site("exit",Vector2(0,5.53),"На улицу")
 	var host:Array=Wards.HOST[kind]
@@ -255,7 +283,22 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 		var item:=_piece(entry[0],p,entry[5]*PI*.5,1.,true)
 		if entry.size()>6:item.name=entry[6]
 		if entry[3]>0.:_wall(p,Vector2(entry[3],entry[4]))
-	_light(Vector2(-3.75,-1.65),2.1,Color("ffb151"),1.291,6.87)
-	_light(Vector2(3.43,-3.25),2.6,Color(Front.HERALDRY[_palette][3]),1.213,7.23)
+	var accent:Array=Front.LOCAL_COLORS.get(region,Front.HERALDRY[_palette])
+	var shrine:=kind=="temple" and region in [18,30,32,34]
+	_light(Vector2(-3.75,-1.65),2.1,Color(accent[3]) if shrine else Color("ffb151"),1.291,6.87)
+	_light(Vector2(3.43,-3.25),2.6,Color(accent[3]),1.213,7.23)
 	Paving.new().lay(root,_map,_theme,kind)
 	return _map
+
+func present(state:Dictionary):
+	if _kind not in ["city","castle"] or not is_instance_valid(_parent):return
+	if is_instance_valid(_standard) and _livery==state:return
+	if not is_instance_valid(_standard):
+		_standard=MeshInstance3D.new()
+		_standard.name="ClanStandard"
+		_standard.material_override=_material._material
+		_parent.add_child(_standard)
+	_livery=state.duplicate()
+	_standard.mesh=Standard.new().banner(state,_castle,_board,_kind=="castle")
+	_standard.set_meta("clan",str(state.get("clan","")))
+	_standard.set_meta("owner",int(state.get("owner",-1)))

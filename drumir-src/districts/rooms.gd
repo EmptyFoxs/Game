@@ -1,4 +1,4 @@
-extends "res://districts/fronts.gd"
+extends "res://districts/landmarks.gd"
 
 # Furniture, X/Z position, axis-aligned footprint, quarter-turns, optional
 # node name for the home upgrades. Keep a direct path from door to service.
@@ -57,13 +57,7 @@ const PLANS = {
 static func layout(kind:String)->Array:return PLANS[kind]
 
 func build(palette:int,theme:String,kind:String)->ArrayMesh:
-	id=palette
-	biome=theme
-	rng.seed=12131+id*197+kind.hash()
-	wall=Color(HERALDRY[id][0])
-	cloth=Color(HERALDRY[id][1])
-	roof=Color(HERALDRY[id][2])
-	light=Color(HERALDRY[id][3])
+	_local(palette,theme,kind)
 	match kind:
 		"bar":_counter()
 		"shelf":_shelf()
@@ -71,7 +65,11 @@ func build(palette:int,theme:String,kind:String)->ArrayMesh:
 		"supper":_supper()
 		"stove":_stove()
 		"rug","runner":_carpet(kind=="runner")
-		"strings":_harp()
+		"strings":
+			if province==0:
+				start(Vector3.ZERO,0.,.734)
+				_portrait()
+			else:_harp()
 		"goods":_counter(true)
 		"stock":_crates()
 		"textiles":_fabrics()
@@ -82,12 +80,29 @@ func build(palette:int,theme:String,kind:String)->ArrayMesh:
 		"grind":_grindstone()
 		"ore_pile":_ore_pile()
 		"trough":_trough()
-		"altar":_altar()
-		"sun":_sunburst()
-		"votive":_votive()
-		"pews":_pews()
+		"altar":
+			if province==18:
+				start(Vector3.ZERO,0.,.877)
+				_altar_stone()
+			elif province==32:_grove()
+			else:_altar()
+		"sun":_sanctuary()
+		"votive":
+			if province in [4,5,8,24,32]:
+				start(Vector3.ZERO,0.,.76)
+				_planter()
+			else:_votive()
+		"pews":
+			if province in [2,17,19,27]:
+				for s in S:
+					var old:=start(Vector3(0,0,s*.789),0.,.487)
+					_monument("skull")
+					frame=old
+			else:_pews()
 		"pillar":_column()
-		"throne":_throne()
+		"throne":
+			_throne()
+			_hall_crest()
 		"war_map":_table_map()
 		"court":_court()
 		"desk":_desk()
@@ -244,7 +259,7 @@ func _stove():
 func _carpet(long:bool):
 	var w:=1.269 if long else 1.946
 	var d:=4.36 if long else 2.21
-	var c:=ROSE.darkened(.21) if long else cloth.darkened(.11)
+	var c:=cloth.darkened(.18 if long else .11)
 	box(0,.011,0,w*2.,.018,d*2.,c,CLOTH)
 	for s in S:
 		for dist in [.066,.186]:
@@ -339,6 +354,37 @@ func _altar():
 		_candle(1.081*s,1.148,-.178)
 		face([Vector3(0,1.17,.423),Vector3(s*.472,1.248,.423),Vector3(s*.472,1.248,-.381),Vector3(0,1.17,-.381)],IVORY,STONE)
 	for i in 7:jewel((i-3.)*.326,.663,.529,.099,light,GLASS)
+
+func _sanctuary():
+	match province:
+		2,17,19:_dragon()
+		5,28:_dome()
+		10,14:_warrior()
+		11,25:_bell()
+		15,16:_codex()
+		18:
+			# Paired votives for the two deities of the First Temple.
+			for s in S:
+				var x:float=.681*s
+				var h:float=2.679-.337*s
+				ring(x,0,0,.433,h,.191,DARK,METAL,8)
+				for i in 3:band(x,0,h-.151*i,.246,.083,BRASS,METAL,8)
+				jewel(x,h+.37,0,.307,Color("d74067") if s<0 else Color("ddb7ed"),GLASS)
+			_codex()
+		34:_masks()
+		20:
+			start(Vector3.ZERO,0.,.511)
+			_clock()
+		21,22,23:_mirrors()
+		27:_soul()
+		29:_monument("stone_tree")
+		30:_source()
+		32:
+			start(Vector3.ZERO,0.,.663)
+			_tree()
+		33:_landmark("jade")
+		35:_mirror_gallery()
+		_:_sunburst()
 
 func _sunburst():
 	box(0,.267,0,2.672,.511,1.212,wall)

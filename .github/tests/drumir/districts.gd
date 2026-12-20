@@ -3,13 +3,16 @@ extends SceneTree
 const Streets=preload("res://districts/streets.gd")
 const Navigation=preload("res://journey/navigation.gd")
 const ROOMS=["inn","market","forge","castle","temple","house","cellar"]
-const GATES=["exit","portal","board","stable","dungeon","saga"]
+const GATES=["exit","portal","board","stable","dungeon","saga","landmark"]
 const FOLK=["citizen1","citizen2","merchant1","guard1","guard2"]
 var streets:=Streets.new()
 var nav:=Navigation.new()
 var checks:=0
 var failed:=0
 var area:=""
+var sight_names:={}
+var sight_stories:={}
+var layout_keys:={}
 
 func _initialize():
 	OS.set_environment("ECHO_QA","1")
@@ -42,12 +45,58 @@ func _sites(data:Dictionary,expected:Array)->Dictionary:
 	for key in expected:check(index.has(key),"missing "+key)
 	return index
 
+func _flags(place:Node3D,n:int,hall:bool):
+	var state:={"owner":n,"emblem":n%8,"color":Color("216581"),"clan":"Моряки","damage":0,"siege":false}
+	streets.present(state)
+	check(place.has_node("ClanStandard"),"political banner")
+	if not place.has_node("ClanStandard"):return
+	var batch:MeshInstance3D=place.get_node("ClanStandard")
+	var original:=batch.mesh
+	var nodes:=place.get_child_count()
+	streets.present(state)
+	check(batch.mesh==original,"unchanged flag reused")
+	state.owner=41
+	state.emblem=(n+1)%8
+	state.color=Color("894315")
+	state.clan="Гвардия"
+	state.damage=75
+	state.siege=true
+	streets.present(state)
+	check(batch.mesh!=original and batch.mesh.get_surface_count()==1,"replaced livery")
+	check(batch.get_meta("owner")==41 and batch.get_meta("clan")=="Гвардия","new owner")
+	if not hall:
+		var damaged:int=batch.mesh.surface_get_array_len(0)
+		check(damaged>0,"visible defences")
+		state.siege=false
+		state.damage=0
+		streets.present(state)
+		check(batch.mesh.surface_get_array_len(0)<damaged,"repair removes rubble")
+	check(place.get_child_count()==nodes,"one banner batch")
+
 func _town(n:int)->String:
 	area="city "+str(n)
 	var place:=Node3D.new()
 	root.add_child(place)
 	var data:=streets.city(place,n)
 	var index:=_sites(data,ROOMS+GATES+FOLK)
+	if index.has("landmark"):
+		var nameplate:String=index.landmark.title
+		var text:String=index.landmark.get("say","")
+		check(not sight_names.has(nameplate),"distinct landmark "+nameplate)
+		check(not sight_stories.has(text) and text.length()>60,"local story "+nameplate)
+		sight_names[nameplate]=true
+		sight_stories[text]=true
+		check(place.has_node("Landmark"),"visible central landmark")
+		var relic:MeshInstance3D=place.get_node("Landmark")
+		check(relic.mesh.get_surface_count()==1,"one monument batch")
+		check(relic.mesh.get_aabb().size.y>.61,"three-dimensional monument")
+		var order:=[]
+		for key in ROOMS+GATES:order.append((index[key].pos/3.).round())
+		var layout:=str(order)
+		check(not layout_keys.has(layout),"district plan")
+		layout_keys[layout]=true
+		_flags(place,n,false)
+		_route(index.landmark.pos,index.castle.pos,"monument to castle")
 	var origins:={}
 	for key in FOLK:
 		if not index.has(key):continue
@@ -77,6 +126,7 @@ func _room(n:int,kind:String):
 	var index:=_sites(data,["exit",kind])
 	if index.has("exit") and index.has(kind):_route(index[kind].pos,index.exit.pos,"leave")
 	check(data.walls.size()>=4,"furniture")
+	if kind=="castle":_flags(place,n,true)
 	if kind=="house":
 		for item in ["HouseTray","HouseStove","HouseRack"]:
 			check(place.has_node(item),"missing "+item)
@@ -90,5 +140,5 @@ func _run():
 		check(not quarters.has(title),"duplicate district name "+title)
 		quarters[title]=true
 		for room in ROOMS:_room(n,room)
-	print("Districts: 36 streets, 252 rooms, ",checks," checks, ",failed," failures")
+	print("Districts: 36 streets, 36 landmarks, 252 rooms, ",checks," checks, ",failed," failures")
 	quit(1 if failed>0 else 0)

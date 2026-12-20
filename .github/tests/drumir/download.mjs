@@ -14,7 +14,7 @@ function checkout(secure=true) {
   let corrupt='', remaining=0;
   async function fetch(url,{cache,signal}) {
     const path=new URL(url,'https://example.test/Game/drumir/').pathname.slice('/Game/drumir/'.length);
-    assert.match(path,/^(packs|android)\/0\.9-\d\d$/);
+    assert.match(path,/^(packs|android)\/0\.(?:9|10)-\d\d$/);
     const list=calls.get(path) || [];
     list.push(cache);
     calls.set(path,list);
@@ -29,9 +29,9 @@ function checkout(secure=true) {
     load:(folder,length,checksum)=>download(folder,length,checksum,n=>samples.push(n))};
 }
 
-const web=['packs',64834444,'735858b31b09c2eaf6bbc782cc647f2c28a7d27de8911e03d40688a18e42915b'];
-const apk=['https://example.test/Game/drumir/android',107396027,'060c94c9bf893e4798409124e6bb32120d69f0d2a0e68ecb438bd8ca5973476f'];
-for(const [spec,bad,parts] of [[web,'packs/0.9-02',15],[apk,'android/0.9-23',24]]) {
+const web=['packs',65163460,'0ddb5bc147994ef1db9199a1ad43d15297bc8fe1b3e72993fd7040f59c69f675'];
+const apk=['https://example.test/Game/drumir/android',107732132,'b8cc321f1201d23caf4ee12c9d6d466cc2eb41216b9a7f11f7b20d02fceb7442'];
+for(const [spec,bad,parts] of [[web,'packs/0.10-14',15],[apk,'android/0.10-23',24]]) {
   test('reload only '+bad+' after one bit changes',async()=>{
     const page=checkout();
     page.damage(bad,1);
@@ -48,9 +48,9 @@ for(const [spec,bad,parts] of [[web,'packs/0.9-02',15],[apk,'android/0.9-23',24]
 }
 test('stop on persistent damage and do not report completion',async()=>{
   const page=checkout();
-  page.damage('packs/0.9-00',Infinity);
-  await assert.rejects(page.load(...web),/Повреждён файл packs\/0\.9-00/);
-  assert.deepEqual(page.calls.get('packs/0.9-00'),['default','reload','reload']);
+  page.damage('packs/0.10-00',Infinity);
+  await assert.rejects(page.load(...web),/Повреждён файл packs\/0\.10-00/);
+  assert.deepEqual(page.calls.get('packs/0.10-00'),['default','reload','reload']);
   assert.ok(!page.samples.includes(1));
 });
 test('reject mixed builds before fetching',async()=>{

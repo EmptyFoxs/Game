@@ -1,4 +1,4 @@
-"""Install the public release on an empty Android emulator and exercise its UI."""
+"""Create a 0.9 hero and verify an in-place Android update and world entry."""
 from pathlib import Path
 import subprocess
 import sys
@@ -35,26 +35,13 @@ def tap(frame, point):
     adb("shell", "input", "tap", *(round(n * frame.scale) for n in point))
 
 
-def run():
-    assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
-    adb("shell", "wm", "size", "540x960")
-    adb("shell", "wm", "density", "200")
-    adb("shell", "wm", "dismiss-keyguard")
-    # Confirm the system's first-use hint on this disposable AVD. It covers the hero selector.
-    adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
-    # Launcher3 can stay portrait even on a rotated phone. Let the landscape
-    # activity choose its own orientation. Wait only for boot and window setup.
-    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
-    adb("shell", "settings", "put", "system", "user_rotation", "1")
-    adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
-    time.sleep(12)
-    installed = adb("install", "-r", "game.apk", timeout=180)
+def install_and_launch(apk, code):
+    installed = adb("install", "-r", apk, timeout=180)
     assert "Success" in installed, installed
     version = adb("shell", "pm", "list", "packages", "--show-versioncode", package)
-    assert package in version and "versionCode:13" in version, version
+    assert package in version and f"versionCode:{code}" in version, version
     print(version)
     time.sleep(6)
-    adb("logcat", "-c")
     for attempt in range(2):
         print(adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
                   "android.intent.category.LAUNCHER", "-n", package + "/com.godot.game.GodotAppLauncher"))
@@ -69,10 +56,39 @@ def run():
             raise RuntimeError("The Android game process exited")
         print("AVD recreated the activity at start. Launching again after setup.")
         time.sleep(4)
+
+
+def run():
+    assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
+    adb("shell", "wm", "size", "540x960")
+    adb("shell", "wm", "density", "200")
+    adb("shell", "wm", "dismiss-keyguard")
+    # Confirm the system's first-use hint on this disposable AVD. It covers the hero selector.
+    adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
+    # Launcher3 can stay portrait even on a rotated phone. Let the landscape
+    # activity choose its own orientation. Wait only for boot and window setup.
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+    adb("shell", "settings", "put", "system", "user_rotation", "1")
+    adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
+    time.sleep(12)
+    adb("logcat", "-c")
+    install_and_launch("previous.apk", 13)
     for number in [1, 2, 3]:
         frame = screen("creator-" + str(number), lambda f: f.creation(number))
         tap(frame, frame.next)
-    city = screen("city", Frame.city)
+    screen("previous-city", Frame.city)
+    time.sleep(2)
+    adb("shell", "am", "force-stop", package)
+    install_and_launch("game.apk", 14)
+
+    def resume(f):
+        return min(round(f.width * .27), 470), f.cy + 154
+
+    # A fresh profile would show the first step of character creation.
+    title = screen("update-continue", lambda f: f.button(resume(f), 352) and
+                   f.button((f.width - 229, f.height - 226), 346), 140)
+    tap(title, resume(title))
+    city = screen("same-hero", Frame.city)
     tap(city, city.wild)
     world = screen("open-world", Frame.roam, 150)
     tap(world, world.radar)
@@ -82,7 +98,7 @@ def run():
     tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: install, character, city, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.9 -> 0.10, saved hero, city, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

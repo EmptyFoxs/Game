@@ -1,12 +1,12 @@
 'use strict';
 // Parts are numbered from 00 in each directory. Regenerate for every release.
-const drumirVersion = '0.9';
+const drumirVersion = '0.10';
 const drumirBuild = {
   "packs": {
-    "bytes": 64834444,
-    "sha256": "735858b31b09c2eaf6bbc782cc647f2c28a7d27de8911e03d40688a18e42915b",
+    "bytes": 65163460,
+    "sha256": "0ddb5bc147994ef1db9199a1ad43d15297bc8fe1b3e72993fd7040f59c69f675",
     "parts": [
-      "c0947f630894ad19595159b472d1663c50ab7438192583f0e827275a891fb408",
+      "f0cbd0a8b79fc4fe5b668774973e0b03f4800b6591feb488392e96638c25492b",
       "45318ad63e89b17b929dc60fadf8ebfb3cbbd87dd4aad783bb878d26c605f7ef",
       "81ee2cdd39e5856259d58b87c8f4143b492fc2becb08f92be0a39164c2291de3",
       "c7fcf76dd5b3b680fd886a3720f1d9f0aa990f7df522bc0fd5d9b409f922e347",
@@ -17,41 +17,64 @@ const drumirBuild = {
       "5f70822a7cd3af88629b7990a274a1fd0a0b887d04727d21f81998aabfa362f4",
       "72bcf928e74155d97da626413fc68687e676d4c0e2f400ff315022ca0010deb4",
       "55281e52717d0d7a105a912d53d0cfe279b88873a70141fe073a1117f92d6e44",
-      "9106649b4e90dbf146a5e8a94b68bc90e3d2b857b6cb8a3db5971afb77ca3eb7",
-      "a1319e951205d7a607696eff5220ccb37aa38207f6fc3d5b0b6cbd2097d20715",
-      "d379c8df8a30a208995b9553bbf740330756d2be3b4c10b405eeebf1bcb9b387",
-      "c5fa503cbc2da7a32b3ca98fab5155450a9eb218a33bec55fcf9ce09e5a952d1"
-    ]
+      "91832aab2b7d740988612b6569aab8d99e9189ff017d377a6bb24080d152c32e",
+      "c4af39996f84477b3d5d40398b7b0570e79cc1e8f026954602e759bfb78f16f3",
+      "65ce974e10805659be0da73acd60301874a0f47aab36e0010a5d832112906015",
+      "9963f08ad5521053c70e8c4d9bbdcfa92a60d873860528a7238939f25362676c"
+    ],
+    "reuse": {
+      "1": "0.9",
+      "2": "0.9",
+      "3": "0.9",
+      "4": "0.9",
+      "5": "0.9",
+      "6": "0.9",
+      "7": "0.9",
+      "8": "0.9",
+      "9": "0.9",
+      "10": "0.9"
+    }
   },
   "android": {
-    "bytes": 107396027,
-    "sha256": "060c94c9bf893e4798409124e6bb32120d69f0d2a0e68ecb438bd8ca5973476f",
+    "bytes": 107732132,
+    "sha256": "b8cc321f1201d23caf4ee12c9d6d466cc2eb41216b9a7f11f7b20d02fceb7442",
     "parts": [
-      "2c734db7c7fe1f7f2a225ddc095fd8dfb6e45dbc0e8a8f56ae4254c9ab6dc40d",
+      "23f1a6101a35ebdc57225f30e810e08b91089e16c45beb5929817bfd810ad653",
       "950bb37c47ad9a62b77e456e570d869bac196f1554b1c7e91000f4db42d8dae5",
       "c21c906e4ec6672a67526e1822d0426ae1c207abba8cbdd81c82e58e62500c83",
       "d6bdf8be1705832b60c59264605bea335c6a4dd77a1bb5970d8b0822654bbf13",
       "3b7160f568b0fe3bfaeb96a4f14f59cfbcd96b3ede557edfb0cc2c68af8fce12",
-      "99b3c357b8acec52802cd21e11d51bc1310ee09f09d924e8311b63300b2d78a6",
+      "31ec349540c61f7576dca7e15e7801d8202441aa0ffe93fd367e684bea936eb2",
       "b5238a6765880d1d14e468986ed5e5df1a8e9c1507edc771e13b07c91b4d7745",
       "a867bb3ed24198eb2342666b205d42bbcd166d2b21d44558018611a42545240c",
       "2309fa6c96b5d9feb0715eccdf41342e30114e1f5ffc1920542df9f37cd99af9",
       "22b4d0009b36d271535ac8d7a89b984c948169bde9c4aa28838fc2217a50a163",
       "c2646edb3702bee8a21621b4a5bcb9c59f5c80e6ecbbf4a7d30e8ad6d392c09d",
-      "4dc9c68a089ba22fa6a1a75bd61528113ab89d82e6f83c4b4998b3f78517d97b",
-      "ab9ee689e5c943c36b2695a0ff74756bfa97430296a0a70ae3ba6ae34c463d2e",
-      "e806942b0f5ab990da4a08c2674da3cd9d22171f9dd7f90153bfaf1569551210",
-      "88fad44d86a3d140d0faa052f45a78c299b3bae1a1b50f5d3d8a8a4433ebc622",
-      "8bb772bbe6cdb45ea2a97490487f068496f1f20e89701e029824287259ecdc2e",
-      "abc7f79f144c2b90ef602cd3b067ae9e6fb227e7be27fa0a5e5a901c8c7ae519",
-      "1c2d0957cb24ae552695ee608a5608ee6e6bfce7138866774f569c29c1ab5a62",
-      "eca5ac889faf0a19bb8bc991556662ca4a18d560150c24b2a9433ea1bd0eb172",
-      "febba9e34533ca6bcbd95a605e8718e81dcc49facf1b3e2243d559fa800b581e",
-      "ec7a86ea1ba84cc8b6329c370b847944e5b5f955fa1882ee18e1972e9ff07d2e",
-      "ce9203d1277c9a55ecaa27a0e551528114ffe989569d418ccf0cb71542815e83",
-      "0f4ab79883804b9bdc86e7ceccb315979b495fa83b8400c9f636c589382d5a8f",
-      "143263f274342c1814e52fb607b657af4c378d70c34a50f47423cb66d8ea5475"
-    ]
+      "b53bb50d78971b4dfafc0d369774771dd9a48fb74e98388a28679477a429fa69",
+      "1c78d0ffcc317abc5357365d0871bf8dfca83b09879485227403a71ab4ddcfbe",
+      "8dfd1e6146b6b33f891e6a1b6f438a4e46dea56f577c6d0b3edf7c5d87aa890b",
+      "8368a45bc5d5b5ee14aa04ea018e2414f7b4fb3e8cd0749650a6e2b24480bc1e",
+      "bb8927661bf5ddca4ea7841e04c6a19e7a3e80b486ca88e4dc71ab57303497cd",
+      "509f8cc482aabb1b73aa65fd8829b34a7eaa04974f0c79f809ef405606eec300",
+      "e59cbf6394a0519656311775a504c92ae751138f115a599c46908eb398617fb4",
+      "93f20359bb724f72b040b569ab5290e4ae91f20232f49ab3b547011255b23b34",
+      "a74363d66298b2a8b186198060db1bb32e668b1cb13792007d8e22cda34b754b",
+      "94d811e33490aac477049d4c9ea225f890f18ddbb49fc00e1e6da847f07c10ea",
+      "d362d20cb2fd1b15fd2eb65b6436a5ec318b5878a67112980f6c3d2d2d9ac75b",
+      "9eb31fc038659609a8693c18a0b3ecdf482036d1b9298aa3d64d05f030511457",
+      "c9dd25a27c4df7f5dae7ed94e204b9e5598761c4b44c3b234b51eafca72f5894"
+    ],
+    "reuse": {
+      "1": "0.9",
+      "2": "0.9",
+      "3": "0.9",
+      "4": "0.9",
+      "6": "0.9",
+      "7": "0.9",
+      "8": "0.9",
+      "9": "0.9",
+      "10": "0.9"
+    }
   }
 };
 
@@ -73,7 +96,9 @@ async function downloadParts(folder,bytes,digest,progress) {
   const pending=new Set();
   let next=0, received=0, stopped=false;
   async function readPart(n,offset) {
-    const url=base+'/'+drumirVersion+'-'+String(n).padStart(2,'0');
+    // Immutable parts with identical hashes can stay in a previous release.
+    const version=build.reuse[n] || drumirVersion;
+    const url=base+'/'+version+'-'+String(n).padStart(2,'0');
     for(let attempt=0;attempt<3;attempt++){
       const request=new AbortController();
       pending.add(request);

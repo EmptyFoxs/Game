@@ -91,6 +91,10 @@ var wild=preload("res://wild/outlands.gd").new()
 var gear=preload("res://workshop/gear.gd").new()
 var gear_return:=""
 var profiles=preload("res://profiles/roster.gd").new()
+var politics=preload("res://politics/council.gd").new()
+var castbook=preload("res://portraits/cast.gd").new()
+var siege=preload("res://sieges/siege.gd").new()
+var resolving:=false
 var life=preload("res://life/life.gd").new()
 var saga=preload("res://saga/saga.gd").new()
 var stable=preload("res://mounts/stable.gd").new()
@@ -130,7 +134,7 @@ func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
-	for service in [profiles,life,saga,stable,locals]:service.setup(self)
+	for service in [profiles,life,politics,saga,stable,locals,siege,castbook]:service.setup(self)
 	load_profile()
 	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
 	tune_rendering()
@@ -163,7 +167,7 @@ func load_profile():
 	has_save=false
 	quest_taken=false
 	gift=-1
-	for service in [life,saga,stable,locals]:service.fresh()
+	for service in [life,politics,saga,stable,locals]:service.fresh()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path)==OK:
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
@@ -180,7 +184,7 @@ func load_profile():
 			paths.read_save(cfg)
 			gear.read_save(cfg)
 			wild.read_save(cfg)
-			for service in [life,saga,stable,locals]:service.read_save(cfg)
+			for service in [life,politics,saga,stable,locals]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -195,15 +199,50 @@ func load_profile():
 func emit_event(kind:String,region:int,detail:String=""):
 	if has_save:
 		life.signal_event(kind,region,detail)
+		politics.signal_event(kind,region,detail)
 		saga.signal_event(kind,region,detail)
 
 func saga_route(kind:String,region:int,detail:String=""):
 	locals.route(kind,region,detail)
 
+func start_siege(region:int,defend:bool):
+	if not has_save or siege.active or region<0 or region>=wild.count() or hp<=0:return
+	if (locals.hostile() and locals.danger()) or (wild.active and wild.danger()):
+		if page=="politics":politics._notice("Сначала выйди из боя.",true)
+		else:
+			panel("")
+			note("Сначала выйди из боя")
+		return
+	resolving=false
+	locals.enter(region,"siege",int(defend))
+
+# Never unload units while an impact or the enemy update loop is using them.
+func finish_siege(victory:bool):
+	if resolving or not locals.active or locals.kind!="siege":return
+	resolving=true
+	_settle.call_deferred(victory)
+
+func _settle(victory:bool):
+	if not resolving:return
+	resolving=false
+	if not locals.active or locals.kind!="siege":return
+	var i:int=locals.region
+	var defending:bool=siege.defending
+	locals.kind="city"
+	politics.siege_result(i,victory,defending)
+	if victory:
+		emit_event("siege",i,"defend" if defending else "attack")
+		wild.gain(160+3*wild.level(i),55,[2,2,0,0,1,1])
+	locals.enter(i,"city",0,"castle")
+	var outcome:="Победа · +55 серебра" if victory else "Поражение"
+	note(outcome+" · "+politics.clan(politics.owner(i)),4.5)
+
 func menu_back()->bool:
 	match page:
 		"profiles":profiles.back()
 		"saga":saga.back()
+		"politics":politics.back()
+		"castbook":castbook.back()
 		"life":life.back()
 		"stable":stable.back()
 		"district":locals.back()
@@ -342,7 +381,7 @@ func save_game():
 		paths.write(config)
 		gear.write(config)
 		wild.write(config)
-		for service in [life,saga,stable,locals]:service.write(config)
+		for service in [life,politics,saga,stable,locals]:service.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -595,12 +634,22 @@ func panel(name:String):
 	if page=="create" and name!="create":hud.creator.close()
 	hud.release_all()
 	page=name
+	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	visible=hud.cover==null or name not in ["title","prologue"]
-	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district"]
+	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook"]
 	hud.queue_redraw()
 
 func command(cmd:String):
 	sound.play("ui")
+	if resolving:return
+	if page=="castbook" and castbook.command(cmd):return
+	if page=="politics" and politics.command(cmd):return
+	if siege.active and page=="" and cmd.begins_with("siege_"):
+		siege.command(cmd)
+		return
+	if cmd=="council" and has_save and page=="" and not siege.active:
+		politics.open()
+		return
 	if profiles.command(cmd):return
 	if cmd=="saga_open" and page=="" and has_save:
 		saga.open()
@@ -649,7 +698,7 @@ func command(cmd:String):
 			paths.fresh()
 			gear.fresh()
 			wild.fresh()
-			for service in [life,saga,stable,locals]:service.fresh()
+			for service in [life,politics,saga,stable,locals]:service.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")
@@ -1496,6 +1545,19 @@ func update_camera(dt:float):
 	if page=="" and keeper==null:
 		for f in foes:
 			if not f.dead and (not wild.active and not locals.active or f.active):spread=maxf(spread,hero.position.distance_to(f.node.position))
+	if page=="district" and locals.guide in ["companion","landmark"]:
+		var meet:bool=locals.guide=="companion"
+		var focus:Vector3=floor_pos(locals.sites.companion.pos) if meet else Vector3.ZERO
+		if meet:
+			# Frame the two faces on opposite sides, above the dialogue.
+			var axis:Vector3=focus.direction_to(hero.position)
+			if axis.length_squared()>.5:
+				away=(axis.cross(Vector3.UP)+axis*.24).normalized()
+				focus=focus.lerp(hero.position,.5)
+		camera_target=focus+away*(2.47 if meet else 2.45)
+		camera.position=camera_target+away*(10.8 if meet else 11.6)+Vector3.UP*(7.0 if meet else 8.6)
+		camera.look_at(camera_target)
+		return
 	var target_lens:=zoom_to*(1.+.24*smoothstep(3.5,10.0,spread))
 	lens=lerpf(lens,target_lens,1.0-exp(-dt*(4.6 if lens<target_lens else 2.1)))
 	var point:Vector3=hero.position+Vector3(0,.56,-1.18*lens)
@@ -1529,7 +1591,9 @@ func step(dt:float):
 	if hp<=0:
 		fade_out+=dt
 		hero.pose(dt,"dead",minf(fade_out,1))
-		if fade_out>=1.35:panel("dead")
+		if fade_out>=1.35:
+			if siege.active:finish_siege(false)
+			else:panel("dead")
 		return
 	if impact_time>0:
 		impact_time-=dt
@@ -1542,6 +1606,7 @@ func step(dt:float):
 	mana=minf(max_mana,mana+dt*(2+build.stats[3]+(paths.rank(2) if paths.active()==paths.STORM else 0)))
 	if hp>0:hp=minf(max_hp,hp+dt*.1*build.stats[3])
 	life.tick(dt)
+	if not siege.active:politics.tick(dt)
 	if page!="":return
 	if in_city:
 		town.tick(dt)
@@ -1605,5 +1670,8 @@ func _process(delta:float):
 		hero.pose(dt,"idle",0)
 		for f in foes:f.node.pose(dt,"idle",0)
 		update_camera(dt)
+	elif page=="district" and locals.guide=="companion":
+		hero.pose(dt,"idle",0.)
+		castbook.tick(dt,xz(hero.position))
 	elif page=="":
 		update_camera(dt)

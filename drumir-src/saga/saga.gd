@@ -2,7 +2,7 @@ extends RefCounted
 
 const BOOK=preload("res://saga/volumes.gd")
 const ROOMS={"inn":"Таверна","castle":"Замок","temple":"Храм","market":"Рынок","forge":"Кузница","house":"Дом","cellar":"Подвал"}
-const BOND=6
+const BOND=BOOK.STEPS
 const TOTAL=9*BOOK.STEPS
 var g
 var reader=preload("res://saga/reader.gd").new()
@@ -12,6 +12,11 @@ var trials=preload("res://saga/trials.gd").new()
 # the last result before continuing. Paid is retained across all replays.
 var answers:=[]
 var paid:=0
+# Completed original scenes are kept by stable index until the new story
+# catches up with them. A replay may have earned more loot than it has answers.
+var imported:={}
+var old_paid:=0
+var pending:=[]
 var active:=false
 var receipt:=false
 var awarded:=false
@@ -33,6 +38,9 @@ func setup(game):
 func fresh():
 	answers=[]
 	paid=0
+	imported.clear()
+	old_paid=0
+	pending=[]
 	active=false
 	receipt=false
 	awarded=false
@@ -46,6 +54,10 @@ func fresh():
 	_clear_tip()
 
 func write(cfg:ConfigFile):
+	cfg.set_value("saga","edition",10)
+	cfg.set_value("saga","imported",imported.duplicate())
+	cfg.set_value("saga","old_paid",old_paid)
+	cfg.set_value("saga","pending",pending.duplicate())
 	cfg.set_value("saga","answers",answers.duplicate())
 	cfg.set_value("saga","paid",paid)
 	cfg.set_value("saga","active",active)
@@ -59,12 +71,54 @@ func _integer(cfg:ConfigFile,key:String)->int:
 	var n=cfg.get_value("saga",key,0)
 	return n if n is int else 0
 
+func _credit(i:int,value:Variant)->bool:
+	return i>=0 and i<TOTAL and value is int and (value in [0,1] if scene(i)[0]=="vow" else value==-1)
+
+func _advance():
+	while imported.has(answers.size()):
+		answers.append(imported[answers.size()])
+		imported.erase(answers.size()-1)
+		paid=maxi(paid,answers.size())
+	_prepare()
+	if not pending.is_empty() and not finished() and pending[0]==current():
+		count=clampi(pending[1],0,needed())
+		if BOOK.SCOUT.has(current()) and count<needed():scout=clampi(pending[2],0,3)
+		state=trials.restored(encounter(),pending[3]) if ready() else trials.initial(encounter())
+		pending=[]
+
+func _migrate(cfg:ConfigFile,data:Array):
+	for n in mini(data.size(),BOOK.LEGACY.size()):
+		var i:=BOOK.expanded(n)
+		if not _credit(i,data[n]):break
+		imported[i]=data[n]
+	old_paid=maxi(imported.size(),clampi(_integer(cfg,"paid"),0,BOOK.LEGACY.size()))
+	if imported.size()==data.size() and data.size()<BOOK.LEGACY.size() and not is_same(cfg.get_value("saga","receipt",false),true):
+		pending=[BOOK.expanded(data.size()),_integer(cfg,"count"),_integer(cfg,"scout"),_integer(cfg,"state")]
+	active=is_same(cfg.get_value("saga","active",false),true)
+	_advance()
+
+func rewarded(i:int)->bool:
+	if i<paid:return true
+	var order:=BOOK.ORIGINAL.find(i%BOOK.STEPS)
+	return order!=-1 and book(i)*6+order<old_paid
+
 func read_save(cfg:ConfigFile):
 	fresh()
 	if not cfg.has_section("saga"):return
 	paid=clampi(_integer(cfg,"paid"),0,TOTAL)
 	var data=cfg.get_value("saga","answers",[])
 	if not data is Array:return
+	if _integer(cfg,"edition")<10:
+		paid=0
+		_migrate(cfg,data)
+		return
+	old_paid=clampi(_integer(cfg,"old_paid"),0,BOOK.LEGACY.size())
+	var archive=cfg.get_value("saga","imported",{})
+	if archive is Dictionary:
+		for i in archive:
+			if i is int and i>=data.size() and i%BOOK.STEPS in BOOK.ORIGINAL and _credit(i,archive[i]):imported[i]=archive[i]
+	var checkpoint=cfg.get_value("saga","pending",[])
+	if checkpoint is Array and checkpoint.size()==4 and checkpoint.all(func(n):return n is int):pending=checkpoint
 	for value in data:
 		if answers.size()>=TOTAL or not value is int:break
 		if scene(answers.size())[0]=="vow":
@@ -116,7 +170,7 @@ func detail()->String:
 	return goal()[2] if goal().size()>2 else ""
 
 func bond()->int:
-	return answers[BOND] if answers.size()>BOND else -1
+	return answers[BOND] if answers.size()>BOND else imported.get(BOND,-1)
 
 func ally()->String:
 	match bond():
@@ -137,9 +191,21 @@ func ready()->bool:
 func where()->String:
 	return g.wild.hub_name(goal()[1])
 
+func targets(event:String,region:int)->bool:
+	return active and not finished() and not receipt and not ready() and goal()[0]==event and goal()[1]==region
+
+func speaker()->String:
+	return BOOK.CHAPTERS[current()][1]
+
 func destination()->String:
 	match goal()[0]:
 		"room":return ROOMS[detail()]
+		"meet":return "Встреча · "+speaker()
+		"landmark":return "Осмотреть памятное место"
+		"secret":return "Поднять решётку"
+		"chest":return "Открыть сундук"
+		"boss":return "Победить хранителя"
+		"siege":return "Защитить замок" if detail()=="defend" else "Взять замок"
 		"city":return "Войти в город"
 		"dungeon":return "Спуститься в подземелье"
 		"kill":return "Победить врагов"
@@ -150,6 +216,16 @@ func instructions()->String:
 	if scout>0:return BOOK.SCOUT[current()][1]+" Восстанови порядок знаков."
 	match goal()[0]:
 		"room":return "Пройди через ворота и войди в здание с нужной вывеской."
+		"meet":return "Разыщи собеседника на площади. Нажми на его имя, чтобы поговорить."
+		"landmark":return "Доберись до памятного места на площади и изучи его историю."
+		"secret":return "Спустись на первый ярус и найди рычаг на плане этажа. Избавься от стражи, чтобы поднять решётку."
+		"chest":return "Спустись в подземелье и открой сундук на первом ярусе. Его можно найти на плане этажа."
+		"boss":return "Найди хранителя на последнем ярусе. Следуй к спуску по плану этажа. Перед боем запасись зельями."
+		"siege":
+			var plans:Dictionary=preload("res://sieges/support.gd").SCENES
+			var title:String=BOOK.CHAPTERS[current()][0]
+			var command:="Удержи ворота и знамя." if detail()=="defend" else "Разбей ворота, захвати знамя."
+			return command+" "+plans[title][2] if plans.has(title) else command
 		"city":return "Войди через городские ворота. Когда окажешься внутри, открой книгу."
 		"dungeon":return "Найди вход и спустись на первый ярус. За дверью открой книгу."
 		"kill":return "Ищи врагов у логова и за стенами. Подойдут и обычные противники в этой области."
@@ -164,6 +240,10 @@ func short_goal()->String:
 	match goal()[0]:
 		"kill":return "Книги · Враги %d/%d"%[count,needed()]
 		"gather":return "Книги · Сбор %d/%d"%[count,needed()]
+		"landmark":return "Книги · Осмотреть место"
+		"meet":return "Книги · "+speaker().left(20)
+		"siege":return "Книги · "+destination()
+		"secret","chest","boss":return "Книги · "+destination()
 		"dungeon":return "Книги · Подземелье"
 		"room":return "Книги · "+destination()
 	return "Книги · "+where()
@@ -199,10 +279,10 @@ func reward(i:int,choice:int)->String:
 	return "1 эссенция" if i%BOOK.STEPS==BOOK.STEPS-1 else ""
 
 func xp(i:int)->int:
-	return 60+book(i)*12+10*(i%BOOK.STEPS)
+	return 24+book(i)*5+2*(i%BOOK.STEPS)
 
 func silver(i:int)->int:
-	return 16+book(i)*3+2*(i%BOOK.STEPS)
+	return 9+book(i)*2+floori((i%BOOK.STEPS)*.6)
 
 func _clear_tip():
 	message=""
@@ -253,6 +333,8 @@ func signal_event(kind:String,region:int,extra:String):
 	if not active or receipt or finished() or ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
 	if detail()!="" and detail()!=extra:return
+	if kind=="meet" and extra!=speaker():return
+	if kind=="boss" and extra!="dungeon":return
 	if scout==1:
 		scout=2
 		state=trials.initial(encounter())
@@ -265,13 +347,14 @@ func _resolve(choice:=-1):
 	var i:=current()
 	answers.append(choice)
 	receipt=true
-	awarded=i>=paid
+	awarded=not rewarded(i)
 	count=0
 	scout=0
 	state=0
 	_clear_tip()
+	paid=maxi(paid,i+1)
 	if awarded:
-		paid=i+1
+		if choice>=0:g.politics.change(BOOK.CHAPTERS[i][3][1],choice==0,BOOK.CHAPTERS[i][0])
 		var loot:=[0,0,0,0,0,0]
 		if choice==0:loot[3]=2
 		elif choice==1:loot[4]=1
@@ -329,13 +412,14 @@ func _play(n:int):
 func _chapter_command(action:String):
 	if receipt:
 		if action=="next":
+			var volume:=book(current())
 			receipt=false
 			awarded=false
-			_prepare()
+			_advance()
 			if finished():
 				active=false
 				view="ending"
-			elif current()%BOOK.STEPS==0:
+			elif book(current())!=volume:
 				active=false
 				_shelf()
 			else:_locate()
@@ -369,6 +453,9 @@ func command(cmd:String)->bool:
 	var action:=cmd.trim_prefix("saga_")
 	match action:
 		"close":g.panel(return_page)
+		"cast":
+			var who:String=BOOK.CHAPTERS[diary if view=="diary" else current()][1]
+			g.castbook.open(who)
 		"shelf":_shelf()
 		"back":back()
 		_:

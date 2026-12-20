@@ -80,19 +80,15 @@ const SIZE = {
 	"saga":Vector2(2.48,1.88)
 }
 
-# Civic centre landmarks in the same order as LIST. The third value is
-# the walking radius before scaling. Districts share a heraldic tradition,
-# but a miner's yard, a sanctuary and a jetty have different focal points.
-const HEARTS = [
-	["",1.,0.],["banner",1.01,.26],["skull",1.07,1.08],["ruin",.56,1.87],
-	["tree",.68,1.23],["tree",.81,1.23],["shrine",.69,1.54],["wagon",.87,1.38],
-	["timber_heap",1.14,.91],["nets",.71,1.64],["forge",.63,1.95],["frost",1.,1.069],
-	["wagon",.953,1.38],["geode",.818,1.42],["hearth",1.31,.939],["skull",1.11,1.08],
-	["stars",.609,1.829],["ruin",.597,1.87],["statue",.936,1.08],["skull",1.083,1.08],
-	["clock",.533,1.84],["nets",.691,1.64],["derrick",.684,1.81],["prism",.575,1.84],
-	["lotus",.647,1.91],["belfry",.61,1.74],["vent",.673,1.81],["cage",1.09,1.028],
-	["cat",1.236,1.08],["stone_tree",.803,1.08],["vent",.723,1.81],["banner",1.216,.267],
-	["tree",.83,1.23],["jade",1.,1.15],["belfry",.657,1.74],["statue",.983,1.08]
+# Original district lot indices, in street order. Each settlement has a
+# specific arrangement of gateways, artisans, market and residential lots.
+const ORDERS = [
+	"012345678","021436578","012465387","021645378","012643857","021563478",
+	"021756438","012573684","021643587","012684735","012534678","021346758",
+	"012435786","021538674","021673485","012563478","021476583","012763845",
+	"021435867","012635478","021683475","021684357","012547368","021764358",
+	"012875463","012576438","021537864","012637845","021587436","021568374",
+	"021876345","012473658","012638475","012743865","021743856","012384567"
 ]
 # Portal, notice board and chronicler face the approach in each street plan.
 const PLAZAS = [

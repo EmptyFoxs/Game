@@ -45,6 +45,9 @@ func _initialize():
 			var indices:int=mesh.mesh.surface_get_array_index_len(0)
 			assert(indices>3000,label)
 			triangles=maxi(triangles,floori(indices/3.))
+			var nav=preload("res://journey/navigation.gd").new()
+			nav.setup(floor_data)
+			nav.walls.append(floor_data.gate)
 			var before:=reachable(floor_data,true)
 			var after:=reachable(floor_data,false)
 			assert(before.has(Vector2i(floor_data.start)),label)
@@ -53,6 +56,7 @@ func _initialize():
 			for s in floor_data.sites:
 				assert(not s.title.is_empty() and not sites.has(s.key),label)
 				sites[s.key]=s.pos
+				assert(nav.plan(floor_data.start,s.pos).is_empty()==(s.key=="relic"),label+" route "+s.key)
 				assert(after.has(Vector2i(s.pos)),label+" "+s.key)
 				assert(before.has(Vector2i(s.pos))==(s.key!="relic"),label+" "+s.key)
 			assert(sites.has_all(["exit","chest","chest2","secret","relic","boss" if level==n-1 else "down"]),label)
@@ -62,6 +66,9 @@ func _initialize():
 			dungeon.tick(.05,floor_data.start)
 			assert(area.get_node("Решётка").visible and not area.get_node("Реликвия").visible,label)
 			dungeon.unlock()
+			nav.walls.erase(floor_data.gate)
+			nav.grids.clear()
+			assert(not nav.plan(floor_data.start,sites.relic).is_empty(),label+" open vault")
 			dungeon.tick(.08,sites.relic)
 			assert(not area.get_node("Решётка").visible and area.get_node("Реликвия").visible,label)
 			dungeon.take("relic")

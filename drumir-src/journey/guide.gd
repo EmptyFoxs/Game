@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://wild/tales/panel.gd"
 
 const JADE=Color("78e1d3")
 const GOLD=Color("f6ca7d")
@@ -17,6 +17,7 @@ func shortcuts(l,h):
 	if g.in_city:
 		h.button("saga_open","Книжная сага",Vector2(148,269),223,false,55)
 		h.button("quarter","Кварталы города",Vector2(s.x-153,269),250,false,55)
+		h.button("council","Совет кланов",Vector2(s.x-153,335),250,false,55)
 		if saga!="":_tag(h,"saga_open_hint",saga,Vector2(172,329),273,JADE)
 		return
 	h.button("guide_open","Путеводитель",Vector2(132,207),218,false,55)
@@ -89,8 +90,9 @@ func _actions(l)->Array:
 				if i!=l.region and l.w.visited(i):actions.append(["portal:"+str(i),l.w.hub_name(i)])
 		"restart":actions=[["guide_reset","Начать новый спуск"]]
 		"world":
-			actions=[["guide_gate","К городским воротам"],["guide_cave","В подземелье"],["guide_saga","Книжная сага"],["guide_log","Путевой журнал"],["guide_stable","Транспорт"],["guide_gear","Снаряжение"]]
+			actions=[["guide_gate","К городским воротам"],["guide_cave","В подземелье"],["guide_saga","Книжная сага"],["guide_log","Путевой журнал"],["guide_stable","Транспорт"],["guide_gear","Снаряжение"],["guide_council","Совет кланов"],["guide_heroes","Герои книг"]]
 		_:
+			if not l.hostile():actions.append_array([["guide_council","Совет кланов"],["guide_heroes","Герои книг"]])
 			for k in l.sites:
 				if l.usable(k) or (k=="boss" and not l.done(k)):
 					actions.append(["guide_walk:"+k,l.sites[k].title])
@@ -119,7 +121,36 @@ func _floor(l,h,box:Rect2,actions:Array):
 	var hero:Vector2=origin+l._pos()*scale
 	h.draw_circle(hero,9.,DARK)
 	h.gem(hero,8.,JADE)
+func _meeting(l,h):
+	var c:Vector2=h.size*.5
+	var g=l.g
+	var retreat:bool=l.guide=="retreat"
+	var speaker:bool=l.guide=="companion"
+	var heading:String="Оставить поле боя?" if retreat else l.sites[l.guide].title
+	var location:String=l.w.hub_name(l.region)
+	var text:="Битва закончится поражением. Потери гарнизона и повреждения замка сохранятся. Если падёт оборона, область перейдёт под власть противника."
+	if not retreat:
+		text=g.castbook.description(l.visitor) if speaker else l.sites[l.guide].get("say","")
+	var quest:bool=not retreat and g.saga.active and not g.saga.receipt and g.saga.ready() and g.saga.goal()[1]==l.region and g.saga.goal()[0]==("meet" if speaker else "landmark")
+	if quest and speaker:text=g.saga.BOOK.CHAPTERS[g.saga.current()][2].replace("{имя}",g.build.hero_name)
+	var box:=Rect2(c+Vector2(-476,-75),Vector2(952,405))
+	h.grad(Rect2(Vector2.ZERO,h.size),Color("06101625"),Color("0610169b"),true)
+	h.draw_colored_polygon(h.bevel(box,19),Color("09141bf9"))
+	h.rim(box,19,GOLD,h.BRASS)
+	h.words(location,c+Vector2(0,-39),19,JADE)
+	_fit(h,heading,c.x,c.y+5,870,GOLD,h.TITLE,41)
+	_bar(h,c+Vector2(-424,41),848)
+	_paragraph(h,text,c+Vector2(-415,70),830,144)
+	h.button("guide_back","Продолжить бой" if retreat else "К игре",c+Vector2(-290,262),256,retreat,68)
+	if retreat:h.button("guide_retreat","Отступить",c+Vector2(290,262),265,false,68)
+	else:
+		if speaker:h.button("guide_heroes","Облик героя",c+Vector2(0,262),260,false,68)
+		h.button("guide_saga","Открыть главу" if quest else "Книжная сага",c+Vector2(290,262),267,quest,68)
+
 func draw(l,h):
+	if l.guide in ["companion","landmark","retreat"]:
+		_meeting(l,h)
+		return
 	var c:Vector2=h.size*.5
 	var actions:=_actions(l)
 	var pages:=maxi(1,ceili(actions.size()/12.))

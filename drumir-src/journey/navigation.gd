@@ -2,12 +2,17 @@ extends RefCounted
 
 # A per-floor grid only exists while somebody needs a route. Walking, rolling,
 # projectiles and the planner all share the same door and wall geometry.
-const CELL=.40
+var spacing:=.40
+var tunnels:=false
 var bounds:Rect2
 var walls:Array
 var grids:={}
 func setup(data:Dictionary):
 	bounds=data.bounds
+	# Cave walls follow integer tile centres. Align the navigation lattice
+	# with the cave so even one-tile bends have a walkable centreline.
+	tunnels=data.has("traps")
+	spacing=.50 if tunnels else .40
 	walls=data.walls.duplicate()
 	grids.clear()
 func valid(p:Vector2,r:float)->bool:
@@ -32,23 +37,23 @@ func _grid(r:float)->AStarGrid2D:
 	if grids.has(id):return grids[id]
 	var grid:=AStarGrid2D.new()
 	var base:=bounds.grow(-r)
-	grid.region=Rect2i(Vector2i.ZERO,Vector2i((base.size/CELL).floor()))
-	grid.cell_size=Vector2.ONE*CELL
-	grid.offset=base.position+Vector2.ONE*(CELL*.5)
+	grid.region=Rect2i(Vector2i.ZERO,Vector2i((base.size/spacing).floor()))
+	grid.cell_size=Vector2.ONE*spacing
+	grid.offset=(base.position/spacing).ceil()*spacing if tunnels else base.position+Vector2.ONE*(spacing*.5)
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.default_compute_heuristic=AStarGrid2D.HEURISTIC_OCTILE
 	grid.default_estimate_heuristic=AStarGrid2D.HEURISTIC_OCTILE
 	grid.update()
 	for rect:Rect2 in walls:
 		var b:=rect.grow(r+.02)
-		var a:=Vector2i(((b.position-grid.offset)/CELL).ceil())
-		var z:=Vector2i(((b.end-grid.offset)/CELL).floor())
+		var a:=Vector2i(((b.position-grid.offset)/spacing).ceil())
+		var z:=Vector2i(((b.end-grid.offset)/spacing).floor())
 		var block:=Rect2i(a,z-a+Vector2i.ONE).intersection(grid.region)
 		if block.has_area():grid.fill_solid_region(block)
 	grids[id]=grid
 	return grid
 func _near(grid:AStarGrid2D,p:Vector2,r:float)->Vector2i:
-	var home:=Vector2i(((p-grid.offset)/CELL).round())
+	var home:=Vector2i(((p-grid.offset)/spacing).round())
 	var found:=Vector2i(-1,-1)
 	var best:=INF
 	for n in 6:

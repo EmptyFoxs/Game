@@ -176,6 +176,7 @@ func _spawn(a:Dictionary,j:int,key:String)->bool:
 	var rise:=2 if boss or elite else int(n%3)
 	if w.level(region)<=2 and not boss and not elite:rise=0
 	f.level=mini(w.level(region)+rise,40)
+	if story and g.saga.targets("kill",region):f.level=mini(f.level,g.town.level()+2)
 	f.cool=.51+float(n%4)*.12 if not story else 1.05+j*.32
 	Book.outfit(g,art,f,role,region,w.biome(region),elite,story)
 	f.pack={"key":key,"group":a.key,"member":j,"region":region,"story":story,"role":role,
