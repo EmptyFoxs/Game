@@ -414,7 +414,7 @@ func use(selected:=""):
 		g.note("Жемчуг  +%d   ·   В сумке %d   ·   Для комплекта «Прилив»"%[s.pearls,g.gear.pearls],3.2)
 	elif s.has("slot"):
 		var n:int=s.slot
-		var quantity:=1+int(n<4)+int(trade.gather_bonus())
+		var quantity:=1+int(n<4)+int(trade.gather_bonus())+int(g.crafting.harvest_bonus())
 		g.gear.materials[n]+=quantity
 		g.emit_event("gather",region(s.pos),str(n))
 		depleted[s.key]=travel_time+RESPAWN[n]

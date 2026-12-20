@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Ship=preload("res://mounts/ship.gd")
+var life=preload("res://wild/wildlife.gd").new()
 var boat:Node3D
 var ocean:MeshInstance3D
 var wake:MeshInstance3D
@@ -27,6 +28,8 @@ func build(parent:Node3D):
 		style.shader=load("res://wild/ocean.gdshader")
 	ocean.material_override=style
 	parent.add_child(ocean)
+	style.set_shader_parameter("hull_span",Vector2.ZERO)
+	life.create(ocean)
 
 func _launch(g):
 	var chosen:int=g.stable.ship
@@ -37,6 +40,7 @@ func _launch(g):
 		boat.queue_free()
 	hull=chosen
 	tier=upgrade
+	style.set_shader_parameter("hull_span",Vector2(Ship.BEAM[hull],Ship.LENGTH[hull]))
 	vessel=Ship.new()
 	vessel.build(ocean.get_parent(),hull,tier)
 	boat=vessel.boat
@@ -55,6 +59,7 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 	ocean.position=Vector3(pos.x,-.08,pos.y)
 	if sailing!=mode or (sailing and hull!=g.stable.ship):
 		mode=sailing
+		life.sea(mode)
 		g.notice_time=0
 		if sailing:
 			g.dismiss()
@@ -66,6 +71,7 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 				g.cast=false
 			g.note(g.stable.ship_name()+"   ·   Высадка у любого берега",2.4)
 		else:
+			style.set_shader_parameter("hull_span",Vector2.ZERO)
 			if is_instance_valid(boat):boat.hide()
 			g.hero.pose(0.,"idle",0.)
 			g.note("Суша   ·   Судно у берега",1.3)
@@ -75,5 +81,7 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 	var underway:bool=g.state=="run"
 	var motion:Transform3D=vessel.motion(dt,underway)
 	boat.transform=g.hero.transform*motion
+	var keel:=boat.basis.z
+	style.set_shader_parameter("keel",Vector4(pos.x,pos.y,keel.x,keel.z))
 	wake.visible=underway
 	g.hero.sit(dt,motion.translated_local(Ship.SEAT),false,sin(vessel.time*1.4),vessel.force)

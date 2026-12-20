@@ -569,7 +569,7 @@ func _stats(h,area:int):
 	h.bar(Vector2(100,58),210,clampf(g.hp/g.max_hp,0,1))
 	_fit(h,g.build.hero_name,Vector2(100,34),105.,25,PAPER,true,0.)
 	h.words("%d / %d"%[ceili(maxf(0,g.hp)),roundi(g.max_hp)],Vector2(317,34),17,PAPER,h.BODY,1.)
-	if g.build.job==1:
+	if g.build.job==1 or g.paths.equipped(0):
 		h.draw_rect(Rect2(99,79,212,12),NIGHT)
 		h.grad(Rect2(100,80,210*clampf(g.mana/g.max_mana,0.,1.),10),Color("5279c4"),Color("91dfff"))
 		h.words(str(floori(g.mana)),Vector2(316,85),16,BLUE,h.BODY,0.)
@@ -642,7 +642,6 @@ func hud(h):
 	_stats(h,area)
 	_radar(h,Vector2(screen.x-273.,100.),p,area,goal,objects)
 	_agenda(h,screen,p,goal)
-	h.button("gear_open","Снаряжение",Vector2(screen.x-96,139),154.,false,61.)
 	var label:String=w.action_label()
 	if not label.is_empty():
 		h.button("world_use",label,_use_at(h),332,true,72.)

@@ -3,8 +3,11 @@ extends RefCounted
 # The existing encounter owns movement bounds, the animation clock, interruption,
 # the weapon sweep, block and dodge. An enemy never leaves its wave to use a skill.
 const Crests = preload("res://hunt/crests.gd")
-const SPECIES := ["marsh","ember","frost"]
+const Tactics = preload("res://hunt/tactics.gd")
+const SPECIES := ["marsh","ember","frost","drake","weaver","prism","treant","shade","mantis"]
 const NAMES := {
+	"drake":"Огненная виверна", "weaver":"Ткач Бездны", "prism":"Солнечная призма",
+	"treant":"Древень-целитель", "shade":"Сборщик душ", "mantis":"Нефритовый богомол",
 	"marsh":"Соляной краб", "ember":"Шлаковый голем", "frost":"Инеевый волк",
 	"worker": "Гнол-работник", "scout": "Гнол-разведчик", "guard": "Гнол-страж",
 	"archer": "Гнол-стрелок", "shaman": "Гнол-шаман", "stalker": "Гнол-ловчий"
@@ -25,7 +28,8 @@ const COLORS := [
 	Color("89ffc9"),Color("ff7a30"),Color("6fe9ff")
 ]
 const PACE := {"worker":2.40, "scout":3.06, "guard":2.48, "archer":2.56,
-	"shaman":2.35, "stalker":2.92, "marsh":2.69,"ember":2.28,"frost":3.36}
+	"shaman":2.35, "stalker":2.92, "marsh":2.69,"ember":2.28,"frost":3.36,
+	"drake":3.15,"weaver":2.37,"prism":2.10,"treant":2.08,"shade":2.78,"mantis":3.35}
 var g
 var crests := Crests.new()
 
@@ -42,12 +46,23 @@ func configure(f, role: String, region: int) -> void:
 	}
 	if role in SPECIES or (boss and zone>=9):
 		var species:String=SPECIES[zone-9] if boss else role
-		f.hunt.color=COLORS[9+SPECIES.find(species)]
+		if Tactics.COLORS.has(species):
+			f.hunt.color=Tactics.COLORS[species]
+			f.hunt.delay=f.cool
+		else:f.hunt.color=COLORS[9+SPECIES.find(species)]
 		f.node.change_species(species,boss)
 	else:
 		crests.dress(f.node,role,zone,COLORS[zone])
 
+func footing()->float:
+	return Tactics.footing(g)
+
 func hit(f, amount: float) -> float:
+	if f.has("hunt") and f.hunt.role=="prism":
+		var forward:Vector3=-f.node.transform.basis.z
+		var incoming:Vector2=g.xz(f.node.position).direction_to(g.xz(g.hero.position))
+		if f.hunt.has("open"):return amount*1.6
+		if f.stun<=0. and g.xz(forward).dot(incoming)>.24:return amount*.58
 	# A flanking bonus keeps direct spell, guard break and reflected damage intact.
 	if f.has("hunt") and f.hunt.role=="guard" and f.wind>0.0:
 		var to_hero: Vector2 = g.xz(f.node.position).direction_to(g.xz(g.hero.position))
@@ -59,6 +74,9 @@ func _fork(f) -> bool:
 	return f.style=="shot" and f.hunt.role=="archer" and f.attack%3==2
 
 func warn(fx, f) -> void:
+	if Tactics.COLORS.has(f.hunt.role):
+		Tactics.warn(fx,f)
+		return
 	if f.wind<=f.duration*.34 or f.stun>0.0: return
 	var t := clampf((1.-f.wind/f.duration)/.66,0.,1.)
 	if f.style=="sigil":
@@ -74,6 +92,9 @@ func tick(f, dt: float) -> void:
 	if f.dead or not f.has("hunt") or g.grace>0.0 or g.hp<=0: return
 	var h: Dictionary = f.hunt
 	h.delay -= dt
+	if Tactics.COLORS.has(h.role):
+		Tactics.tick(g,f,dt)
+		return
 	if f.stun>0.0:
 		if f.style=="sigil": f.wind=0.
 		h.lunge=false
@@ -95,6 +116,7 @@ func tick(f, dt: float) -> void:
 				g.move_unit(f.node,f.dir*minf((5.65 if h.role=="frost" else 4.)*dt,d-1.10))
 		return
 	h.lunge=false
+	Tactics.flank(g,f,dt,here,hero)
 	if h.role=="worker" or h.role=="guard" or d<.08: return
 	if h.role=="frost" and h.delay<=0. and f.cool<=0. and d>1.8 and d<=3.35 and g.clear_path(here,hero,.345):
 		g.windup(f,dir)

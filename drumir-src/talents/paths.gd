@@ -1,18 +1,24 @@
 extends RefCounted
 
-# A character remembers both allocations. Only the selected branch is active.
+# Retain the six original path IDs. New paths use IDs 6..11 so legacy saves and combat checks still match.
 const MAP=preload("res://drumir.png")
-enum { BASTION, BREAKER, STORM, SHADE, BLOOD, DEMOLITION }
-const NAMES=["Бастион","Крушитель","Грозовед","Теневик","Алый клинок","Подрывник"]
-const ICON=[1,0,6,3,7,8]
-const TINT=[Color("90dfec"),Color("ffb278"),Color("deb3ff"),Color("8febdf"),Color("ff9787"),Color("ffbd69")]
+enum { BASTION, BREAKER, STORM, SHADE, BLOOD, DEMOLITION, BANNER, HUNTER, FROST, SAGE, RIPOSTE, ALCHEMY }
+const NAMES=["Бастион","Крушитель","Грозовед","Теневик","Алый клинок","Подрывник","Воевода","Охотник","Криомант","Чародей","Фехтовальщик","Алхимик"]
+const ICON=[1,0,6,3,7,8,4,0,6,5,7,3]
+const TINT=[Color("90dfec"),Color("ffb278"),Color("deb3ff"),Color("8febdf"),Color("ff9787"),Color("ffbd69"),Color("94edb6"),Color("ff9177"),Color("8ed8ff"),Color("ffd67e"),Color("ffafd6"),Color("bddb70")]
 const BONUS=[
 	["Парирование оглушает на 0,7 с в радиусе","2,8 м. Главари невосприимчивы."],
 	["Третий удар меча отбрасывает обычных","врагов и оглушает на 0,8 с."],
 	["Заряд посоха наносит 30% урона","врагам в 1,85 м от цели."],
 	["Снаряды Тени при попадании","возвращают тебе 5 маны."],
 	["Удар клинком вернёт 4 ед. здоровья,","если у врага осталось меньше половины."],
-	["Каждое попадание клинком","сокращает откат пороха на 0,4 с."]
+	["Каждое попадание клинком","сокращает откат пороха на 0,4 с."],
+	["Парирование ускоряет восстановление","обоих боевых умений на 1 с."],
+	["Первый удар по невредимому врагу","сильнее на 20%."],
+	["Полный заряд посоха замораживает","обычного противника на 0,4 с."],
+	["Обычный заряд возвращает 2 маны","при попадании в цель."],
+	["Парирование сразу даёт перекат","и усиливает следующий удар на 50%."],
+	["Каждое боевое умение сокращает","откат пороха на 1 с."]
 ]
 # Labels name the effect of one rank. The rank gems show how many are active.
 const SKILLS=[
@@ -21,42 +27,77 @@ const SKILLS=[
 	[["Раскат","+0,35 м к радиусу разряда"],["Гром","+10% урона соседним целям"],["Источник","+1 маны в секунду"]],
 	[["Зеркало","+18% урона снарядов Тени"],["Призыв","−0,2 с к откату Тени за попадание"],["Полночь","+2 маны за попадание Тени"]],
 	[["Добивание","+10% урона по целям ниже 50% сил"],["Жажда","+2 к лечению клинком"],["Натиск","+4% к скорости ударов"]],
-	[["Фитиль","Ещё −0,1 с к откату за удар"],["Селитра","+10% урона порохом"],["Контузия","+0,2 с оглушения от взрыва"]]
+	[["Фитиль","Ещё −0,1 с к откату за удар"],["Селитра","+10% урона порохом"],["Контузия","+0,2 с оглушения от взрыва"]],
+	[["Построение","−3% входящего урона"],["Оклик","−0,3 с к откату умений при парировании"],["Знамя","+3 здоровья при парировании"]],
+	[["Засада","+9% урона по невредимой цели"],["Доблесть","+5% урона по главарям"],["Преследование","+3% к скорости ударов"]],
+	[["Иней","+0,12 с к заморозке"],["Осколки","+6% урона по оглушённым"],["Стужа","−0,1 с к откату умений за попадание"]],
+	[["Колодец","+1 маны за попадание посохом"],["Полная чаша","+6% урона посохом при мане от 50%"],["Проводник","−0,2 с к откату Тени за попадание"]],
+	[["Ответ","+5% урона в контратаке"],["Передышка","+3 здоровья при парировании"],["Лёгкая рука","+3% к скорости ударов"]],
+	[["Настой","Ещё −0,3 с к откату пороха за умение"],["Реакция","+8% урона от боевых умений"],["Снадобье","+3 здоровья за применение умения"]]
 ]
+const Arts=preload("res://talents/techniques.gd")
+const Sheet=preload("res://talents/sheet.gd")
 var g
 var selected:=-1
-var points:=[[0,0,0],[0,0,0]]
+var points:=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]]
+var loadout:=[[0,1],[0,1],[0,1],[0,1]]
+var cd:=[0.,0.]
+var clock:=0.
+var ready_at:={}
+var arts=Arts.new()
+var sheet=Sheet.new()
+var tab:=0
+var socket:=0
 
 func fresh():
 	selected=-1
-	points=[[0,0,0],[0,0,0]]
+	points=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]]
+	loadout=[[0,1],[0,1],[0,1],[0,1]]
+	tab=0
+	socket=0
+	reset_combat()
+
+func _value(cfg:ConfigFile,key:String,fallback:int)->int:
+	var n=cfg.get_value("talents",key,fallback)
+	return n if n is int else fallback
 
 func read_save(cfg:ConfigFile):
 	fresh()
-	if not cfg.has_section("talents") or int(cfg.get_value("talents","job",-1))!=g.build.job:return
-	var choice:=int(cfg.get_value("talents","branch",-1))
-	if choice==0 or choice==1:selected=choice
-	for branch in 2:
+	if not cfg.has_section("talents") or _value(cfg,"job",-1)!=g.build.job:return
+	var choice:=_value(cfg,"branch",-1)
+	if choice in range(4):selected=choice
+	for branch in 4:
 		var rest:=budget()
 		for i in 3:
-			var rank:=clampi(int(cfg.get_value("talents","p%d%d"%[branch,i],0)),0,mini(3,rest))
-			points[branch][i]=rank
-			rest-=rank
+			var n:=clampi(_value(cfg,"p%d%d"%[branch,i],0),0,mini(cap(),rest))
+			points[branch][i]=n
+			rest-=n
+		var a:=_value(cfg,"s%d0"%branch,0)
+		var b:=_value(cfg,"s%d1"%branch,1)
+		if unlocked(a) and unlocked(b) and a!=b:loadout[branch]=[a,b]
 
 func write(cfg:ConfigFile):
 	cfg.set_value("talents","branch",selected)
 	cfg.set_value("talents","job",g.build.job)
-	for branch in 2:
+	for branch in 4:
 		for i in 3:cfg.set_value("talents","p%d%d"%[branch,i],points[branch][i])
+		for i in 2:cfg.set_value("talents","s%d%d"%[branch,i],loadout[branch][i])
+
+func branch_id(branch:int)->int:
+	return g.build.job*2+branch%2+(6 if branch>=2 else 0)
 
 func active()->int:
-	return -1 if selected<0 else g.build.job*2+selected
+	return -1 if selected<0 else branch_id(selected)
 
 func title()->String:
 	return NAMES[active()] if selected>=0 else "Без специализации"
 
+func cap()->int:
+	var level:int=g.town.level()
+	return 5 if level>=14 else (4 if level>=11 else 3)
+
 func budget()->int:
-	return clampi(g.town.level()-1,0,9)
+	return clampi(g.town.level()-1,0,15)
 
 func available()->int:
 	if selected==-1:return budget()
@@ -66,32 +107,158 @@ func available()->int:
 func rank(i:int)->int:
 	return points[selected][i] if selected!=-1 else 0
 
+func id_for(index:int)->int:
+	return active() if index==0 else 12+g.build.job*3+index-1
+
+func unlocked(index:int)->bool:
+	return index in range(4) and g.town.level()>=Arts.NEED[index]
+
+func equipped(slot:int)->bool:
+	return selected>=0 and slot in range(2) and g.town.level()>=Arts.CHARGE[slot] and unlocked(loadout[selected][slot])
+
+func skill_id(slot:int)->int:
+	return id_for(loadout[selected][slot]) if selected>=0 and slot in range(2) else 0
+
+func skill_name(slot:int)->String:
+	return Arts.MOVES[skill_id(slot)][0] if equipped(slot) else ""
+
+func skill_icon(slot:int)->int:
+	return Arts.MOVES[skill_id(slot)][1]
+
+func skill_tint(slot:int)->Color:
+	if selected<0:return Color("918578")
+	return TINT[active()] if loadout[selected][slot]==0 else Color("ffd692")
+
+func cost(slot:int)->int:
+	return Arts.MOVES[skill_id(slot)][2]
+
+func recovery()->float:
+	return 1.-.05*floorf(g.town.level()/10.)
+
+func delay(slot:int)->float:
+	return Arts.MOVES[skill_id(slot)][3]*recovery()
+
+func power()->float:
+	return g.build.damage(g.build.job==1)*(1.+.01*(g.town.level()-1))*(1.+.08*rank(1) if active()==ALCHEMY else 1.)
+
+func can_fight()->bool:
+	return g.page=="" and g.hp>0 and not g.in_city and g.keeper==null and not g.wild.sail() and (g.siege.active or not g.locals.active or g.locals.hostile())
+
+func cast(slot:int)->bool:
+	if not equipped(slot) or not can_fight() or cd[slot]>0.:return false
+	if g.mana<cost(slot):
+		g.note("Не хватает маны  ·  нужно "+str(cost(slot)),1.3)
+		return false
+	if not arts.use(self,slot):return false
+	ready_at[skill_id(slot)]=clock+cd[slot]
+	if active()==ALCHEMY:
+		g.powder_cd=maxf(0.,g.powder_cd-1.-.3*rank(0))
+		if g.hp>0:g.hp=minf(g.max_hp,g.hp+3.*rank(2))
+	return true
+
+func received(amount:float)->float:
+	if active()==BANNER:amount*=1.-.03*rank(0)
+	return amount*(.55 if arts.ward>0 else 1.)
+
+func outgoing(f,amount:float)->float:
+	match active():
+		HUNTER:
+			if f.hp>=f.maximum:amount*=1.2+.09*rank(0)
+			if f.kind=="boss":amount*=1.+.05*rank(1)
+		FROST:
+			if f.stun>0.:amount*=1.+.06*rank(1)
+		RIPOSTE:
+			if g.counter_time>0.:amount*=1.+.05*rank(0)
+	return arts.outgoing(f,amount)
+
+func reset_combat():
+	arts.clear()
+	cd=[0.,0.]
+	clock=0.
+	ready_at.clear()
+
+func _recover(dt:float):
+	clock+=dt
+	for i in 2:cd[i]=maxf(0.,cd[i]-dt)
+
+func _restore_delays():
+	# Recovery belongs to a move. Unbinding it and filling the other slot
+	# with the same move must not grant an extra cast mid-fight.
+	for i in 2:
+		cd[i]=maxf(0.,ready_at.get(skill_id(i),0.)-clock) if selected>=0 else 0.
+
+func tick(dt:float):
+	_recover(dt)
+	arts.tick(g,dt)
+
+func _assign(index:int):
+	var current:Array=loadout[selected]
+	var other:=1-socket
+	if current[socket]==index:return
+	if current[other]==index:
+		current[other]=current[socket]
+	current[socket]=index
+	_restore_delays()
+
 func command(cmd:String)->bool:
-	if not cmd.begins_with("talent_") or cmd=="talent_back":return false
+	if cmd in ["mastery0","mastery1"]:
+		cast(cmd.right(1).to_int())
+		return true
+	if not cmd.begins_with("talent_"):return false
+	if cmd=="talent_back":
+		tab=0
+		return false
 	if g.page!="talents":return true
-	if cmd=="talent_path0" or cmd=="talent_path1":
-		selected=int(cmd.right(1))
+	var i:=cmd.right(1).to_int()
+	if cmd in ["talent_path0","talent_path1","talent_path2","talent_path3"]:
+		if selected!=i:arts.clear()
+		selected=i
+		_restore_delays()
+	elif cmd=="talent_stats":tab=0
 	elif selected<0:return true
-	elif cmd=="talent_none":selected=-1
+	elif cmd=="talent_spells":
+		tab=1
+		socket=0
+	elif cmd in ["talent_slot0","talent_slot1"]:
+		if equipped(i):socket=i
+	elif cmd in ["talent_skill0","talent_skill1","talent_skill2","talent_skill3"]:
+		if tab!=1 or not unlocked(i) or not equipped(socket):return true
+		_assign(i)
+	elif cmd=="talent_none":
+		selected=-1
+		arts.clear()
+		_restore_delays()
+		tab=0
 	elif cmd=="talent_reset":points[selected]=[0,0,0]
 	elif cmd in ["talent_add0","talent_add1","talent_add2","talent_sub0","talent_sub1","talent_sub2"]:
-		var i:=int(cmd.right(1))
 		if cmd.begins_with("talent_add"):
-			if available()==0 or rank(i)==3:return true
+			if available()==0 or rank(i)>=cap():return true
 			points[selected][i]+=1
 		else:
 			if rank(i)==0:return true
 			points[selected][i]-=1
 	else:return false
-	g.save_game()
+	if not cmd in ["talent_stats","talent_spells","talent_slot0","talent_slot1"]:g.save_game()
 	g.hud.queue_redraw()
 	return true
 
+func draw(h):
+	sheet.draw(self,h)
+
 func swing_speed()->float:
-	if active() in [BREAKER,BLOOD]:return 1.+.04*rank(2)
-	return 1.
+	var amount:float=1.3 if arts.haste>0. else 1.
+	if active() in [BREAKER,BLOOD]:amount+=.04*rank(2)
+	elif active() in [HUNTER,RIPOSTE]:amount+=.03*rank(2)
+	return amount
 
 func on_parry():
+	if active()==BANNER:
+		_recover(1.+.3*rank(1))
+		g.hp=minf(g.max_hp,g.hp+3.*rank(2))
+	if active()==RIPOSTE:
+		g.cooldown[2]=0.
+		g.counter_time=2.2
+		g.hp=minf(g.max_hp,g.hp+3.*rank(1))
 	if active()!=BASTION:return
 	g.hp=minf(g.max_hp,g.hp+4*rank(2))
 	var origin:Vector2=g.xz(g.hero.position)
@@ -125,9 +292,20 @@ func stagger(f,chain:int,echo:bool):
 	g.ring(g.xz(f.node.position),1.,TINT[BREAKER],.27)
 
 func bolt_damage(damage:float,echo:bool)->float:
+	if active()==SAGE and not echo and g.mana>=.5*g.max_mana:return damage*(1.+.06*rank(1))
 	return damage*(1.+.18*rank(0)) if echo and active()==SHADE else damage
 
 func on_bolt(f,amount:float,echo:bool,weak:bool):
+	if not weak and not echo:
+		if active()==FROST:
+			_recover(.1*rank(2))
+			if not f.dead and f.kind!="boss":
+				f.stun=maxf(f.stun,.4+.12*rank(0))
+				f.wind=0.
+				g.ring(g.xz(f.node.position),1.,TINT[FROST],.27)
+		elif active()==SAGE:
+			g.mana=minf(g.max_mana,g.mana+2+rank(0))
+			g.cooldown[3]=maxf(0.,g.cooldown[3]-.2*rank(2))
 	if active()==SHADE:
 		if echo:g.mana=minf(g.max_mana,g.mana+5+rank(2)*2)
 		else:g.cooldown[3]=maxf(0.,g.cooldown[3]-.2*rank(1))
@@ -144,88 +322,3 @@ func on_bolt(f,amount:float,echo:bool,weak:bool):
 func powder_damage(amount:float)->float:
 	return amount*(1.+.1*rank(1)) if active()==DEMOLITION else amount
 
-func _text(h,s:String,pos:Vector2,size:int,color:Color,font,width:float,align:=.5):
-	while size>15 and font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:size-=1
-	h.words(s,pos,size,color,font,align)
-
-func _key(h,pos:Vector2,label:String,action:String,enabled:bool,tint:Color):
-	var rect:=Rect2(pos-Vector2(29,29),Vector2(58,58))
-	var edge:Color=tint if enabled else Color("626567")
-	h.draw_colored_polygon(h.bevel(rect,9),Color(edge,.15 if enabled else .06))
-	h.rim(rect,9,edge,Color(edge,.62))
-	h.draw_line(pos-Vector2(10,0),pos+Vector2(10,0),edge,2.8,true)
-	if label=="+":h.draw_line(pos-Vector2(0,10),pos+Vector2(0,10),edge,2.8,true)
-	if enabled:h.zones[action]=rect.grow(3)
-
-func _column(h,c:Vector2,w:float,branch:int):
-	var id:int=2*g.build.job+branch
-	var current:=branch==selected
-	var tint:Color=TINT[id]
-	var panel:=Rect2(c-Vector2(w*.5,234),Vector2(w,468))
-	var left:=panel.position.x
-	var right:=panel.end.x
-	var edge:Color=tint if current else h.BRASS
-	h.draw_colored_polygon(h.bevel(panel.grow(5),19),Color("040608c9"))
-	h.draw_colored_polygon(h.bevel(panel,16),Color("0a141cf5"))
-	h.draw_texture_rect(h.leather,panel.grow(-6),true,Color(1.,.8,.56,.05))
-	h.grad(Rect2(panel.position+Vector2(9,8),Vector2(w-18,154)),Color(tint,.16 if current else .06),Color(tint,0),true)
-	h.rim(panel,16,edge,Color(edge,.7))
-	h.rim(panel.grow(-6),12,Color(edge,.5),Color(edge,.24))
-	h.medallion(Vector2(left+66,c.y-165),39,ICON[id],tint)
-	_text(h,NAMES[id],Vector2(left+125,c.y-192),38,tint,h.TITLE,w-320,0.)
-	var button:=Vector2(right-101,c.y-186)
-	if current:
-		h.gem(button-Vector2(55,0),7,tint)
-		h.words("Выбрано",button+Vector2(12,0),18,tint)
-	else:
-		h.button("talent_path"+str(branch),"Выбрать",button,153,false,56)
-		h.zones["talent_path"+str(branch)]=Rect2(left+8,c.y-226,w-16,130)
-	for i in 2:
-		_text(h,BONUS[id][i],Vector2(left+125,c.y-146+25*i),20,h.IVORY,h.BODY,w-155,0.)
-	h.draw_line(Vector2(left+28,c.y-88),Vector2(right-28,c.y-88),Color(edge,.55),1.5)
-	var path_x:=left+37
-	h.draw_line(Vector2(path_x,c.y-36),Vector2(path_x,c.y+164),Color(edge,.55),1.5)
-	for i in 3:
-		var y:=c.y-39+i*101
-		var n:int=points[branch][i]
-		var point:=Vector2(path_x,y)
-		h.gem(point,11,edge)
-		h.gem(point,8,h.INK)
-		h.gem(point,5,tint if n>0 else h.BRASS)
-		var data:Array=SKILLS[id][i]
-		var x:=left+64
-		_text(h,data[0],Vector2(x,y-15),26,h.IVORY,h.TITLE,w-355,0.)
-		_text(h,data[1],Vector2(x,y+15),17,Color("d4d7d1"),h.BODY,w-241,0.)
-		for j in 3:
-			var spot:=Vector2(right-223+j*23,y-15)
-			h.gem(spot,8,tint if j<n else Color("76674f"))
-			if j>=n:h.gem(spot,6,h.INK)
-		_key(h,Vector2(right-126,y),"−","talent_sub"+str(i),current and n>0,tint)
-		_key(h,Vector2(right-54,y),"+","talent_add"+str(i),current and n<3 and available()>0,tint)
-		if i<2:h.draw_line(Vector2(x,y+51),Vector2(right-32,y+51),Color(edge,.24))
-
-func draw(h):
-	var size:Vector2=h.size
-	var c:Vector2=(size*.5).round()
-	var tex:=MAP.get_size()
-	var crop:=size/maxf(size.x/tex.x,size.y/tex.y)
-	var screen:=Rect2(Vector2.ZERO,size)
-	h.draw_texture_rect_region(MAP,screen,Rect2((tex-crop)*.5,crop))
-	h.draw_rect(screen,Color("070f18cd"))
-	h.draw_texture_rect(h.vignette,screen,false)
-	var w:=minf(660.,(size.x-112.)*.5)
-	var x:=c.x-w-13.
-	h.words("Путь героя",Vector2(x,c.y-304),44,h.IVORY,h.TITLE,0)
-	h.words("%s   ·   Ур. %d"%[g.build.JOBS[g.build.job],g.town.level()],Vector2(x+250,c.y-301),21,h.GOLD,h.BODY,0)
-	var x_end:=c.x+w+13.
-	h.words("Свободно очков   %d / %d"%[available(),budget()],Vector2(x_end,c.y-301),21,h.BLUE,h.BODY,1)
-	_column(h,c+Vector2(-w*.5-13.,-24),w,0)
-	_column(h,c+Vector2(w*.5+13.,-24),w,1)
-	var tip:="Смена пути бесплатна. Бонусы указаны за один ранг."
-	if budget()==0:tip="Первое очко развития даётся на втором уровне."
-	elif selected==-1:tip="Выбери путь. Менять его можно бесплатно."
-	_text(h,tip,Vector2(x,c.y+277),19,h.IVORY,h.BODY,w-49,0.)
-	if selected>=0:
-		h.button("talent_none","Без пути",Vector2(x_end-550,c.y+277),164,false,62)
-		h.button("talent_reset","Вернуть очки",Vector2(x_end-345,c.y+277),212,false,62)
-	h.button("talent_back","Назад",Vector2(x_end-110,c.y+277),208,true,62)

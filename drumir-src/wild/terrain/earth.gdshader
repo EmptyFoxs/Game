@@ -23,7 +23,7 @@ void vertex(){
     beach = -VERTEX.y;
 }
 void fragment(){
-    vec2 p = world;
+    highp vec2 p = world;
     vec2 s = mat2(vec2(.179,.067),vec2(-.067,.179))*p;
     vec2 v = mat2(vec2(.257,-.049),vec2(.049,.257))*p;
     float broad = texture(grain,p*.025).r;
@@ -64,37 +64,60 @@ void fragment(){
         vec3 dust = mix(soil,tile, (.10+.6*stone)*smoothstep(.21,.76,broad+mid*.26));
         bed = mix(bed,dust*vec3(1.42,1.19,.97)*(1.-cart*.28),road);
     }
+    // A broad slope in the light field sits under the finer material normals.
+    // These samples and the shadow from the clouds share the same noise map.
+    vec2 shoulder=vec2(texture(grain,p*.025+vec2(.032,0.)).r,
+                       texture(grain,p*.025+vec2(0.,.032)).r)-broad;
+    float clouds=texture(grain,p*.0074-vec2(.0038,.0013)*TIME).r;
+    float sunbreak=smoothstep(.22,.62,clouds+.116*(mid-.5));
+    float ground=(1.-road)*(1.-stone);
+    n+=shoulder*mix(.24,.74,ground);
+    vec3 grass_hue=mix(vec3(.65,.86,.89),vec3(1.34,1.13,.77),smoothstep(.26,.69,broad+.114*grit));
+    bed*=mix(vec3(1.),grass_hue,ground*.82);
     vec3 glow = vec3(0.);
     float rough = .87;
     if (lava>.005) {
         // Exposed veins of incandescent basalt, broken up by cooled clinker.
         float seam = abs(broad*.53+mid*.39+grit*.08-.517);
         float split = 1.-smoothstep(.002,.021,seam);
-        vec3 fire = vec3(.82,.148,.014)*(split*.7+.1*(1.-smoothstep(.017,.059,seam)));
-        float pulse = .76+.19*sin(TIME*1.74+p.x*.62+mid*4.86);
+        float crust=1.-smoothstep(.027,.073,seam);
+        vec3 fire=vec3(1.,.092,.007)*(.83*split+.217*crust)+vec3(1.,.49,.018)*split*split;
+        float pulse=.78+.20*sin(TIME*1.48+p.x*.62+mid*4.86);
+        n+=vec2(split-.36*crust,crust*.38)*lava*.39;
         bed = mix(bed,slate*vec3(.69,.61,.72),lava*(1.-road));
         glow += fire*pulse*lava*(1.-road)*smoothstep(.17,.61,grit);
     }
     // A stony, walkable stream. The banks flare out into tarns in the marsh.
     float river = 9.2+sin(p.x*.074)*8.6+sin(p.x*.271)*1.20+sin(p.x*.015)*17.;
-    float channel = abs(mod(p.y-river+42.,84.)-42.);
+    float across=mod(p.y-river+42.,84.)-42.;
+    float channel=abs(across);
     float width = 1.91+sin(.185*p.x)*.58+wear*4.63+salt*2.16;
     float lagoon = smoothstep(.02,.23,wear+.015)*smoothstep(.28,.92,salt);
     float cover = max(1.-smoothstep(width-.49,width+.32,channel),lagoon);
     float wet = cover*(1.-settlement)*(1.-road)*(1.-lava)*(1.-paved);
     vec3 film = vec3(.04,.105,.118);
-    if (wet>.003) {
-        vec2 drift = TIME*vec2(.057,.013);
-        vec2 pulse = texture(blades,p*.23-drift).rg - texture(blades,v*1.29+drift*.75).rg;
-        float shoals = smoothstep(-.15,.88,channel-width+1.41+mid*.44);
-        film = mix(vec3(.026,.093,.122),vec3(.087,.245,.238),shoals)+slate*.12;
-        film = mix(film,film*vec3(.71,1.26,.62),salt);
-        float shine = smoothstep(.36,.67,pulse.x+mid*.115);
-        float shore = smoothstep(.1,.99,wet)*(1.-smoothstep(.83,1.,wet));
-        glow += ((vec3(.22,.38,.43)*shine + vec3(.18,.28,.29)*shore)*wet)*(1.-snow);
-        bed = mix(bed,film,wet);
-        n = mix(n,pulse*.31,wet);
-        rough = mix(rough,.25,wet);
+    float shore_mask=(1.-settlement)*(1.-road)*(1.-lava)*(1.-paved)*(1.-snow);
+    float strand=1.-smoothstep(.04,1.25,abs(channel-width-.37));
+    bed=mix(bed,mix(slate,soil,.42)*vec3(.78,.89,.73),strand*shore_mask);
+    if(wet>.003){
+        // Flow follows the bend. Two counter-sliding ripples paint short
+        // bright streaks on the shallows; the dark bed stays fixed below.
+        vec2 flow=vec2(p.x,across)*vec2(.186,.54);
+        float fast=texture(grain,flow-vec2(TIME*.154,.05*TIME)).r;
+        float slow=texture(grain,flow*.59+vec2(-TIME*.078,TIME*.033)).r;
+        float crest=fast*.58+slow*.42;
+        vec2 pulse=vec2(fast,slow)-.5;
+        float bank=smoothstep(.08,.99,channel/max(1.,width)+.48*wear);
+        vec3 pool=mix(vec3(.023,.126,.184),vec3(.083,.384,.343),bank);
+        pool=mix(pool,pool*vec3(.69,1.21,.66),salt);
+        float caustic=1.-smoothstep(.004,.048,abs(crest-.56));
+        film=pool*(.73+.54*slow)+slate*(.21+.28*bank);
+        float shine=smoothstep(.628,.811,crest);
+        float foam=(1.-smoothstep(.046,.36,abs(wet-.76+fast*.15)))*smoothstep(.31,.77,slow);
+        glow+=(vec3(.71,.96,1.)*shine+vec3(.22,.36,.33)*foam+vec3(.026,.101,.084)*caustic)*wet*(1.-snow);
+        bed=mix(bed,film,wet);
+        n=mix(n,pulse*.29,wet);
+        rough=mix(rough,.28,wet);
     }
     if (snow>.002) {
         float fault = 1.-smoothstep(.003,.022,abs(wear+.009));
@@ -134,7 +157,8 @@ void fragment(){
     n *= 1.-.55*puddle;
     float shade = texture(contact,local/48.+.5).r;
     vec3 ambient = mix(vec3(.76,.81,.9),vec3(1.08,1.05,.97),smoothstep(.18,.78,broad));
-    ALBEDO = bed*shade*ambient*(OUTPUT_IS_SRGB?.83:1.);
+    vec3 atmosphere=mix(vec3(.68,.76,.87),vec3(1.08,1.04,.99),sunbreak);
+    ALBEDO=bed*shade*ambient*atmosphere*(OUTPUT_IS_SRGB?.83:1.);
     EMISSION = glow*shade;
     NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(n.x,0.,-n.y)*1.12);
     SPECULAR = .22+wet*.25;

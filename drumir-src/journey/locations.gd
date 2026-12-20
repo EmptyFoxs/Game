@@ -89,6 +89,7 @@ func unload():
 	if not active:return
 	stop()
 	active=false
+	g.residents.unload()
 	g.castbook.clear()
 	if g.siege.active:g.siege.unload()
 	streets=null
@@ -148,7 +149,9 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
 		if place=="house":g.life.decorate()
 	nav.setup(data)
 	for site in data.sites:sites[site.key]=site
-	if place=="city":_visitor()
+	if place=="city":
+		_visitor()
+		g.residents.populate(self)
 	if place=="dungeon":
 		if done("secret"):hollows.unlock()
 		else:nav.walls.append(data.gate)
@@ -355,6 +358,7 @@ func tick(dt:float):
 				if g.hp<=0:return
 	else:
 		streets.tick(dt,p)
+		if kind=="city":g.residents.tick(dt)
 		g.castbook.tick(dt,p)
 		for k in sites:
 			if sites[k].has("node"):sites[k].pos=g.xz(sites[k].node.global_position)
@@ -367,6 +371,9 @@ func tick(dt:float):
 func use(key:String):
 	if not near(key) or not usable(key) or g.page!="":return
 	stop()
+	if key.begins_with("neighbor_"):
+		g.residents.open(key)
+		return
 	if g.siege.active:
 		if key=="exit":
 			withdraw_to_title=false
@@ -566,6 +573,7 @@ func command(cmd:String)->bool:
 		"guide_saga":
 			g.panel("")
 			g.saga.open()
+		"guide_personal":g.residents.journal()
 		"guide_log":g.life.open("log",area())
 		"guide_stable":
 			g.panel("")

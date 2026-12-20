@@ -135,6 +135,44 @@ func prop(kind:String,parent:Node3D):
 	_piece(parent,district,kind,Vector2.ZERO,angle,SIZE.get(kind,1.))
 	if kind in GLOW:_lantern(parent,kind)
 
+func _borders(id:int,parent:Node3D):
+	# A single mesh for four low, walkable planting borders. The hanging
+	# cloth uses the district fabric animation and the colours of this town.
+	var style:=_style(id)
+	var key:="borders/"+str(style)
+	if not _bank.has(key):
+		var form:=Models.new()
+		var mark:=Color(Models.HERALDRY[style][1])
+		var hem:=Color(Models.HERALDRY[style][3])
+		for side in [-1.,1.]:
+			for end in [-1.,1.]:
+				var pin:=Vector3(2.347*side,1.26,5.31*end)
+				var rail:=Vector3(.953*side,0,.071)
+				form.rod(pin,pin+rail,.031,form.BRONZE,form.METAL,5)
+				var fin:=pin+rail
+				form.jewel(fin.x,fin.y,fin.z,.055,form.BRASS)
+				for i in 6:
+					var v0:=float(i)/6.
+					var v1:=float(i+1)/6.
+					var p:=pin+rail*(.196+v0*.716)
+					var q:=pin+rail*(.196+v1*.716)
+					var lower:=p-Vector3.UP*(.614+.159*sin(v0*PI))+Vector3.BACK*(.163*sin(v0*TAU))
+					var other:=q-Vector3.UP*(.614+.159*sin(v1*PI))+Vector3.BACK*(.163*sin(v1*TAU))
+					form.face([p,q,other,lower],mark if i in [1,2,3,4] else hem,form.CLOTH)
+					form.face([lower,other,other-Vector3.UP*.049,lower-Vector3.UP*.049],hem,form.CLOTH)
+				for j in 6:
+					var z:float=end*(5.68+j*.362)
+					form.box(2.399*side,.062,z,.182,.137,.341,Color("c4b799"),form.STONE)
+					form.box(3.47*side,.072,z,.182,.151,.341,Color("a49985"),form.STONE)
+				form.box(2.931*side,.066,7.757*end,1.218,.143,.188,Color("c4b799"),form.STONE)
+		_bank[key]=form.finish()
+	var row:=MeshInstance3D.new()
+	row.name="Flowerbeds"
+	row.mesh=_bank[key]
+	row.material_override=_material
+	row.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(row)
+
 func build(id:int,parent:Node3D)->Array:
 	# Keep hit radii smaller than the approach distance, including the hero.
 	var solids:Array=[Vector3(-4.,2.,.54),Vector3(-4.,-3.,.35),Vector3(4.,-2.,.54)]
@@ -144,6 +182,7 @@ func build(id:int,parent:Node3D)->Array:
 	rng.seed=41791+931*id
 	if id in CITIES:
 		_piece(parent,id,"square",Vector2.ZERO)
+		_borders(id,parent)
 	if id==0:
 		_piece(parent,id,"arch",Vector2.ZERO)
 		for s in [-1,1]:

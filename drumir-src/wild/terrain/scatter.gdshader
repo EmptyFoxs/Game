@@ -17,10 +17,15 @@ void vertex(){
     vec3 anchor = MODEL_MATRIX[3].xyz;
     vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     float breeze = sin(dot(p.xz,vec2(.62,.96))+TIME*1.78);
-    if(UV.x>2.5 && UV.x<4.5){
-        float power = tree ? UV.y*.102 : smoothstep(.02,.47,p.y)*.048;
-        VERTEX.xz += vec2(1.,.36)*breeze*power;
+    if(UV.x>9.5 || (UV.x>2.5 && UV.x<4.5)){
+        // World space gusts travel through beds of differently rotated stems.
+        float gust=sin(dot(anchor.xz,vec2(.43,.23))-TIME*1.41);
+        float flutter=sin(dot(p.xz,vec2(2.2,-1.47))+TIME*3.47);
+        float power=UV.x>9.5 ? UV.y*.194 : (tree ? UV.y*.171 : smoothstep(.02,.47,p.y)*.068);
+        vec2 shift=vec2(1.,.34)*(.28+.60*gust+.31*breeze)+vec2(.22,-.16)*flutter;
+        VERTEX.xz += vec2(dot(MODEL_MATRIX[0].xz,shift),dot(MODEL_MATRIX[2].xz,shift))*power;
     }else if(UV.x>6.5 && UV.x<7.5){
+
         VERTEX.z += .074*breeze*(1.-UV.y);
     }else if(UV.x>8.5 && UV.x<9.5){
         float gust = sin(p.x*24.+p.z*8.34+TIME*11.);
@@ -52,7 +57,17 @@ void fragment(){
     vec3 e = vec3(0.);
     float rough = .81;
     float metal = 0.;
-    if (tree) {
+    if(k>9.5){
+        if(k<10.5){
+            vec3 leaf=mix(vec3(.84,1.,.81),foliage,.51);
+            c*=leaf;
+            e=c*.084;
+        }else{
+            if(k<11.5)c*=flowers;
+            e=c*(.122+.141*max(0.,a.y));
+        }
+        NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(a.x,.91,a.z));
+    }else if (tree) {
         vec3 skin = texture(bark, vec2(world.x*.52+world.z*.41,-world.y*.28)).rgb;
         if(k>2.5){
             float x=clamp((k-3.)/.34,0.,1.);
@@ -66,9 +81,13 @@ void fragment(){
             c=mix(c,c*skin*(OUTPUT_IS_SRGB?2.54:5.7),.29);
             NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(a.x,.69,a.z));
             if(zone==11)c=mix(c,vec3(.69,.82,.96),.81*rise);
-            e=c*.114;
+            float rim=clamp(.24*a.y+.32*a.x-.24*a.z+.52,0.,1.);
+            c*=mix(vec3(.64,.74,.85),vec3(1.34,1.19,.86),rim);
+            e=c*.086;
         }else{
             c*=skin*(OUTPUT_IS_SRGB?2.3:4.1)+vec3(.17);
+            float lichen=(1.-smoothstep(.08,1.93,world.y))*smoothstep(.23,.72,skin.r+.16*a.y);
+            if(zone>=4 && zone<=9)c=mix(c,vec3(.18,.28,.086),lichen*.72);
         }
     } else if(k<2.5) {
         vec3 n=texture(relief,uv*.45).xyz*2.-1.;

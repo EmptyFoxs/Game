@@ -4,6 +4,7 @@ extends Node3D
 const Models=preload("res://hunt/models.gd")
 const SCALE := {"marsh":1., "ember":.98, "frost":1.04}
 var _art:=Models.new()
+var _exotic
 var _species:String
 var _boss:bool
 var _trunk:Node3D
@@ -30,7 +31,7 @@ var _leap:=0.
 func setup(species:String,boss:bool,glint:StandardMaterial3D):
 	_species=species
 	_boss=boss
-	scale=Vector3.ONE*SCALE[species]*(1.415 if boss else 1.)
+	scale=Vector3.ONE*SCALE.get(species,1.)*(1.415 if boss else 1.)
 	_glint=glint
 	_clock=fmod(get_instance_id()*.311,TAU)
 	_travel=fmod(_clock,.9)
@@ -82,6 +83,9 @@ func setup(species:String,boss:bool,glint:StandardMaterial3D):
 			_strike=_head
 			_base=Vector3(.005,-.063,.075)
 			_end=Vector3(0,-.143,-.458)
+		_:
+			_exotic=preload("res://hunt/exotics.gd").new()
+			_exotic.setup(self,species)
 	_surfaces=find_children("*","MeshInstance3D",true,false)
 	update(0.,"idle",0.)
 
@@ -160,6 +164,9 @@ func update(dt:float,state:String,phase:float):
 			leg[7].position=foot
 			leg[7].rotation=Vector3(-.44*lift*_motion,-.42*foot.x,fall)
 		_joint(leg[5],leg[6],hip,foot,leg[2],leg[3])
+	if _exotic!=null:
+		_exotic.animate(self,wind,strike,sweep,walk,fall)
+		return
 	if _species=="frost":
 		_tail.rotation=Vector3(.48+.19*sway-.36*wind,.193*sin(4.*_clock)+walk*_motion*.216,.0)
 		_head.position=Vector3(0,.294+.117*wind-.091*strike,-.586-.104*strike)

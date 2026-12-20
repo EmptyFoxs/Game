@@ -189,7 +189,7 @@ func burn(p: Vector2, axis: Vector2, radius: float, style: int, t: float, tint: 
 	var mat: ShaderMaterial = mark.material_override
 	mat.set_shader_parameter("origin",p)
 	mat.set_shader_parameter("expedition",game.trail.active)
-	mat.set_shader_parameter("open_world",game.wild.active)
+	mat.set_shader_parameter("open_world",game.wild.active or game.locals.active)
 	mat.set_shader_parameter("aim",axis)
 	mat.set_shader_parameter("reach",radius)
 	mat.set_shader_parameter("progress",t)
@@ -285,7 +285,7 @@ func _draw() -> void:
 	for f in game.foes:
 		if f.dead or cam.is_position_behind(f.node.position): continue
 		var p: Vector2 = game.xz(f.node.position)
-		if f.kind != "boss" or game.wild.active:
+		if f.kind != "boss" or game.wild.active or f.get("pressure",0.)>0. or f.get("breach",0.)>0.:
 			var at:=project(p,2.30).round()
 			health(f,at)
 			if (game.wild.active or f.hp==f.maximum and game.grace>0.) and at.y>36.:
@@ -324,6 +324,13 @@ func health(f: Dictionary, center: Vector2) -> void:
 	draw_rect(bar,Color("b4362d"))
 	bar.size.y = 1.
 	draw_rect(bar,Color("ed7958"))
+	var pressure:float=f.get("pressure",0.)
+	var breach:float=f.get("breach",0.)
+	if pressure>0. or breach>0.:
+		var gauge:=Rect2(center+Vector2(-width*.5,6),Vector2(width,3))
+		draw_rect(gauge.grow(1.),INK)
+		gauge.size.x*=breach/2.15 if breach>0. else pressure
+		draw_rect(gauge,Color("93f4ee") if breach>0. else Color("efb967"))
 	if f.stun>.14:
 		glow(center,16.,BRASS,.7)
 		draw_line(center+Vector2(-12,-7),center+Vector2(12,-7),PEARL,1.,true)

@@ -59,6 +59,7 @@ func lay(parent:Node3D,map:Dictionary,theme:String,room:String):
 	var mat:=ShaderMaterial.new()
 	mat.shader=GROUND
 	mat.set_shader_parameter("climate",{"ice":1,"ash":2,"shade":3,"bones":3,"crystal":4}.get(theme,0) if room.is_empty() else 0)
+	mat.set_shader_parameter("boardwalk",timber)
 	mat.set_shader_parameter("tint",Color(TINT[theme][0]))
 	mat.set_shader_parameter("dust",Color(TINT[theme][1]) if room.is_empty() else Color("daab86" if timber else "d3c4ae"))
 	mat.set_shader_parameter("field", SOIL if theme in ["wood","steppe","mine","clay","ash"] else (GRASS if theme=="city" else ROCK))
@@ -69,6 +70,7 @@ func lay(parent:Node3D,map:Dictionary,theme:String,room:String):
 	var plane:=PlaneMesh.new()
 	plane.size=_center*2.
 	var inst:=MeshInstance3D.new()
+	inst.name="Paving"
 	inst.mesh=plane
 	inst.material_override=mat
 	inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -292,10 +292,11 @@ func tick(dt:float):
 			else:stop()
 			return
 		travel=p.direction_to(route[0])
-	var speed:float=5.1*g.build.pace()
-	var delta:=travel.limit_length(1.)*dt*speed
+	var speed:float=5.1*g.build.pace()*(1.+g.gear.speed())*(1.+g.crafting.speed())
+	var delta:Vector2=g.motion.walk(travel,speed,dt,route.is_empty())
 	if not route.is_empty():delta=delta.limit_length(p.distance_to(route[0]))
 	var end:=slide(p,delta,.345)
+	g.motion.steer(delta,end-p)
 	g.state="idle"
 	if end.distance_squared_to(p)>.0000001:
 		g.state="run"

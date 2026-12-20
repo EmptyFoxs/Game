@@ -140,6 +140,11 @@ func run():
 	var start:Vector2=game.wild.pos()
 	check(game.wild.sail(),"Boat is active before the sea trial")
 	game.move_dir=Vector2.RIGHT
+	# Ship acceleration takes 155 ms. Check distance during acceleration and again at full speed.
+	for tick in 6:game.update_hero(1./60.)
+	check(absf(start.distance_to(game.wild.pos())-(12.48*.1*.1/(2.*.155)))<.002,"Ship accelerates with the tide set")
+	for tick in 5:game.update_hero(1./60.)
+	start=game.wild.pos()
 	for tick in 6:game.update_hero(1./60.)
 	check(absf(start.distance_to(game.wild.pos())-1.248)<.002,"Four pieces increase actual boat speed by 20 percent")
 	game.queue_free()

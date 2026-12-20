@@ -24,6 +24,8 @@ var _wet:=0.
 func start(wild):
 	if _game!=null:stop()
 	_game=wild.g
+	wild.scenery.quality=_game.quality
+	wild.scenery.surf=wild.sea.style
 	var sun:DirectionalLight3D=_game.sun
 	_sun_state={"basis":sun.basis,"light_color":sun.light_color,
 		"light_energy":sun.light_energy,"shadow_opacity":sun.shadow_opacity,
@@ -161,25 +163,30 @@ func _forecast(dt:float,first:bool):
 	var sun:DirectionalLight3D=_game.sun
 	var warm:=Color("ffb282") if rising else Color("ff9454")
 	sun.light_color=Color("89b2f3").lerp(Color("ffddaa"),day).lerp(warm,gold).lerp(Color("c3d5eb"),clouds*.82)
-	sun.light_energy=lerpf(.26,.9,day)*(1.-clouds*.51)
-	sun.shadow_opacity=(.53+.37*day)*(1.-clouds*.68)
+	sun.light_energy=lerpf(.28,.95,day)*(1.-clouds*.49)
+	sun.shadow_opacity=(.58+.29*day)*(1.-clouds*.73)
 	var angle:=-23.-17.*absf(height)
 	sun.rotation_degrees=Vector3(angle,-51.+78.*sin(phase-TAU*.4),0)
-	var mist:=Color("334f78").lerp(Color("758ba4"),day)
+	var mist:=Color("2a4174").lerp(Color("7295b9"),day)
 	mist=mist.lerp(Color("e5a89a") if rising else Color("cb806d"),gold*.64)
 	_env.fog_light_color=mist.lerp(Color("728fa2")*day+Color("25364a")*(1.-day),clouds*.8)
 	_env.background_color=_env.fog_light_color
-	_env.fog_density=.0043+.003*(1.-day)+gold*.001+clouds*.0065
-	_env.ambient_light_color=Color("719bdb").lerp(Color("a1bfdf"),day).lerp(Color("a695d4"),gold*.5)
-	_env.ambient_light_energy=.245+.075*day+.064*clouds
+	_env.fog_density=.0029+.003*(1.-day)+gold*.002+clouds*.0065
+	_env.ambient_light_color=Color("7699ed").lerp(Color("90b8e3"),day).lerp(Color("aa8ddf"),gold*.62)
+	_env.ambient_light_energy=.263+.078*day+.046*clouds
 	var tint:=Vector3(.34,.48,.72).lerp(Vector3.ONE,day).lerp(Vector3(.83,.87,.94),clouds*.56)
 	var glint:=Vector3(.05,.13,.24)*(1.-day)+Vector3(.75,.31,.095)*gold
+	w.sea.life.light(day,clouds,zone,_game.quality)
+	w.scenery.quality=_game.quality
 	w.sea.style.set_shader_parameter("sea_light",tint)
+	w.sea.style.set_shader_parameter("storm",clouds)
+	var sunlight:=Vector2(.287*sin(phase),(.194+.42*day)*(1.-clouds*.82))
+	w.sea.style.set_shader_parameter("sunlight",sunlight)
 	w.sea.style.set_shader_parameter("glint",glint*(1.-clouds*.74))
 
 	var old_light:=_light
 	_light=(1.-smoothstep(-.21,.19,height))+.25*clouds
-	_lanterns.set_shader_parameter("strength",_light)
+	_lanterns.set_shader_parameter("strength",1.33*_light)
 	var wet:=lerpf(_wet,_rain,1. if first else 1.-exp(-dt*(.4 if _rain>_wet else .095)))
 	var change:=absf(wet-_wet)>.001 or first
 	_wet=wet

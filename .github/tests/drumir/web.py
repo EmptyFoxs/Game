@@ -73,6 +73,11 @@ class Frame:
         self.begin = (self.cx + (round(area * .32) + 22) / 2, self.cy + 267)
         self.campaign = (148, 136)
         self.wild = (self.width-153, 136)
+        self.backpack = (148, 335)
+        self.open_crafting = (self.cx - 126, self.cy - 294)
+        self.make = (self.cx + 413, self.cy + 298)
+        self.back_to_bag = (self.cx - 481, self.cy - 303)
+        self.close_bag = (self.cx + 499, self.cy - 294)
         self.radar = (self.width-273, 100)
         side = min(440., max(360., self.width*.285))
         w = min(self.width-side-78., (self.height-140.)*1.5)
@@ -94,6 +99,12 @@ class Frame:
         samples = [self.gold(self.rgb(x + i * width / 24, y + dy))
                    for i in range(-9, 10) for dy in (-inset, inset)]
         return sum(samples) >= 0.75 * len(samples)
+
+    def bag_open(self):
+        return not self.city() and self.button(self.open_crafting, 194, 14)
+
+    def can_make(self):
+        return self.button(self.make, 358)
 
     def creation(self, step):
         # The three step markers progress from brass to light teal.
@@ -244,6 +255,16 @@ def run(url, folder, size, timeout, route):
                 touch(frame, frame.next)
             frame = wait_frame('04-city', Frame.city)
             if route == 4:
+                touch(frame, frame.backpack)
+                frame = wait_frame('bag', Frame.bag_open)
+                touch(frame, frame.open_crafting)
+                frame = wait_frame('craft', Frame.can_make)
+                touch(frame, frame.make)
+                frame = wait_frame('made', lambda f: not f.can_make() and not f.city())
+                touch(frame, frame.back_to_bag)
+                frame = wait_frame('bag-return', Frame.bag_open)
+                touch(frame, frame.close_bag)
+                frame = wait_frame('city-return', Frame.city)
                 touch(frame, frame.wild)
                 frame = wait_frame('05-open-world', Frame.roam)
                 touch(frame, frame.radar)

@@ -298,6 +298,7 @@ func engage(f:Dictionary,dt:float)->bool:
 			f.shove=Vector2.ZERO
 			f.cool=.69
 			f.hunt.lunge=false
+			preload("res://hunt/tactics.gd").reset(f)
 		else:
 			if not a.noticed:
 				a.noticed=true

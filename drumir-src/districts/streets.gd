@@ -3,7 +3,8 @@ extends RefCounted
 # A district owns the small mesh cache, route grid and actors of one active
 # map only. The caller owns its root, and may discard it on every transition.
 const Wards = preload("res://districts/wards.gd")
-const Front = preload("res://districts/landmarks.gd")
+const Front = preload("res://districts/architecture.gd")
+const Patterns = preload("res://districts/patterns.gd")
 const Chronicle = preload("res://districts/chronicle.gd")
 const Standard = preload("res://districts/colors.gd")
 const Rooms = preload("res://districts/rooms.gd")
@@ -19,6 +20,7 @@ const GUIDES = [
 ]
 var _parent:Node3D
 var _palette:int
+var _veil:ShaderMaterial
 var _province:int
 var _kind:String
 var _castle:Transform3D
@@ -38,6 +40,7 @@ func _init_map(parent:Node3D,region:int,title:String,half:Vector2,start:Vector2)
 	_province=region
 	_livery={}
 	_standard=null
+	_veil=null
 	_models={}
 	_walkers=[]
 	_map={"title":title,"bounds":Rect2(-half,half*2.),"start":start,"walls":[] as Array[Rect2],"sites":[] as Array[Dictionary]}
@@ -48,7 +51,7 @@ func _init_map(parent:Node3D,region:int,title:String,half:Vector2,start:Vector2)
 
 func _piece(kind:String,p:Vector2,angle:=0.,scale:=1.,indoor:=false)->MeshInstance3D:
 	if not _models.has(kind):
-		var builder:=Rooms.new() if indoor else Front.new()
+		var builder=Rooms.new() if indoor else Front.new()
 		builder.province=_province
 		_models[kind]=builder.build(_palette,_theme,kind)
 	var mesh:=MeshInstance3D.new()
@@ -89,12 +92,15 @@ func _front(key:String,p:Vector2,quarter:int):
 	var angle:=quarter*PI*.5
 	var size:Vector2=Wards.SIZE[key]
 	var building:=_piece(SHOPS.get(key,key),p,angle)
+	building.name="Front_"+key
 	if key=="castle":_castle=building.transform
 	if key=="board":_board=p
 	_wall(p,Vector2(size.y,size.x) if quarter%2 else size)
 	var door:=p+Vector2(-.84 if key=="forge" else 0.,size.y*.5+1.).rotated(-angle)
 	_site(key,door)
-	if key=="portal":_light(p+Vector2.DOWN*.89,1.52,Color("53d7ff"),1.07,5.73)
+	if key=="portal":
+		_veil=Patterns.veil(building,_province)
+		_light(p+Vector2.DOWN*.89,1.52,Color(Patterns.STYLES[_province][3]),1.178,5.73)
 	if key=="forge":_light(door,1.47,Color("ff891e"))
 	if key=="saga":_actor("herald",p+Vector2.UP*.219)
 
@@ -118,7 +124,12 @@ func _perimeter(region:int):
 				elif region==35:prop="statue"
 				elif region==29:prop="stone_tree"
 				var q:=p+Vector2((j-.5)*5.,-_rng.randf_range(3.,6.)).rotated(-rot)
-				var item:=_piece(prop,q,rot+_rng.randf_range(-.37,.37),_rng.randf_range(.85,1.29))
+				var yaw:=rot+_rng.randf_range(-.37,.37)
+				var width:=_rng.randf_range(.85,1.29)
+				# Only eight buildings immediately outside the walls need
+				# full detail. The rest are part of the horizon batch.
+				if j==1 or i%2:continue
+				var item:=_piece(prop,q,yaw,width)
 				if prop=="barge":item.position.y=-1.
 	_piece("arch",Vector2(0,19.37),PI)
 	# Reserve the embrasures at all times. Siege fires and repair debris
@@ -176,7 +187,8 @@ func city(root:Node3D,region:int)->Dictionary:
 	_perimeter(region)
 	var plaza:Array=Wards.PLAZAS[plan]
 	_kind="city"
-	_piece("square",Vector2.ZERO,.091*plan,1.-.041*plan)
+	_piece("square",Vector2.ZERO,.091*plan,1.-.027*plan).name="Piazza"
+	Patterns.air(root,region)
 	var sight:=_piece("relic",Vector2.ZERO,.518)
 	sight.name="Landmark"
 	_wall(Vector2.ZERO,Vector2(2.49,2.49))
@@ -195,6 +207,13 @@ func city(root:Node3D,region:int)->Dictionary:
 		point.y+=.647*cos(region*.96+i*1.63)
 		_front(Wards.LOTS[plan][int(order[i])],point,lot[2])
 	_street_details(region)
+	var border:=MeshInstance3D.new()
+	border.name="Verges"
+	border.mesh=preload("res://districts/verges.gd").new().build(region,_map)
+	border.material_override=_material._material
+	border.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(border)
+	if _theme!="ash":_light(Vector2(1.09,1.261),1.683,Color(Patterns.STYLES[region][3]),.651,4.161)
 	Paving.new().lay(root,_map,_theme,"")
 	_patrol(region)
 	return _map
@@ -238,6 +257,7 @@ func _walker(key:String,title:String,role:String,say:String,stops:Array,speed:fl
 
 func tick(dt:float,focus:Vector2):
 	_material.set_focus(focus)
+	if _veil!=null:_veil.set_shader_parameter("focus",focus)
 	for w in _walkers:
 		if not is_instance_valid(w.actor):continue
 		var p:Vector2=w.site.pos

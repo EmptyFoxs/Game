@@ -3,13 +3,13 @@ const start=document.getElementById('start'),meter=document.getElementById('prog
 const touch=navigator.maxTouchPoints>0;
 const guideDialog=document.getElementById('guide');
 document.getElementById('guide-open').addEventListener('click',()=>{
-  if(typeof guideDialog.showModal!=='function'){window.open('map.png?v=0100','_blank','noopener');return}
+  if(typeof guideDialog.showModal!=='function'){window.open('map.png?v=0110','_blank','noopener');return}
   guideDialog.showModal();
   guideDialog.scrollTop=0;
 });
 const portrait=matchMedia('(orientation: portrait)');
 function showControls(){
-  msg.textContent=!touch?'Движение — WASD. Управление доступно в меню паузы.':
+  msg.textContent=!touch?'WASD — движение. B — рюкзак. 1 и 2 — умения. 3 — пояс.':
     portrait.matches?'Для игры поверни телефон горизонтально.':'Движение — левым стиком. Способности — справа.';
 }
 showControls();
@@ -44,7 +44,7 @@ start.onclick=async()=>{
       onExit:()=>{location.replace('../')}});
     await Promise.all([
       engine.init('index').then(()=>{core=1;update()}),
-      downloadParts('packs',65163460,'bd60888f4b5445dba9e43dd3377d845a71ab7d0dd71e38bc547896baae7f019f',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
+      downloadParts('packs',65367760,'0aeacbdfaca9743379a0502fe984f4f1de3a214feaaabb7e4fe5114b1d1f6467',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
     ]);
     await engine.start();
     if(guideDialog.open)guideDialog.close();

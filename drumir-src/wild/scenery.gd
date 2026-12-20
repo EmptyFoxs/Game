@@ -38,9 +38,11 @@ const FLOWERS := [
 	Vector3(.43,.58,1.4),Vector3(1.,1.09,.39),Vector3(1.25,.25,.69),
 	Vector3(.89,.38,1.3),Vector3(1.1,.35,.68),Vector3(.41,1.,1.39),
 	Vector3(.97,.84,1.04),Vector3(1.,.39,.21),Vector3(.6,.81,1.25)]
-const SMALL := ["Clump","Fern","Fallen","Rubble","Petals","Mycelium","Rails","Cinder","Lily","Bridge","Sedge"]
+const SMALL := ["Clump","Fern","Fallen","Rubble","Petals","Mycelium","Rails","Cinder","Lily","Bridge","Sedge","Blossoms","Brush","Meadow","Bedrock"]
 const TREES := ["Birch","Gnarled","Spruce"]
 
+var quality:=1
+var surf:ShaderMaterial
 var biome_at: Callable
 var is_land: Callable
 var _meshes := {}
@@ -79,6 +81,7 @@ func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array, area:in
 	Outcrops.populate(self,_area,entry)
 	_scatter()
 	_groundcover()
+	_botany(seed_id)
 	_surface(parent)
 	_commit(parent)
 	_specks(parent)
@@ -96,6 +99,7 @@ func _setup() -> void:
 	for node in collection.get_children():
 		_meshes[String(node.name)] = node.mesh
 	collection.free()
+	preload("res://wild/botany.gd").new().fill(_meshes)
 	_meshes["Sedge"] = _sedge()
 	_meshes["Arch"] = _arch()
 	var noise := FastNoiseLite.new()
@@ -116,12 +120,12 @@ func _setup() -> void:
 	_base.set_shader_parameter("rock",preload("res://abbey/stone/mossy_rock_diff.webp"))
 	_base.set_shader_parameter("ridges",preload("res://abbey/stone/mossy_rock_nor_gl.webp"))
 	_base.set_shader_parameter("blades",preload("res://abbey/wild/grass_path_3_nor_gl.webp"))
-	for width in [13,21,29]:
+	for width in [9,13,21,29]:
 		var shade := Image.create_empty(width,width,false,Image.FORMAT_RGBA8)
 		for y in width:
 			for x in width:
 				var p:Vector2 = (Vector2(x,y)+Vector2(.5,.5))*2./width - Vector2.ONE
-				shade.set_pixel(x,y,Color(.082,.082,.082,.69*pow(maxf(0.,1.-p.length_squared()),2.8)))
+				shade.set_pixel(x,y,Color(.082,.082,.082,(.31 if width==9 else .69)*pow(maxf(0.,1.-p.length_squared()),2.8)))
 		_occlusion[width] = shade
 
 func _adjacent() -> Array:
@@ -232,6 +236,40 @@ func _coast_mesh(template:Array) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh
 
+func _tideline(parent:Node3D):
+	# A narrow ribbon only on shore triangles. Reusing the survey halo keeps
+	# neighbouring cells continuous and costs no depth-buffer read on mobile.
+	if surf==null or not _coast:return
+	var xyz:=PackedVector3Array()
+	var uv:=PackedVector2Array()
+	var index:=PackedInt32Array()
+	for j in 25:
+		for i in 25:
+			var n:=(j+1)*27+i+1
+			var edge:=_land[n-1]+_land[n+1]+_land[n-27]+_land[n+27]
+			var corner:=_land[n-28]+_land[n-26]+_land[n+26]+_land[n+28]
+			uv.append(Vector2((_land[n]*4.+edge*2.+corner)/16.,-1.))
+			xyz.append(Vector3(i*2.-24.,-.076,j*2.-24.))
+			if i==0 or j==0:continue
+			var v:=j*25+i
+			var wet:=uv[v].x+uv[v-1].x+uv[v-25].x+uv[v-26].x
+			if wet>0. and wet<4.:
+				index.append_array(PackedInt32Array([v-26,v-25,v,v-26,v,v-1]))
+	if index.is_empty():return
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=xyz
+	arrays[Mesh.ARRAY_TEX_UV]=uv
+	arrays[Mesh.ARRAY_INDEX]=index
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var node:=MeshInstance3D.new()
+	node.mesh=mesh
+	node.name="Foreshore"
+	node.material_override=surf
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+
 func _surface(parent:Node3D) -> void:
 	var floor_node := MeshInstance3D.new()
 	floor_node.name = "Soil"
@@ -245,6 +283,7 @@ func _surface(parent:Node3D) -> void:
 	floor_node.material_override = surface
 	floor_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(floor_node)
+	_tideline(parent)
 
 func _style(tree:bool)->ShaderMaterial:
 	var key := _zone*2+int(tree)
@@ -276,6 +315,9 @@ func _commit(parent:Node3D) -> void:
 		node.name = key
 		node.multimesh = batch
 		node.material_override = _style(key in TREES)
+		if key in ["Blossoms","Brush","Meadow"]:
+			node.visibility_range_end=37.
+			node.extra_cull_margin=.31
 		if key in SMALL:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(node)
@@ -528,6 +570,59 @@ func _groundcover() -> void:
 			if _zone==9:detail="Rush"
 			_place(detail,p,_rand(.47,1.14),.49 if detail=="Rush" else 1.)
 
+func _plant(key:String,p:Vector2,s:float):
+	if not _on_land(p) or absf(p.x)>23.8 or absf(p.y)>23.8:return
+	for bridge:Transform3D in _instances.get("Bridge",[]):
+		var rel:=bridge.affine_inverse()*Vector3(p.x,0.,p.y)
+		if absf(rel.x)<1.01+s*.61 and absf(rel.z)<3.31+s*.41:return
+	_place(key,p,s,_rand(.85,1.31))
+	var texel:=Vector2i(((p+Vector2(24,24))*4.).round())
+	_mask.blend_rect(_occlusion[9],Rect2i(0,0,9,9),texel-Vector2i.ONE*4)
+
+func _botany(seed_id:int):
+	# A separate stream preserves every old resource, collider, and route.
+	_rng.seed=seed_id*48271+17
+	for plate:Transform3D in _instances.get("Ridge",[]):
+		var origin:=plate.origin
+		var size:=plate.basis.get_scale()
+		_piece("Bedrock",Vector2(origin.x,origin.z),plate.basis.get_euler().y,size.x,size.y)
+	if _zone in [1,2,3,10,11]:
+		# Hardy flowers around the squares, even in otherwise barren regions.
+		if not _hub:return
+	else:
+		var pockets:int=[27,49,71][quality]
+		if _hub:pockets/=2
+		for i in pockets:
+			var p:=Vector2(_rand(-23.,23.),_rand(-23.,23.))
+			if _hub and (p.length()<15.6 or minf(absf(p.x),absf(p.y))<2.8):continue
+			# Along the river place continuous thickets, leaving bridge ends clear.
+			var river:=_river(p.x)
+			if not _hub and i%3==0 and absf(river)<18.:
+				p.y=river+(_rand(3.41,4.52) if _zone==9 else _rand(2.35,3.54))*(1. if i%2 else -1.)
+			if absf(p.y-river)<1.76:continue
+			var ring:=Vector2.from_angle(_rand(0.,TAU))
+			_plant("Meadow",p,_rand(.84,1.64))
+			_plant("Blossoms" if i%3==0 else "Brush",p+ring*.44,_rand(.73,1.19))
+			if quality>0:_plant("Meadow",p-ring*.88,_rand(.71,1.27))
+		for tree in TREES:
+			for trunk:Transform3D in _instances.get(tree,[]):
+				var root:=Vector2(trunk.origin.x,trunk.origin.z)
+				var side:=Vector2.from_angle(_rand(0.,TAU))
+				_plant("Brush",root+side*.48,_rand(.96,1.61))
+				if quality>0:_plant("Blossoms",root-side*.83,_rand(.64,1.12))
+	if _hub:
+		# Small borders hug the lamp bases and frontages, well off the street.
+		for x in [-1.,1.]:
+			for z in [-1.,1.]:
+				var p:=Vector2(x*2.88,z*5.64)
+				_plant("Brush",p,.86)
+				_plant("Blossoms",p+Vector2(.16*x,.21*z),.87)
+				_plant("Blossoms",p+Vector2(.08*x,1.17*z),.68)
+				for k in 6:
+					var v:=Vector2(x*(2.63+_rand(.15,.83)),z*(7.19+.84*k))
+					_plant("Brush" if k%2 else "Meadow",v,.77)
+					if k%3==1:_plant("Blossoms",v,1.24)
+
 # Two reusable procedural meshes, built once rather than per patch.
 func _sedge() -> ArrayMesh:
 	var source:=RandomNumberGenerator.new()
@@ -537,11 +632,11 @@ func _sedge() -> ArrayMesh:
 	for i in 61:
 		var theta:=source.randf_range(0.,TAU)
 		var d:=Vector3(cos(theta),0,sin(theta))
-		var across:=Vector3(-d.z,0,d.x)*source.randf_range(.012,.049)
+		var across:=Vector3(-d.z,0,d.x)*source.randf_range(.018,.056)
 		var bend:=source.randf_range(.041,.20)
 		var foot:=Vector3(source.randf_range(-.87,.87),-.024,source.randf_range(-.61,.61))
 		var h:=source.randf_range(.074,.36)
-		var tip:=foot+Vector3.UP*h+d*bend
+		var tip:=foot+Vector3.UP*h*1.17+d*bend*1.17
 		var tint:=Color("8fac4a").lerp(Color("b2a963"),source.randf())
 		s.set_uv(Vector2(4,0))
 		s.set_normal((Vector3.UP+d*.54).normalized())

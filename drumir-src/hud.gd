@@ -121,6 +121,10 @@ func _input(event):
 				"title":game.command("continue" if game.has_save else "new")
 				"pause":game.command("resume")
 				"dead":game.command("retry")
+		elif event.pressed and key==KEY_B and game.page in ["","pause","bag"]:
+			game.command("bag_back" if game.page=="bag" else "bag_open")
+		elif event.pressed and game.page=="" and key in [KEY_1,KEY_2,KEY_3]:
+			game.command({KEY_1:"mastery0",KEY_2:"mastery1",KEY_3:"belt_use"}[key])
 		elif game.page=="" and not game.in_city and KEYMAP.has(key):
 			if event.pressed:trigger(-2,KEYMAP.find(key))
 			else:lift(-2-KEYMAP.find(key))
@@ -438,7 +442,7 @@ func title_screen():
 	var links_y:=y+(292 if game.has_save else 226)
 	story_link("prologue","Пролог",Vector2(x,links_y))
 	menu_icon("sound",Vector2(size.x-57,51))
-	words("EmptyFoxs     ·     v0.10.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
+	words("EmptyFoxs     ·     v0.11.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
 
 func modal(page:String):
 	var c:=size*.5
@@ -510,7 +514,7 @@ func modal(page:String):
 			var points:int=game.wild.trade.free_points()
 			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
-			words("%s    ·    %d FPS в игре    ·    v0.10.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
+			words("%s    ·    %d FPS в игре    ·    v0.11.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
 			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
 			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)
@@ -539,7 +543,7 @@ func modal(page:String):
 				if i==6:key="Порох"
 				words(key,p+Vector2(38,0),19,GOLD,BODY,0.0)
 				words(rows[i],p+Vector2(197,0),20,IVORY,BODY,0.0)
-			words("Для прицела потяни от кнопки удара, пороха или Тени и отпусти.",c+Vector2(0,170),20,GOLD)
+			words("Потяни от удара, пороха или Тени для прицеливания. Пробой усиливает следующий удар на 35%.",c+Vector2(0,170),18,GOLD)
 			button("pause","Назад",c+Vector2(0,227))
 		"perks":
 			var descriptions=[["Урон атак","+24%"],["Полный урон Тени","Раз в 8 секунд"],["Каждое попадание","+4,5 здоровья"]]
@@ -722,7 +726,7 @@ func battle():
 	words(hero_name,Vector2(99,38),name_px,IVORY,TITLE,0.0)
 	words("%d / %d"%[ceili(maxf(game.hp,0)),game.max_hp],Vector2(316,40),16,IVORY,BODY,1.0)
 	var y:=97
-	if game.build.job==1:
+	if game.build.job==1 or game.paths.equipped(0):
 		draw_rect(Rect2(91,83,220,10),Color("181726"))
 		grad(Rect2(91,83,220*game.mana/game.max_mana,10),Color("5279c4"),Color("91dfff"))
 		words(str(floori(game.mana)),Vector2(326,87),15,BLUE,BODY,0.0)
@@ -839,6 +843,9 @@ func _draw():
 	elif game.page=="create":creator.paint()
 	elif game.page=="title":title_screen()
 	elif game.page=="profiles":game.profiles.draw(self)
+	elif game.page=="residents":game.residents.draw(self)
+	elif game.page=="bag":game.bag.draw(self)
+	elif game.page=="crafting":game.crafting.draw(self)
 	elif game.page=="saga":game.saga.draw(self)
 	elif game.page=="politics":game.politics.draw(self)
 	elif game.page=="castbook":game.castbook.draw(self)
@@ -872,3 +879,6 @@ func _draw():
 		game.locals.shortcuts(self)
 	elif game.page=="":battle()
 	else:modal(game.page)
+	if size.x>=size.y and game.page=="" and game.hp>0 and game.has_save:
+		game.bag.ui.shortcut(self)
+		game.bag.ui.slots(self)

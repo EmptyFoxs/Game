@@ -1,4 +1,4 @@
-"""Create a 0.9 hero and verify an in-place Android update and world entry."""
+"""Create a 0.10 hero and verify an in-place Android update and world entry."""
 from pathlib import Path
 import subprocess
 import sys
@@ -72,14 +72,14 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 13)
+    install_and_launch("previous.apk", 14)
     for number in [1, 2, 3]:
         frame = screen("creator-" + str(number), lambda f: f.creation(number))
         tap(frame, frame.next)
     screen("previous-city", Frame.city)
     time.sleep(2)
     adb("shell", "am", "force-stop", package)
-    install_and_launch("game.apk", 14)
+    install_and_launch("game.apk", 15)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -89,6 +89,18 @@ def run():
                    f.button((f.width - 229, f.height - 226), 346), 140)
     tap(title, resume(title))
     city = screen("same-hero", Frame.city)
+    # The starter profile has a single piece of wood. Craft one pine infusion
+    # and verify that the recipe becomes unavailable after the wood is spent.
+    tap(city, city.backpack)
+    bag = screen("bag", Frame.bag_open)
+    tap(bag, bag.open_crafting)
+    craft = screen("craft", Frame.can_make)
+    tap(craft, craft.make)
+    made = screen("made", lambda f: not f.can_make() and not f.city())
+    tap(made, made.back_to_bag)
+    bag = screen("bag-return", Frame.bag_open)
+    tap(bag, bag.close_bag)
+    city = screen("city-return", Frame.city)
     tap(city, city.wild)
     world = screen("open-world", Frame.roam, 150)
     tap(world, world.radar)
@@ -98,7 +110,7 @@ def run():
     tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.9 -> 0.10, saved hero, city, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.10 -> 0.11, saved hero, city, bag, crafting, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

@@ -37,14 +37,14 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Проверить установочный файл и подпись версии 0.10
+      - name: Проверить установочный файл и подпись версии 0.11
         if: steps.changed.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/Echo-Drumir-0.10.apk"
-          cat drumir/android/{0.10-00,0.9-01,0.9-02,0.9-03,0.9-04,0.10-05,0.9-06,0.9-07,0.9-08,0.9-09,0.9-10,0.10-11,0.10-12,0.10-13,0.10-14,0.10-15,0.10-16,0.10-17,0.10-18,0.10-19,0.10-20,0.10-21,0.10-22,0.10-23} > "$apk"
-          echo "b8cc321f1201d23caf4ee12c9d6d466cc2eb41216b9a7f11f7b20d02fceb7442  $apk" | sha256sum --check
+          apk="$RUNNER_TEMP/Echo-Drumir-0.11.apk"
+          cat drumir/android/{0.11-00,0.9-01,0.9-02,0.9-03,0.9-04,0.11-05,0.9-06,0.9-07,0.9-08,0.9-09,0.9-10,0.11-11,0.11-12,0.11-13,0.11-14,0.11-15,0.11-16,0.11-17,0.11-18,0.11-19,0.11-20,0.11-21,0.11-22,0.11-23} > "$apk"
+          echo "f9264e31374d524da25c49d34689201abee0691389f99f604f0c8339297cfa07  $apk" | sha256sum --check
           signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/certs.log"
           grep -F 'certificate SHA-256 digest: df95c505f01c9e60a2b288f8f47d4b7f90b38dd0691e3c088c2854e00a95b734' "$RUNNER_TEMP/certs.log"
@@ -55,16 +55,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=drumir-0.10
-          apk="$RUNNER_TEMP/Echo-Drumir-0.10.apk"
+          tag=drumir-0.11
+          apk="$RUNNER_TEMP/Echo-Drumir-0.11.apk"
           if git show-ref --verify --quiet "refs/tags/$tag"; then
-            gh release download "$tag" --pattern "Echo-Drumir-0.10.apk" --dir "$RUNNER_TEMP/existing"
-            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.10.apk"
+            gh release download "$tag" --pattern "Echo-Drumir-0.11.apk" --dir "$RUNNER_TEMP/existing"
+            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.11.apk"
             exit 0
           fi
           gh release create "$tag" "$apk" --target "$GITHUB_SHA" --prerelease \
-            --title "Эхо Друмира · Android 0.10.0" \
-            --notes "Живой Друмир. 270 миссий в девяти книгах, встречи с героями, осады и оборона крепостей, собственный клан и борьба за 36 областей. Обновление устанавливается поверх 0.9.0. В расширенной саге старые главы с вашими решениями засчитаются автоматически. Война кланов проходит в одиночной игре."
+            --title "Эхо Друмира · Android 0.11.0" \
+            --notes "Живой Друмир. Рюкзак и пояс, 36 походных рецептов, 12 веток классов, 21 боевое умение. В городах появились мастера с личными просьбами, в дикой местности и пещерах — шесть новых видов врагов. Удар о стену и потеря равновесия меняют тактику боя. Установите поверх 0.10.0, не удаляя приложение. В Ясном городе нажмите «Рюкзак», затем «Ремесло»."
 
   build:
     if: github.ref == 'refs/heads/main'
@@ -129,7 +129,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          for suite in newareas beasts talents roam story packs play save portrait salvage climate pearls beacons routes profiles saga life districts delves mounts journey arsenal trail_save riddles portraits politics sieges journeys_books; do
+          for suite in newareas beasts talents roam story packs play save portrait salvage climate pearls beacons routes profiles saga life districts delves mounts journey arsenal trail_save riddles portraits politics sieges journeys_books architecture bestiary residents crafting mastery nature motion satchel; do
             timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
               --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -Eq 'ERROR:|^ERROR|FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi

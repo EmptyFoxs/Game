@@ -18,7 +18,7 @@ func shortcuts(l,h):
 		h.button("saga_open","Книжная сага",Vector2(148,269),223,false,55)
 		h.button("quarter","Кварталы города",Vector2(s.x-153,269),250,false,55)
 		h.button("council","Совет кланов",Vector2(s.x-153,335),250,false,55)
-		if saga!="":_tag(h,"saga_open_hint",saga,Vector2(172,329),273,JADE)
+		if saga!="":_tag(h,"saga_open_hint",saga,Vector2(172,392),273,JADE)
 		return
 	h.button("guide_open","Путеводитель",Vector2(132,207),218,false,55)
 	h.button("stable_open","Транспорт",Vector2(s.x-96,207),154,false,55)
@@ -34,7 +34,6 @@ func hud(l,h):
 	h.menu_icon("pause",Vector2(s.x-57,51))
 	h.menu_icon("sound",Vector2(s.x-130,51))
 	h.button("guide_open","План этажа" if l.hostile() else "Путеводитель",Vector2(s.x-131,139),212,false,56)
-	h.button("gear_open","Снаряжение",Vector2(s.x-131,206),212,false,55)
 	var saga:String=g.saga.short_goal()
 	_tag(h,"saga_open",saga if saga!="" else "Книжная сага",Vector2(168,195),290,JADE)
 	var order:String=g.life.brief()
@@ -100,6 +99,7 @@ func _actions(l)->Array:
 				if not l.danger():actions.append(["guide_replay","Новый спуск"])
 			elif l.kind=="city":actions.append(["guide_world","В открытый мир"])
 			actions.append_array([["guide_saga","Книжная сага"],["guide_log","Путевой журнал"]])
+	if l.guide in ["world","sites"] and l.g.residents.brief()!="":actions.push_front(["guide_personal","Личное поручение"])
 	return actions
 func _floor(l,h,box:Rect2,actions:Array):
 	var scale:float=box.size.x/maxf(l.nav.bounds.size.x,l.nav.bounds.size.y)
