@@ -1,0 +1,49 @@
+name: Эхо Друмира · Проверка APK на Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'drumir/android/**'
+      - '.github/checks/drumir-android.py'
+      - '.github/workflows/drumir-emulator.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir/android
+            .github/checks
+            .github/tests/drumir
+      - name: Подготовить подписанный APK и проверить его целостность
+        run: |
+          set -euo pipefail
+          cat drumir/android/0.6-?? > game.apk
+          echo "997cb9b533aabf28f33a019ad8cf119cce290dfb6bb771448e0b0296d56db80f  game.apk" | sha256sum --check
+          sudo chown "$(id -un)" /dev/kvm
+          python3 -m venv "$RUNNER_TEMP/qa"
+          "$RUNNER_TEMP/qa/bin/pip" install --quiet Pillow playwright
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: '"$RUNNER_TEMP/qa/bin/python" -u .github/checks/drumir-android.py'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Drumir-Android-34
+          path: smoke/
+          retention-days: 7
