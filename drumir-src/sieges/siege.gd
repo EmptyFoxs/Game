@@ -63,7 +63,8 @@ func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	_team_bonus=int(defending and g.politics.allied(i))
 	_staff=g.politics.rank(g.politics.member,0)
 	fort=Fortress.new()
-	var info:=fort.build(root,i,defend,g.politics.color(lord),g.politics.color(attacker),power)
+	var personal:bool=defend and g.domain.home==i
+	var info:=fort.build(root,i,defend,g.domain.tint() if personal else g.politics.color(lord),g.politics.color(attacker),power)
 	phase=0
 	won=false
 	lost=false
@@ -83,7 +84,7 @@ func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	_late=false
 	following=true
 	var extra:=18. if fort.style in ["keep","clock","ice"] else .0
-	gate_max=111.+power*16.+extra
+	gate_max=111.+power*16.+extra+(30.*g.domain.ranks[0] if personal else 0.)
 	gate_hp=gate_max
 	# Progression increases resistance, with a ceiling for low-level story
 	# protagonists. Guard strength always matters, even at matching levels.
@@ -93,6 +94,7 @@ func start():
 	if not active:return
 	var p:=hero_pos()
 	_ally(p+Vector2(-1.48,.46))
+	if defending and g.domain.home==region and g.domain.ranks[0]>=2:_ally(p+Vector2(0,-1.8))
 	if _team_bonus>0 or _staff>=1:_ally(p+Vector2(1.48,.54))
 	if defending:
 		_spawn("guard",Vector2(-1.55,5.1),true)

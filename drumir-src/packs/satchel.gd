@@ -14,9 +14,11 @@ var message:=""
 var belt:=""
 var return_to:=""
 var lock:=0.
+var opening:=-1
 
 func setup(game):g=game
 func fresh():
+	opening=-1
 	selected=0
 	category=0
 	belt=""
@@ -33,6 +35,7 @@ func write(cfg):
 	cfg.set_value("bag","lock",lock)
 func open():
 	if not g.has_save or g.hp<=0 or g.page not in ["","pause"]:return
+	opening=-1
 	return_to=g.page
 	if g.wild.active:g.wild.stop_walk()
 	if g.in_city:g.town.stop()
@@ -64,6 +67,7 @@ func list_items()->Array:
 	if category in [0,1]:
 		rows.append({"kind":"heal","title":"Зелье лечения","count":g.potions,"category":"Быстрое лечение",
 			"description":"Восстанавливает до 74 ед. здоровья. В бою можно нажать на красный флакон рядом с кнопкой атаки.","color":Color("f2997d")})
+		if g.life.shop.parcel>=0:rows.append(g.life.shop.item(g))
 		for d in g.crafting.items():
 			var item:Dictionary=d.duplicate()
 			item.kind="craft"
@@ -111,6 +115,14 @@ func _use(id:String)->String:
 	return "Запас закончился"
 func _act(item:Dictionary):
 	match item.kind:
+		"parcel":
+			if opening==item.id:
+				opening=-1
+				message=g.life.shop.unpack(g,item.id)
+				selected=0
+			else:
+				opening=item.id
+				message="Открыть груз? После этого его нельзя будет продать."
 		"heal":
 			if g.potions<=0:message="Зелья закончились"
 			elif g.hp>=g.max_hp:message="Здоровье уже полное"
@@ -143,6 +155,7 @@ func command(cmd:String)->bool:
 		return true
 	if g.page!="bag" or not cmd.begins_with("bag_"):return false
 	message=""
+	if cmd!="bag_use":opening=-1
 	var rows:=list_items()
 	match cmd:
 		"bag_back":back()
@@ -155,6 +168,8 @@ func command(cmd:String)->bool:
 			if offset<rows.size():selected=offset
 		"bag_use":
 			if rows.size():_act(rows[selected])
+		"bag_buyer":
+			if rows.size() and rows[selected].kind=="parcel":message=g.life.shop.pin_parcel(g)
 		"bag_pin":
 			if rows.size() and rows[selected].get("usable",false):
 				belt="" if belt==rows[selected].id else rows[selected].id

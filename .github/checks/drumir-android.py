@@ -1,4 +1,4 @@
-"""Create a 0.10 hero and verify an in-place Android update and world entry."""
+"""Create a 0.11.1 hero and verify an in-place Android update and world entry."""
 from pathlib import Path
 import subprocess
 import sys
@@ -72,14 +72,14 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 14)
+    install_and_launch("previous.apk", 16)
     for number in [1, 2, 3]:
         frame = screen("creator-" + str(number), lambda f: f.creation(number))
         tap(frame, frame.next)
     screen("previous-city", Frame.city)
     time.sleep(2)
     adb("shell", "am", "force-stop", package)
-    install_and_launch("game.apk", 16)
+    install_and_launch("game.apk", 17)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -110,7 +110,7 @@ def run():
     tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.10 -> 0.11.1, saved hero, city, bag, crafting, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.11.1 -> 0.12.0, saved hero, city, bag, crafting, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

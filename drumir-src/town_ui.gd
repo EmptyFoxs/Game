@@ -27,7 +27,7 @@ func street():
 	var in_range:String=t.nearest()
 	# Keep both UI columns clear of city labels and their padded touch areas.
 	var left:=Rect2(20,99,340 if g.bag.belt!="" else 252,283)
-	var right:=Rect2(s.x-290,99,280,283)
+	var right:=Rect2(s.x-290,99,280,340)
 	var occupied:=[]
 	h.button("world_open","Открытый мир",Vector2(s.x-153,136),250,true,59)
 	h.button("gear_open","Снаряжение",Vector2(s.x-153,203),250,false,55)
@@ -53,7 +53,7 @@ func street():
 		var w:float=h.BODY.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+36.
 		var box:=Rect2(point-Vector2(w*.5,18),Vector2(w,36))
 		var near_menu:=box.grow_individual(4,14,4,50).intersects(left) or box.grow_individual(4,14,4,50).intersects(right)
-		if near_menu:box.position.y=left.end.y+14.
+		if near_menu:box.position.y=(right.end.y if box.end.x>right.position.x else left.end.y)+14.
 		for taken in occupied:
 			if taken.intersects(box):box.position.y+=42. if near_menu else -42.
 		if box.grow_individual(4,14,4,50).intersects(left):box.position.x=left.end.x+5.

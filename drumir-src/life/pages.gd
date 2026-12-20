@@ -51,23 +51,30 @@ func make(l)->Dictionary:
 	var g=l.g
 	match l.page:
 		"inn","temple","citizen","guard","merchant":_people(v,l,i,town)
+		"special":l.shop.page(l,v)
 		"market":
 			var market=l.w.trade
 			market._refresh()
+			v.tip=market.news(l.city)
 			for n in 6:_row(v,g.gear.label(n),"В сумке   × %d"%g.gear.stock(n),n)
-			_row(v,"Скупщик","Слитки, парусина и руны",WARES)
+			var target:int=l.shop.Shops.WORK[l.city][1]
+			_row(v,"Скупщик",Lore.GOODS[target]+"  ·  Надбавка +%d"%l.shop.Shops.premium(l.city,target),WARES)
 			if i==6:
 				_body(v,"Товары ремесленников","Готовые изделия ценятся дороже сырья. Купцы платят больше за работу мастера с хорошей городской репутацией.",["Слитки   %d     ·     Парусина   %d     ·     Руны   %d"%l.goods],[["go_exports","К скупщику"]])
 			else:
 				var bid:int=market._price(l.city,i,true)
 				var ask:int=market._price(l.city,i,false)
-				_body(v,g.gear.label(i),"Цена за единицу в серебре. Запасы и спрос здесь общие с торговцами снаружи.",
+				_body(v,g.gear.label(i),"Цена за единицу в серебре. Местный товар в лавке — «"+l.shop.LIST[l.city][4]+"». Запасы сырья общие с рынком за воротами.",
 					["Продают   × %d     ·     Покупают   × %d"%[market._left(l.city,i,true),market._left(l.city,i,false)],
 					"Новая партия через   "+_clock(market.CYCLE-fmod(l.w.travel_time,market.CYCLE))+" пути"],
 					[["buy","Купить за %d"%bid],["sell","Продать за %d"%ask]])
 		"exports":
-			for n in 3:_row(v,Lore.GOODS[n],"В сумке   × %d"%l.goods[n],WORK_ICON[n])
-			_body(v,Lore.GOODS[i],"Предложи скупщику готовую работу из мастерской. Городская репутация и звание в Союзе купцов повышают цену.",
+			for n in 3:
+				var extra:int=l.shop.Shops.premium(l.city,n)
+				_row(v,Lore.GOODS[n],"В сумке   × %d"%l.goods[n]+("   ·   Заказ +%d"%extra if extra else ""),WORK_ICON[n])
+			var copy:String="Предложи скупщику готовую работу из мастерской. Городская репутация и звание в Союзе купцов повышают цену."
+			if l.shop.Shops.premium(l.city,i)>0:copy="«"+l.shop.Shops.WORK[l.city][2]+"»"
+			_body(v,Lore.GOODS[i],copy,
 				["Ставка   %d    ·    Поправка   %+d"%[Lore.PRICES[i],l.price(i)-Lore.PRICES[i]],"В сумке   × %d"%l.goods[i]],
 				[["export","Продать за %d серебра"%l.price(i)]])
 		"house","cellar","bed","chest":_property(v,l,i)
@@ -108,12 +115,16 @@ func _people(v,l,i:int,town:Array):
 					["Уровень местности   ·   %d"%l.w.level(l.city),l.w.monster_names(l.city)])
 			else:_body(v,"Служба на заставе","«Хочешь заработать — выбери охоту или защити обоз. Захочешь забрать награду, разыщи меня или доску в нужном городе».",[l.brief() if not l.order.is_empty() else "Поручений пока нет"],[["go_board","Посмотреть задания"]])
 		"merchant":
-			_row(v,"Что покупаешь?","Торговые ряды",WARES)
+			var keeper:Array=l.shop.LIST[l.city]
+			_row(v,keeper[4],"Местный товар",WARES)
 			_row(v,"Как продать дороже?","Скупка изделий",EMBLEM)
 			if i==0:
-				_body(v,who if not l.speaker.is_empty() else "Торговец","«Местные приносят мне то, что найдут за стенами. Пригляди запас для мастерской, пока не поднялась цена».",
-					["Ресурсы поблизости",l.w.resource_names(l.city)],[["go_market","На рынок"]])
-			else:_body(v,"Заказчики издалека","«Шкуры да лён куплю недорого. Сшей из них парусину, и договоримся об особой цене».",["Поправка к цене   %+d серебра"%(l.price(0)-Lore.PRICES[0])],[["go_exports","Предложить товар"]])
+				_body(v,l.shop.Shops.nameplate(l.city),"«"+keeper[9]+"»",
+					["Внутри   ·   "+l.shop.contents(g,l.city),"Покупатель   ·   "+l.w.hub_name(keeper[6])],[["go_market","Сырьё"],["go_special",l.shop.label(l)]])
+			else:
+				var work:Array=l.shop.Shops.WORK[l.city]
+				_body(v,"Заказ · "+work[0],"«"+work[2]+"»",
+					[Lore.GOODS[work[1]]+"   ·   Надбавка +%d серебра"%l.shop.Shops.premium(l.city,work[1]),"Цена с учётом репутации   ·   %d серебра"%l.price(work[1])],[["go_exports","Предложить товар"]])
 		"inn":
 			_row(v,"Ночлег","Койка, ужин и зелья",HOUSE)
 			_row(v,"Местные слухи",who,SCROLL)
@@ -252,6 +263,7 @@ func _journal(v,l,i:int):
 	_row(v,"Мастерство","Ремёсла и реликвии",BLADE)
 	_row(v,"Гильдия",guild,SHIELD)
 	_row(v,"Репутация",l.w.hub_name(l.city),EMBLEM)
+	_row(v,"Торговый круг",l.shop.title(l.g),WHEEL)
 	match i:
 		0:
 			if l.order.is_empty():_body(v,"Свободный день","В каждом городе есть доска поручений. Найди её или поговори с караульным. Выбирай поставки, охоту, сопровождение караванов или походы в подземелья.",["Активных поручений нет"])
@@ -269,5 +281,9 @@ func _journal(v,l,i:int):
 		2:_body(v,"Городские мастера","В мастерской делай товары из сырья. Скупщик на рынке платит за изделия. Редкие вещи можно носить вместе с обычным снаряжением.",["Создано реликвий   %d/3"%(3-l.relics.count(0))],[["go_skills","Ремёсла"],["go_pack","Реликвии"]])
 		3:_body(v,guild,"Выбери гильдию в замке. Сдавай городские поручения и получай новые звания. Бонус действует, пока состоишь в гильдии.",
 			[("Заслуги   "+_progress(l.standing[l.guild])) if member else "Первая присяга бесплатна",["Защита   +%d%%"%l.rank(l.standing[0]),"Чаще двойные партии с ранга «Соратник»","Продажа изделий   +%d серебра"%(2*l.rank(l.standing[2]))][l.guild] if member else "Повторная присяга за 15 серебра"])
+		5:
+			var point:int=l.shop.destination(l.shop.parcel) if l.shop.parcel>=0 else l.city
+			_body(v,l.shop.title(l.g),"В лавке каждого города есть особый груз. Вскрой в рюкзаке, чтобы получить припасы, или довези до покупателя за серебро и печать. Каждые три разные печати дают +3 к здоровью.",
+				["Печати   %d/36    ·    Здоровье   +%d"%[l.shop.stamps.size(),l.shop.health()],"Местный рынок   ·   "+l.w.hub_name(point)],[["pin_shop","Отметить рынок"]])
 		4:_body(v,Lore.BADGES[l.reputation_rank()],"Мнение горожан влияет на награды, цены скупки и плату за отдых. При сдаче поручения растёт репутация в этом городе.",
 			["Репутация   "+_progress(l.reputation[l.city]),"Благословение храма   "+_clock(l.blessing) if l.blessing>0. else "Нет благословения храма"])

@@ -192,7 +192,7 @@ func nearest_free(p:Vector2,r:float)->Vector2:
 func travel_cost(i:int)->int:
 	if i<0 or i>=count() or not visited(i) or not active:return -1
 	var here:=region(pos())
-	if here==i or pos().distance_to(center(here))>16. or danger():return -1
+	if g.domain.surcharge(here)>=20 or here==i or pos().distance_to(center(here))>16. or danger():return -1
 	return 3+ceili(center(here).distance_to(center(i))/80.)
 func travel(i:int):
 	var price:=travel_cost(i)
@@ -301,14 +301,15 @@ func build_chunk(k:Vector2i):
 		var service_pos=[Vector2(-4,2),Vector2(4,-2),Vector2(-4,-3),Vector2.ZERO,Vector2(0,-5)]
 		for n in (5 if i==0 else 3):
 			var q:Vector2=service_pos[n]
-			things.append({"key":"v%d_%d"%[i,n],"kind":SERVICES[n],"title":SERVICE[n],"pos":c+q})
+			things.append({"key":"v%d_%d"%[i,n],"kind":SERVICES[n],"title":preload("res://market/shops.gd").sign(i) if n==1 else SERVICE[n],"pos":c+q})
 			spec.append(q)
 		spec.append(START)
 		if i==0:spec.append(Vector2(3,3))
 		for pair in [[Vector2(4.5,-4.),"merchant"],[Vector2(-4.4,.4),"smith"],[Vector2(-3.3,-4.7),"citizen"]]:
 			var resident=Npc.new()
 			section.add_child(resident)
-			resident.setup(pair[1])
+			if pair[1]=="merchant":preload("res://market/shops.gd").dress(resident,i)
+			else:resident.setup(pair[1])
 			resident.position=g.floor_pos(pair[0])
 			resident.rotation.y=1.9 if pair[0].x<0 else -1.9
 			resident.walking(false)
@@ -652,6 +653,7 @@ func marker_overlay(h):
 		var font_size:=17
 		var length:float=h.BODY.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+24.
 		var rect:=Rect2(pt-Vector2(length*.5,15),Vector2(length,30))
+		if rect.end.x>h.size.x-181 and rect.position.y<303 and rect.end.y>235:continue
 		if rect.position.y<285 and (rect.position.x<325 or rect.end.x>h.size.x-185):
 			if it.kind!="npc":continue
 			pt.y=305.

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Plan=preload("res://delves/strata.gd")
 const Bestiary=preload("res://wild/packs/bestiary.gd")
 const ROOMS=["inn","market","forge","castle","temple","house","cellar"]
 const DOOR=Vector2(8.6,0)
@@ -21,6 +22,7 @@ var display=preload("res://journey/guide.gd").new()
 var streets
 var hollows
 var marks:Dictionary={}
+var layouts:Dictionary={}
 var last:=Vector2.ZERO
 var health:=1.
 var energy:=1.
@@ -44,6 +46,7 @@ func setup(game):
 func fresh():
 	saved=false
 	marks.clear()
+	layouts.clear()
 	region=0
 	kind="city"
 	level=0
@@ -53,11 +56,19 @@ func fresh():
 	energy=1.
 	bottles=3
 	last=Vector2.ZERO
+func next_layout()->int:return 1+int(layouts.get(region,0))%Plan.LAYOUTS
+func next_rule()->int:return 1+(next_layout()-1)%3
 func read_save(cfg):
+	layouts.clear()
+	var plans=cfg.get_value("district","layouts",{})
+	if plans is Dictionary:
+		for k in plans:
+			if k is int and k>=0 and k<w.count() and plans[k] is int and plans[k]>0 and plans[k]<=Plan.LAYOUTS:
+				layouts[k]=plans[k]
 	if not cfg.has_section("district"):return
 	region=clampi(cfg.get_value("district","region",0),0,w.count()-1)
 	kind=cfg.get_value("district","kind","city")
-	if kind not in ROOMS+["city","dungeon"]:kind="city"
+	if kind not in ROOMS+["city","dungeon","estate"]:kind="city"
 	level=clampi(cfg.get_value("district","floor",0),0,5)
 	origin="town" if region==0 and cfg.get_value("district","origin","")=="town" else "world"
 	under_city=cfg.get_value("district","urban",true)
@@ -82,7 +93,7 @@ func write(cfg):
 		last=_pos() if g.hp>0 else data.start
 		_capture()
 	var fields:={"active":saved,"kind":kind,"region":region,"floor":level,"origin":origin,"urban":under_city,
-		"at":last,"hp":health,"mana":energy,"flasks":bottles,"marks":marks}
+		"at":last,"hp":health,"mana":energy,"flasks":bottles,"marks":marks,"layouts":layouts.duplicate()}
 	for key in fields:cfg.set_value("district",key,fields[key])
 	timer=0.
 func unload():
@@ -113,7 +124,8 @@ func slide(p:Vector2,d:Vector2,r:float)->Vector2:return nav.slide(p,d,r)
 func towards(p:Vector2,to:Vector2,r:float)->Vector2:return nav.towards(p,to,r)
 
 func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
-	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon","siege"]:return
+	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon","siege","estate"]:return
+	if place=="estate" and g.domain.home!=i:place="city"
 	if not resume:
 		if not active or i!=region:origin="town" if g.in_city and i==0 else "world"
 		if place=="dungeon" and not hostile():under_city=active and kind=="city"
@@ -135,10 +147,13 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
 	if place=="siege":
 		level=int(floor_id==1)
 		data=g.siege.build(root,i,level==1)
+	elif place=="estate":
+		streets=preload("res://domain/court.gd").new()
+		data=streets.build(root,g.domain)
 	elif place=="dungeon":
 		hollows=load("res://delves/hollows.gd").new()
 		level=clampi(floor_id,0,hollows.floors(i)-1)
-		data=hollows.build(root,i,level)
+		data=hollows.build(root,i,level,layouts.get(i,0))
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
@@ -160,8 +175,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
 		for n in data.traps.size():
 			if done("trap"+str(n)):hollows.disarm(n)
 		for n in data.enemies.size():
-			var roles:PackedStringArray=Bestiary.DENS[i][5+(level+n)%3].split(" ")
-			_enemy("mob"+str(n),data.enemies[n],roles[n%roles.size()])
+			var roles:PackedStringArray=Bestiary.DENS[i][5+(level+n+data.layout)%3].split(" ")
+			_enemy("mob"+str(n),data.enemies[n],roles[(n+data.layout)%roles.size()])
 		if sites.has("boss"):_enemy("boss",sites.boss.pos,"warden")
 	var p:Vector2=data.start
 	if resume and last.is_finite() and valid(last,.345):p=last
@@ -181,6 +196,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false):
 		g.note(data.title,2.4)
 		if hostile():g.emit_event("dungeon",i,str(level))
 		elif place=="city":g.emit_event("city",i)
+		elif place=="estate":g.note(data.title)
 		else:
 			g.emit_event("room",i,place)
 			g.emit_event("interior",i,place)
@@ -230,7 +246,8 @@ func _enemy(key:String,p:Vector2,role:String):
 	f.level=mini(40,w.level(region)+level+int(boss))
 	for event in ["secret","chest","boss"]:
 		if g.saga.targets(event,region):f.level=mini(f.level,g.town.level()+3+int(boss))
-	Bestiary.outfit(g,w.packs.art,f,role,region,w.biome(region),false,false)
+	f.veteran=data.mode==1 and key=="mob0"
+	Bestiary.outfit(g,w.packs.art,f,role,region,w.biome(region),f.veteran,false)
 	f.active=false
 	f.cool=1.1
 	if boss:f.title="Хранитель · "+hollows.name_of(region)
@@ -261,10 +278,13 @@ func kill(f:Dictionary):
 	var loot:=[0,0,0,0,0,0]
 	loot[Bestiary.DROPS[f.role]]=3 if boss else 1
 	var xp:int=180+6*f.level if boss else 24+f.level
+	if f.get("veteran",false):
+		loot[4]+=2
+		xp+=24
 	g.emit_event("kill",region,f.role)
 	if boss:g.emit_event("boss",region,"dungeon")
 	w.gain(xp,50+f.level if boss else 4,loot)
-	g.note(("Страж побеждён" if boss else f.title)+"  ·  +%d опыта"%xp)
+	g.note(("Страж побеждён" if boss else f.title)+"  ·  +%d опыта"%xp+("  ·  Кристалл +2" if f.get("veteran",false) else ""))
 func stop():
 	trail.clear()
 	target=""
@@ -371,6 +391,10 @@ func tick(dt:float):
 func use(key:String):
 	if not near(key) or not usable(key) or g.page!="":return
 	stop()
+	if kind=="estate":
+		if key=="exit":enter(region,"city",0,"castle")
+		else:g.domain.use(key)
+		return
 	if key.begins_with("neighbor_"):
 		g.residents.open(key)
 		return
@@ -400,10 +424,14 @@ func use(key:String):
 			hollows.take(key)
 			var loot:=[0,0,0,0,0,0]
 			loot[5 if key=="relic" else w.resources(region)[level%3]]=2+level
+			var pearl:bool=data.mode==2 and key=="relic"
+			var bonus:bool=data.mode==3 and key!="relic" and g.alive_count()==0
+			var coins:=14+level*3+(20 if bonus else 0)
+			if pearl:g.gear.add_pearl(1)
 			g.emit_event("chest",region,key)
-			w.gain(55+level*15,14+level*3,loot)
+			w.gain(55+level*15,coins,loot)
 			g.sound.play("loot")
-			g.note("+%d серебра  ·  %s ×%d"%[14+level*3,("Эссенция" if key=="relic" else w.data.LABELS[w.resources(region)[level%3]]),2+level])
+			g.note("+%d серебра  ·  %s ×%d"%[coins,("Эссенция" if key=="relic" else w.data.LABELS[w.resources(region)[level%3]]),2+level]+("  ·  Жемчуг +1" if pearl else ("  ·  Премия за зачистку" if bonus else "")))
 		"dungeon":enter(region,"dungeon")
 		"stable":g.stable.open()
 		"portal":_menu("portals")
@@ -557,9 +585,11 @@ func command(cmd:String)->bool:
 		"guide_heroes":g.castbook.open(visitor if kind=="city" and active and visitor!="" else "Лаит")
 		"guide_prev":sheet=maxi(0,sheet-1)
 		"guide_next":sheet+=1
-		"guide_replay":_menu("restart")
+		"guide_replay":
+			if active and kind=="dungeon" and not danger():_menu("restart")
 		"guide_reset":
-			if guide=="restart" and hostile() and not danger():
+			if guide=="restart" and active and kind=="dungeon" and not danger():
+				layouts[region]=next_layout()
 				for key in marks.keys():
 					if str(key).begins_with(str(region)+"/"):marks.erase(key)
 				enter(region,"dungeon")

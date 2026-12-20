@@ -19,6 +19,7 @@ var _last:=Vector2i(-200,-200)
 var _safe:=false
 
 func fresh():
+	g.dangers.fresh()
 	_expiry.clear()
 	_guardians.clear()
 	_ambushes.clear()
@@ -31,6 +32,7 @@ func reset():
 
 func read_save(cfg):
 	fresh()
+	g.dangers.read_save(cfg)
 	var cleared=cfg.get_value("packs","guardians",{})
 	if cleared is Dictionary:
 		for i in range(w.data.PORT_START,w.data.PORT_END):
@@ -56,6 +58,7 @@ func read_save(cfg):
 			if valid:_ambushes[key]=a.duplicate(true)
 
 func write(cfg):
+	g.dangers.write(cfg)
 	cfg.set_value("packs","guardians",_guardians.duplicate())
 	cfg.set_value("packs","cooldowns",_expiry.duplicate())
 	cfg.set_value("packs","ambushes",_ambushes.duplicate(true))
@@ -123,6 +126,8 @@ func _candidates(p:Vector2)->Array:
 		var job:Dictionary=_ambushes[key]
 		if job.pos.distance_to(p)<LOAD_DISTANCE:
 			result.append({"pos":job.pos,"roles":job.roles,"key":key,"area":w.region(job.pos),"story":true})
+	var titan:Dictionary=g.dangers.candidate(p)
+	if not titan.is_empty():result.append(titan)
 	for i in w.count():
 		var den:=lair(i)
 		if den.distance_to(p)>LOAD_DISTANCE:continue
@@ -178,7 +183,8 @@ func _spawn(a:Dictionary,j:int,key:String)->bool:
 	f.level=mini(w.level(region)+rise,40)
 	if story and g.saga.targets("kill",region):f.level=mini(f.level,g.town.level()+2)
 	f.cool=.51+float(n%4)*.12 if not story else 1.05+j*.32
-	Book.outfit(g,art,f,role,region,w.biome(region),elite,story)
+	if a.has("titan"):g.dangers.outfit(f,a)
+	else:Book.outfit(g,art,f,role,region,w.biome(region),elite,story)
 	f.pack={"key":key,"group":a.key,"member":j,"region":region,"story":story,"role":role,
 		"elite":elite,"home":spawn,"returning":false,"lost":0.,"noticed":false,
 		"phase":float(n%360)*PI/180.,"wait":float(n%6)*.52,"goal":spawn,"pose_dt":0.}
@@ -194,6 +200,7 @@ func tick(dt:float):
 	_next_scan-=dt
 	if _next_scan>0.:return
 	_next_scan=.24
+	g.dangers.migrate()
 	var loaded:={}
 	var live:=0
 	var natural:=0
@@ -215,6 +222,7 @@ func tick(dt:float):
 			_expiry.erase(key)
 	if live>=MAX_LIVE or w.sail():return
 	var budget:=2
+	var reserve:bool=g.dangers.nearby(p)
 	for a in _candidates(p):
 		for j in a.roles.size():
 			if a.roles[j]=="":continue
@@ -222,6 +230,8 @@ func tick(dt:float):
 			if loaded.has(key) or _expiry.has(key):continue
 			if live>=MAX_LIVE or budget<=0:return
 			if not a.get("story",false) and natural>=ROAM_LIMIT:return
+			# Keep one slot available as the player approaches an arena.
+			if reserve and natural>=ROAM_LIMIT-1 and a.key.begins_with("f"):continue
 			if _spawn(a,j,key):
 				live+=1
 				if not a.get("story",false):natural+=1
@@ -262,6 +272,7 @@ func engage(f:Dictionary,dt:float)->bool:
 	if not f.has("pack"):return true
 	var a:Dictionary=f.pack
 	if f.dead:
+		if f.has("eclipse"):f.eclipse.crown.hide()
 		if f.clock>.55 and a.has("reward"):
 			g.floating.append({"p":g.xz(f.node.position),"text":a.reward,"life":1.02,"color":Color("87e2cc")})
 			a.erase("reward")
@@ -314,11 +325,16 @@ func engage(f:Dictionary,dt:float)->bool:
 			if boss:
 				g.boss_enraged=f.angry
 				if f.hp<=f.maximum*.5 and g.grace<=0.:f.angry=true
+			if f.has("eclipse"):g.dangers.battle(f,dt)
 			return true
+	if f.has("eclipse"):g.dangers.battle(f,dt)
 	_walk(f,pos,dt,d)
 	return false
 
 func kill(f:Dictionary):
+	if f.has("eclipse"):
+		g.dangers.reward(f)
+		return
 	var a:Dictionary=f.pack
 	var boss:bool=f.kind=="boss"
 	if a.story:

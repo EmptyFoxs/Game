@@ -5,7 +5,7 @@ extends RefCounted
 const MOVES=[
 	["Отражение",1,9,13.,0.,"Невредимость на 1,4 с. Блок снова готов."],
 	["Разлом",0,16,11.,3.8,"55 урона вокруг. Оглушение на 1,4 с."],
-	["Цепь молний",6,22,10.,7.,"До трёх разрядов по 52 урона разным врагам."],
+	["Цепь молний",6,22,10.,7.,"До 3 целей по 52 урона. Даёт заряд на 3 с."],
 	["Печать Тени",3,16,12.,7.,"+40% урона по цели на 6 с. Тень готова."],
 	["Укус",7,11,11.,3.6,"48 урона. Верни 15% от запаса здоровья."],
 	["Картечь",8,15,12.,4.,"37 урона по кругу. Порох снова готов."],
@@ -18,7 +18,7 @@ const MOVES=[
 	["Живая броня",2,10,13.,0.,"Получай на 45% меньше урона в течение 5 с."],
 	["Стяжка",8,12,8.,5.,"Притяни обычных врагов. Всем по 30 урона."],
 	["Боевой клич",5,18,16.,0.,"Удары быстрее на 30% и сильнее на 20% на 6 с."],
-	["Звёздный луч",0,14,6.,8.,"Луч в ближайшего врага наносит 64 урона."],
+	["Звёздный луч",0,14,6.,8.,"64 урона по одной цели. По цели с зарядом — 80."],
 	["Пепел",8,24,13.,5.,"Огненный круг наносит 72 урона всем рядом."],
 	["Двойник",2,18,18.,0.,"Тень готова. Невредимость на 2 с."],
 	["Выпад",5,8,6.,4.2,"52 урона. По оглушённой цели на 50% больше."],
@@ -38,8 +38,16 @@ var poison_steps:=0
 var poison_wait:=0.
 var poison_damage:=0.
 var pulse:=0.
+const CHARGE_SECONDS:=3.
+var charge_time:=0.
+var conductors:={}
+
+func charged(f)->bool:
+	return charge_time>0. and _live(f) and conductors.has(f.node.get_instance_id())
 
 func clear():
+	charge_time=0.
+	conductors.clear()
 	ward=0.
 	fury=0.
 	haste=0.
@@ -55,6 +63,9 @@ func _live(f)->bool:
 	return not f.is_empty() and not f.dead and is_instance_valid(f.node) and not f.node.is_queued_for_deletion()
 
 func tick(g,dt:float):
+	if charge_time>0.:
+		charge_time=maxf(0.,charge_time-dt)
+		if charge_time==0.:conductors.clear()
 	ward=maxf(0.,ward-dt)
 	fury=maxf(0.,fury-dt)
 	haste=maxf(0.,haste-dt)
@@ -100,7 +111,7 @@ func _targets(g,origin:Vector2,radius:float)->Array:
 		return origin.distance_squared_to(g.xz(a.node.position))<origin.distance_squared_to(g.xz(b.node.position)))
 	return valid
 
-func _hit(g,f,amount:float,tint:Color,stun:=0.):
+func _hit(g,f,amount:float,tint:Color,stun:=0.,circle:=true):
 	var origin:Vector2=g.xz(g.hero.position)
 	var at:Vector2=g.xz(f.node.position)
 	# Keep consecutive impacts legible when both skills fire together.
@@ -111,7 +122,7 @@ func _hit(g,f,amount:float,tint:Color,stun:=0.):
 	if not f.dead and stun>0. and f.kind!="boss":
 		f.stun=maxf(f.stun,stun)
 		f.wind=0.
-	g.ring(at,.86,tint,.28)
+	if circle:g.ring(at,.86,tint,.28)
 
 func _beam(g,a:Vector3,b:Vector3,color:Color,size:=.16,life:=.28):
 	var axis:=Vector3.UP if absf(a.y-b.y)<.8 else Vector3.RIGHT
@@ -119,13 +130,57 @@ func _beam(g,a:Vector3,b:Vector3,color:Color,size:=.16,life:=.28):
 	g.effects.append({"type":"steel","a":PackedVector3Array([a-half,a+half]),
 		"b":PackedVector3Array([b-half,b+half]),"life":life,"max":life,"color":color})
 
-func _bolt(g,a:Vector3,b:Vector3,color:Color):
-	var side:=a.direction_to(b).cross(Vector3.UP)
-	var elbow:=a.lerp(b,.35)+Vector3.UP*.18+side*.22
-	var fork:=a.lerp(b,.64)-side*.18
-	_beam(g,a,elbow,color)
-	_beam(g,elbow,fork,color)
-	_beam(g,fork,b,color)
+func _focus(f)->Vector3:
+	return f.node.position+Vector3.UP*(1.42 if f.kind=="boss" else 1.04)
+
+func _chain(g,targets:Array,power:float,tint:Color):
+	# Only candidates inside the original seven-metre cast and visible from
+	# the caster are eligible. Each hop must also see the next target.
+	var from:Vector3=g.hero.cast_origin()
+	var prev:Vector2=g.xz(g.hero.position)
+	var source=g.hero
+	conductors.clear()
+	charge_time=CHARGE_SECONDS
+	for hop in mini(3,targets.size()):
+		var index:=-1
+		var best:=INF
+		for j in targets.size():
+			var foe=targets[j]
+			if not _live(foe):continue
+			var pos:Vector2=g.xz(foe.node.position)
+			var d:=prev.distance_squared_to(pos)
+			if d<best and g.clear_path(prev,pos):
+				index=j
+				best=d
+		if index<0:break
+		var f=targets.pop_at(index)
+		var at:=_focus(f)
+		var life:=.43+hop*.075
+		g.effects.append({"type":"lightning","source":source,"target":f.node,"offset":at-f.node.position,
+			"start_offset":from-source.position,"from":from,"to":at,"hop":hop,"life":life,"max":life})
+		_hit(g,f,52.*power,tint,0.,false)
+		if _live(f):conductors[f.node.get_instance_id()]=true
+		from=at
+		source=f.node
+		prev=g.xz(at)
+	if conductors.is_empty():charge_time=0.
+
+func _star(g,targets:Array,power:float,tint:Color)->bool:
+	var f=targets[0]
+	for candidate in targets:
+		if charged(candidate):
+			f=candidate
+			break
+	var surge:=charged(f)
+	if surge:
+		conductors.erase(f.node.get_instance_id())
+		if conductors.is_empty():charge_time=0.
+		g.sound.play("crystal")
+	g.effects.append({"type":"starlight","foot":f.node.position,"to":_focus(f),"charged":surge,
+		"target":f.node,"offset":_focus(f)-f.node.position,
+		"life":.84,"max":.84})
+	_hit(g,f,(80. if surge else 64.)*power,tint,0.,false)
+	return surge
 
 func use(p,slot:int)->bool:
 	var g=p.g
@@ -145,12 +200,13 @@ func use(p,slot:int)->bool:
 	g.mana-=p.cost(slot)
 	p.cd[slot]=p.delay(slot)
 	var power:float=p.power()
-	g.ring(origin,minf(4.5,maxf(1.3,spec[4])),tint,.48)
-	g.sound.play(["heavy","rune","thrust"][g.build.job])
+	var surge:=false
+	if id not in [2,15]:g.ring(origin,minf(4.5,maxf(1.3,spec[4])),tint,.48)
+	g.sound.play("chime" if id==15 else ["heavy","rune","thrust"][g.build.job])
 	var start:Vector3=g.hero.position+Vector3.UP*1.17
-	if id in [3,4,7,11,15,18]:
+	if id in [3,4,7,11,18]:
 		var end:Vector3=targets[0].node.position+Vector3.UP
-		_beam(g,start,end,tint,.30 if id==15 else .15)
+		_beam(g,start,end,tint,.15)
 	if id in [1,5,13,16,20]:
 		for i in 3:
 			g.effects.append({"type":"slash","p":origin,"dir":Vector2.UP.rotated(i*TAU/3.),
@@ -165,20 +221,15 @@ func use(p,slot:int)->bool:
 			if id==5:g.powder_cd=0.
 			for f in targets:
 				if not _live(f):continue
-				if id==8:_beam(g,f.node.position,f.node.position+Vector3.UP*1.94,tint,.44,.53)
+				if id==8:
+					var span:=.54 if f.kind=="boss" else stun
+					g.effects.append({"type":"hoarfrost","target":f.node,"foot":f.node.position,"life":span,"max":span})
 				_hit(g,f,base*power,tint,stun)
 				if id==13 and not f.dead and f.kind!="boss":
 					f.shove=g.xz(f.node.position).direction_to(origin)*7.
 					f.wind=0.
 				if id==20 and g.hp>0:g.hp=minf(g.max_hp,g.hp+4.)
-		2:
-			var from:=start
-			for i in mini(3,targets.size()):
-				var end:Vector3=targets[i].node.position+Vector3.UP
-				if i>0 and not g.clear_path(g.xz(from),g.xz(end)):from=start
-				_bolt(g,from,end,tint)
-				_hit(g,targets[i],52.*power,tint)
-				from=end
+		2:_chain(g,targets,power,tint)
 		3:
 			mark=targets[0]
 			exposed=6.
@@ -205,7 +256,7 @@ func use(p,slot:int)->bool:
 			g.ring(g.xz(poison.node.position),.8,tint,.56)
 		12:ward=5.
 		14:haste=6.
-		15:_hit(g,targets[0],64.*power,tint)
+		15:surge=_star(g,targets,power,tint)
 		17:
 			g.cooldown[3]=0.
 			g.invulnerable=maxf(g.invulnerable,2.)
@@ -215,5 +266,5 @@ func use(p,slot:int)->bool:
 			g.powder_cd=maxf(0.,g.powder_cd-4.)
 	for info in g.floating:
 		if info.get("technique",false):info.life=minf(info.life,.36)
-	g.floating.append({"p":origin,"text":spec[0],"life":.9,"color":tint,"technique":true})
+	g.floating.append({"p":origin,"text":spec[0]+"  +25%" if surge else spec[0],"life":.9,"color":tint,"technique":true})
 	return true

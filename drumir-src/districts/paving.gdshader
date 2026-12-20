@@ -10,6 +10,8 @@ uniform vec3 dust : source_color;
 uniform float room;
 uniform int climate;
 uniform bool boardwalk;
+uniform int street = -1;
+uniform int district = -1;
 varying vec2 world;
 
 void vertex() {
@@ -50,6 +52,36 @@ void fragment() {
 		c*=1.-road*.172*smoothstep(.439,.498,seam);
 	}
 	c*=1.-edge*.196*wear;
+	// Moulded channels in the waterfront towns. Deck planks bridge
+	// the tidal basins and paved approaches remain dry at every door.
+	if (street==6) {
+		vec2 ripple=texture(bumps,world*.369+TIME*vec2(.038,.059)).rg-.5;
+		float river=abs(world.x)+.237*rough.y;
+		float basin=1.-smoothstep(4.13,5.16,river);
+		if (district==24) basin=1.-smoothstep(2.46,3.0,abs(length(world)-6.17+ground.b));
+		if (district==14) basin=1.-smoothstep(.88,1.2,abs(abs(world.y)-5.37));
+		if (district==21) basin=smoothstep(1.9,3.4,abs(world.x+.91*sin(world.y*.98)));
+		float wet=basin*(1.-smoothstep(.1,.54,road))*(1.-smoothstep(.12,.42,layout.g));
+		float glint=sin(world.y*9.+TIME*1.82+ripple.y*11.)*.5+.5;
+		vec3 pool=mix(vec3(.018,.211,.287),vec3(.116,.491,.529),glint*.44+ground.b*.68);
+		pool+=vec3(.347,.529,.556)*smoothstep(.127,.217,ripple.x+.092*glint);
+		c=mix(c,pool,wet);
+		rough=mix(rough,ripple*1.86,wet);
+		EMISSION=pool*.18*wet;
+	} else if (street==7 && abs(world.y)>4.4) {
+		// Sleepers and steel rails set flush with the ground.
+		float w=abs(world.x);
+		float iron=1.-smoothstep(.045,.091,abs(w-.55));
+		float sleeper=(1.-smoothstep(.728,.856,w))*(1.-smoothstep(.143,.191,abs(fract(world.y*1.522)-.5)));
+		c=mix(c,vec3(.248,.133,.074)*(.82+ground.x),sleeper);
+		c=mix(c,vec3(.548,.612,.677)*(.76+rough.x),iron);
+	} else if (street==1 || street==4) {
+		float lane=1.-smoothstep(.12,.24,abs(road-.552));
+		c=mix(c,street==1?vec3(.626,.419,.174):vec3(.328,.419,.439),lane*.61);
+	} else if (street==5 || street==2) {
+		// Exposed soil on the drovers' trails and in the orchard.
+		c=mix(c,vec3(.512,.346,.175)*(.469+ground.g),road*.58);
+	}
 	ALBEDO = c*(1.-.536*layout.g);
 	AO=1.-.436*layout.g;
 	ROUGHNESS = .946-road*(.147+tile.r*.161);

@@ -48,7 +48,9 @@ func hud(l,h):
 	h.rim(banner,11,h.BRASS,Color("483823"))
 	atlas._fit(h,heading,Vector2(mid,45),441,30,h.IVORY,true)
 	if nearby.is_empty():
-		atlas._fit(h,l.hollows.name_of(l.region) if l.hostile() else l.w.hub_name(l.region),Vector2(mid,73),430,17,GOLD)
+		var subheading:String=l.hollows.name_of(l.region) if l.hostile() else l.w.hub_name(l.region)
+		if l.data.get("mode",0):subheading=l.Plan.MODES[l.data.mode]+"  ·  "+subheading
+		atlas._fit(h,subheading,Vector2(mid,73),430,17,GOLD)
 	else:h.bar(Vector2(mid-169,68),338,float(nearby.hp)/nearby.maximum)
 	if g.notice_time>0 and g.notice!=l.data.title:_tag(h,"",g.notice,Vector2(mid,123),542,h.IVORY)
 	var a:Vector2=g.camera.unproject_position(g.hero.position)
@@ -61,6 +63,7 @@ func hud(l,h):
 	for k in l.sites:
 		var entry:Dictionary=l.sites[k]
 		if k==nearest and not l.danger():continue
+		if l.kind=="city" and (k.begins_with("citizen") or k.begins_with("guard")) and l._pos().distance_squared_to(entry.pos)>24.:continue
 		if not l.usable(k) or l._pos().distance_squared_to(entry.pos)>144.:continue
 		var point:Vector3=g.floor_pos(entry.pos,2.4 if entry.has("node") else 1.58)
 		if not g.camera.is_position_in_frustum(point):continue
@@ -71,7 +74,7 @@ func hud(l,h):
 			p.y=170.
 			rect.position.y=150.
 		if p.y<156 or p.y>s.y-157 or rect.position.x<8 or rect.end.x>s.x-8:continue
-		if rect.position.x<325 and p.y<289 or rect.end.x>s.x-261 and p.y<257:continue
+		if rect.position.x<325 and p.y<289 or rect.end.x>s.x-261 and p.y<320:continue
 		if p.y>s.y-317 and (rect.position.x<239 or (l.hostile() and rect.end.x>s.x-433)):continue
 		var blocked:=false
 		for taken:Rect2 in occupied:
@@ -166,8 +169,12 @@ func draw(l,h):
 	var info:="Выбери место. Герой подойдёт сам."
 	if l.guide=="world":info="Ворота и вход в подземелье находятся в центре региона"
 	if l.guide=="portals":info="Для открытия портала побывай в другом поселении" if actions.is_empty() else "Выбери одно из открытых поселений"
-	if l.guide=="restart":info="Враги, ловушки и сундуки этого подземелья восстановятся на всех этажах"
-	h.words(info,c-Vector2(0,211),20,ASH)
+	if plan and l.data.get("mode",0):info=l.Plan.MODES[l.data.mode]+"  ·  "+l.Plan.RULES[l.data.mode]
+	if l.guide=="restart":
+		info="На всех этажах изменятся проходы и отряды. Содержимое сундуков и ловушки восстановятся."
+		h.words("Следующий спуск  ·  "+l.Plan.MODES[l.next_rule()],c-Vector2(0,42),38,GOLD,h.TITLE)
+		_paragraph(h,l.Plan.RULES[l.next_rule()],c+Vector2(-380,8),760.,94.)
+	_fit(h,info,c.x,c.y-211,1105,ASH,h.BODY,20)
 	if plan:_floor(l,h,Rect2(c+Vector2(-538,-171),Vector2(388,388)),actions)
 	var left:=c.x+(58. if plan else (0. if actions.size()==1 else -192.))
 	var gap:=317. if plan else 385.
@@ -176,7 +183,7 @@ func draw(l,h):
 		if i>=actions.size():break
 		var a:Array=actions[i]
 		var prefix:=str(i+1)+"   " if a[0].begins_with("guide_walk:") else ""
-		h.button(a[0],prefix+a[1],Vector2(left+gap*(j%2),c.y-146+floori(j/2.)*66),gap-16,false,54)
+		h.button(a[0],prefix+a[1],Vector2(left+gap*(j%2),c.y+142 if l.guide=="restart" else c.y-146+floori(j/2.)*66),gap-16,false,54)
 	h.button("guide_back","Назад",c+Vector2(0,268),288,true)
 	if l.sheet>0:h.button("guide_prev","‹  Ранее",c+Vector2(-300,268),224)
 	if l.sheet<pages-1:h.button("guide_next","Далее  ›",c+Vector2(300,268),224)

@@ -36,6 +36,8 @@ static func _net(fx,h):
 static func reset(f):
 	var h:Dictionary=f.hunt
 	if h.role=="prism":f.node.creature._exotic.open=false
+	if h.has("ward") or h.has("exposed"):f.node.creature._exotic.opened=false
+	for key in ["pool","ward","exposed","wave"]:h.erase(key)
 	h.erase("silk")
 	h.erase("open")
 	h.erase("second")

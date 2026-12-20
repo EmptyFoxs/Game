@@ -62,7 +62,7 @@ func slots(h):
 		var r:=38.
 		var rect:=Rect2(p-Vector2(46,45),Vector2(92,106))
 		h.zones["mastery"+str(i)]=rect
-		h.medallion(p,r,skills.skill_icon(i),hue)
+		skills.medallion(h,p,r,skills.skill_id(i),hue)
 		if cd>0. or g.mana<cost:
 			h.draw_circle(p,r,Color("0b121ad1"))
 			if cd>0:
@@ -79,6 +79,10 @@ func slots(h):
 func _icon(b,h,it:Dictionary,p:Vector2):
 	var c:Color=it.color
 	match it.kind:
+		"parcel":
+			b.g.crafting.art.draw(h,p,24,5,0,c)
+			h.gem(p+Vector2(10,10),8,Color("982c26"))
+			h.gem(p+Vector2(10,10),4,h.GOLD)
 		"raw":b.skin._resource(h,p,it.id)
 		"heal":h.medallion(p,22,4,h.GOLD)
 		"piece","relic":b.skin._symbol(h,p,it.slot,c,1.,b.g.build.job)
@@ -106,6 +110,9 @@ func _detail(b,h,entry:Dictionary,p:Vector2):
 	for j in rows.size():h.words(rows[j],p+Vector2(0,231+j*(px+5)),px,h.IVORY)
 	var caption:="К рецептам"
 	match entry.kind:
+		"parcel":
+			caption="Подтвердить" if b.opening==entry.id else "Вскрыть груз"
+			h.button("bag_buyer","Покупатель на карте",p+Vector2(0,389),305,false,51)
 		"heal":caption="Выпить зелье"
 		"piece","relic":caption="Снять" if entry.worn else "Надеть"
 		"craft":

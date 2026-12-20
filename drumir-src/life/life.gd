@@ -41,6 +41,8 @@ var reputation:=[]
 var cooldown:=[]
 var blessing:=0.
 var order:={}
+var shop=preload("res://market/ledger.gd").new()
+var shop_origin:=""
 
 func setup(game):
 	g=game
@@ -48,6 +50,8 @@ func setup(game):
 	fresh()
 
 func fresh():
+	shop.fresh()
+	shop_origin=""
 	home=-1
 	guild=-1
 	blessing=0.
@@ -67,6 +71,7 @@ func fresh():
 	bad=false
 
 func write(cfg):
+	shop.write(cfg)
 	for key in ["home","built","chest","crops","goods","mastery","relics","guild","standing","reputation","cooldown","blessing","order"]:
 		var value=get(key)
 		cfg.set_value("life",key,value.duplicate(true) if value is Array or value is Dictionary else value)
@@ -88,6 +93,7 @@ func _num(src:Dictionary,key:String,low:int,high:int,fallback:int)->int:
 func read_save(cfg):
 	fresh()
 	if not cfg.has_section("life"):return
+	shop.read_save(cfg)
 	var id=cfg.get_value("life","home",-1)
 	if id is int and id>=0 and id<w.count():home=id
 	var group=cfg.get_value("life","guild",-1)
@@ -145,7 +151,7 @@ func decorate():
 		elif not walls.has(footprint):walls.append(footprint)
 	g.locals.nav.setup(g.locals.data)
 
-func health()->int:return 24 if relics[2]==2 else 0
+func health()->int:return shop.health()+(24 if relics[2]==2 else 0)
 func power()->float:return (.06 if relics[0]==2 else 0.)+(.03 if blessing>0. else 0.)
 func armor()->float:return (.04 if relics[1]==2 else 0.)+(.01*rank(standing[0]) if guild==0 else 0.)
 func rank(value:int)->int:
@@ -155,7 +161,8 @@ func rank(value:int)->int:
 func reputation_rank()->int:return rank(reputation[city])
 func capacity()->int:return 120 if built[1] else 30
 func home_name()->String:return w.hub_name(home) if home>=0 else "Нет усадьбы"
-func price(i:int)->int:return Lore.PRICES[i]+g.politics.subsidy(city)+reputation_rank()+(rank(standing[2])*2 if guild==2 else 0)
+func price(i:int)->int:
+	return Lore.PRICES[i]+shop.Shops.premium(city,i)+g.politics.subsidy(city)+reputation_rank()+(rank(standing[2])*2 if guild==2 else 0)
 func weapon(i:int)->String:
 	if i==0:return ["Клинок рассвета","Посох глубин","Шип сумерек"][g.build.job]
 	return ["","Латы дозорного","Сердце дуба"][i]
@@ -200,9 +207,20 @@ func _commit(txt:String,refresh:=false):
 	g.sound.play("loot")
 	g.save_game()
 
+func open_shop():
+	if not g.has_save or g.hp<=0 or g.page not in ["adventure","talk","caravan"]:return
+	var origin:String=g.page
+	var area:int=w.trade.hub if origin=="caravan" else g.locals.area()
+	if origin=="talk" and (not g.in_city or g.town.speaker!="merchant"):return
+	if origin=="caravan" and (w.trade.kind!="market" or not w.trade._near()):return
+	open("market",area)
+	shop_origin=origin
+	_show("special",1 if shop.ready(area) else 0)
+
 func open(kind:String,region:int):
 	if kind not in Lore.NAMES or region<0 or region>=w.count():return
 	w.stop_walk()
+	shop_origin=""
 	city=region
 	stack.clear()
 	_show(kind)
@@ -217,6 +235,8 @@ func open(kind:String,region:int):
 	g.panel("life")
 
 func _show(kind:String,row:=0):
+	if page=="special":shop.portrait.close()
+	if kind=="special":shop.show(self)
 	page=kind
 	selected=row
 	_notice("")
@@ -227,10 +247,12 @@ func _go(kind:String,row:=0):
 
 func back():
 	if stack.is_empty():
+		if page=="special":shop.portrait.close()
 		page=""
 		greeting=""
 		speaker=""
-		g.panel("")
+		g.panel(shop_origin)
+		shop_origin=""
 	else:
 		var prev=stack.pop_back()
 		_show(prev[0],prev[1])
@@ -244,6 +266,9 @@ func command(cmd:String)->bool:
 	if action=="back":
 		back()
 		return true
+	if action=="go_special" and page in ["market","merchant"]:
+		_go("special",1 if shop.ready(city) else 0)
+		return true
 	var view:Dictionary=pages.make(self)
 	if action.begins_with("row"):
 		var n:=action.trim_prefix("row")
@@ -254,7 +279,8 @@ func command(cmd:String)->bool:
 	# Validate against current choices as touch-up can arrive after a panel change.
 	for option in view.actions:
 		if option[0]!=action:continue
-		if action.begins_with("go_"):_go(action.trim_prefix("go_"))
+		if page=="special":shop.action(self,action)
+		elif action.begins_with("go_"):_go(action.trim_prefix("go_"))
 		else:_act(action,selected)
 		break
 	return true
@@ -262,6 +288,11 @@ func command(cmd:String)->bool:
 func _act(action:String,i:int):
 	match action:
 		"council":g.politics.open()
+		"pin_shop":
+			if shop.parcel>=0:_notice(shop.pin_parcel(g))
+			else:
+				shop._pin(g,city)
+				_notice("На карте отмечен рынок · "+w.hub_name(city))
 		"buy","sell":
 			var market=w.trade
 			market.hub=city

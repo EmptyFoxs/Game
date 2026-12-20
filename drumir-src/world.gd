@@ -101,6 +101,9 @@ var siege=preload("res://sieges/siege.gd").new()
 var resolving:=false
 var life=preload("res://life/life.gd").new()
 var saga=preload("res://saga/saga.gd").new()
+var domain=preload("res://domain/domain.gd").new()
+var frontier=preload("res://frontier/frontier.gd").new()
+var dangers=preload("res://dangers/events.gd").new()
 var stable=preload("res://mounts/stable.gd").new()
 var locals=preload("res://journey/locations.gd").new()
 var trail=preload("res://chronicle/trail.gd").new()
@@ -134,11 +137,12 @@ func _ready():
 	trail.ai.g=self
 	gear.g=self
 	gear.fresh()
+	dangers.g=self
 	wild.setup(self)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
-	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion]:service.setup(self)
+	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier]:service.setup(self)
 	load_profile()
 	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
 	tune_rendering()
@@ -171,7 +175,7 @@ func load_profile():
 	has_save=false
 	quest_taken=false
 	gift=-1
-	for service in [life,politics,saga,stable,locals,residents,crafting,bag]:service.fresh()
+	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier]:service.fresh()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path)==OK:
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
@@ -188,7 +192,7 @@ func load_profile():
 			paths.read_save(cfg)
 			gear.read_save(cfg)
 			wild.read_save(cfg)
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag]:service.read_save(cfg)
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -202,6 +206,7 @@ func load_profile():
 
 func emit_event(kind:String,region:int,detail:String=""):
 	if has_save:
+		domain.notify(kind,region,detail)
 		life.signal_event(kind,region,detail)
 		residents.signal_event(kind,region,detail)
 		politics.signal_event(kind,region,detail)
@@ -244,6 +249,9 @@ func _settle(victory:bool):
 
 func menu_back()->bool:
 	match page:
+		"adventure","keep","justice":domain.back()
+		"frontier":frontier.back()
+		"dangers":dangers.back()
 		"residents":residents.back()
 		"bag":bag.back()
 		"crafting":crafting.back()
@@ -389,7 +397,7 @@ func save_game():
 		paths.write(config)
 		gear.write(config)
 		wild.write(config)
-		for service in [life,politics,saga,stable,locals,residents,crafting,bag]:service.write(config)
+		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier]:service.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -646,12 +654,15 @@ func panel(name:String):
 	page=name
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	visible=hud.cover==null or name not in ["title","prologue"]
-	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents"]
+	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers"]
 	hud.queue_redraw()
 
 func command(cmd:String):
 	sound.play("ui")
 	if resolving:return
+	if domain.command(cmd):return
+	if page=="frontier" and frontier.command(cmd):return
+	if page=="dangers" and dangers.command(cmd):return
 	if page=="residents" and residents.command(cmd):return
 	if bag.command(cmd):return
 	if page=="crafting" and crafting.command(cmd):return
@@ -711,7 +722,7 @@ func command(cmd:String):
 			paths.fresh()
 			gear.fresh()
 			wild.fresh()
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag]:service.fresh()
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier]:service.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")
@@ -1163,6 +1174,7 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 	if f.hp<=0:
 		f.dead=true
 		f.clock=0
+		frontier.kill(f)
 		if wild.active:wild.packs.kill(f)
 		elif locals.active:locals.kill(f)
 		ring(p,1.15,Color("60c5f2"),.53)
@@ -1188,12 +1200,12 @@ func update_hero(dt:float):
 			if travel.length_squared()>.00001 or (manual and not motion.velocity.is_zero_approx()):
 				var start:=xz(hero.position)
 				var speed:float=5.12*build.pace()*(1.+gear.speed())
-				if (wild.active and not wild.sail()) or locals.hostile():speed*=trail.ai.footing()
-				if wild.sail():speed=10.4*(1.+gear.sailing())
-				elif wild.active and not wild.danger():speed*=1.32
-				if wild.active:speed=stable.adjust_speed(speed)
-				elif locals.active and not locals.hostile():speed*=1.24
-				if not wild.sail():speed*=1.+crafting.speed()
+				if wild.active and (wild.sail() or not wild.danger()):
+					speed=stable.cruising(travel)*(1. if wild.sail() else trail.ai.footing())
+				elif locals.active and not locals.hostile():speed=stable.ground_speed(4.85)
+				else:
+					if wild.active or locals.hostile():speed*=trail.ai.footing()
+					speed*=1.+crafting.speed()
 				var delta:Vector2=motion.walk(travel,speed,dt,manual)
 				if destination!=null:delta=delta.limit_length(start.distance_to(destination))
 				move_unit(hero,delta)
@@ -1576,6 +1588,7 @@ func update_camera(dt:float):
 	var spread:=0.0
 	if page=="" and keeper==null:
 		for f in foes:
+			if not f.dead and f.get("active",false) and f.has("eclipse"):spread=maxf(spread,10.)
 			if not f.dead and (not wild.active and not locals.active or f.active):spread=maxf(spread,hero.position.distance_to(f.node.position))
 	if page=="district" and locals.guide in ["companion","landmark"]:
 		var meet:bool=locals.guide=="companion"
@@ -1605,6 +1618,7 @@ func update_camera(dt:float):
 	else:point=camera_target
 	var offset:Vector3=away*16.0+Vector3.UP*14.0
 	if title:offset=away*7.75+Vector3.UP*4.35
+	elif locals.active and locals.kind in ["city","estate"]:offset*=1.095*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
 	elif in_city:offset*=.80*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
 	else:offset*=.814*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
 	camera.position=point+offset
@@ -1641,6 +1655,8 @@ func step(dt:float):
 	paths.tick(dt)
 	crafting.tick(dt)
 	life.tick(dt)
+	domain.tick(dt)
+	frontier.tick(dt)
 	if not siege.active:politics.tick(dt)
 	if page!="":return
 	if in_city:
@@ -1697,6 +1713,8 @@ func _physics_process(dt:float):
 
 func _process(delta:float):
 	var dt:=minf(.075,delta)
+	if page=="frontier":frontier.menu_tick(dt)
+	if page=="justice":domain.animate(dt)
 	if page=="create":
 		hero.pose(dt,"idle",0)
 		update_portrait()

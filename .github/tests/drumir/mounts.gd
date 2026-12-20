@@ -91,7 +91,7 @@ func run():
 	await snap("horse-preview")
 	await press("stable_back")
 	check(s.is_mounted() and g.hero._seated and s.steed.mount.visible,"World rider and mount visible")
-	check(is_equal_approx(s.adjust_speed(1.),1.5),"Upgraded horse affects real movement")
+	check(is_equal_approx(s.adjust_speed(1.),1.38),"Upgraded horse affects real movement")
 	var foot:Vector3=s.steed.legs[0][5].position
 	g.move_dir=Vector2.DOWN
 	ticks(5)
@@ -117,7 +117,7 @@ func run():
 	w.enter(WATER)
 	check(w.sail() and not s.is_mounted() and not old.is_visible_in_tree(),"Hide mount on a direct area change")
 	check(g.hero._seated and not g.hero.get_node("Contact").visible,"Boat hides contact shadow")
-	check(w.sea.hull==0 and s.ship_kind()=="Лодка" and is_equal_approx(s.adjust_speed(1.),1.),"Default dinghy retains its old speed")
+	check(w.sea.hull==0 and s.ship_kind()=="Лодка" and is_equal_approx(s.adjust_speed(1.),1.),"Default dinghy has no hull bonus")
 	var knee:int=g.hero._legs[0][1]
 	var rest:Quaternion=g.hero._rig.get_bone_pose_rotation(knee)
 	var drift:Transform3D=w.sea.boat.transform
@@ -149,11 +149,11 @@ func run():
 	await press("stable_back")
 	check(w.sea.hull==2 and s.ship_kind()=="Драккар" and w.sea.tier==2 and g.town.data.silver==200,"Replace and upgrade the ship at sea")
 	check(g.notice.begins_with(s.ship_name()),"At-sea swap updates the current ship notice")
-	check(is_equal_approx(s.adjust_speed(1.),1.44),"Ship upgrade speed")
+	check(is_equal_approx(s.adjust_speed(1.),1.36),"Ship upgrade speed")
 	g.move_dir=Vector2.RIGHT
 	var start:Vector2=w.pos()
-	ticks(100)
-	check(start.distance_to(w.pos())>24. and is_equal_approx(s.adjust_speed(1.),1.62),"Acceleration reaches full speed in 22 metres")
+	ticks(156)
+	check(start.distance_to(w.pos())>24. and start.distance_to(w.pos())<27. and is_equal_approx(s.adjust_speed(1.),1.45),"Acceleration reaches full speed in 22 metres")
 	await snap("dragon-world")
 	await press("world_map")
 	check(g.page=="atlas" and w.atlas._focus==w.atlas.Focus.SHIP,"World atlas tracks the selected ship at sea")
@@ -168,10 +168,10 @@ func run():
 	w.enter(Vector2(-244,16))
 	check(w.sail() and w.sea.hull==2 and g.hero._seated,"Loaded ship in a different sea region")
 	g.move_dir=Vector2.RIGHT
-	ticks(14)
+	ticks(28)
 	check(not w.sail() and not w.sea.boat.visible,"Step ashore directly from a moving ship")
 	g.move_dir=Vector2.LEFT
-	ticks(30)
+	ticks(50)
 	check(w.sail() and w.sea.boat.visible and not g.hero.stepped and g.hero._seated,"Board the ship again without a footstep")
 	w.enter(w.START)
 	check(s.is_mounted() and s.steed.stag,"Remount the chosen stag on the mainland")

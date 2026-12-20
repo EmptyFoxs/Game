@@ -84,7 +84,9 @@ func setup(species:String,boss:bool,glint:StandardMaterial3D):
 			_base=Vector3(.005,-.063,.075)
 			_end=Vector3(0,-.143,-.458)
 		_:
-			_exotic=preload("res://hunt/exotics.gd").new()
+			if preload("res://hunt/ecology.gd").COLORS.has(species):
+				_exotic=preload("res://hunt/wildforms.gd").new()
+			else:_exotic=preload("res://hunt/exotics.gd").new()
 			_exotic.setup(self,species)
 	_surfaces=find_children("*","MeshInstance3D",true,false)
 	update(0.,"idle",0.)

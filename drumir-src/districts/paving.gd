@@ -31,26 +31,64 @@ func _patch(p:Vector2,size:Vector2,c:Color):
 	var area:=Rect2i(corner,Vector2i((size*RES).ceil()))
 	_mask.fill_rect(area.intersection(Rect2i(Vector2i.ZERO,_mask.get_size())),c)
 
-func _route(a:Vector2,b:Vector2):
+func _route(a:Vector2,b:Vector2,width:=1.81):
 	var steps:=ceili(a.distance_to(b)*3.)
 	for i in steps+1:
-		_patch(a.lerp(b,float(i)/maxi(1,steps)),Vector2(2.2,2.2),Color.RED)
+		_patch(a.lerp(b,float(i)/maxi(1,steps)),Vector2.ONE*width,Color.RED)
+
+# Street furniture, door thresholds, and radiating lanes all use the
+# final plan's coordinates. The tide only covers the lower yards.
+func _lanes(map:Dictionary):
+	var kind:int=map.road
+	var hub:=Vector2.ZERO
+	var radius:=5.71+.23*(int(map.region)%4)
+	var main:=[2.41,3.31,1.97,1.62,1.54,1.34,2.51,2.24]
+	for site in map.sites:
+		if site.has("node") or site.key=="landmark":continue
+		var p:Vector2=site.pos
+		var width:float=main[kind] if site.key in ["exit","castle","market"] else main[kind]*.723
+		match kind:
+			0,1,6,7:
+				var x:=5.51*signf(p.x) if kind==6 else 0.
+				var t:=Vector2(x,p.y)
+				if kind==0 and absf(p.x)>absf(p.y):t=Vector2(p.x,0.)
+				_route(p,t,width)
+				_route(t,Vector2(t.x,0.) if kind==6 else hub,width)
+			2,4:_route(p,p.normalized()*1.47,width)
+			3:
+				var q:=p.rotated(map.axis)
+				var t:=Vector2(q.x*.44,q.y).rotated(-map.axis)
+				_route(p,t,width)
+				_route(t,hub,width)
+			5:
+				var tangent:=p.normalized().orthogonal()*(2.11*sin(p.x+p.y))
+				var prev:=p
+				for j in 9:
+					var v:=(j+1)/9.
+					var t:=p*(1.-v)+tangent*sin(v*PI)
+					_route(prev,t,width)
+					prev=t
+	if kind in [2,4,5]:
+		var sides:=6 if kind==4 else 40
+		for i in sides:
+			var a:=Vector2.RIGHT.rotated(i*TAU/sides-map.axis)*radius
+			var b:=Vector2.RIGHT.rotated((i+1)*TAU/sides-map.axis)*radius
+			_route(a,b,1.36 if kind==5 else 1.82)
+	elif kind in [0,3]:
+		for y in [-6.,6.]:
+			_route(Vector2(-14,y),Vector2(14,y),1.46)
+	elif kind==6:
+		_route(Vector2(-6.,0),Vector2(6.,0),4.22)
+		_route(Vector2(0,0),Vector2(0,18),2.84)
+	elif kind==7:
+		_route(Vector2(0,17.41),Vector2(0,-17.91),3.1)
 
 func lay(parent:Node3D,map:Dictionary,theme:String,room:String):
 	_center=map.bounds.size*.5+Vector2.ONE*.11
 	_mask=Image.create_empty(ceilf(_center.x*2*RES),ceilf(_center.y*2*RES),false,Image.FORMAT_RG8)
 	var timber:=room in ["inn","market","house"] or (room.is_empty() and theme=="dock")
 	var slate:=room in ["cellar","forge"] or theme in ["ice","crystal","ash","fort","shade","bones"]
-	if room.is_empty():
-		for site in map.sites:
-			if not site.has("node"):
-				var dest:Vector2=site.pos
-				var turn:=Vector2(dest.x*.44,dest.y*.74)
-				_route(Vector2.ZERO,turn)
-				_route(turn,dest)
-		# Join the arterial roads into a ring, avoiding dead ends behind kiosks.
-		var corners:=[Vector2(6,8),Vector2(-6,8),Vector2(-6,-8),Vector2(6,-8)]
-		for i in corners.size():_route(corners[i-1],corners[i])
+	if room.is_empty():_lanes(map)
 	for rect in map.walls:
 		for i in 4:
 			var pad:=.21*(4-i)
@@ -60,6 +98,8 @@ func lay(parent:Node3D,map:Dictionary,theme:String,room:String):
 	mat.shader=GROUND
 	mat.set_shader_parameter("climate",{"ice":1,"ash":2,"shade":3,"bones":3,"crystal":4}.get(theme,0) if room.is_empty() else 0)
 	mat.set_shader_parameter("boardwalk",timber)
+	mat.set_shader_parameter("street",int(map.get("road",-1)))
+	mat.set_shader_parameter("district",int(map.get("region",-1)))
 	mat.set_shader_parameter("tint",Color(TINT[theme][0]))
 	mat.set_shader_parameter("dust",Color(TINT[theme][1]) if room.is_empty() else Color("daab86" if timber else "d3c4ae"))
 	mat.set_shader_parameter("field", SOIL if theme in ["wood","steppe","mine","clay","ash"] else (GRASS if theme=="city" else ROCK))

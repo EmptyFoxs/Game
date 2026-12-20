@@ -26,6 +26,7 @@ var _point:=Vector2.ZERO
 var _center:=Vector2.ZERO
 var _confirm:=false
 var _port_labels:={}
+var _camps:={}
 
 func _player()->Vector2:
 	return g.xz(g.hero.position)
@@ -101,6 +102,13 @@ func tap(pos:Vector2)->bool:
 		if touched and shown and (nearest<0 or pos.distance_to(icon)<minf(pos.distance_to(_screen(w.center(nearest))),pos.distance_to(_seal(nearest)))):
 			_pin(goal,Focus.QUEST_SITE)
 			return true
+	for i in _camps:
+		var gap:float=pos.distance_to(_camps[i])
+		if gap>=20.:continue
+		if nearest>=0 and (gap>=minf(pos.distance_to(_screen(w.center(nearest))),pos.distance_to(_seal(nearest))) or _port_labels.get(nearest,Rect2()).has_point(pos)):continue
+		_pin(g.dangers.spot(i,g.dangers.cycle()),Focus.PIN)
+		_magnify=maxi(_magnify,1)
+		return true
 	if nearest>=0:
 		_city(nearest)
 	else:
@@ -139,10 +147,16 @@ func command(cmd:String)->bool:
 				_pin(w.packs.lair(_picked),Focus.DEN)
 				_magnify=maxi(_magnify,1)
 		"chart_unset":
+			g.dangers.clear_track()
 			w.stop_walk()
 			w.waypoint=null
 			_city(w.region(_player()))
 		"chart_mark","chart_walk":
+			g.dangers.clear_track()
+			var target:int=g.dangers.index_at(_point)
+			if target>=0:
+				g.dangers.target=target
+				g.dangers.tracked=g.dangers.cycle()
 			w.stop_walk()
 			w.waypoint=_point
 			g.panel("")
@@ -262,6 +276,53 @@ func _star(h,p:Vector2,r:float,col:Color):
 	h.gem(p,r*.58,NIGHT)
 	h.gem(p,r*.28,col)
 
+func _crown(h,p:Vector2,col:Color,r:float):
+	h.draw_circle(p,r+1.,NIGHT,true,-1,true)
+	h.draw_circle(p,r,col,false,1.4,true)
+	var tips:=PackedVector2Array()
+	for t in [Vector2(-.64,-.36),Vector2(-.29,-.08),Vector2(0,-.64),Vector2(.29,-.08),Vector2(.64,-.36),Vector2(.48,.31),Vector2(-.48,.31)]:
+		tips.append(p+t*r)
+	h.draw_colored_polygon(tips,col)
+	h.draw_line(p+Vector2(-.48,.5)*r,p+Vector2(.48,.5)*r,col,1.4,true)
+
+# Place the crown after town labels. On the full chart it can move a little
+# along a leader line, while a tap always resolves the exact combat site.
+func _show_camps(h,inside:Rect2,here:Vector2,pin:Vector2,q:Vector2,wp:Vector2):
+	_camps.clear()
+	var d=g.dangers
+	var occupied:=[here,pin,q,wp]
+	for region in w.count():
+		occupied.append(_seal(region))
+		occupied.append(_screen(w.center(region)))
+	for i in 4:
+		if not d.ready(i):continue
+		var site:Vector2=d.spot(i,d.cycle())
+		var point:=_screen(site)
+		if not inside.has_point(point) or site==_point or site==w.waypoint:continue
+		var away:=_screen(w.center(d.area(i,d.cycle()))).direction_to(point)
+		for step in [Vector2.ZERO,away*15.,away*28.,away.rotated(.92)*29.,away.rotated(-.92)*29.,Vector2.UP*34.,Vector2.DOWN*34.]:
+			var at:Vector2=point+step
+			if not inside.has_point(at) or at.distance_squared_to(pin)<1225.:continue
+			var free:=true
+			for other in occupied:
+				if at.distance_squared_to(other)<841.:
+					free=false
+					break
+			if not free:continue
+			for plate in _port_labels.values():
+				if plate.grow(15.).has_point(at):
+					free=false
+					break
+			if not free:continue
+			if step.length()>12.:
+				h.draw_line(point,at,NIGHT,3.5,true)
+				h.draw_line(point,at,d.COLORS[i],1.5,true)
+				h.gem(point,3.,d.COLORS[i])
+			_crown(h,at,d.COLORS[i],12.)
+			_camps[i]=at
+			occupied.append(at)
+			break
+
 func _picture(h,box:Rect2):
 	_chart_box=box
 	var tex:Vector2=CHART.get_size()
@@ -297,12 +358,15 @@ func _picture(h,box:Rect2):
 	if inside.has_point(pin):
 		h.draw_circle(pin,20,NIGHT,false,5,true)
 		h.draw_circle(pin,20,AMBER,false,2,true)
+		var selected_titan:int=g.dangers.index_at(_point)
 		if _focus==Focus.HUB:_hub_icon(h,_picked,pin,AMBER,14.)
+		elif selected_titan>=0:_crown(h,pin,g.dangers.COLORS[selected_titan],14.)
 		else:_star(h,pin,14.,AMBER)
 	_port_labels.clear()
 	for i in range(w.data.PORT_START,w.count()):
 		var pos:=_seal(i)
 		if inside.has_point(pos):_port_label(h,i,pos,here,pin,goal)
+	_show_camps(h,inside,here,pin,q,wp)
 	if box.has_point(here):
 		h.draw_circle(here,14,NIGHT,true,-1,true)
 		h.draw_circle(here,13,BLUE,false,2,true)
@@ -329,6 +393,7 @@ func _lineup(h,box:Rect2):
 	var land:=_terrain(_point)
 	var danger:=RED if low>current+3 else (AMBER if low>current else GREEN)
 	var region:String=w.hub_name(_picked)
+	var titan:int=g.dangers.index_at(_point)
 	var distance:="%d м"%dist
 	var band:="Ур. %d–%d"%[low,mini(40,low+4)]
 	if not land:region="Открытое море"
@@ -349,6 +414,9 @@ func _lineup(h,box:Rect2):
 		Focus.DEN:tag="Логово"
 		Focus.PIN:tag="Метка"
 		Focus.SHIP:tag="Метка"
+	if titan>=0:
+		band="Ур. %d"%g.dangers.rank(titan,g.dangers.cycle())
+		tag="Стоянка"
 	_fit(h,band+"   ·   "+distance+"   ·   "+tag,Vector2(x,y+129),width,19,danger if land else BLUE)
 	if _confirm:
 		_fit(h,"Переправа на пароме" if ferry else "Поездка с караваном",Vector2(x,y+219),width,30,AMBER,true)
@@ -359,8 +427,13 @@ func _lineup(h,box:Rect2):
 		h.button("chart_back","Отмена",Vector2(x,y+527),width,false,64)
 		return
 	h.words("ДОБЫЧА" if land else "МОРСКИЕ НАХОДКИ",Vector2(x,y+174),16,BRASS)
-	_two_lines(h,w.resource_names(_picked) if land else "Бирюзовые ромбы — сундуки с жемчугом",Vector2(x,y+207),width,19,PAPER)
-	if _focus==Focus.DEN:
+	var harvest:String=w.resource_names(_picked) if land else "Бирюзовые ромбы — сундуки с жемчугом"
+	if titan>=0:harvest="Жемчуг, кристаллы, эссенция"
+	_two_lines(h,harvest,Vector2(x,y+207),width,19,PAPER)
+	if titan>=0:
+		h.words("МИРОВОЙ БОСС",Vector2(x,y+248),16,g.dangers.COLORS[titan])
+		_fit(h,g.dangers.NAMES[titan],Vector2(x,y+281),width,22,PAPER)
+	elif _focus==Focus.DEN:
 		var cleared:bool=w.packs.boss_down(_picked)
 		h.words("ПОБЕЖДЁН" if cleared else "ХРАНИТЕЛЬ",Vector2(x,y+248),16,GREEN if cleared else RED)
 		_fit(h,w.packs.boss_name(_picked)+"   ·   Ур. %d"%mini(low+2,40),Vector2(x,y+281),width,21,PAPER)
@@ -377,7 +450,8 @@ func _lineup(h,box:Rect2):
 		h.button("chart_travel",("Паром" if ferry else "Караван")+"  ·  %d серебра"%cost,Vector2(x,y+507),width,false,58)
 	else:
 		var msg:="Для поездки выбери поселение на карте"
-		if _focus==Focus.QUEST_SITE:msg=w.tales.detail()
+		if titan>=0:msg=g.dangers.COUNTER[titan]
+		elif _focus==Focus.QUEST_SITE:msg=w.tales.detail()
 		elif _focus==Focus.DEN:msg="Хранитель повержен. Логово временно пустует." if w.packs.boss_down(_picked) else "Запасись зельями перед боем с хранителем"
 		elif not land:msg="Судно появится у берега само"
 		elif near_hub:
@@ -533,7 +607,9 @@ func _radar(h,at:Vector2,p:Vector2,area:int,goal,nearby:Array):
 		var delta:Vector2=(g.xz(f.node.position)-p).rotated(g.YAW)*scale
 		if delta.length_squared()>pow(RADIUS-8,2):continue
 		var point:=at+delta
-		if f.kind=="boss":
+		if f.has("eclipse"):
+			_crown(h,point,g.dangers.COLORS[f.eclipse.id],9.)
+		elif f.kind=="boss":
 			_star(h,point,8.,RED)
 		else:
 			h.draw_circle(point,5.,NIGHT,true,-1,true)
@@ -602,7 +678,12 @@ func _agenda(h,screen:Vector2,p:Vector2,goal):
 		if foe.dead or not foe.active or foe.kind!="boss":continue
 		if p.distance_squared_to(g.xz(foe.node.position))>361.:continue
 		_badge(h,card,Color("140d0ee6"),RED)
-		_fit(h,foe.title,center-Vector2(0,16),card.size.x-70.,25,PAPER,true)
+		var heading:String=foe.title
+		var ink_color:=PAPER
+		if foe.has("eclipse") and foe.style=="sigil" and foe.wind>foe.duration*.34 and foe.stun<=0.:
+			heading=g.dangers.SPELLS[foe.eclipse.id]+(" · вторая волна" if foe.eclipse.echo else "")
+			ink_color=g.dangers.COLORS[foe.eclipse.id]
+		_fit(h,heading,center-Vector2(0,16),card.size.x-70.,25,ink_color,true)
 		h.bar(center+Vector2(-card.size.x*.5+30.,6.),card.size.x-60.,clampf(float(foe.hp)/foe.maximum,0,1))
 		return
 	var anchor=goal if w.waypoint==null else w.waypoint
@@ -611,7 +692,9 @@ func _agenda(h,screen:Vector2,p:Vector2,goal):
 	var ink:=QUEST
 	if w.waypoint!=null and w.waypoint!=goal:
 		var i:int=w.region(w.waypoint)
-		if w.waypoint.distance_to(w.packs.lair(i))<.25:label="Логово  ·  "+w.packs.boss_name(i)
+		var titan:int=g.dangers.index_at(w.waypoint)
+		if titan>=0:label="Босс  ·  "+g.dangers.NAMES[titan]
+		elif w.waypoint.distance_to(w.packs.lair(i))<.25:label="Логово  ·  "+w.packs.boss_name(i)
 		else:label="Метка  ·  "+(str(w.hub_name(i)) if _terrain(w.waypoint) else "Море")
 		ink=BLUE
 	_badge(h,card,Color("080f16da"))

@@ -3,6 +3,43 @@ extends RefCounted
 const DIM=Color("beb5a4")
 const SLATE=Color("10181ff5")
 
+# Combat and assignment share the same two emblems. Keep the existing
+# medallion rim, but replace the generic staff and sword with spell glyphs.
+func sigil(h,at:Vector2,r:float,bolt:bool):
+	var color:=Color("5bdbff") if bolt else Color("ffcc58")
+	var shine:=Color("e8fbff") if bolt else Color("fff7da")
+	h.draw_circle(at,r,Color("0b1c3dda") if bolt else Color("401323e6"),true,-1.,true)
+	for i in 6:h.draw_circle(at,r*(.97-.14*i),Color(color,.05+.015*i),true,-1.,true)
+	for i in 16:
+		var v:=Vector2.from_angle(i*2.4)*r*(.46+.46*absf(sin(i*41.7)))
+		h.draw_circle(at+v,r*(.015 if i%3 else .029),Color(shine,.8),true,-1.,true)
+	if bolt:
+		for side in [-1.,1.]:
+			var branch:=PackedVector2Array()
+			for q in [Vector2(.02,-.23),Vector2(-.41,-.31),Vector2(-.45,-.12),Vector2(-.84,-.21)]:
+				branch.append(at+q*r*side)
+			h.draw_polyline(branch,color,r*.087,true)
+			h.draw_polyline(branch,shine,r*.037,true)
+		var flash:=PackedVector2Array()
+		for q in [Vector2(.45,-.83),Vector2(-.42,.16),Vector2(-.04,.12),Vector2(-.43,.84),
+				Vector2(.43,-.16),Vector2(.04,-.12)]:
+			flash.append(at+q*r)
+		h.draw_colored_polygon(flash,shine)
+		flash.append(flash[0])
+		h.draw_polyline(flash,color,r*.036,true)
+	else:
+		h.draw_arc(at,r*.46,0.,TAU,32,Color(color,.87),1.25,true)
+		var star:=PackedVector2Array()
+		for i in 16:
+			var size:=.19 if i%2 else (.42 if i%4 else (.95 if i%8 else .73))
+			star.append(at+Vector2.from_angle(i*PI/8.)*size*r)
+		h.draw_colored_polygon(star,color)
+		for j in 4:
+			var normal:=Vector2.from_angle(j*PI*.5)
+			h.draw_colored_polygon(PackedVector2Array([at+normal.orthogonal()*r*.104,
+				at-normal.orthogonal()*r*.104,at+normal*r*(.84 if j%2 else .64)]),shine)
+		h.draw_circle(at,r*.115,shine,true,-1.,true)
+
 func _text(h,s:String,pos:Vector2,size:int,color:Color,font,width:float,align:=.5):
 	while size>15 and font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:size-=1
 	h.words(s,pos,size,color,font,align)
@@ -34,7 +71,7 @@ func _paths(p,h,top:Vector2):
 		var rect:=Rect2(at,Vector2(513,115))
 		_panel(h,rect,tint,chosen)
 		h.zones["talent_path"+str(b)]=rect
-		h.medallion(at+Vector2(53,58),33,p.ICON[id],tint)
+		p.medallion(h,at+Vector2(53,58),33,id,tint)
 		_text(h,p.NAMES[id],at+Vector2(105,29),31,tint,h.TITLE,255,0.)
 		_text(h,"Выбрано" if chosen else "Выбрать",at+Vector2(488,29),18,tint if chosen else h.GOLD,h.BODY,102,1.)
 		for i in 2:
@@ -45,7 +82,7 @@ func _skills(p,h,top:Vector2):
 	var tint:Color=p.TINT[id]
 	_panel(h,Rect2(top,Vector2(663,493)),tint,p.selected>=0)
 	if p.selected<0:
-		h.medallion(top+Vector2(332,105),51,p.ICON[id])
+		p.medallion(h,top+Vector2(332,105),51,id,tint)
 		h.words("Выбери свой путь",top+Vector2(332,211),42,h.IVORY,h.TITLE)
 		h.words("Коснись одной из четырёх веток слева.",top+Vector2(332,275),22,h.GOLD)
 		h.words("Первое боевое умение доступно сразу.",top+Vector2(332,319),21,h.IVORY)
@@ -74,7 +111,7 @@ func _skills(p,h,top:Vector2):
 	for s in 2:
 		var at:=top+Vector2(145+s*247,434)
 		if p.equipped(s):
-			h.medallion(at,22,p.skill_icon(s),p.skill_tint(s))
+			p.medallion(h,at,22,p.skill_id(s),p.skill_tint(s))
 			_text(h,p.skill_name(s),at+Vector2(35,0),18,h.IVORY,h.BODY,193,0.)
 		else:h.words("Ур. 3",at+Vector2(58,0),20,DIM)
 
@@ -89,7 +126,7 @@ func _loadout(p,h,top:Vector2):
 		h.words("Ячейка "+str(slot+1),at+Vector2(111,35),19,tint if chosen else DIM,h.BODY,0.)
 		if ready:
 			h.zones["talent_slot"+str(slot)]=rect
-			h.medallion(at+Vector2(55,59),34,p.skill_icon(slot),p.skill_tint(slot))
+			p.medallion(h,at+Vector2(55,59),34,p.skill_id(slot),p.skill_tint(slot))
 			_text(h,p.skill_name(slot),at+Vector2(111,76),33,h.IVORY,h.TITLE,358,0.)
 			if chosen:h.gem(at+Vector2(472,58),10,tint)
 		else:
@@ -100,7 +137,9 @@ func _loadout(p,h,top:Vector2):
 	h.words("Урон ×%.2f    ·    Откат −%d%%"%[p.power(),roundi(100.*(1.-p.recovery()))],top+Vector2(256,348),23,tint)
 	h.words("Каждый уровень даёт 1% к урону умений.",top+Vector2(256,391),19,h.IVORY)
 	h.words("Каждые 10 уровней сокращают откат на 5%.",top+Vector2(256,423),19,h.IVORY)
-	h.words("Оглушение не действует на главарей.",top+Vector2(256,460),17,DIM)
+	if p.active()==p.STORM:
+		h.words("Луч выбирает цель с зарядом и бьёт на 25% сильнее.",top+Vector2(256,460),17,tint)
+	else:h.words("Оглушение не действует на главарей.",top+Vector2(256,460),17,DIM)
 	for n in 4:
 		var id:int=p.id_for(n)
 		var data:Array=p.Arts.MOVES[id]
@@ -113,7 +152,7 @@ func _loadout(p,h,top:Vector2):
 		if not available:color=DIM
 		_panel(h,rect,color,chosen)
 		if available:h.zones["talent_skill"+str(n)]=rect
-		h.medallion(at+Vector2(51,57),31,data[1],color)
+		p.medallion(h,at+Vector2(51,57),31,id,color)
 		_text(h,data[0],at+Vector2(103,28),29,color,h.TITLE,342,0.)
 		var status:="На ур. "+str(p.Arts.NEED[n]) if not available else "Поставить"
 		if placed>=0 and p.equipped(placed):status="В ячейке "+str(placed+1)

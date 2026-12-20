@@ -59,7 +59,7 @@ func _color(icon:int)->Color:return Bench.RESOURCE[icon] if icon>=0 else TINT[-i
 func _rows(h,l,v,origin:Vector2):
 	var left:=Rect2(origin+Vector2(0,80),Vector2(426,514))
 	skin._panel(h,left,h.BRASS)
-	var step:=minf(92.,486./v.rows.size())
+	var step:=73. if l.page=="special" else minf(92.,486./v.rows.size())
 	for i in v.rows.size():
 		var row:Array=v.rows[i]
 		var item:=Rect2(left.position+Vector2(14,14+i*step),Vector2(398,step-4.))
@@ -77,7 +77,22 @@ func _rows(h,l,v,origin:Vector2):
 		skin._fitted(h,row[0],mid+Vector2(-123,-12),24,h.HIGHLIGHT if hot else h.IVORY,h.BODY,288,0.)
 		skin._fitted(h,row[1],mid+Vector2(-123,14),18,SMOKE,h.BODY,288,0.)
 		if active:h.gem(mid+Vector2(181,0),5,tint)
-	if v.rows.size()<4:
+	if l.page=="special":
+		var y:=left.position+Vector2(14,310)
+		var accent:=Color(l.shop.Shops.Patterns.STYLES[l.city][3])
+		h.grad(Rect2(y,Vector2(398,191)),Color(accent,.19),Color(accent,.025),true)
+		if is_instance_valid(l.shop.portrait.view):
+			h.draw_texture_rect(l.shop.portrait.view.get_texture(),Rect2(y+Vector2(0,1),Vector2(164,189)),false)
+		var center:=y+Vector2(271,0)
+		var keeper:Array=l.shop.LIST[l.city]
+		skin._fitted(h,keeper[0],center+Vector2(0,37),39,h.HIGHLIGHT,h.TITLE,229)
+		skin._fitted(h,keeper[1].capitalize(),center+Vector2(0,76),21,accent,h.BODY,225)
+		for i in 36:
+			var dot:=center+Vector2((i%12-5.5)*17,111+21*(i/12))
+			h.gem(dot,8,accent if i==l.city else Color(h.BRASS,.58))
+			h.gem(dot,6,h.HIGHLIGHT if l.shop.stamps.has(i) else INK)
+			if i==l.city:h.gem(dot+Vector2(0,9),2,accent)
+	elif v.rows.size()<4:
 		var y:float=left.position.y+step*v.rows.size()+21.
 		var rect:=Rect2(Vector2(left.position.x+20,y),Vector2(386,left.end.y-y-20))
 		_map(h,l,rect)
@@ -140,7 +155,13 @@ func _detail(h,l,v,origin:Vector2):
 	h.gem(seal,34.,tint)
 	h.gem(seal,32.,INK)
 	h.draw_circle(seal,25.,Color(tint,.35),false,1.,true)
-	_icon(h,seal,icon,tint)
+	if l.page=="special" and l.selected in [0,2]:
+		var goods:Array=l.shop.LIST[l.city]
+		if l.selected==0:
+			l.g.crafting.icon(h,goods[7],seal+Vector2.LEFT*14,23.)
+			l.g.crafting.icon(h,goods[8],seal+Vector2.RIGHT*14,23.)
+		else:l.g.crafting.icon(h,goods[8],seal,24.)
+	else:_icon(h,seal,icon,tint)
 	skin._fitted(h,v.heading,center+Vector2(0,113),42,h.HIGHLIGHT,h.TITLE,716)
 	var px:=23
 	var lines:=_wrapped(h.BODY,v.text,px,676)
@@ -166,7 +187,8 @@ func paint(h,l,v):
 	var u:Vector2=((h.size-Vector2(1216,676))*.5).round()
 	h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("050910dd"))
 	h.draw_texture_rect(h.vignette,Rect2(Vector2.ZERO,h.size),false)
-	skin._fitted(h,v.title,u+Vector2(4,38),46,h.IVORY,h.TITLE,420.,0.)
+	if l.page=="market":h.button("life_go_special",l.shop.label(l),u+Vector2(207,39),408,true,64)
+	else:skin._fitted(h,v.title,u+Vector2(4,38),46,h.IVORY,h.TITLE,420.,0.)
 	skin._fitted(h,l.w.hub_name(l.city),u+Vector2(676,39),33,h.HIGHLIGHT,h.TITLE,464.)
 	skin._fitted(h,"Серебро   %d"%l.g.town.data.silver,u+Vector2(1209,39),24,h.GOLD,h.BODY,295.,1.)
 	_rows(h,l,v,u)

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Front=preload("res://districts/fronts.gd")
+const Front=preload("res://districts/architecture.gd")
 const District=preload("res://districts/wards.gd")
 const Caves=preload("res://delves/strata.gd")
 var meshes:={}
@@ -17,7 +17,9 @@ func build(w,item:Dictionary,holder:Node3D,blocks:Array):
 	var ward:Array=District.LIST[i]
 	var mesh_key:String=item.key
 	if not meshes.has(mesh_key):
-		meshes[mesh_key]=Front.new().build(ward[1],ward[3],"dungeon" if cave else "cellar")
+		var model:=Front.new()
+		model.province=i
+		meshes[mesh_key]=model.build(ward[1],ward[3],"dungeon" if cave else "cellar")
 	var node:=MeshInstance3D.new()
 	node.mesh=meshes[mesh_key]
 	node.material_override=w.places._material

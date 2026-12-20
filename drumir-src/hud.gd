@@ -162,7 +162,7 @@ func press(id:int,pos:Vector2):
 	if game.page!=zone_page:return
 	# Floating map markers can cross a fixed button as the camera moves.
 	# Dispatch the top layer first, in the same order as it appears on screen.
-	for key in ["mastery1","mastery0","belt_use","bag_open"]:
+	for key in ["mastery1","mastery0","belt_use","bag_open","adventure_open"]:
 		if zones.has(key) and zones[key].has_point(pos):
 			game.command(key)
 			return
@@ -213,7 +213,10 @@ func drag(id:int,pos:Vector2):
 		var axis:=pos-stick_base
 		if axis.length()>96.:
 			stick_base=pos-axis.normalized()*96.
-		var magnitude:=clampf((axis.length()-8.)/61.,0.,1.)
+		var magnitude:=clampf((axis.length()-9.)/78.,0.,1.)
+		# A wider middle range for lining up with a door or a resource.
+		if game.wild.active or game.in_city or (game.locals.active and not game.locals.hostile()):
+			magnitude*=.64+.36*magnitude
 		stick=axis.normalized()*magnitude
 		game.move_dir=game.screen_dir(stick)
 	elif gestures.has(id):
@@ -448,7 +451,7 @@ func title_screen():
 	var links_y:=y+(292 if game.has_save else 226)
 	story_link("prologue","Пролог",Vector2(x,links_y))
 	menu_icon("sound",Vector2(size.x-57,51))
-	words("EmptyFoxs     ·     v0.11.1",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
+	words("EmptyFoxs     ·     v0.12.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
 
 func modal(page:String):
 	var c:=size*.5
@@ -520,7 +523,7 @@ func modal(page:String):
 			var points:int=game.wild.trade.free_points()
 			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
-			words("%s    ·    %d FPS в игре    ·    v0.11.1"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
+			words("%s    ·    %d FPS в игре    ·    v0.12.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
 			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
 			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)
@@ -848,6 +851,9 @@ func _draw():
 		words("Для игры нужен горизонтальный режим",size*.5+Vector2(0,155),41,GOLD)
 	elif game.page=="create":creator.paint()
 	elif game.page=="title":title_screen()
+	elif game.page in ["adventure","keep","justice"]:game.domain.draw(self)
+	elif game.page=="dangers":game.dangers.draw(self)
+	elif game.page=="frontier":game.frontier.draw(self)
 	elif game.page=="profiles":game.profiles.draw(self)
 	elif game.page=="residents":game.residents.draw(self)
 	elif game.page=="bag":game.bag.draw(self)
@@ -886,5 +892,6 @@ func _draw():
 	elif game.page=="":battle()
 	else:modal(game.page)
 	if size.x>=size.y and game.page=="" and game.hp>0 and game.has_save:
+		game.domain.shortcut(self)
 		game.bag.ui.shortcut(self)
 		game.bag.ui.slots(self)

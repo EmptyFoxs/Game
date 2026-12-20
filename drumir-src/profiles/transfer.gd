@@ -7,7 +7,7 @@ const LIMIT=262144
 const MAX_CODE=360000
 const Hero=preload("res://character.gd")
 const SECTIONS=["hero","game","city","story","chronicle","path","expedition_1","expedition_2","expedition_3",
-	"talents","workshop","explore","packs","voices","beacons","caravan","life","saga","district","transport","council","bag","people","crafting"]
+	"talents","workshop","explore","packs","voices","beacons","caravan","life","saga","district","transport","council","bag","people","crafting","frontier","domain","titans"]
 const CITY_LIMITS={"bag":2,"weapon":3,"armor":3,"patrol":3,"courier":4}
 var opened:=false
 var importing:=false
@@ -137,6 +137,10 @@ func _valid_fields(fields:Dictionary)->bool:
 						if not x is String:return false
 					"at":
 						if not x is Vector2:return false
+					"layouts":
+						if not x is Dictionary or x.size()>36:return false
+						for k in x:
+							if not k is int or k<0 or k>=36 or not x[k] is int or x[k]<1 or x[k]>12:return false
 					"marks":
 						if not x is Dictionary:return false
 						for k in x:
@@ -145,7 +149,7 @@ func _valid_fields(fields:Dictionary)->bool:
 						if not x is bool:return false
 					_:
 						if not _number(x):return false
-			if section=="transport" and not x is int:return false
+			if section in ["transport","titans"] and not x is int:return false
 			if section=="city" and key in CITY_LIMITS:
 				if not x is int or x<0 or x>CITY_LIMITS[key]:return false
 			if section=="packs" and key=="guardians":

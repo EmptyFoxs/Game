@@ -5,7 +5,7 @@ const MAP=preload("res://drumir.png")
 enum { BASTION, BREAKER, STORM, SHADE, BLOOD, DEMOLITION, BANNER, HUNTER, FROST, SAGE, RIPOSTE, ALCHEMY }
 const NAMES=["Бастион","Крушитель","Грозовед","Теневик","Алый клинок","Подрывник","Воевода","Охотник","Криомант","Чародей","Фехтовальщик","Алхимик"]
 const ICON=[1,0,6,3,7,8,4,0,6,5,7,3]
-const TINT=[Color("90dfec"),Color("ffb278"),Color("deb3ff"),Color("8febdf"),Color("ff9787"),Color("ffbd69"),Color("94edb6"),Color("ff9177"),Color("8ed8ff"),Color("ffd67e"),Color("ffafd6"),Color("bddb70")]
+const TINT=[Color("90dfec"),Color("ffb278"),Color("8ce3ff"),Color("8febdf"),Color("ff9787"),Color("ffbd69"),Color("94edb6"),Color("ff9177"),Color("8ed8ff"),Color("ffd67e"),Color("ffafd6"),Color("bddb70")]
 const BONUS=[
 	["Парирование оглушает на 0,7 с в радиусе","2,8 м. Главари невосприимчивы."],
 	["Третий удар меча отбрасывает обычных","врагов и оглушает на 0,8 с."],
@@ -124,6 +124,28 @@ func skill_name(slot:int)->String:
 
 func skill_icon(slot:int)->int:
 	return Arts.MOVES[skill_id(slot)][1]
+
+func empowered_ray()->bool:
+	if arts.charge_time<=0. or active()!=STORM or not can_fight():return false
+	var slot:int=loadout[selected].find(1)
+	if not equipped(slot) or cd[slot]>0. or g.mana<cost(slot):return false
+	var origin:Vector2=g.xz(g.hero.position)
+	var radius:float=Arts.MOVES[15][4]
+	for foe in g.foes:
+		if not arts.charged(foe):continue
+		var pos:Vector2=g.xz(foe.node.position)
+		if origin.distance_squared_to(pos)<=radius*radius and g.clear_path(origin,pos):return true
+	return false
+
+func medallion(h,at:Vector2,radius:float,id:int,tint:Color):
+	h.medallion(at,radius,Arts.MOVES[id][1],tint)
+	if id in [STORM,15]:sheet.sigil(h,at,radius,id==STORM)
+	# Match the countdown next to the enemy's health. Keep the hint dark
+	# when the charged foe has died or moved behind cover or out of range.
+	if id==15 and empowered_ray():
+		var end:float=TAU*arts.charge_time/Arts.CHARGE_SECONDS-PI*.5
+		h.draw_arc(at,radius+5.,-PI*.5,end,42,TINT[STORM],3.5,true)
+		h.draw_circle(at+Vector2.from_angle(end)*(radius+5.),4.,h.IVORY,true,-1.,true)
 
 func skill_tint(slot:int)->Color:
 	if selected<0:return Color("918578")

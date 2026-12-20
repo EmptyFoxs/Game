@@ -3,21 +3,27 @@ extends RefCounted
 # A district owns the small mesh cache, route grid and actors of one active
 # map only. The caller owns its root, and may discard it on every transition.
 const Wards = preload("res://districts/wards.gd")
+const Plans=preload("res://districts/plans.gd")
+const Parade=preload("res://districts/procession.gd")
 const Front = preload("res://districts/architecture.gd")
+const Stall=preload("res://districts/trade_stalls.gd")
 const Patterns = preload("res://districts/patterns.gd")
 const Chronicle = preload("res://districts/chronicle.gd")
 const Standard = preload("res://districts/colors.gd")
 const Rooms = preload("res://districts/rooms.gd")
 const Paving = preload("res://districts/paving.gd")
 const Places = preload("res://wild/places.gd")
+const Shops = preload("res://market/shops.gd")
 const Folk = preload("res://folk/npc.gd")
 const SHOPS = {"temple":"chapel","forge":"smithy","market":"shop"}
 const SPECIAL = {0:"easel",2:"skull",15:"skull",19:"skull",27:"skull",28:"cat",29:"stone_tree",30:"skull",35:"statue"}
 const GUIDES = [
 	"У ворот всегда держат свободный проход для караванов.",
 	"Проверь снаряжение до спуска. Вернуться из подземелья бывает сложнее, чем попасть туда.",
-	"На площади стоит летописец. Спроси его о тех, кто пришёл сюда до тебя."
+	"В городе есть летописец. Спроси его о тех, кто пришёл сюда до тебя."
 ]
+var _motion:=[]
+var _clock:=0.
 var _parent:Node3D
 var _palette:int
 var _veil:ShaderMaterial
@@ -42,6 +48,8 @@ func _init_map(parent:Node3D,region:int,title:String,half:Vector2,start:Vector2)
 	_standard=null
 	_veil=null
 	_models={}
+	_motion=[]
+	_clock=0.
 	_walkers=[]
 	_map={"title":title,"bounds":Rect2(-half,half*2.),"start":start,"walls":[] as Array[Rect2],"sites":[] as Array[Dictionary]}
 	_palette=Wards.LIST[region][1]
@@ -51,7 +59,7 @@ func _init_map(parent:Node3D,region:int,title:String,half:Vector2,start:Vector2)
 
 func _piece(kind:String,p:Vector2,angle:=0.,scale:=1.,indoor:=false)->MeshInstance3D:
 	if not _models.has(kind):
-		var builder=Rooms.new() if indoor else Front.new()
+		var builder=Rooms.new() if indoor else (Stall.new() if kind=="shop" else Front.new())
 		builder.province=_province
 		_models[kind]=builder.build(_palette,_theme,kind)
 	var mesh:=MeshInstance3D.new()
@@ -60,7 +68,7 @@ func _piece(kind:String,p:Vector2,angle:=0.,scale:=1.,indoor:=false)->MeshInstan
 	mesh.position=Vector3(p.x,0,p.y)
 	mesh.rotation.y=angle
 	mesh.scale=Vector3.ONE*scale
-	if kind in ["outside","square","rug","runner"]:mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if kind in ["outside","square","rug","runner","tile"]:mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_parent.add_child(mesh)
 	return mesh
 
@@ -83,7 +91,8 @@ func _site(key:String,p:Vector2,title:="")->Dictionary:
 func _actor(role:String,p:Vector2,angle:=0.)->Node3D:
 	var npc:=Folk.new()
 	_parent.add_child(npc)
-	npc.setup(role)
+	if role=="producer":Shops.dress(npc,_province)
+	else:npc.setup(role)
 	npc.position=Vector3(p.x,0,p.y)
 	npc.rotation.y=angle
 	return npc
@@ -97,7 +106,7 @@ func _front(key:String,p:Vector2,quarter:int):
 	if key=="board":_board=p
 	_wall(p,Vector2(size.y,size.x) if quarter%2 else size)
 	var door:=p+Vector2(-.84 if key=="forge" else 0.,size.y*.5+1.).rotated(-angle)
-	_site(key,door)
+	_site(key,door,Shops.sign(_province) if key=="market" else "")
 	if key=="portal":
 		_veil=Patterns.veil(building,_province)
 		_light(p+Vector2.DOWN*.89,1.52,Color(Patterns.STYLES[_province][3]),1.178,5.73)
@@ -153,7 +162,7 @@ func _street_details(region:int):
 	# Keep open approaches to all doors. Put local crafts, statuary, wells
 	# and lights in the gaps left by the main buildings.
 	var n:=0
-	var spots:=[Vector2(-4,-5),Vector2(4,6),Vector2(-4,7),Vector2(4,-6)]
+	var spots:=[]
 	for i in 73:
 		var side:=1. if i%2 else -1.
 		spots.append(Vector2(_rng.randf_range(5.5,17.9)*side,_rng.randf_range(-17.7,16.9)))
@@ -174,20 +183,38 @@ func _street_details(region:int):
 		var r:float={"street":.22,"hearth":.95,"stockade":1.58}.get(kind,Places.RADIUS.get(kind,1.19))
 		var size:=Vector2.ONE*2.*r*scale
 		var rect:=Rect2(p-size*.5,size)
-		if not _clear(rect):continue
+		if not _clear(rect) or rect.grow(2.46).has_point(_map.start):continue
 		_piece(kind,p,_rng.randf_range(.08,.761),scale)
 		_wall(p,size)
 		n+=1
 
+func _avenue(region:int,plan:Array):
+	var arc:=MeshInstance3D.new()
+	var atelier:=Parade.new()
+	arc.name="Procession"
+	arc.mesh=atelier.build_street(region)
+	arc.material_override=_material._material
+	arc.rotation.y=plan[2]
+	var anchor:=Vector2(0,-.6).rotated(-arc.rotation.y)
+	arc.position=Vector3(anchor.x,0.,anchor.y)
+	arc.set_meta("ensemble",plan[0])
+	_parent.add_child(arc)
+	_motion=atelier.moving_parts(arc,_material._material)
+	for side in [-1.,1.]:
+		var foot:=anchor+Vector2(side*plan[3],0.).rotated(-arc.rotation.y)
+		_wall(foot,Vector2(1.97,1.97))
+
 func city(root:Node3D,region:int)->Dictionary:
 	region=clampi(region,0,Wards.LIST.size()-1)
 	var ward:Array=Wards.LIST[region]
-	_init_map(root,region,ward[0],Vector2(20,20),Vector2(0,3.8))
-	var plan:int=ward[2]
+	var plan:Array=Plans.PLANS[region]
+	_init_map(root,region,ward[0],Vector2(20,20),Vector2(0,plan[4]).rotated(-plan[2]*.72))
+	_map.road=plan[1]
+	_map.axis=plan[2]
+	_map.region=region
 	_perimeter(region)
-	var plaza:Array=Wards.PLAZAS[plan]
 	_kind="city"
-	_piece("square",Vector2.ZERO,.091*plan,1.-.027*plan).name="Piazza"
+	_piece("square",Vector2.ZERO,plan[2],.83+.043*(region%5)).name="Piazza"
 	Patterns.air(root,region)
 	var sight:=_piece("relic",Vector2.ZERO,.518)
 	sight.name="Landmark"
@@ -195,17 +222,10 @@ func city(root:Node3D,region:int)->Dictionary:
 	var entry:=_site("landmark",Vector2(.792,1.976),Chronicle.PLACES[region][0])
 	entry.say=Chronicle.PLACES[region][1]
 	if _theme=="ash":_light(Vector2(0,1.02),.967,Color("ff5513"),2.29,4.71)
-	_front("portal",plaza[0],0)
-	_front("board",plaza[1],0)
-	_front("saga",plaza[2],0)
-	var order:String=Wards.ORDERS[region]
-	for i in 9:
-		var lot:Array=Wards.BLOCKS[plan][i]
-		var point:=Vector2(lot[0],lot[1])
-		# Independent frontages avoid repeating the same aligned streets.
-		point.x+=.563*sin(region*.57+i*2.39)
-		point.y+=.647*cos(region*.96+i*1.63)
-		_front(Wards.LOTS[plan][int(order[i])],point,lot[2])
+	_avenue(region,plan)
+	for i in Plans.FRONTS.size():
+		var lot:Array=plan[5][i]
+		_front(Plans.FRONTS[i],Vector2(lot[0],lot[1]),lot[2])
 	_street_details(region)
 	var border:=MeshInstance3D.new()
 	border.name="Verges"
@@ -223,7 +243,7 @@ func _patrol(region:int):
 	var ward:Array=Wards.LIST[region]
 	_walker("citizen1",ward[5],"citizen",ward[6],["board","market","house","temple"],1.06)
 	_walker("citizen2","Горожанин","citizen","Видал сегодня гонца у таверны. Что-то привезли с большой дороги.",["inn","saga","stable"],.94)
-	_walker("merchant1","Караванщик","merchant","Уезжаю после торга. Пока лошади отдыхают, ещё успею заглянуть к кузнецу.",["stable","forge","market","inn"],.977)
+	_walker("merchant1",Shops.nameplate(region),"producer","Местный товар · "+Shops.LIST[region][4],["stable","forge","market","inn"],.977)
 	_walker("guard1","Дозорный","guard",GUIDES[region%3],["exit","castle","portal"],1.32)
 	_walker("guard2","Стражник","guard",GUIDES[(region+1)%3],["dungeon","board","temple","castle"],1.19)
 	_routes.grids.clear()
@@ -253,9 +273,11 @@ func _walker(key:String,title:String,role:String,say:String,stops:Array,speed:fl
 	var info:=_site(key,origin,title)
 	info.node=actor
 	info.say=say
-	_walkers.append({"actor":actor,"site":info,"points":points,"next":0,"stops":stops_at,"speed":speed,"pause":0.})
+	_walkers.append({"actor":actor,"site":info,"points":points,"next":0,"stops":stops_at,"speed":speed*(1.-.019*(_province%7)),"pause":0.})
 
 func tick(dt:float,focus:Vector2):
+	_clock+=dt
+	if not _motion.is_empty():Parade.animate(_motion,_clock)
 	_material.set_focus(focus)
 	if _veil!=null:_veil.set_shader_parameter("focus",focus)
 	for w in _walkers:
@@ -286,8 +308,9 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	_piece("room_"+kind,Vector2.ZERO,0.,1.,true)
 	_site("exit",Vector2(0,5.53),"На улицу")
 	var host:Array=Wards.HOST[kind]
-	_site(kind,Vector2(0,-1.47),host[0])
-	if kind not in ["house","cellar"]:_actor(host[1],Vector2(0,-3.48 if kind!="castle" else -2.47))
+	_site(kind,Vector2(0,-1.47),Shops.nameplate(region) if kind=="market" else host[0])
+	if kind=="market":_map.title=Shops.sign(region)
+	if kind not in ["house","cellar"]:_actor("producer" if kind=="market" else host[1],Vector2(0,-3.48 if kind!="castle" else -2.47))
 	match kind:
 		"inn":
 			_actor("citizen",Vector2(-2.39,.68),-PI*.563)
@@ -302,6 +325,8 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 		var p:=Vector2(entry[1],entry[2])
 		var item:=_piece(entry[0],p,entry[5]*PI*.5,1.,true)
 		if entry.size()>6:item.name=entry[6]
+		if entry[0]=="goods" and is_zero_approx(p.x):item.name="Specialty"
+		if entry[0]=="workshop":item.name="Workshop"
 		if entry[3]>0.:_wall(p,Vector2(entry[3],entry[4]))
 	var accent:Array=Front.LOCAL_COLORS.get(region,Front.HERALDRY[_palette])
 	var shrine:=kind=="temple" and region in [18,30,32,34]

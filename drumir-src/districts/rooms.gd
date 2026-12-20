@@ -13,10 +13,10 @@ const PLANS = {
 	"market":[
 		["goods",0,-2.74,3.31,1.47,0],["kegs",-2.99,-5.39,2.49,1.73,0],
 		["shelf",1.24,-5.88,2.46,.79,0],["stock",4.53,-5.32,2.41,1.98,0],
-		["goods",-5.56,-2.17,1.91,3.26,1],["produce",5.39,-1.34,1.91,3.26,3],
-		["produce",-5.26,2.31,1.91,3.26,1],["stock",5.48,4.76,2.41,1.98,2],
-		["textiles",3.94,2.19,2.46,1.09,2],["textiles",-4.45,5.26,2.46,1.09,2],
-		["rug",0,.53,0,0,0]],
+		["local",-5.56,-2.17,1.21,2.48,1],["goods",5.39,-1.34,1.91,3.26,3],
+		["trade",-5.26,2.31,1.91,3.26,1],["stock",5.48,4.76,2.41,1.98,2],
+		["workshop",3.94,2.19,3.11,1.55,0],["textiles",-4.45,5.26,2.46,1.09,2],
+		["tile",0,.53,0,0,0]],
 	"forge":[
 		["iron",0,-2.55,1.81,1.22,0],["draught",-4.91,-4.27,3.89,3.91,0],
 		["tools",-1.56,-5.77,2.42,.97,0],["tools",1.59,-5.77,2.42,.97,0],
@@ -70,10 +70,34 @@ func build(palette:int,theme:String,kind:String)->ArrayMesh:
 				start(Vector3.ZERO,0.,.734)
 				_portrait()
 			else:_harp()
-		"goods":_counter(true)
+		"goods":return preload("res://districts/trade_stalls.gd").new().table(province,true)
 		"stock":_crates()
 		"textiles":_fabrics()
-		"produce":_stall()
+		"workshop":return preload("res://districts/trade_stalls.gd").new().stand(province)
+		"tile":
+			var floor_tile:=preload("res://districts/plazas.gd").new()
+			floor_tile.province=province
+			floor_tile.start(Vector3.ZERO,0.,.456)
+			return floor_tile.build(palette,theme,"square")
+		"trade":
+			match province:
+				1,2,8,12,13,20,22,23,27,29,30,35:_tools()
+				0,3,15,16,19,28,34:_shelf()
+				4,5,18,24,32:
+					for j in 2:
+						var old:=start(Vector3(0,0,(j-.5)*.959))
+						_planter()
+						frame=old
+				9,10,14,21,26:_kegs()
+				_:_fabrics()
+		"local":
+			match province:
+				0,4,5,18,24,28,32:_planter()
+				1,3,14,15,16,19,20,27,31,35:_chest()
+				2,10,12,13,22,23,26,29,30,33:
+					start(Vector3.ZERO,0.,.652)
+					_ore_pile()
+				_:_fabrics()
 		"iron":_anvil()
 		"draught":_forge()
 		"tools":_tools()
@@ -186,8 +210,8 @@ func _candle(x:float,y:float,z:float):
 	band(x,z,y,.073,h,IVORY,STONE,7)
 	rod(Vector3(x,y+h,z),Vector3(x+.025,y+h+.174,z),.058,FIRE,LIGHT,5,.007)
 
-func _counter(goods:=false):
-	var w:=3.14 if goods else 5.03
+func _counter():
+	var w:=5.03
 	var h:=1.117
 	box(0,h*.5,0,w,h,.754,BEAM,WOOD)
 	box(0,h,0,w+.074,.107,.949,OAK,WOOD)
@@ -196,18 +220,8 @@ func _counter(goods:=false):
 		box(x,.517,.379,w/7.-.063,.67,.092,OAK,WOOD)
 		jewel(x,.822,.449,.052,BRASS)
 		if j==0:_candle(x,1.171,.199)
-		elif goods:
-			band(x,0,1.167,.167,.089,BRONZE,METAL,7)
-			jewel(x,1.375,0,.169,vary([ROSE,WATER_BLUE,PINE][j%3]),GLASS)
 		elif j%2:_mug(x,1.171,.061)
 		else:_bottle(x,1.171,-.133,PINE)
-	if goods:
-		for s in S:box(s*1.496,1.334,-.41,.113,2.666,.109,OAK,WOOD)
-		for i in 8:
-			var x:=-1.674+i*.421
-			var c:=IVORY if i%2 else cloth
-			face([Vector3(x,2.78,-.538),Vector3(x+.42,2.78,-.538),Vector3(x+.42,2.39,.892),Vector3(x,2.39,.892)],c,CLOTH)
-			face([Vector3(x,2.39,.892),Vector3(x+.211,2.095,.892),Vector3(x+.42,2.39,.892)],c,CLOTH)
 
 func _shelf():
 	box(0,1.21,-.309,2.38,2.426,.112,BEAM,WOOD)
@@ -480,5 +494,7 @@ func _planter():
 		for j in 5:
 			var p:=polar(x,1.571+rng.randf_range(-.07,.229),0,.227,TAU*j/5.)
 			rod(Vector3(x,1.258,0),p,.019,PINE,WOOD)
-			_spray(p,j*1.174,PINE)
+			var old:=start(p,0.,.217)
+			_spray(Vector3.ZERO,j*1.174,PINE)
+			frame=old
 			jewel(p.x,p.y,p.z,.079,ROSE if i%2 else FIRE,CLOTH)

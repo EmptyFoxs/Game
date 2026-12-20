@@ -2,6 +2,8 @@ extends RefCounted
 
 # A market refreshes on the world clock. Its remaining orders are saved, so
 # reopening the stall, taking a coach or reloading cannot renew a trade.
+const Shops=preload("res://market/shops.gd")
+const EVENTS=["Кузнецы куют оружие","Плотники чинят настил","Мастера шьют сёдла","Лазарет закупает бинты","Ювелиры готовят печати","В храме зажигают вечный огонь"]
 const VALUES:=[5,4,5,4,12,22]
 const LOTS:=[10,12,10,12,5,3]
 const CYCLE:=180.
@@ -66,29 +68,48 @@ func _refresh():
 		epoch=tick
 		orders.clear()
 
-# Positive means a shortage. Goods from the local biome are cheaper. Of the
-# three imports, two rotate into especially high demand in different towns.
+# Each incoming caravan brings one surplus and a different local order.
+# Town sieges, alliances, reputation and the player's trades also affect
+# the quotes. Keep the entire bid curve below the lowest ask at this stall.
+func wanted(i:int)->int:return posmod(i*3+w.biome(i)+epoch*5,6)
+func ample(i:int)->int:return (wanted(i)+2+i%3)%6
+func event(i:int)->String:return EVENTS[wanted(i)]+"   ·   "+w.data.LABELS[wanted(i)]+" ↑    "+w.data.LABELS[ample(i)]+" ↓"
+func news(i:int)->String:
+	var fee:int=g.domain.surcharge(i)
+	var tax:int=g.politics.tariff(i)
+	var text:="Розыск +%d%%   ·   "%fee if fee else ""
+	if tax:text+="Пошлина %+d%%   ·   "%(tax*5)
+	return text+event(i)
 func _demand(i:int,n:int)->int:
-	var pos:int=w.resources(i).find(n)
-	if pos>=0:return -2 if pos==0 else -1
-	var abroad:=[]
-	for j in 6:
-		if j not in w.resources(i):abroad.append(j)
-	return 0 if abroad[(i+w.biome(i))%abroad.size()]==n else 1
-
-func _price(i:int,n:int,buy:bool)->int:
-	var demand:=_demand(i,n)
-	var unit:int=VALUES[n]
-	var ask:=roundi(unit*[.65,.85,1.18,1.67][demand+2])
-	if buy:return ask
-	return maxi(1,ask-maxi(1,ceili(ask*.20)))
-
+	var index:int=w.resources(i).find(n)
+	var base:=(-2 if index==0 else -1) if index>=0 else (0 if (i+n)%3==0 else 1)
+	if wanted(i)==n:return mini(1,base+2)
+	if ample(i)==n:return maxi(-2,base-2)
+	return base
 func _key(i:int,n:int,buy:bool)->int:return i*12+n*2+int(buy)
-func _left(i:int,n:int,buy:bool)->int:
+func _lot(i:int,n:int,buy:bool)->int:
 	var demand:=_demand(i,n)
 	var limit:int=LOTS[n]
 	if (demand>0 and buy) or (demand<0 and not buy):limit=maxi(1,limit/2)
-	return maxi(0,limit-int(orders.get(_key(i,n,buy),0)))
+	if (n==ample(i) and buy) or (n==wanted(i) and not buy):limit+=maxi(1,limit/2)
+	if g.politics.tariff(i)>0 and buy:limit=maxi(1,limit-limit/4)
+	return limit
+func _left(i:int,n:int,buy:bool)->int:
+	return maxi(0,_lot(i,n,buy)-int(orders.get(_key(i,n,buy),0)))
+func _price(i:int,n:int,buy:bool)->int:
+	var demand:=_demand(i,n)
+	var unit:float=VALUES[n]*[.65,.85,1.18,1.67][demand+2]
+	var sold:float=float(orders.get(_key(i,n,true),0))/_lot(i,n,true)
+	var received:float=float(orders.get(_key(i,n,false),0))/_lot(i,n,false)
+	# Up to 9% either way as stock drains or the buyer fills the order.
+	var pressure:=1.+clampf(sold-received,-1.,1.)*.09
+	var premium:=1.12 if wanted(i)==n else (.9 if ample(i)==n else 1.)
+	var ask:=unit*premium*pressure
+	if buy:
+		var fee:int=g.domain.surcharge(i)+5*g.politics.tariff(i)-2*g.life.rank(g.life.reputation[i])
+		return maxi(2,ceili(ask*(1.+fee*.01)))
+	var ceiling:=ceili(unit*premium*.89*.91)-1
+	return clampi(floori(ask*.79),1,maxi(1,ceiling))
 
 func _best()->int:
 	var best:=-1
@@ -203,6 +224,9 @@ func command(cmd:String)->bool:
 			"cv_qty1","cv_qty3","cv_qty5":amount=int(cmd.right(1))
 			"cv_buy":_deal(true)
 			"cv_sell":_deal(false)
+			"cv_special":
+				g.life.open_shop()
+				return true
 			"cv_pin":
 				var dst:=_best()
 				if dst>=0:
@@ -310,7 +334,8 @@ func draw(h):
 	h.draw_texture_rect(h.vignette,Rect2(Vector2.ZERO,h.size),false)
 	var market:=kind=="market"
 	var title:="Торговые ряды" if market else "Гостиница"
-	h.words(title,u+Vector2(7,40),46,h.IVORY,h.TITLE,0.)
+	if market:h.button("cv_special","Лавка  ·  "+Shops.LIST[hub][0],u+Vector2(175,40),340,true,62)
+	else:h.words(title,u+Vector2(7,40),46,h.IVORY,h.TITLE,0.)
 	skin._fitted(h,w.hub_name(hub),u+Vector2(615,39),32,h.HIGHLIGHT,h.TITLE,480.)
 	h.words("Серебро   %d"%g.town.data.silver,u+Vector2(1201,38),25,h.GOLD,h.BODY,1.)
 	if market:_market(h,u)
@@ -318,7 +343,7 @@ func draw(h):
 	var tip:="С 11-го по 40-й уровень получаешь по очку. Менять выбор можно бесплатно."
 	if market:
 		var t:=ceili(CYCLE-fmod(w.travel_time,CYCLE))
-		tip="Цены за единицу в серебре. Новые партии через %d мин %02d с пути."%[t/60,t%60]
+		tip=news(hub)+"   ·   Подвоз через %d:%02d пути"%[t/60,t%60]
 	if not message.is_empty():tip=message
 	skin._fitted(h,tip,u+Vector2(7,637),21,PALE if message.is_empty() else color,h.BODY,956.,0.)
 	h.button("cv_back","Назад",u+Vector2(1106,637),216,false,62)

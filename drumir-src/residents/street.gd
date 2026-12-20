@@ -61,7 +61,7 @@ func populate(l,costume):
 		var site:Dictionary=l.sites[key]
 		if key in EXISTING:
 			reserved.append(site.pos)
-			costume.fit(site.node,12+EXISTING.find(key))
+			if not site.node.has_meta("producer"):costume.fit(site.node,12+EXISTING.find(key))
 			continue
 		# Only the residents' private routing grid contains these extra walls.
 		# The hero can still walk right up to any person or door.

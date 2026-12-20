@@ -41,24 +41,6 @@ const LIST = [
 	["Граница Хаоса",15,3,"fort","belfry bastion shrine stars", "Маар", "Если на бастионе прозвучат сразу все трубы, не отставай от стражи."],
 	["Аллея изваяний",18,5,"temple","statue temple stars spire", "Рия", "Среди тысячи статуй есть одна, чья тень всегда ложится в сторону заката."],
 ]
-# Lots run clockwise from the citadel. The vectors give X, Z and quarter
-# turns of the facade. Irregular lots are offset to keep front doors clear.
-const BLOCKS = [
-	[[0,-15,0],[-10,-14,0],[11,-14,0],[-13,-5,1],[14,-5,3],[-13,3,1],[13,3,3],[-11,12,1],[10,12,3]],
-	[[-8,-15,0],[2,-15,0],[13,-13,0],[-15,-7,1],[13,-4,3],[-15,3,1],[9,4,3],[-8,10,0],[9,13,2]],
-	[[8,-15,0],[-7,-15,0],[15,-8,3],[-15,-9,1],[15,0,3],[-11,-1,1],[15,9,3],[-12,8,1],[7,14,2]],
-	[[0,-13,0],[14,-14,0],[-14,-12,0],[11,-5,3],[-12,-3,1],[14,5,3],[-11,5,1],[8,14,2],[-8,14,2]],
-	[[-12,-10,1],[13,-11,3],[0,-15,0],[-13,-1,1],[12,-2,3],[-14,9,1],[13,7,3],[-7,14,2],[8,15,2]],
-	[[0,-16,0],[-10,-15,0],[10,-15,0],[-10,-6,0],[10,-6,0],[-10,4,0],[10,4,0],[-11,14,2],[10,14,2]]
-]
-const LOTS = [
-	["castle","temple","dungeon","inn","forge","market","house","stable","cellar"],
-	["castle","dungeon","temple","market","inn","forge","stable","cellar","house"],
-	["castle","temple","dungeon","forge","market","stable","house","inn","cellar"],
-	["castle","temple","dungeon","stable","inn","forge","market","house","cellar"],
-	["castle","temple","dungeon","market","forge","inn","stable","cellar","house"],
-	["castle","dungeon","temple","house","inn","forge","market","cellar","stable"]
-]
 const LABEL = {
 	"exit":"За ворота", "castle":"Замок", "temple":"Храм", "dungeon":"В подземелье",
 	"inn":"Таверна", "market":"Рынок", "forge":"Кузница", "house":"Дом",
@@ -79,23 +61,3 @@ const SIZE = {
 	"portal":Vector2(3.72,1.56), "board":Vector2(2.17,1.05), "stable":Vector2(5.36,4.04),
 	"saga":Vector2(2.48,1.88)
 }
-
-# Original district lot indices, in street order. Each settlement has a
-# specific arrangement of gateways, artisans, market and residential lots.
-const ORDERS = [
-	"012345678","021436578","012465387","021645378","012643857","021563478",
-	"021756438","012573684","021643587","012684735","012534678","021346758",
-	"012435786","021538674","021673485","012563478","021476583","012763845",
-	"021435867","012635478","021683475","021684357","012547368","021764358",
-	"012875463","012576438","021537864","012637845","021587436","021568374",
-	"021876345","012473658","012638475","012743865","021743856","012384567"
-]
-# Portal, notice board and chronicler face the approach in each street plan.
-const PLAZAS = [
-	[Vector2(0,-4),Vector2(-4,1),Vector2(4,1)],
-	[Vector2(-3.76,-1.29),Vector2(3.89,.34),Vector2(.23,-4.47)],
-	[Vector2(3.89,-1.44),Vector2(-.37,-4.08),Vector2(-3.99,.886)],
-	[Vector2(0,-4),Vector2(4.06,1.32),Vector2(-4.33,1.01)],
-	[Vector2(3.81,-.871),Vector2(-3.97,1.21),Vector2(-.81,-4.52)],
-	[Vector2(-3.94,-.253),Vector2(.39,-4.29),Vector2(4.21,.45)]
-]

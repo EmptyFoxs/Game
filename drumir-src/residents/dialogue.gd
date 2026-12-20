@@ -18,21 +18,28 @@ func close():
 # Reuse the exact costume. One transparent render on opening, no secondary
 # camera or animated duplicate on subsequent frames or during exploration.
 func visit(l):
+	if not setup_view(l.g,People.tint(l.current)):return
+	var actor:=Person.new()
+	view.add_child(actor)
+	actor.prepare(l.current,l.costume,true)
+	actor.rotation.y=.27
+
+func setup_view(game,tint:Color)->bool:
 	close()
-	if DisplayServer.get_name()=="headless":return
+	if DisplayServer.get_name()=="headless":return false
 	view=SubViewport.new()
 	view.size=Vector2i(394,452)
 	view.transparent_bg=true
 	view.world_3d=World3D.new()
 	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	view.process_mode=Node.PROCESS_MODE_ALWAYS
-	l.g.add_child(view)
+	game.add_child(view)
 	var env:=Environment.new()
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("e1e9fa")
 	env.ambient_light_energy=.68
 	view.world_3d.environment=env
-	for lamp in [[Vector3(-.72,.6,0),1.25,Color("fff3db")],[Vector3(-.36,PI+.9,0),1.83,People.tint(l.current)],[Vector3(-.22,-.87,0),.81,Color("d6ecff")]]:
+	for lamp in [[Vector3(-.72,.6,0),1.25,Color("fff3db")],[Vector3(-.36,PI+.9,0),1.83,tint],[Vector3(-.22,-.87,0),.81,Color("d6ecff")]]:
 		var light:=DirectionalLight3D.new()
 		view.add_child(light)
 		light.rotation=lamp[0]
@@ -44,11 +51,8 @@ func visit(l):
 	camera.size=1.79
 	camera.position=Vector3(0,1.66,5.)
 	camera.look_at(Vector3(0,1.375,0))
-	var actor:=Person.new()
-	view.add_child(actor)
-	actor.prepare(l.current,l.costume,true)
-	actor.rotation.y=.27
 	view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	return true
 
 func _info(l)->Array:
 	var id:int=l.current

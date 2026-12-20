@@ -117,7 +117,8 @@ func draw(h,s):
 	for n in range(10,0,-1):
 		h.draw_circle(center,n*19.,Color(.28,.65,.82,.022))
 	if is_instance_valid(view):h.draw_texture_rect(view.get_texture(),Rect2(center-Vector2(258,175),Vector2(516,362)),false)
-	h.button("stable_rotate","Повернуть",center+Vector2(0,209),193,false,50)
+	h.button("stable_rotate","Повернуть",center+Vector2(-133,209),194,false,54)
+	h.button("stable_pace","Темп · "+s.MODES[s.pace_mode],center+Vector2(107,209),256,false,54)
 	var b:=Rect2(o+Vector2(840,93),Vector2(376,499))
 	_box(h,b)
 	var x:=b.position+Vector2(188,0)

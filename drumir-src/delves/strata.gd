@@ -105,10 +105,19 @@ var mine:=false
 var result:Dictionary
 var gate_side:=1
 
-func _init(id:int,level:int):
+# Seed zero is exactly the 0.11 floor. Replay layouts are stable across
+# loads, deaths and stair travel. Only a confirmed restart changes the seed.
+const LAYOUTS:=12
+const MODES:=["","Гвардия","Частокол","Казна"]
+const RULES:=["","Элитный боец на каждом этаже. Награда за него — 2 кристалла.",
+	"Больше ловушек. В каждом тайнике с реликвией лежит жемчужина.",
+	"Дополнительный дозор. Перебей всех врагов на этаже до открытия сундуков, чтобы получить по 20 серебра сверху."]
+func _init(id:int,level:int,layout:=0):
+	layout=clampi(layout,0,LAYOUTS)
+	var mode:=1+(layout-1)%3 if layout else 0
 	region_id=id
 	floor_id=level
-	seed_value=id*1777+level*761+407
+	seed_value=id*1777+level*761+407+layout*53681
 	rng.seed=seed_value
 	var volume:Array=BOOK[id]
 	var chapters:PackedStringArray=volume[1].split("|")
@@ -119,10 +128,10 @@ func _init(id:int,level:int):
 	flooded=theme in ["canal","lake","wreck","salt","ember","frost","void","rime","grove"]
 	mine=theme in ["mine","gold"]
 	cells.resize(SIZE*SIZE)
-	var plan:Array=PLANS[(id*11+level*7)%PLANS.size()]
+	var plan:Array=PLANS[(id*11+level*7+layout*5)%PLANS.size()]
 	var finale:String=plan[0].right(1)
 	var path:String="".join(plan)
-	var mirror:int=-1 if (id+level)%3==1 else 1
+	var mirror:int=-1 if (id+level+layout)%3==1 else 1
 	for label in ANCHORS:
 		if not path.contains(label):continue
 		var point:Vector2i=ANCHORS[label]
@@ -142,10 +151,14 @@ func _init(id:int,level:int):
 			var end:Vector2i=halls[r]
 			_passage(start,end,rng.randi_range(1,2))
 	# Keep the release lever on the other side of the complex whenever possible.
-	var side_key:String="E" if (id+level)%2==0 else "F"
+	var side_key:String="E" if (id+level+layout)%2==0 else "F"
 	if side_key==finale:side_key="F" if side_key=="E" else "E"
 	var near:Vector2i=halls[side_key]
 	gate_side=signi(near.x)
+	# No random corridor may skirt the gate or touch a vault corner.
+	if layout:
+		for y in range(-HALF,HALF):
+			for x in range(18,HALF):cells[(y+HALF)*SIZE+gate_side*x+HALF]=0
 	var vault:=Vector2i(gate_side*22,near.y)
 	_chamber(vault,3,false)
 	_tunnel(near,vault,1)
@@ -157,6 +170,12 @@ func _init(id:int,level:int):
 	for label in free:
 		if halls[label].distance_squared_to(vault)>halls[lever].distance_squared_to(vault):lever=label
 	free.erase(lever)
+	if layout:
+		for j in range(free.size()-1,0,-1):
+			var alt:=rng.randi_range(0,j)
+			var save=free[j]
+			free[j]=free[alt]
+			free[alt]=save
 	var first:String=free[0]
 	var second:String=free[-1]
 	var sites:=[]
@@ -171,9 +190,12 @@ func _init(id:int,level:int):
 		var at:Vector2i=halls[hall]
 		enemies.append(Vector2(at+Vector2i(0,-2)))
 	if enemies.size()>5:enemies.resize(5)
+	if mode==3:
+		enemies.append(Vector2(halls[lever]+Vector2i(0,-2)))
+		enemies.append(Vector2(halls[finale]+Vector2i(2,1)))
 	var traps:=[]
 	for route in routes:
-		if traps.size()>=2+level:break
+		if traps.size()>=2+level+(2 if mode==2 else 0):break
 		if route.size()<7:continue
 		var pos:=Vector2(route[floori(route.size()*.5)])
 		if pos.distance_to(Vector2(halls.A))<7.:continue
@@ -183,6 +205,22 @@ func _init(id:int,level:int):
 		for old in traps:
 			if pos.distance_to(old)<4.:ok=false
 		if ok:traps.append(pos)
+	if layout:
+		# A short route can miss every midpoint. Fall back to other clear
+		# passage tiles, never a stair, spawn or interaction position.
+		var want:=4+level if mode==2 else 1
+		for path_tiles in routes:
+			if traps.size()>=want:break
+			for cell in path_tiles:
+				var tile:=Vector2(cell)
+				if not open(cell) or tile.distance_to(Vector2(halls.A))<7.:continue
+				var free_tile:=true
+				for site in sites:
+					if tile.distance_to(site.pos)<2.5:free_tile=false
+				for old in traps:
+					if tile.distance_to(old)<3.:free_tile=false
+				if free_tile:traps.append(tile)
+				if traps.size()>=want:break
 	# Some walls border natural waterways. Segments attached to the vault
 	# remain solid all the way up to the portcullis.
 	if flooded or theme=="karst":
@@ -193,7 +231,7 @@ func _init(id:int,level:int):
 				var wave:=cos(z*.22+x*.14+id)*.6+sin(x*.26-z*.22+level)*.4
 				if not open(p) and (wave>-.15 or (theme=="lake" and wave>-.68)):pools[p]=true
 	var title:=chapters[level] if chapters.size()==1 else "%s  ·  %d/%d"%[chapters[level],level+1,chapters.size()]
-	result={"title":title,"start":Vector2(halls.A),"bounds":Rect2(-27.,-27.,54.,54.),"walls":_walls(),
+	result={"title":title,"layout":layout,"mode":mode,"start":Vector2(halls.A),"bounds":Rect2(-27.,-27.,54.,54.),"walls":_walls(),
 	 "sites":sites,"gate":gate,"enemies":enemies,"traps":traps}
 func _site(out:Array,key:String,title:String,v:Vector2i):
 	out.append({"key":key,"title":title,"pos":Vector2(v)})

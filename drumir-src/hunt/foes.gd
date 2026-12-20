@@ -4,8 +4,13 @@ extends RefCounted
 # the weapon sweep, block and dodge. An enemy never leaves its wave to use a skill.
 const Crests = preload("res://hunt/crests.gd")
 const Tactics = preload("res://hunt/tactics.gd")
-const SPECIES := ["marsh","ember","frost","drake","weaver","prism","treant","shade","mantis"]
+const Ecology=preload("res://hunt/ecology.gd")
+const SPECIES := ["marsh","ember","frost","drake","weaver","prism","treant","shade","mantis",
+	"moth","drummer","lantern","jelly","blossom","lynx","bison","toad","cobra","tortoise","owl","ray"]
 const NAMES := {
+	"moth":"Лунный мотылёк","drummer":"Горный барабанщик","lantern":"Сторожевой фонарь","jelly":"Медуза грёз",
+	"blossom":"Хищный лотос","lynx":"Дымчатая рысь","bison":"Грозовой зубр","toad":"Камышовая жаба",
+	"cobra":"Пепельная кобра","tortoise":"Базальтовая черепаха","owl":"Полярный филин","ray":"Скат прилива",
 	"drake":"Огненная виверна", "weaver":"Ткач Бездны", "prism":"Солнечная призма",
 	"treant":"Древень-целитель", "shade":"Сборщик душ", "mantis":"Нефритовый богомол",
 	"marsh":"Соляной краб", "ember":"Шлаковый голем", "frost":"Инеевый волк",
@@ -27,7 +32,11 @@ const COLORS := [
 	Color("d2ef77"), Color("ffe981"), Color("73f6cd"), Color("a6cfff"), Color("e6adff"),
 	Color("89ffc9"),Color("ff7a30"),Color("6fe9ff")
 ]
-const PACE := {"worker":2.40, "scout":3.06, "guard":2.48, "archer":2.56,
+const PACE := {
+	"moth":2.24,"drummer":2.3,"lantern":2.59,"jelly":2.14,
+	"blossom":2.02,"lynx":3.26,"bison":2.66,"toad":2.55,
+	"cobra":2.85,"tortoise":1.98,"owl":2.95,"ray":2.69,
+	"worker":2.40, "scout":3.06, "guard":2.48, "archer":2.56,
 	"shaman":2.35, "stalker":2.92, "marsh":2.69,"ember":2.28,"frost":3.36,
 	"drake":3.15,"weaver":2.37,"prism":2.10,"treant":2.08,"shade":2.78,"mantis":3.35}
 var g
@@ -46,7 +55,10 @@ func configure(f, role: String, region: int) -> void:
 	}
 	if role in SPECIES or (boss and zone>=9):
 		var species:String=SPECIES[zone-9] if boss else role
-		if Tactics.COLORS.has(species):
+		if Ecology.COLORS.has(species):
+			f.hunt.color=Ecology.COLORS[species]
+			f.hunt.delay=f.cool
+		elif Tactics.COLORS.has(species):
 			f.hunt.color=Tactics.COLORS[species]
 			f.hunt.delay=f.cool
 		else:f.hunt.color=COLORS[9+SPECIES.find(species)]
@@ -58,6 +70,7 @@ func footing()->float:
 	return Tactics.footing(g)
 
 func hit(f, amount: float) -> float:
+	if f.has("hunt"):amount=Ecology.defense(g,f,amount)
 	if f.has("hunt") and f.hunt.role=="prism":
 		var forward:Vector3=-f.node.transform.basis.z
 		var incoming:Vector2=g.xz(f.node.position).direction_to(g.xz(g.hero.position))
@@ -74,6 +87,9 @@ func _fork(f) -> bool:
 	return f.style=="shot" and f.hunt.role=="archer" and f.attack%3==2
 
 func warn(fx, f) -> void:
+	if Ecology.COLORS.has(f.hunt.role):
+		Ecology.warn(fx,f)
+		return
 	if Tactics.COLORS.has(f.hunt.role):
 		Tactics.warn(fx,f)
 		return
@@ -92,6 +108,9 @@ func tick(f, dt: float) -> void:
 	if f.dead or not f.has("hunt") or g.grace>0.0 or g.hp<=0: return
 	var h: Dictionary = f.hunt
 	h.delay -= dt
+	if Ecology.COLORS.has(h.role):
+		Ecology.tick(g,f,dt)
+		return
 	if Tactics.COLORS.has(h.role):
 		Tactics.tick(g,f,dt)
 		return

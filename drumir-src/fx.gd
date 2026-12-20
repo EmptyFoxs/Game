@@ -74,6 +74,7 @@ void fragment(){
 }
 """
 
+var arcana=preload("res://talents/arcana.gd").new()
 var game
 var cam: Camera3D
 var sigil := Shader.new()
@@ -122,6 +123,7 @@ func _ready() -> void:
 	strokes.mesh = ribbons
 	strokes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strokes)
+	arcana.install(self)
 
 func ramp(knots: Array, alpha: Array) -> Gradient:
 	var gradient := Gradient.new()
@@ -137,6 +139,7 @@ func _process(dt: float) -> void:
 	ribbons.clear_surfaces()
 	if game != null and game.page == "" and is_instance_valid(game.hero):
 		cam = game.camera
+		arcana.begin(cam)
 		clock += dt
 		for f in game.foes:
 			if f.dead: continue
@@ -147,7 +150,13 @@ func _process(dt: float) -> void:
 				burn(game.xz(f.node.position),f.dir,f.reach,style,t,COPPER)
 		for e in game.effects:
 			var t := clampf(1.-e.life/e.max,0.,1.)
-			if e.type == "steel":
+			if e.type == "lightning":
+				arcana.lightning(e,game.quality==0)
+			elif e.type == "starlight":
+				arcana.starlight(e,game.quality==0)
+			elif e.type == "hoarfrost":
+				arcana.hoarfrost(e,game.quality==0)
+			elif e.type == "steel":
 				ribbons.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,silk)
 				for pair in [e.a,e.b]:
 					span(pair[1],pair[1].lerp(pair[0],.72),Color(e.color,(1.-t)*(1.-t)*.77))
@@ -156,6 +165,7 @@ func _process(dt: float) -> void:
 				stroke(e.p,e.dir,e.radius,e.side,t,pigment(e.color))
 			elif e.type == "ring":
 				burn(e.p,Vector2.DOWN,e.radius*(1.-.91*pow(1.-t,2.6)),3,t,pigment(e.color))
+		arcana.finish()
 		if not game.powder_mark.is_empty():
 			burn(game.powder_mark.target,Vector2.DOWN,game.POWDER_RADIUS,1,game.powder_mark.time/game.POWDER_FLIGHT,Color("ffcb69"))
 		if game.state == "block":
@@ -163,6 +173,7 @@ func _process(dt: float) -> void:
 		if is_instance_valid(game.ghost): echo_trail(dt)
 		if recent_hp.size()>12: recent_hp.clear()
 	else:
+		arcana.mesh.clear_surfaces()
 		if game != null and game.page == "title" and not recent_hp.is_empty(): recent_hp.clear()
 	for i in range(used,marks.size()): marks[i].visible = false
 
@@ -269,6 +280,15 @@ func _draw() -> void:
 	for e in game.effects:
 		if e.type=="sparks" and not cam.is_position_behind(game.floor_pos(e.p)):
 			sparks(e,clampf(1.-e.life/e.max,0.,1.))
+		elif e.type=="lightning" and not cam.is_position_behind(e.to):
+			var age:float=e.max-e.life-e.hop*.075
+			var flash:=.2 if age<0. else 1.-smoothstep(.04,.36,age)
+			glow(cam.unproject_position(e.to),49.,arcana.CYAN,flash*.87)
+			if e.hop==0:glow(cam.unproject_position(e.from),31.,arcana.CYAN,flash)
+		elif e.type=="starlight" and not cam.is_position_behind(e.to):
+			var k:=clampf(e.life/e.max,0.,1.)
+			glow(cam.unproject_position(e.to),102.,arcana.GOLD,k*k*.76)
+			glow(cam.unproject_position(e.to),32.,PEARL,k)
 	for shot in game.bolts:
 		var head:=project(shot.p,shot.h)
 		var tail:=project(shot.p-shot.dir*minf(1.25,9.2-shot.left),shot.h)
@@ -282,13 +302,19 @@ func _draw() -> void:
 		draw_circle(head,5.5,Color("fdf1fe"),true,-1,true)
 	for a in game.arrows:
 		if cam.is_position_in_frustum(game.floor_pos(a.p)+Vector3.UP): bolt(a)
+	var labels:Array[Rect2]=[]
 	for f in game.foes:
 		if f.dead or cam.is_position_behind(f.node.position): continue
 		var p: Vector2 = game.xz(f.node.position)
 		if f.kind != "boss" or game.wild.active or f.get("pressure",0.)>0. or f.get("breach",0.)>0.:
 			var at:=project(p,2.30).round()
 			health(f,at)
+			if not game.floating.is_empty():labels.append(Rect2(at-Vector2(35,11),Vector2(70,22)))
+			if game.paths.arts.charged(f):
+				charge(at,game.paths.arts.charge_time/game.paths.arts.CHARGE_SECONDS)
+				labels.append(Rect2(at-Vector2(58,12),Vector2(23,24)))
 			if (game.wild.active or f.hp==f.maximum and game.grace>0.) and at.y>36.:
+				if not game.floating.is_empty():labels.append(Rect2(at-Vector2(95,32),Vector2(190,22)))
 				draw_string_outline(FONT,at+Vector2(-95,-12),f.title,HORIZONTAL_ALIGNMENT_CENTER,190,16,5,INK)
 				draw_string(FONT,at+Vector2(-95,-12),f.title,HORIZONTAL_ALIGNMENT_CENTER,190,16,PEARL)
 	for info in game.floating:
@@ -298,12 +324,33 @@ func _draw() -> void:
 		var damage := text.begins_with("−")
 		var numeric := text.is_valid_int() or damage
 		var tint := Color("ffa28b") if damage else (PEARL if numeric else SPIRIT)
+		if not numeric:tint=info.get("color",SPIRIT).lerp(PEARL,.17)
 		var lift := 38.*(1.-pow(1.-t,2.1))
-		var pos := project(info.p,2.30)+Vector2(-160.+(12. if damage else -8.)*t,-6.-lift)
+		var pos := project(info.p,2.30)+Vector2(-160.+(12. if damage else -8.)*t,-14.-lift)
 		var font_size := 19 if numeric else 17
-		if numeric and not damage and text.to_int()>=50: font_size=22
+		if numeric and not damage and text.to_int()>=50:font_size=22
+		var width:=minf(320.,FONT.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+9.)
+		var box:=Rect2(pos+Vector2(160.-width*.5,-font_size),Vector2(width,font_size+6))
+		# Give simultaneous damage, cast and counter messages separate lines.
+		# Cap the search to keep labels tied to the fighters in dense packs.
+		for attempt in 4:
+			var next:=box.position.y
+			for other in labels:
+				if box.intersects(other):next=minf(next,other.position.y-box.size.y-1.)
+			if next==box.position.y or next<8.:break
+			box.position.y=next
+		labels.append(box)
+		pos.y=box.position.y+font_size
+		if not numeric:draw_rect(box,Color(INK,.53*alpha))
 		draw_string_outline(FONT,pos,text,HORIZONTAL_ALIGNMENT_CENTER,320,font_size,3,Color(INK,.86*alpha))
 		draw_string(FONT,pos,text,HORIZONTAL_ALIGNMENT_CENTER,320,font_size,Color(tint,alpha))
+
+func charge(at:Vector2,remaining:float):
+	var p:=at+Vector2(-46,0)
+	draw_circle(p,10.,Color(INK,.91),true,-1.,true)
+	draw_arc(p,10.,-PI*.5,TAU*remaining-PI*.5,24,arcana.CYAN,2.,true)
+	draw_colored_polygon(PackedVector2Array([p+Vector2(4,-7),p+Vector2(-5,1),p+Vector2(-1,1),
+		p+Vector2(-4,7),p+Vector2(5,-1),p+Vector2(1,-1)]),arcana.CYAN)
 
 func health(f: Dictionary, center: Vector2) -> void:
 	var width := 62. if f.kind=="knight" else 54.

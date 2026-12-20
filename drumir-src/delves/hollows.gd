@@ -37,11 +37,11 @@ func _mesh(root:Node3D,model:ArrayMesh,label:String)->MeshInstance3D:
 	root.add_child(part)
 	return part
 
-func build(root:Node3D,region:int,level:int)->Dictionary:
+func build(root:Node3D,region:int,level:int,layout:=0)->Dictionary:
 	_timer=0.
 	_lids.clear()
 	_traps.clear()
-	var map=Plan.new(region,clampi(level,0,floors(region)-1))
+	var map=Plan.new(region,clampi(level,0,floors(region)-1),layout)
 	_material=ShaderMaterial.new()
 	_material.shader=Surface
 	_material.set_shader_parameter("bricks",Brick)

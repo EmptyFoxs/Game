@@ -6,8 +6,14 @@ const Salon=preload("res://mounts/salon.gd")
 # Indices 0..2 are the land selection, 3..5 are hulls. Rank -1 = not owned.
 const NAMES:=["Пешком","Гнедой конь","Лунный олень","Рыбацкая лодка","Шлюп «Бриз»","Драккар «Змей»"]
 const COST:=[0,10,110,0,85,195]
-const PACE:=[0,36,51,0,18,30]
-const BURST:=[0,12,17,0,12,18]
+const PACE:=[0,24,36,0,12,22]
+const WATER_SPEED:=7.2
+const ROAD_SPEED:=5.35
+const MODES:=["Прогулка","Поход","Галоп"]
+const SCALES:=[.8,1.,1.1]
+var pace_mode:=1
+var heading:=Vector2.ZERO
+const BURST:=[0,7,10,0,6,9]
 const PARTS:=[[],[2,0],[2,4],[1,0],[1,3],[1,4]]
 const INITIAL:=[0,-1,-1,0,-1,-1]
 const GEAR:=[["Седельные сумки","Парадная сбруя"],["Обшивка","Носовая фигура"]]
@@ -40,18 +46,22 @@ func fresh():
 	cooldown=0.
 	momentum=0.
 	last_mode=-1
+	pace_mode=1
+	heading=Vector2.ZERO
 
 func read_save(cfg):
 	fresh()
 	for i in range(1,6):
 		var value=int(cfg.get_value("transport","rank%d"%i,INITIAL[i]))
 		if value>=INITIAL[i] and value<=2:levels[i]=value
+	pace_mode=clampi(int(cfg.get_value("transport","pace",1)),0,2)
 	var land:=int(cfg.get_value("transport","saddle",0))
 	var water:=int(cfg.get_value("transport","ship",0))
 	if land in [1,2] and levels[land]>=0:saddle=land
 	if water in [1,2] and levels[water+3]>=0:ship=water
 
 func write(cfg):
+	cfg.set_value("transport","pace",pace_mode)
 	cfg.set_value("transport","saddle",saddle)
 	cfg.set_value("transport","ship",ship)
 	for i in range(1,6):cfg.set_value("transport","rank%d"%i,levels[i])
@@ -70,6 +80,34 @@ func adjust_speed(speed:float)->float:
 	if id==0:return speed
 	return speed*(1.+.01*(bonus(id)+BURST[id]*momentum))
 
+# Keep the distinction between upgraded equipment without letting the
+# product of all the bonuses push the rider out of the camera in one second.
+func ground_speed(base:float)->float:
+	var n:float=base*g.build.pace()*(1.+g.gear.speed())*(1.+g.crafting.speed())
+	var excess:=maxf(0.,n-base)
+	return (base+excess/(1.+excess/2.25))*SCALES[pace_mode]
+
+func cruising(axis:Vector2)->float:
+	var w=g.wild
+	var sea:bool=w.sail()
+	var p:Vector2=w.pos()
+	var speed:float=WATER_SPEED*(1.+g.gear.sailing())*SCALES[pace_mode] if sea else ground_speed(ROAD_SPEED)
+	var d:=axis.normalized()
+	speed=adjust_speed(speed)
+	if sea or is_mounted():
+		var corner:=smoothstep(.32,.96,heading.dot(d)) if not heading.is_zero_approx() else 1.
+		speed*=lerpf(.73,1.,corner)
+		if sea:
+			# Look ahead along the course, not sideways when sailing by a cliff.
+			if w.data.land(p+d*3.8) or w.data.land(p+d*1.6):speed*=.72
+		else:
+			var gap:float=p.distance_to(w.center(w.region(p)))
+			speed*=lerpf(.78,1.,smoothstep(7.,17.,gap))
+	if w.travel_target!=null:
+		var left:float=p.distance_to(w.travel_target)-(1.9 if w.auto_interact!="" else .35)
+		speed*=lerpf(.54,1.,smoothstep(.2,3.8,left))
+	return speed
+
 # Pose is queried before the new shoreline is committed. Leave the actual
 # seat transform to tick(), immediately after the boat's waterline update.
 func pose(_dt:float)->bool:
@@ -86,10 +124,17 @@ func tick(dt:float):
 	var distance:=previous.distance_to(here)
 	if dt==0. or id!=last_mode or distance>maxf(.65,25.*dt):
 		momentum=0.
+		heading=Vector2.ZERO
 		distance=0.
 	elif g.state=="run" and distance>.0001:
+		var d:=previous.direction_to(here)
+		if not heading.is_zero_approx() and heading.dot(d)<.76:
+			momentum*=.3
+		heading=d
 		momentum=minf(1.,momentum+distance/(22. if id>=3 else 14.))
-	else:momentum=maxf(0.,momentum-2.2*dt)
+	else:
+		momentum=maxf(0.,momentum-2.2*dt)
+		if momentum==0.:heading=Vector2.ZERO
 	previous=here
 	last_mode=id
 	if steed and (not is_instance_valid(steed.mount) or steed.mount.get_parent()!=g.wild.root):
@@ -161,6 +206,10 @@ func command(cmd:String)->bool:
 	error=false
 	match cmd:
 		"stable_back":back()
+		"stable_pace":
+			pace_mode=(pace_mode+1)%3
+			notice="Темп вне боя   ·   "+MODES[pace_mode]+"   ·   %d%%"%roundi(SCALES[pace_mode]*100.)
+			g.save_game()
 		"stable_use":_choose()
 		"stable_upgrade":_upgrade()
 		"stable_rotate":salon.rotate()

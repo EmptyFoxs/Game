@@ -16,8 +16,22 @@ func build(region:int,roads:Dictionary)->ArrayMesh:
 		var a:=i*2.39996323
 		var p:=Vector2(sin(a),cos(a))*r
 		if not _open(p,roads):continue
+		if roads.road==7 and absf(p.x)<1.53:continue
+		if roads.road==6:
+			if absf(p.y)<2.91 or absf(p.x)<2.11:continue
+			if region==21:
+				if absf(p.x)<7.32:continue
+			elif region==14:
+				if absf(absf(p.y)-5.37)>1.:continue
+			elif region==24:
+				if absf(p.length()-6.17)>2.4:continue
+			elif absf(p.x)>4.26:continue
 		if i<32 and absf(p.x)<1.569:continue
 		var old:=start(Vector3(p.x,0,p.y),-a)
+		if roads.road==6:
+			_rushes(i)
+			frame=old
+			continue
 		match style:
 			"grove","garden","pagoda","lodge":_garden(i)
 			"spire","chapel","bone","gaol":_stones(i)
@@ -26,7 +40,7 @@ func build(region:int,roads:Dictionary)->ArrayMesh:
 			"court","pier","foundry":_deck()
 			_:_sand(i)
 		frame=old
-	return finish()
+	return ArrayMesh.new() if _vert.is_empty() else finish()
 
 func _open(p:Vector2,roads:Dictionary)->bool:
 	for wall:Rect2 in roads.walls:
@@ -86,3 +100,12 @@ func _sand(index:int):
 		var q:=p+Vector3(.137*sin(i*2.1),.213+.093*cos(i*1.32),.157)
 		face([p-Vector3.RIGHT*.061,q,p+Vector3.RIGHT*.057],vary(Color("b2965c")),LEAF)
 	if index%2==0:jewel(0,.034,0,.187,vary(STONE_GREY),STONE)
+
+func _rushes(index:int):
+	for j in 7:
+		var p:=Vector3((j-3.)*.081,.009,.111*sin(j))
+		var q:=p+Vector3(.136*sin(index+j),.268+.119*sin(j*2.61),.17*sin(index))
+		face([p-Vector3.RIGHT*.054,q,p+Vector3.RIGHT*.053],vary(PINE),LEAF)
+		if j%3==0:
+			rod(p,q,.019,Color("85aa53"),LEAF,4)
+			rod(q,q+Vector3.UP*.148,.042,BRONZE,LEAF,4)

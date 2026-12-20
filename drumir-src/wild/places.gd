@@ -4,6 +4,11 @@ extends RefCounted
 # and immutable geometry are reused when streamed cells leave and come back.
 const Models=preload("res://wild/places/models.gd")
 const Harbours=preload("res://wild/places/harbours.gd")
+const Front=preload("res://districts/architecture.gd")
+const Parade=preload("res://districts/procession.gd")
+const Stall=preload("res://districts/trade_stalls.gd")
+const Wards=preload("res://districts/wards.gd")
+const Plans=preload("res://districts/plans.gd")
 const SHAFT=preload("res://wild/places/beam.gdshader")
 const Geo=preload("res://wild/geo.gd")
 # New mainland settlements reuse the coats of arms, roofs and stonework
@@ -93,17 +98,31 @@ func _style(id:int)->int:
 
 func _piece(root:Node3D,id:int,kind:String,p:Vector2,rot:=0.,scale:=1.):
 	var style:=_style(id)
-	var key:=str(style)+"/"+kind
+	# Cache native frontages by district. Several settlements share
+	# heraldry, but their roofs, products and silhouettes are independent.
+	var regional:=kind in ["square","market","fringe","spire","hall","cottage","bastion","temple"]
+	var key:=("ward"+str(id) if regional else str(style))+"/"+kind
 	if not _bank.has(key):
-		var builder=Harbours.new() if style>=Geo.PORT_START or kind=="flotsam" else Models.new()
-		_bank[key]=builder.mesh(style,kind)
+		if kind=="fringe":_bank[key]=Parade.new().fringe(id)
+		elif kind=="market":_bank[key]=Stall.new().table(id,false)
+		elif regional:
+			var model:=Front.new()
+			model.province=id
+			_bank[key]=model.build(Wards.LIST[id][1],Wards.LIST[id][3],kind)
+		else:
+			var builder=Harbours.new() if style>=Geo.PORT_START or kind=="flotsam" else Models.new()
+			_bank[key]=builder.mesh(style,kind)
 	var inst:=MeshInstance3D.new()
 	inst.mesh=_bank[key]
 	inst.material_override=_material
 	inst.position=Vector3(p.x,0.,p.y)
 	inst.rotation.y=rot
 	inst.scale=Vector3.ONE*scale
-	if kind=="square":inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if kind=="square":
+		inst.name="Arrival"
+		inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if kind=="fringe":inst.name="CivicSigns"
+	if kind=="market":inst.name="StreetCounter"
 	root.add_child(inst)
 
 func _lantern(root:Node3D,kind:String):
@@ -180,8 +199,9 @@ func build(id:int,parent:Node3D)->Array:
 	if _style(id)>=Geo.PORT_START:solids.append(Vector3(0,-7.-STEP_BACK,1.10))
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=41791+931*id
+	_piece(parent,id,"square",Vector2.ZERO,Plans.PLANS[id][2],1.061 if id in CITIES else .831)
 	if id in CITIES:
-		_piece(parent,id,"square",Vector2.ZERO)
+		_piece(parent,id,"fringe",Vector2.ZERO)
 		_borders(id,parent)
 	if id==0:
 		_piece(parent,id,"arch",Vector2.ZERO)

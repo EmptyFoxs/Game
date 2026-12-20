@@ -25,8 +25,8 @@ func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 		velocity=Vector2.ZERO
 	var target:=axis.limit_length(1.)*speed
 	var change:=target-velocity
-	var ramp:float=[.074,.13,.155][surface]
-	if target.length_squared()<.001:ramp=[.045,.076,.148][surface]
+	var ramp:float=[.074,.185,.225][surface]
+	if target.length_squared()<.001:ramp=[.045,.065,.094][surface]
 	elif target.dot(velocity)<0.:ramp*=.73
 	var seconds:=change.length()*ramp/maxf(speed,.1)
 	var end:=velocity.move_toward(target,dt*speed/ramp)

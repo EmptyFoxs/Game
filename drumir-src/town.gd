@@ -3,7 +3,7 @@ extends RefCounted
 # Authoritative ground coordinates for routes, touch markers and local map.
 const SPOTS = {"guard": Vector2(20,-2), "merchant": Vector2(8,8), "smith": Vector2(-10,7),
 	"priest":Vector2(0,-12), "gravekeeper":Vector2(-13,-12), "herald": Vector2(3,-3), "gate":Vector2(23,0)}
-const LABELS = {"guard":"Страж", "merchant":"Торговка", "smith":"Кузнец", "priest":"Жрица",
+const LABELS = {"guard":"Страж", "merchant":"Мирра · торговка", "smith":"Кузнец", "priest":"Жрица",
 	"gravekeeper":"Смотритель", "herald":"Глашатай", "gate":"Восточные ворота"}
 const PLACES = {"guard":"Дозор", "merchant":"Рынок", "smith":"Кузница", "priest":"Храм",
 	"gravekeeper":"Кладбище", "herald":"Площадь", "gate":"Ворота"}
@@ -126,7 +126,8 @@ func clear(a:Vector2,b:Vector2,r:float)->bool:
 func spawn_npc(role:String,p:Vector2):
 	var npc=load("res://folk/npc.gd").new()
 	root.add_child(npc)
-	npc.setup(role)
+	if role=="merchant":preload("res://market/shops.gd").dress(npc,0)
+	else:npc.setup(role)
 	npc.position=g.floor_pos(p)
 	var contact:=MeshInstance3D.new()
 	contact.mesh=g.shadow_mesh
@@ -292,7 +293,7 @@ func tick(dt:float):
 			else:stop()
 			return
 		travel=p.direction_to(route[0])
-	var speed:float=5.1*g.build.pace()*(1.+g.gear.speed())*(1.+g.crafting.speed())
+	var speed:float=g.stable.ground_speed(4.7)
 	var delta:Vector2=g.motion.walk(travel,speed,dt,route.is_empty())
 	if not route.is_empty():delta=delta.limit_length(p.distance_to(route[0]))
 	var end:=slide(p,delta,.345)
@@ -354,6 +355,7 @@ func choices()->Dictionary:
 			elif data.courier==3:actions.append(["deliver","Сдать печать"])
 			if data.bag<2:actions.append(["bag","Пояс +1   ·   8 с."])
 			else:text[1]="На поясе уже пять мест для зелий. Больше не унесёшь."
+			actions.append(["special","Лавка Мирры"])
 		"smith":
 			text=["Каждая закалка оружия добавит 12% к урону.","Новый слой брони поглотит ещё 9% урона."]
 			if data.courier==1:
@@ -399,6 +401,9 @@ func transact(cmd:String):
 		visit(cmd)
 		return
 	match cmd:
+		"special":
+			g.life.open_shop()
+			return
 		"leave":
 			last_position=START
 			g.wild.enter(g.wild.START)
