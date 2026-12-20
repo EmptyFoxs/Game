@@ -79,7 +79,7 @@ def run():
     screen("previous-city", Frame.city)
     time.sleep(2)
     adb("shell", "am", "force-stop", package)
-    install_and_launch("game.apk", 15)
+    install_and_launch("game.apk", 16)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -110,7 +110,7 @@ def run():
     tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.10 -> 0.11, saved hero, city, bag, crafting, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.10 -> 0.11.1, saved hero, city, bag, crafting, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

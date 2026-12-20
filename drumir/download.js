@@ -13,10 +13,10 @@ for (const link of document.querySelectorAll('a[data-apk]')) {
       status.textContent = 'Не закрывай страницу. После загрузки проверим файл.';
       update('Загрузка 0%');
       const data = await downloadParts(new URL('android',link.href).href,107940768,
-        'f9264e31374d524da25c49d34689201abee0691389f99f604f0c8339297cfa07',
+        'c602afaaf537ce7c5f17f45797cde7ba1611f3ceaeb72f77e753531c374a22e2',
         v => update(v === 1 ? 'Проверка…' : Math.floor(v*100)+'%'));
       link.href = URL.createObjectURL(new Blob([data], {type:'application/vnd.android.package-archive'}));
-      link.download = 'Echo-Drumir-0.11.apk';
+      link.download = 'Echo-Drumir-0.11.1.apk';
       update('Сохранить APK');
       status.textContent = 'Файл проверен. Если загрузка не началась, нажми «Сохранить APK».';
       link.click();

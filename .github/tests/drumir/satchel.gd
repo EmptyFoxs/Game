@@ -89,6 +89,11 @@ func begin():
 	g.load_profile()
 	check(g.bag.belt=="tea" and g.crafting.stock("tea")==1,"reload")
 	g.hp=50.
+	await frame()
+	# The gate marker used to intercept belt taps on 16:9 and 4:3 screens.
+	var bag_rect:Rect2=g.hud.zones["bag_open"]
+	var belt_rect:Rect2=g.hud.zones["belt_use"]
+	check(bag_rect.get_center().y==belt_rect.get_center().y and belt_rect.position.x>bag_rect.end.x,"belt next to bag")
 	await tap("belt_use")
 	check(g.hp>50. and g.crafting.stock("tea")==0 and g.bag.belt=="","one use")
 	g.command("belt_use")

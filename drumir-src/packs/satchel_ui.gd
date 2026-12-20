@@ -40,7 +40,7 @@ func shortcut(h):
 	var id:String=g.bag.belt
 	if g.crafting.stock(id)<=0:return
 	var spot:=Vector2(h.size.x-84,h.size.y-101)
-	if g.in_city:spot=Vector2(h.size.x-105,h.size.y-230)
+	if g.in_city:spot=p+Vector2(161,0)
 	elif g.paths.can_fight():spot=Vector2(h.size.x-402 if h.touch else h.size.x-78,h.size.y-64)
 	_plate(h,Rect2(spot-Vector2(37,34),Vector2(74,68)),Color("0a141bee"),JADE)
 	h.zones["belt_use"]=Rect2(spot-Vector2(37,34),Vector2(74,68))

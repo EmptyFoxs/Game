@@ -14,7 +14,7 @@ function checkout(secure=true) {
   let corrupt='', remaining=0;
   async function fetch(url,{cache,signal}) {
     const path=new URL(url,'https://example.test/Game/drumir/').pathname.slice('/Game/drumir/'.length);
-    assert.match(path,/^(packs|android)\/0\.(?:9|10b?|11)-\d\d$/);
+    assert.match(path,/^(packs|android)\/0\.(?:9|10b?|11(?:\.1)?)-\d\d$/);
     const list=calls.get(path) || [];
     list.push(cache);
     calls.set(path,list);
@@ -29,9 +29,9 @@ function checkout(secure=true) {
     load:(folder,length,checksum)=>download(folder,length,checksum,n=>samples.push(n))};
 }
 
-const web=['packs',65367760,'0aeacbdfaca9743379a0502fe984f4f1de3a214feaaabb7e4fe5114b1d1f6467'];
-const apk=['https://example.test/Game/drumir/android',107940768,'f9264e31374d524da25c49d34689201abee0691389f99f604f0c8339297cfa07'];
-for(const [spec,bad,parts] of [[web,'packs/0.11-14',15],[apk,'android/0.11-23',24]]) {
+const web=['packs',65368240,'de71663d5d03e774393d487b86bf541c04b7ed14d0f073d7ab245d9c0df11988'];
+const apk=['https://example.test/Game/drumir/android',107940768,'c602afaaf537ce7c5f17f45797cde7ba1611f3ceaeb72f77e753531c374a22e2'];
+for(const [spec,bad,parts] of [[web,'packs/0.11.1-14',15],[apk,'android/0.11.1-23',24]]) {
   test('reload only '+bad+' after one bit changes',async()=>{
     const page=checkout();
     page.damage(bad,1);
@@ -48,9 +48,9 @@ for(const [spec,bad,parts] of [[web,'packs/0.11-14',15],[apk,'android/0.11-23',2
 }
 test('stop on persistent damage and do not report completion',async()=>{
   const page=checkout();
-  page.damage('packs/0.11-00',Infinity);
-  await assert.rejects(page.load(...web),/Повреждён файл packs\/0\.11-00/);
-  assert.deepEqual(page.calls.get('packs/0.11-00'),['default','reload','reload']);
+  page.damage('packs/0.11.1-00',Infinity);
+  await assert.rejects(page.load(...web),/Повреждён файл packs\/0\.11\.1-00/);
+  assert.deepEqual(page.calls.get('packs/0.11.1-00'),['default','reload','reload']);
   assert.ok(!page.samples.includes(1));
 });
 test('reject mixed builds before fetching',async()=>{

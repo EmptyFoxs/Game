@@ -37,14 +37,14 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Проверить установочный файл и подпись версии 0.11
+      - name: Проверить установочный файл и подпись версии 0.11.1
         if: steps.changed.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/Echo-Drumir-0.11.apk"
-          cat drumir/android/{0.11-00,0.9-01,0.9-02,0.9-03,0.9-04,0.11-05,0.9-06,0.9-07,0.9-08,0.9-09,0.9-10,0.11-11,0.11-12,0.11-13,0.11-14,0.11-15,0.11-16,0.11-17,0.11-18,0.11-19,0.11-20,0.11-21,0.11-22,0.11-23} > "$apk"
-          echo "f9264e31374d524da25c49d34689201abee0691389f99f604f0c8339297cfa07  $apk" | sha256sum --check
+          apk="$RUNNER_TEMP/Echo-Drumir-0.11.1.apk"
+          cat drumir/android/{0.11.1-00,0.9-01,0.9-02,0.9-03,0.9-04,0.11.1-05,0.9-06,0.9-07,0.9-08,0.9-09,0.9-10,0.11.1-11,0.11.1-12,0.11.1-13,0.11.1-14,0.11.1-15,0.11.1-16,0.11.1-17,0.11.1-18,0.11.1-19,0.11.1-20,0.11.1-21,0.11.1-22,0.11.1-23} > "$apk"
+          echo "c602afaaf537ce7c5f17f45797cde7ba1611f3ceaeb72f77e753531c374a22e2  $apk" | sha256sum --check
           signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/certs.log"
           grep -F 'certificate SHA-256 digest: df95c505f01c9e60a2b288f8f47d4b7f90b38dd0691e3c088c2854e00a95b734' "$RUNNER_TEMP/certs.log"
@@ -55,16 +55,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=drumir-0.11
-          apk="$RUNNER_TEMP/Echo-Drumir-0.11.apk"
+          tag=drumir-0.11.1
+          apk="$RUNNER_TEMP/Echo-Drumir-0.11.1.apk"
           if git show-ref --verify --quiet "refs/tags/$tag"; then
-            gh release download "$tag" --pattern "Echo-Drumir-0.11.apk" --dir "$RUNNER_TEMP/existing"
-            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.11.apk"
+            gh release download "$tag" --pattern "Echo-Drumir-0.11.1.apk" --dir "$RUNNER_TEMP/existing"
+            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.11.1.apk"
             exit 0
           fi
           gh release create "$tag" "$apk" --target "$GITHUB_SHA" --prerelease \
-            --title "Эхо Друмира · Android 0.11.0" \
-            --notes "Живой Друмир. Рюкзак и пояс, 36 походных рецептов, 12 веток классов, 21 боевое умение. В городах появились мастера с личными просьбами, в дикой местности и пещерах — шесть новых видов врагов. Удар о стену и потеря равновесия меняют тактику боя. Установите поверх 0.10.0, не удаляя приложение. В Ясном городе нажмите «Рюкзак», затем «Ремесло»."
+            --title "Эхо Друмира · Android 0.11.1" \
+            --notes "Живой Друмир. Рюкзак и пояс, 36 походных рецептов, 12 веток классов, 21 боевое умение. В городах появились мастера с личными просьбами, в дикой местности и пещерах — шесть новых видов врагов. Удар о стену и потеря равновесия меняют тактику боя. На городской площади кнопка пояса теперь рядом с рюкзаком. Установите поверх 0.10.0 или 0.11.0, не удаляя приложение. В Ясном городе нажмите «Рюкзак», затем «Ремесло»."
 
   build:
     if: github.ref == 'refs/heads/main'

@@ -25,7 +25,10 @@ func street():
 			if at.distance_to(now)>1:h.draw_dashed_line(at,now,Color("ffe7a99a"),2.6,9)
 			at=now
 	var in_range:String=t.nearest()
-	var occupied:=[Rect2(27,104,280,245),Rect2(s.x-278,105,260,202)]
+	# Keep both UI columns clear of city labels and their padded touch areas.
+	var left:=Rect2(20,99,340 if g.bag.belt!="" else 252,283)
+	var right:=Rect2(s.x-290,99,280,283)
+	var occupied:=[]
 	h.button("world_open","Открытый мир",Vector2(s.x-153,136),250,true,59)
 	h.button("gear_open","Снаряжение",Vector2(s.x-153,203),250,false,55)
 	h.button("trail_map","Кампания",Vector2(148,136),223,false,56)
@@ -38,6 +41,9 @@ func street():
 			if key==active:
 				var delta:Vector2=(point-c).normalized()
 				var pin:Vector2=c+delta*minf((c.x-72)/maxf(absf(delta.x),.01),(c.y-175)/maxf(absf(delta.y),.01))
+				var hit:=Rect2(pin-Vector2.ONE*34,Vector2.ONE*68)
+				if hit.intersects(left):pin.x=left.end.x+36.
+				elif hit.intersects(right):pin.x=right.position.x-36.
 				h.draw_circle(pin,20,DARK)
 				h.draw_circle(pin,19,h.GOLD,false,1.3,true)
 				h.draw_colored_polygon(PackedVector2Array([pin+delta*14,pin-delta*8+delta.orthogonal()*8,pin-delta*8-delta.orthogonal()*8]),h.HIGHLIGHT)
@@ -46,11 +52,12 @@ func street():
 		var text:String=t.LABELS[key]
 		var w:float=h.BODY.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+36.
 		var box:=Rect2(point-Vector2(w*.5,18),Vector2(w,36))
+		var near_menu:=box.grow_individual(4,14,4,50).intersects(left) or box.grow_individual(4,14,4,50).intersects(right)
+		if near_menu:box.position.y=left.end.y+14.
 		for taken in occupied:
-			if taken.intersects(box):
-				if box.position.x<265 and box.position.y<234:box.position.y=taken.end.y+8
-				elif taken.position.x>s.x-279:box.position.y=taken.end.y+8
-				else:box.position.y-=42
+			if taken.intersects(box):box.position.y+=42. if near_menu else -42.
+		if box.grow_individual(4,14,4,50).intersects(left):box.position.x=left.end.x+5.
+		if box.grow_individual(4,14,4,50).intersects(right):box.position.x=right.position.x-5.-box.size.x
 		occupied.append(box)
 		plate(box,h.GOLD if key==active else Color("78786e"))
 		if key==active:
