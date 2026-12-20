@@ -4,7 +4,7 @@ const drumirVersion = '0.10';
 const drumirBuild = {
   "packs": {
     "bytes": 65163460,
-    "sha256": "0ddb5bc147994ef1db9199a1ad43d15297bc8fe1b3e72993fd7040f59c69f675",
+    "sha256": "bd60888f4b5445dba9e43dd3377d845a71ab7d0dd71e38bc547896baae7f019f",
     "parts": [
       "f0cbd0a8b79fc4fe5b668774973e0b03f4800b6591feb488392e96638c25492b",
       "45318ad63e89b17b929dc60fadf8ebfb3cbbd87dd4aad783bb878d26c605f7ef",
@@ -18,9 +18,9 @@ const drumirBuild = {
       "72bcf928e74155d97da626413fc68687e676d4c0e2f400ff315022ca0010deb4",
       "55281e52717d0d7a105a912d53d0cfe279b88873a70141fe073a1117f92d6e44",
       "91832aab2b7d740988612b6569aab8d99e9189ff017d377a6bb24080d152c32e",
-      "c4af39996f84477b3d5d40398b7b0570e79cc1e8f026954602e759bfb78f16f3",
+      "0fd122180d4fd32f89fb88b1f697dfda7d15f25b3eb28e1a0ac56941da53226e",
       "65ce974e10805659be0da73acd60301874a0f47aab36e0010a5d832112906015",
-      "9963f08ad5521053c70e8c4d9bbdcfa92a60d873860528a7238939f25362676c"
+      "9281bceb0c3ad08ea7347a6856c49a218a44024667e168e837648506fc7c060b"
     ],
     "reuse": {
       "1": "0.9",
@@ -32,7 +32,9 @@ const drumirBuild = {
       "7": "0.9",
       "8": "0.9",
       "9": "0.9",
-      "10": "0.9"
+      "10": "0.9",
+      "12": "0.10b",
+      "14": "0.10b"
     }
   },
   "android": {

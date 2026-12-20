@@ -201,9 +201,9 @@ func _portrait(h,p:Vector2,c:Color):
 		if i%6==0:h.gem(center+dir*205.,5,c)
 		else:h.draw_line(center+dir*202.,center+dir*209.,Color(c,.42),1.,true)
 	if is_instance_valid(view):h.draw_texture_rect(view.get_texture(),Rect2(p+Vector2(10,12),Vector2(451,492)),false)
-	h.button("castbook_left","↶",p+Vector2(63,539),82,false,55)
+	h.button("castbook_left","↺",p+Vector2(63,539),82,false,55)
 	h.button("castbook_zoom","Во весь рост" if zoom else "Ближе",p+Vector2(235,539),222,false,55)
-	h.button("castbook_right","↷",p+Vector2(407,539),82,false,55)
+	h.button("castbook_right","↻",p+Vector2(407,539),82,false,55)
 
 func _copy(h,p:Vector2,text:String,height:float):
 	var size:=21
