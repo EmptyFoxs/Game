@@ -6,21 +6,21 @@ const MOVES=[
 	["Отражение",1,9,13.,0.,"Невредимость на 1,4 с. Блок снова готов."],
 	["Разлом",0,16,11.,3.8,"55 урона вокруг. Оглушение на 1,4 с."],
 	["Цепь молний",6,22,10.,7.,"До 3 целей по 52 урона. Даёт заряд на 3 с."],
-	["Печать Тени",3,16,12.,7.,"+40% урона по цели на 6 с. Тень готова."],
+	["Печать Тени",3,16,12.,7.,"+40% урона по цели на 6 с. Сброс отката Тени."],
 	["Укус",7,11,11.,3.6,"48 урона. Верни 15% от запаса здоровья."],
-	["Картечь",8,15,12.,4.,"37 урона по кругу. Порох снова готов."],
+	["Картечь",8,15,12.,4.,"37 урона по кругу. Сброс отката пороха."],
 	["Клятва",4,12,16.,0.,"Восстанови 24% здоровья за 6 с."],
 	["Казнь",0,14,9.,4.,"60 урона. Вдвое больше ниже 40% здоровья цели."],
 	["Ледостав",6,19,12.,4.7,"28 урона по кругу. Заморозка на 2,4 с."],
 	["Перелив",5,0,15.,0.,"Верни 40% маны. +30% урона на 5 с."],
 	["Финт",7,10,9.,0.,"Перекат готов. Следующий удар за 2,2 с сильнее на 50%."],
-	["Ядовитая игла",3,13,9.,6.,"Пять порций яда по 18 урона за 5 с."],
+	["Ядовитая игла",3,13,9.,6.,"Пять порций яда по 18 урона за 4,25 с."],
 	["Живая броня",2,10,13.,0.,"Получай на 45% меньше урона в течение 5 с."],
 	["Стяжка",8,12,8.,5.,"Притяни обычных врагов. Всем по 30 урона."],
 	["Боевой клич",5,18,16.,0.,"Удары быстрее на 30% и сильнее на 20% на 6 с."],
 	["Звёздный луч",0,14,6.,8.,"64 урона по одной цели. По цели с зарядом — 80."],
 	["Пепел",8,24,13.,5.,"Огненный круг наносит 72 урона всем рядом."],
-	["Двойник",2,18,18.,0.,"Тень готова. Невредимость на 2 с."],
+	["Двойник",2,18,18.,0.,"Сброс отката Тени. Невредимость на 2 с."],
 	["Выпад",5,8,6.,4.2,"52 урона. По оглушённой цели на 50% больше."],
 	["Дымовая завеса",2,13,14.,0.,"Невредимость на 1,8 с. Откат пороха −4 с."],
 	["Веер клинков",0,16,12.,5.3,"По 47 урона всем рядом. Лечение по 4 за цель."],
@@ -32,7 +32,7 @@ const MOVES=[
 	["Сверхновая",8,24,14.,7.,"Взрыв в радиусе 2,6 м. 58 урона, с зарядом молнии — 82."],
 	["Крюк",7,11,10.,5.6,"32 урона и притяжение. Следующий удар за 2,4 с сильнее на 50%."],
 	["Пороховая мина",8,14,12.,0.,"Мина на 5 с. Взрыв при сближении, 58 урона и оглушение на 1,2 с."],
-	["Приговор",3,16,11.,5.8,"Удар по цели с наименьшей долей здоровья. 72 урона, с ядом — 105."]
+	["Приговор",3,16,11.,5.8,"Цель с наименьшей долей здоровья. 72 урона, с ядом — 105."]
 ]
 const NEED=[1,1,5,9,3,7,12]
 const COLORS={
@@ -53,6 +53,7 @@ var regen:=0.
 var mark={}
 var exposed:=0.
 var poison={}
+const POISON_SECONDS:=4.25
 var poison_steps:=0
 var poison_wait:=0.
 var poison_damage:=0.
@@ -85,7 +86,7 @@ func clear():
 	pulse=0.
 
 func _live(f)->bool:
-	return not f.is_empty() and not f.dead and is_instance_valid(f.node) and not f.node.is_queued_for_deletion()
+	return not f.is_empty() and not f.dead and not f.get("veiled",false) and is_instance_valid(f.node) and not f.node.is_queued_for_deletion()
 
 func tick(g,dt:float):
 	if charge_time>0.:
@@ -111,7 +112,7 @@ func tick(g,dt:float):
 	_tick_fields(g,dt)
 	if poison_steps<=0:return
 	poison_wait-=dt
-	while poison_wait<=0. and poison_steps>0:
+	while poison_wait<=.000001 and poison_steps>0:
 		if not _live(poison) or g.hp<=0:
 			poison_steps=0
 			break
@@ -149,12 +150,6 @@ func _hit(g,f,amount:float,tint:Color,stun:=0.,circle:=true,epicenter=null):
 		f.stun=maxf(f.stun,stun)
 		f.wind=0.
 	if circle:g.ring(at,.86,tint,.28)
-
-func _beam(g,a:Vector3,b:Vector3,color:Color,size:=.16,life:=.28):
-	var axis:=Vector3.UP if absf(a.y-b.y)<.8 else Vector3.RIGHT
-	var half:=axis*size*.5
-	g.effects.append({"type":"steel","a":PackedVector3Array([a-half,a+half]),
-		"b":PackedVector3Array([b-half,b+half]),"life":life,"max":life,"color":color})
 
 func _focus(f)->Vector3:
 	return f.node.position+Vector3.UP*(1.42 if f.kind=="boss" else 1.04)
@@ -292,11 +287,18 @@ func _hook(g,f,power:float):
 		f.shove=point.direction_to(anchor)*sqrt(pull*(40. if f.kind=="knight" else 36.))
 	g.counter_time=maxf(g.counter_time,2.4)
 
-func _sentence(g,targets:Array,power:float):
+func poisoned(f)->bool:
+	return poison_steps>0 and _live(poison) and poison.node==f.node
+
+func sentence_target(targets:Array):
 	var prey=targets[0]
 	for f in targets:
 		if f.hp*prey.maximum<prey.hp*f.maximum:prey=f
-	var empowered:bool=poison_steps>0 and _live(poison) and poison.node==prey.node
+	return prey
+
+func _sentence(g,targets:Array,power:float):
+	var prey=sentence_target(targets)
+	var empowered:=poisoned(prey)
 	var cut:=_cue(g,29,.74,prey)
 	cut.boost=empowered
 	_hit(g,prey,(105. if empowered else 72.)*power,COLORS[29],0.,false)
@@ -394,17 +396,10 @@ func use(p,slot:int)->bool:
 	p.cd[slot]=p.delay(slot)
 	var power:float=p.power()
 	var surge:=false
+	g.visual14.emit_cast(id,targets)
 	if id<21 and id not in [2,15]:g.ring(origin,minf(4.5,maxf(1.3,spec[4])),tint,.48)
 	if id>=21:g.sound.play(SOUNDS[id-21])
 	else:g.sound.play("chime" if id==15 else ["heavy","rune","thrust"][g.build.job])
-	var start:Vector3=g.hero.position+Vector3.UP*1.17
-	if id in [3,4,7,11,18]:
-		var end:Vector3=targets[0].node.position+Vector3.UP
-		_beam(g,start,end,tint,.15)
-	if id in [1,5,13,16,20]:
-		for i in 3:
-			g.effects.append({"type":"slash","p":origin,"dir":Vector2.UP.rotated(i*TAU/3.),
-				"radius":spec[4],"life":.32,"max":.32,"side":1 if id==13 else 0,"color":tint})
 	match id:
 		0:
 			g.invulnerable=maxf(g.invulnerable,1.4)

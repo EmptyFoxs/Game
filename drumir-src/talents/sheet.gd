@@ -73,7 +73,7 @@ func _paths(p,h,top:Vector2):
 		h.zones["talent_path"+str(b)]=rect
 		p.medallion(h,at+Vector2(53,58),33,id,tint)
 		_text(h,p.NAMES[id],at+Vector2(105,29),31,tint,h.TITLE,255,0.)
-		_text(h,"Выбрано" if chosen else "Выбрать",at+Vector2(488,29),18,tint if chosen else h.GOLD,h.BODY,102,1.)
+		_text(h,"Выбрано" if chosen else ("Бой" if p.swap_lock>0. else "Выбрать"),at+Vector2(488,29),18,tint if chosen else h.GOLD,h.BODY,102,1.)
 		for i in 2:
 			_text(h,p.BONUS[id][i],at+Vector2(105,63+i*23),19,h.IVORY,h.BODY,390,0.)
 
@@ -279,6 +279,7 @@ func _loadout(p,h,top:Vector2):
 		var need:int=data[3] if passive else p.need(n)
 		var status:="С уровня "+str(need) if not available else "Выбрать"
 		if placed>=0 and (passive or p.equipped(placed)):status="Ячейка "+str(placed+1)
+		elif available and p.swap_lock>0.:status="Бой"
 		h.words(status,Vector2(at.x+763,title.y),19,color,h.BODY,1.)
 		if passive:
 			for line in 2:
@@ -323,5 +324,13 @@ func draw(p,h):
 			h.button("talent_none","Без пути",c+Vector2(122,302),153,false,62)
 			h.button("talent_reset","Вернуть очки",c+Vector2(322,302),204,false,62)
 			tip="У каждой ветки свои очки, умения и два набора."
-	_text(h,tip,c+Vector2(-599,302),19,h.IVORY,h.BODY,810 if p.tab else 626,0.)
+	if p.swap_lock>0.:
+		tip="Смена через %s с без урона. Закрой меню для отсчёта."%("%.1f"%(ceilf(p.swap_lock*10.)/10.)).replace(".",",")
+		for cmd in h.zones.keys():
+			if not cmd.begins_with("talent_") or p.editable(cmd):continue
+			var r:Rect2=h.zones[cmd]
+			if cmd.begins_with("talent_kit") or cmd.begins_with("talent_add") or cmd.begins_with("talent_sub") or cmd in ["talent_reset","talent_none","talent_remove"]:
+				h.draw_colored_polygon(h.bevel(r,9),Color("0b142494"))
+			h.zones.erase(cmd)
+	_text(h,tip,c+Vector2(-599,302),19,h.GOLD if p.swap_lock>0. else h.IVORY,h.BODY,810 if p.tab else 626,0.)
 	h.button("talent_back","Назад",c+Vector2(523,302),154,true,62)

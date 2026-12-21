@@ -13,7 +13,12 @@ void fragment(){
 	vec3 tint=mix(COLOR.rgb,vec3(.98,1.,1.),heart*.88);
 	ALBEDO=OUTPUT_IS_SRGB ? tint : pow(tint,vec3(2.2));
 	ALPHA=clamp((heart+.42*edge+.42*halo*halo)*COLOR.a,0.,1.);
-	if(UV.y>1.5){
+	if(UV.y>2.5){
+		vec2 xy=UV*2.0-vec2(1.,7.);
+		float falloff=max(0.,1.-dot(xy,xy));
+		ALBEDO=OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb,vec3(2.2));
+		ALPHA=COLOR.a*falloff*falloff*falloff;
+	}else if(UV.y>1.5){
 		vec3 stroke=mix(pow(COLOR.rgb,vec3(1.67)),vec3(1.),.35*heart);
 		ALBEDO=OUTPUT_IS_SRGB ? stroke : pow(stroke,vec3(2.2));
 		ALPHA=clamp((.74*heart+.44*edge+.59*halo*halo)*COLOR.a,0.,1.);

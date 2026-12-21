@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b151b">
+<title>Семь легенд · Эхо Друмира 0.14.0</title>
+<meta name="description" content="Как открыть тайники, пройти две охоты и сравнить наборы в Друмире. 30 эффектов в игре и 4 320 расчётов урона по классам.">
+<link rel="icon" href="index.icon.png">
+<style>
+:root{color-scheme:dark;--bg:#0a1219;--edge:#34424b;--fg:#f3edde;--muted:#b0c3cd;--gold:#efc587;--aqua:#91dfd2;--panel:#111f29}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.56 system-ui,sans-serif}
+main,header,footer,nav{width:min(1120px,92%);margin:auto}
+a{color:var(--aqua);text-underline-offset:4px}
+button,a,select,summary{touch-action:manipulation}
+button,select,header a{font:inherit;border:1px solid var(--edge);background:var(--panel);color:var(--fg);padding:.6em .9em;border-radius:6px}
+select,button{cursor:pointer;min-height:46px}
+header,footer,nav,.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header{padding:16px 0;gap:10px}
+header a,nav a{text-decoration:none}
+header .logo{font:23px Georgia,serif;border:0;padding:0;background:none;color:var(--gold);margin-right:auto}
+.apk,button[aria-pressed=true]{color:#20190e;background:var(--gold);border-color:var(--gold)}
+a:hover,button:hover{filter:brightness(1.16)}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:4px}
+.hero{position:relative;isolation:isolate;display:grid;align-items:center;min-height:clamp(390px,39vw,545px);background:#081019;overflow:hidden;border-block:1px solid var(--edge)}
+.hero:before{content:"";z-index:-1;position:absolute;inset:0;background:linear-gradient(90deg,#081019 0%,#081019 22%,#08101935 63%,#08101900),url(v14/spell02.webp) center left calc(50% + min(21vw,295px))/cover no-repeat}
+.hero>div{width:min(1120px,92%);margin:auto;padding:40px 0}
+.hero p{max-width:440px;color:var(--fg);font-size:clamp(16px,1.75vw,19px)}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;line-height:1.07;text-wrap:balance;margin:0 0 .43em}
+h1{font-size:clamp(54px,7.6vw,94px);letter-spacing:-.045em;margin:.19em 0}
+h1 i{color:var(--gold)}
+h2{font-size:clamp(34px,5vw,54px);letter-spacing:-.02em}
+h3{font-size:clamp(27px,3vw,34px);color:var(--gold);margin-top:.28em}
+.over{display:block;text-transform:uppercase;color:var(--gold);font-size:12px;font-weight:650;letter-spacing:.16em;margin-bottom:10px}
+p{color:var(--muted);max-width:74ch;margin:.5em 0 1em}
+strong{font-weight:600;color:var(--fg)}
+nav{padding:16px 0 0;gap:14px 28px}
+nav a{font-size:15px;padding:7px 0;color:var(--fg);border-bottom:1px solid #efc58777}
+section{padding:clamp(32px,5vw,70px) 0;border-bottom:1px solid var(--edge)}
+.events{display:grid;grid-template-columns:30% 1fr;gap:clamp(16px,3vw,40px);margin-top:26px}
+#routes{display:flex;flex-flow:column;gap:6px}
+#routes button{text-align:left;padding:14px 12px;display:flex;align-items:center;gap:13px}
+#routes button span{font:italic 18px Georgia,serif;opacity:.72;min-width:22px}
+small,.sub{color:var(--muted);font-size:14px}
+figure{margin:0;min-width:0}
+img,video{display:block;max-width:100%;width:100%;height:auto;background:#070f15;border:1px solid var(--edge);border-radius:7px}
+#scene,#shot{aspect-ratio:2.02/1;object-fit:contain}
+#scene{margin-bottom:20px}
+#lore,#meters{color:var(--aqua);font-weight:500}
+#places span{letter-spacing:.09em}
+#routeSelect{display:none}
+#routeSelect select,select{width:100%;min-width:0;max-width:100%}
+#how{font-size:17px;margin-bottom:10px}
+#tip{padding-left:16px;border-left:2px solid #efc58795;margin-bottom:0}
+#tip a{display:inline-block;margin-top:6px}
+.video-grid,.skill-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:clamp(16px,3vw,40px);align-items:center;margin:26px 0}
+.skill-grid{grid-template-columns:1fr 1.6fr;margin:0}
+label{font-size:14px;color:var(--muted);display:block;min-width:0}
+label select{display:block;margin:5px 0 14px;font-size:16px}
+.chooser{padding:20px;border:1px solid var(--edge);border-radius:8px;background:#0d1a23}
+.chooser h3{margin-top:20px}
+.controls{margin-top:22px;display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:0 14px}
+.tableWrap{overflow-x:auto;border:1px solid var(--edge);border-radius:6px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:12px;text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left;white-space:normal}
+th{background:#1b2c36;font-weight:500;color:var(--gold)}
+td{border-top:1px solid #293a44}
+tbody tr:nth-child(odd){background:var(--panel)}
+td:nth-child(3){font-weight:650}
+.up{color:var(--aqua)}.down{color:#ffae93}
+#result{color:var(--aqua);font-size:16px;margin:4px 0 12px}
+#more{margin:8px 0}
+details{margin-top:20px;max-width:85ch}
+summary{color:var(--gold);cursor:pointer}
+.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:0 40px}
+.rules p{border-top:1px solid var(--edge);padding-top:16px}
+footer{padding:26px 0 56px}
+footer small{margin-right:auto}
+[hidden]{display:none!important}
+@media(max-width:790px){
+ .events,.skill-grid,.video-grid,.rules{grid-template-columns:1fr}
+ #routes{display:none}#routeSelect{display:block}
+ .hero:before{background:linear-gradient(180deg,transparent 0,transparent 21vw,#081019ef 40vw,#081019 46vw),url(v14/spell02.webp) center top / 100% auto no-repeat}
+ .hero>div{padding:clamp(140px,38vw,255px) 0 18px}
+ .hero p{max-width:35em}.hero h1 br{display:none}
+ .controls{grid-template-columns:1fr 1fr}.controls label:last-child{grid-column:span 2}
+ .skill-grid figure{grid-row:1}
+ #scene,#shot{aspect-ratio:auto}
+ .chooser{padding:14px}header{font-size:14px}header .logo{font-size:20px}
+ header a{padding:.58em .68em}
+ nav{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+ .tableWrap{margin-inline:-2%}th,td{padding:10px 6px;font-size:13px}
+ .bonus{display:none}
+}
+@media(max-width:410px){header .logo{font-size:18px}header{gap:6px}nav a{font-size:13px}.controls{display:block}h1{font-size:46px}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="../">Эхо Друмира</a><a href="./">Играть</a><a class="apk" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.14.0/Echo-Drumir-0.14.0.apk">Скачать APK</a></header>
+<div class="hero"><div><span class="over">EmptyFoxs &nbsp; / &nbsp; Обновление 0.14.0</span><h1>Семь <br><i>легенд</i></h1>
+<p>Вымани червя из песка, найди лаз в стене или выйди против троих с одним факелом. В городе открой <strong>«Приключения» → «Легенды»</strong>.</p>
+<a href="android.html">Обновить игру на Android · 109 МБ</a></div></div>
+<nav><a href="#places">События</a><a href="#effects">Эффекты умений</a><a href="#balance">Сравнить наборы</a><a href="#movement">Движение и бой</a></nav>
+<main>
+<noscript><p>Включи JavaScript для выбора события и сравнения приёмов. <a href="https://github.com/EmptyFoxs/Game/blob/main/drumir-src/README.md">Открыть текстовый путеводитель</a></p></noscript>
+<section id="places">
+<span class="over">01 &nbsp; / &nbsp; Путеводитель</span>
+<h2>Куда отправиться</h2>
+<p>Выбери событие. Внизу указаны книга и глава, которые подсказали идею. Условия боя, числа и награды придуманы для игры.</p>
+<div class="events">
+<div id="routes" role="group" aria-label="Легенды"></div>
+<label id="routeSelect">Событие<select id="place"></select></label>
+<figure aria-live="polite"><a id="still" href="v14/tournament.webp"><img id="scene" src="v14/tournament.webp" alt="Турнир Ветеранов на арене"></a>
+<figcaption><small id="lore"></small><h3 id="placeTitle"></h3><p id="how"></p><p id="tip"></p></figcaption></figure>
+</div></section>
+<section id="effects">
+<span class="over">02 &nbsp; / &nbsp; Магия и сталь</span>
+<h2>Как узнать приём в бою</h2>
+<div class="video-grid">
+<video src="v14/spells.mp4" controls muted loop playsinline preload="none" poster="v14/spell15.webp" aria-label="Шесть эффектов в замедленной записи боя"></video>
+<div><p>У <strong>«Цепи молний»</strong> разряд бежит от цели к цели. У <strong>«Звёздного луча»</strong> золотая звезда собирается над одним противником. Попади лучом по заряженной цели за три секунды, чтобы увеличить базовый урон с 64 до 80.</p>
+<small>В ролике из игры также показаны «Пепел», «Веер клинков», «Ледостав» и «Сверхновая». Бой замедлен.</small></div></div>
+<div class="skill-grid"><div class="chooser">
+<label>Класс<select id="artClass"></select></label><label>Активное умение<select id="move"></select></label>
+<div aria-live="polite"><small id="meters"></small><h3 id="skillName"></h3><p id="desc"></p></div>
+<div class="row"><button id="prev" aria-label="Предыдущий приём">←</button><button id="next" aria-label="Следующий приём">Дальше →</button><small id="slide"></small></div>
+</div><figure><a id="shotLink" href="v14/spell02.webp"><img id="shot" src="v14/spell02.webp" alt="Цепь молний" loading="lazy"></a></figure></div>
+</section>
+<section id="balance"><span class="over">03 &nbsp; / &nbsp; 4 320 боёв на стенде</span><h2>Сравни два приёма</h2>
+<p>Выбери специализацию и противников. В каждой строке герой в первую очередь пытается применить левый приём. Урон в секунду приведён для одних и тех же условий до и после обновления.</p>
+<div class="controls">
+<label>Класс<select id="job"></select></label><label>Специализация<select id="path"></select></label>
+<label>Цели<select id="mode"><option>Босс со 100% здоровья</option><option>Трое рядом</option><option>Босс с 35% здоровья</option><option>Трое врассыпную</option></select></label>
+<label>Первый приём<select id="first"></select></label><label>Второй приём<select id="second"></select></label>
+<label>Сортировка<select id="order"><option>Урон в секунду</option><option>Урон за первые 3 с</option><option>Оглушение</option><option>Мана в конце</option></select></label></div>
+<div id="result" role="status">Загружаю результаты…</div>
+<div class="tableWrap"><table><thead><tr><th>Приоритет</th><th>0.13</th><th>0.14</th><th>Разница</th><th class="bonus">За 3 с</th><th class="bonus">Стан, с</th><th class="bonus">Мана</th></tr></thead><tbody id="data"></tbody></table></div>
+<div class="row"><button hidden id="more">Показать все</button><button id="clear">Сбросить фильтры</button><a id="csv" download="drumir-0.14.0.csv">Скачать CSV</a></div>
+<details><summary>Как считали урон и что означают цифры</summary>
+<p>На каждую из 12 специализаций приходится 90 порядков применения двух разных приёмов в четырёх ситуациях. Высший эльф 22-го уровня с талантами 5/5/5, стандартными характеристиками, без экипировки. В каждом бою 20 секунд, 60 шагов в секунду. Один и тот же порядок обычных атак, Тени и пороха. Мана и здоровье полные в начале опыта. Абсолютный урон за 3 секунды, общее время оглушения и остаток маны приведены для 0.14.0.</p>
+<p>Босс стоит в 1,37 м. В группе суммируются урон и время оглушения трёх неподвижных целей. Верхний предел оглушения тройки за 20 с равен 60 с. Ответных атак нет. Для сравнения выживаемости и парирования пройди Турнир Ветеранов.</p>
+<p>Контрольные бои без активных умений исключены из таблицы. Ранжирование по урону не учитывает выгоду лечения и уклонений. <a href="https://github.com/EmptyFoxs/Game/tree/main/.github/tests/balance13">Код стенда</a> · <a href="balance.html">Архив замеров 0.13</a></p></details>
+</section>
+<section id="movement"><span class="over">04 &nbsp; / &nbsp; Условия боя</span><h2>Что изменилось в управлении</h2>
+<div class="rules">
+<p><strong>Перекат.</strong> В первой трети движения можно поправить курс стиком примерно на 26°. После этого герой завершит перекат в выбранном направлении.</p>
+<p><strong>Верхом и на воде.</strong> На галопе оставляй запас для поворота. Драккар входит в поворот шире лёгкой лодки. Камера чуть смещается вперёд по ходу движения.</p>
+<p><strong>Противники.</strong> Тяжёлых зверей сложнее оттолкнуть. Бойцы разгоняются и тормозят перед разворотом. Лучник при отходе держит героя в поле зрения.</p>
+<p><strong>Смена набора.</strong> После нанесённого или полученного урона нужно четыре секунды без попаданий. В паузе можно читать умения. Отсчёт продолжится, когда вернёшься в игру.</p>
+<p><strong>Крушитель.</strong> «Гроза великанов» даёт 4% за ранг против главарей вместо 6%. «Рассечение» по-прежнему прибавляет 12% к третьему удару за ранг.</p>
+<p><strong>Посох и клинок.</strong> Серия полных выстрелов Чернокнижника теперь наносит 34 / 34 / 48 базового урона, серия Дуэлянта — 28 / 30 / 45. Если при выпуске заряда маны не хватает, посох даёт искру.</p>
+<p><strong>Рунный порох.</strong> После «Картечи» можно нажать кнопку второго броска во время полёта первого. Когда первый заряд взорвётся, герой бросит следующий в указанную сторону.</p>
+<p><strong>Яд и «Приговор».</strong> Пять порций яда действуют 4,25 секунды. Подсветка появляется, когда «Приговор» готов и выберет именно отравленного врага. Базовый урон тогда растёт с 72 до 105.</p>
+</div></section>
+</main>
+<footer><small>EmptyFoxs · Эхо Друмира 0.14.0</small><a href="skills.html">Города и классы</a><a href="lands.html">Земли</a><a href="balance.html#book">Книжные главы</a><a href="./">К игре ↑</a></footer>
+<script src="legends14.js"></script>
+</body></html>

@@ -6,9 +6,11 @@ var velocity:=Vector2.ZERO
 var recoil:=Vector2.ZERO
 var mode:=-1
 var g
+var look_ahead:=Vector2.ZERO
 
 func setup(game):g=game
 func stop():
+	look_ahead=Vector2.ZERO
 	velocity=Vector2.ZERO
 	mode=-1
 func reset():
@@ -46,6 +48,13 @@ func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 	if surface==1:
 		# Wet ground softens sharp course corrections, never forward speed.
 		traction-=.13*clampf(g.wild.climate._wet+.6*g.wild.climate._snow,0.,1.)
+	# Reduce side grip on a larger hull, but preserve the responsive
+	# braking distance when the thumb releases the stick.
+	var rudder:=1.
+	if surface==2:
+		rudder-=.095*clampi(g.stable.ship,0,2)
+	elif surface==1:
+		rudder-=.1*smoothstep(.6,1.,g.stable.momentum)
 	var brake:float=reference*traction/STOP[surface]
 	if target.length_squared()<.000001:
 		var coasting:=_axis(velocity.length(),0.,brake,dt)
@@ -54,16 +63,37 @@ func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 		return facing*coasting.y
 	var forward:=target.normalized()
 	var right:=forward.orthogonal()
-	var side:=_axis(velocity.dot(right),0.,reference*traction/SIDE[surface],dt)
+	var side:=_axis(velocity.dot(right),0.,reference*traction*rudder/SIDE[surface],dt)
 	var along:=velocity.dot(forward)
 	# A reversal has two phases. Stop before pushing off in the other
 	# direction, without wasting the rest of the tick or sliding sideways.
 	var t:=minf(dt,maxf(0.,-along)/brake)
 	var back:=_axis(along,0.,brake,t)
 	var rate:float=brake if back.x>target.length() else reference/DRIVE[surface]
-	var thrust:=_axis(back.x,target.length(),rate,dt-t)
+	# The thrust along a new heading shares the available grip with drift.
+	# Without the cap, full diagonal thrust could boost a ship on a tight tack.
+	var capacity:=sqrt(maxf(0.,maxf(velocity.length_squared(),reference*reference)-side.x*side.x))
+	var thrust:=_axis(back.x,minf(capacity,target.length()),rate,dt-t)
 	velocity=forward*thrust.x+right*side.x
 	return forward*(back.y+thrust.y)+right*side.y
+
+# Travel-facing camera lead only. A change of camera never changes aim,
+# enemy detection or navigation, and a blocked rider cannot pull the camera.
+func ahead(dt:float)->Vector2:
+	var goal:=Vector2.ZERO
+	if g.wild.active and mode>0 and g.page=="" and not g.wild.harvest.active() and g.state=="run":
+		goal=velocity.limit_length(9.)*(.153 if mode==2 else .104)
+	look_ahead=look_ahead.lerp(goal,1.-exp(-maxf(dt,0.)*5.5))
+	return look_ahead
+
+# Early input can trim the roll by at most 26 degrees. Its length, immunity
+# and recovery are unchanged, and the feet commit after the first third.
+func roll(start:Vector2,axis:Vector2,old:float,now:float)->Vector2:
+	var window:=clampf(now/.32,0.,1.)-clampf(old/.32,0.,1.)
+	if window<=0. or axis.length_squared()<.10:return start
+	var angle:=start.angle_to(axis)
+	if absf(angle)>2.59:return start
+	return start.rotated(clampf(angle,-.45*window,.45*window))
 
 func steer(requested:Vector2,actual:Vector2):
 	# A wall removes the component into its surface, leaving tangent speed.
@@ -93,6 +123,28 @@ func _integrate(unit,v:Vector2,drag:float,dt:float)->Vector2:
 	if missing.length_squared()>.0000001 and next.dot(missing)>0.:
 		next=next.slide(missing.normalized())
 	return next
+
+# Non-pack combatants brake to turn. Keep strafing archers facing their
+# target. Never animate steps the navigation surface rejected.
+func approach(f,request:Vector2,aim:Vector2,dt:float):
+	var before:Vector2=g.xz(f.node.position)
+	var v:Vector2=f.get("stride",Vector2.ZERO)
+	var braking:=v.dot(request-v)<0.
+	var accel:float=(32. if braking else 23.)*(.74 if f.kind=="boss" else 1.)
+	var finish:=v.move_toward(request,dt*accel)
+	var t:=minf(dt,v.distance_to(request)/accel)
+	var step:=finish*dt+(v-finish)*(.5*t)
+	if step.length_squared()>.00000001:g.move_unit(f.node,step)
+	var moved:Vector2=g.xz(f.node.position)-before
+	var lost:=step-moved
+	if lost.length_squared()>.0000001 and finish.dot(lost)>0.:
+		finish=finish.slide(lost.normalized())
+	f.stride=finish
+	var moving:=moved.length_squared()>.01*dt*dt
+	var axis:=aim if f.kind=="archer" else moved
+	if axis.length_squared()>.0000001:
+		f.node.rotation.y=rotate_toward(f.node.rotation.y,atan2(-axis.x,-axis.y),dt*(7.5 if f.kind=="boss" else 11.))
+	f.node.pose(dt,"run" if moving else "idle",0.)
 
 func tick(dt:float):
 	if not recoil.is_zero_approx():
@@ -147,8 +199,8 @@ func transfer(a,b,n:Vector2):
 	if src==null or dst==null:return
 	var closing:float=(src.shove-dst.shove).dot(n)
 	if closing<2.1:return
-	var inv_a:=_inverse_mass(src.kind)
-	var inv_b:=_inverse_mass(dst.kind)
+	var inv_a:=mob_inverse(src)
+	var inv_b:=mob_inverse(dst)
 	if inv_a+inv_b<.001:return
 	var impulse:=n*(1.12*closing/(inv_a+inv_b))
 	src.shove-=impulse*inv_a
@@ -157,6 +209,11 @@ func transfer(a,b,n:Vector2):
 		if f.kind!="boss":
 			f.stun=maxf(f.stun,.18)
 			load_guard(f,.16)
+# Wild animals already have a body mass for pursuit. Use it on impact as
+# well. The arena and ordinary combatants retain their familiar weights.
+func mass(f)->float:
+	return clampf(float(f.get("pack",{}).get("mass",1.)),.67,1.75)
+func mob_inverse(f)->float:return _inverse_mass(f.kind)/mass(f)
 func _inverse_mass(kind:String)->float:
 	if kind=="boss":return 0.
 	return 1.22 if kind=="archer" else .92

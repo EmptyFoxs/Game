@@ -149,6 +149,7 @@ func paint(h):
 	elif not allowed():_fit(h,"Начни прогулку с площади или из городского квартала",p.x+309,o.y+631,674,h.GOLD,h.BODY,22)
 	else:
 		var same:bool=walking() and g.locals.level==index
-		_fit(h,"Пройдено  %d / %d"%[completed,Book.WALKS.size()],p.x-20,o.y+631,286,h.GOLD,h.BODY,22,0.)
+		if index==2:h.button("vet_open","Турнир",o+Vector2(666,631),260,true,61)
+		else:_fit(h,"Пройдено  %d / %d"%[completed,Book.WALKS.size()],p.x-20,o.y+631,286,h.GOLD,h.BODY,22,0.)
 		if same:h.button("folio_follow","К отметке" if count_at(index)<3 else "Следующее место",o+Vector2(1024,631),372,true,61)
 		else:h.button("folio_go","Начать прогулку",o+Vector2(1024,631),372,true,61)

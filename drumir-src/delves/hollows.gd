@@ -38,7 +38,7 @@ func _mesh(root:Node3D,model:ArrayMesh,label:String)->MeshInstance3D:
 	root.add_child(part)
 	return part
 
-func build(root:Node3D,region:int,level:int,layout:=0)->Dictionary:
+func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	_timer=0.
 	_lids.clear()
 	_traps.clear()
@@ -53,7 +53,8 @@ func build(root:Node3D,region:int,level:int,layout:=0)->Dictionary:
 	_material.set_shader_parameter("relief",Relief)
 	_material.set_shader_parameter("magma",map.theme=="ember")
 	_material.set_shader_parameter("woodland",map.theme=="grove")
-	var builder=Landmarks.new()
+	var builder=preload("res://delves/annex.gd").new() if annex else Landmarks.new()
+	if annex:builder.carve(map,region==20 and layout==Plan.Vault.ID)
 	builder.draw(map)
 	if not _grain:
 		var noise:=FastNoiseLite.new()
@@ -70,29 +71,30 @@ func build(root:Node3D,region:int,level:int,layout:=0)->Dictionary:
 	_lamps=builder.lights
 	_halation(root)
 	_mesh(root,builder.finish(),"Галереи")
-	_portcullis=_mesh(root,Mason.new().grille(),"Решётка")
-	var v:Vector2=map.result.gate.get_center()
-	_portcullis.position=Vector3(v.x,0,v.y)
-	_switch=_mesh(root,Mason.new().handle(),"Рычаг")
-	var lid:=Mason.new().lid()
-	for s in map.result.sites:
-		match s.key:
-			"secret":_switch.position=Vector3(s.pos.x,.67,s.pos.y)
-			"relic":
-				_relic=_mesh(root,Mason.new().relic(),"Реликвия")
-				_relic.position=Vector3(s.pos.x,1.58,s.pos.y)
-				_relic.hide()
-			"chest","chest2":
-				var top:=_mesh(root,lid,s.key)
-				top.position=Vector3(s.pos.x,.63,s.pos.y)+Vector3(.0,.0,-.36).rotated(Vector3.UP,.49)
-				top.rotation.y=.49
-				_lids[s.key]=top
-	var spikes:=Mason.new().spikes()
-	for p in map.result.traps:
-		var hazard:=_mesh(root,spikes,"Ловушка%d"%_traps.size())
-		hazard.position=Vector3(p.x,0,p.y)
-		_traps.append(hazard)
-	_switch.rotation.z=-.66
+	if not annex:
+		_portcullis=_mesh(root,Mason.new().grille(),"Решётка")
+		var v:Vector2=map.result.gate.get_center()
+		_portcullis.position=Vector3(v.x,0,v.y)
+		_switch=_mesh(root,Mason.new().handle(),"Рычаг")
+		var lid:=Mason.new().lid()
+		for s in map.result.sites:
+			match s.key:
+				"secret":_switch.position=Vector3(s.pos.x,.67,s.pos.y)
+				"relic":
+					_relic=_mesh(root,Mason.new().relic(),"Реликвия")
+					_relic.position=Vector3(s.pos.x,1.58,s.pos.y)
+					_relic.hide()
+				"chest","chest2":
+					var top:=_mesh(root,lid,s.key)
+					top.position=Vector3(s.pos.x,.63,s.pos.y)+Vector3(.0,.0,-.36).rotated(Vector3.UP,.49)
+					top.rotation.y=.49
+					_lids[s.key]=top
+		var spikes:=Mason.new().spikes()
+		for p in map.result.traps:
+			var hazard:=_mesh(root,spikes,"Ловушка%d"%_traps.size())
+			hazard.position=Vector3(p.x,0,p.y)
+			_traps.append(hazard)
+		_switch.rotation.z=-.66
 	_flame=OmniLight3D.new()
 	_flame.name="Свет фонаря"
 	_flame.omni_range=4.2
@@ -116,7 +118,7 @@ func disarm(i:int):
 func tick(dt:float,focus:Vector2):
 	if not is_instance_valid(_flame):return
 	_timer+=dt
-	if _relic.visible:
+	if is_instance_valid(_relic) and _relic.visible:
 		_relic.position.y=1.58+.086*sin(_timer*2.7)
 		_relic.rotation.y=_timer
 	_material.set_shader_parameter("focus",focus)

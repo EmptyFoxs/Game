@@ -142,7 +142,7 @@ func _process(dt: float) -> void:
 		arcana.begin(cam)
 		clock += dt
 		for f in game.foes:
-			if f.dead: continue
+			if f.dead or f.get("veiled",false): continue
 			if f.has("hunt"):game.trail.ai.warn(self,f)
 			if f.style!="sigil" and f.wind > f.duration*.34:
 				var t := clampf((1.-f.wind/f.duration)/.66,0.,1.)
@@ -167,6 +167,9 @@ func _process(dt: float) -> void:
 				stroke(e.p,e.dir,e.radius,e.side,t,pigment(e.color))
 			elif e.type == "ring":
 				burn(e.p,Vector2.DOWN,e.radius*(1.-.91*pow(1.-t,2.6)),3,t,pigment(e.color))
+			if e.type=="signature" or e.type=="lightning" or e.type=="starlight" or e.type=="technique":
+				game.visual14.paint(arcana,e,game.quality==0)
+		game.visual14.status(arcana,game.quality==0)
 		arcana.finish()
 		if not game.powder_mark.is_empty():
 			burn(game.powder_mark.target,Vector2.DOWN,game.POWDER_RADIUS,1,game.powder_mark.time/game.POWDER_FLIGHT,Color("ffcb69"))
@@ -310,7 +313,7 @@ func _draw() -> void:
 		if cam.is_position_in_frustum(game.floor_pos(a.p)+Vector3.UP): bolt(a)
 	var labels:Array[Rect2]=[]
 	for f in game.foes:
-		if f.dead or cam.is_position_behind(f.node.position): continue
+		if f.dead or f.get("veiled",false) or cam.is_position_behind(f.node.position): continue
 		var p: Vector2 = game.xz(f.node.position)
 		if f.kind != "boss" or game.wild.active or f.get("pressure",0.)>0. or f.get("breach",0.)>0.:
 			var at:=project(p,2.30).round()

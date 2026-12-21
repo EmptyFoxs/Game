@@ -167,7 +167,7 @@ func breaker():
 	check(g.combo==2 and first.stun>=.8 and first.shove.length()>5.,"Third blow knocks away")
 	check(first.hp==500-roundi(32.*g.build.damage(false))-roundi(35.*g.build.damage(false))-roundi(54.*g.build.damage(false)*1.36),"Breaker bonus only on third")
 	first.kind="boss"
-	check(is_equal_approx(g.paths.blade_damage(first,0,false,100.),118.),"Anti-boss perk")
+	check(is_equal_approx(g.paths.blade_damage(first,0,false,100.),112.),"Anti-boss perk")
 
 func storm():
 	var first=setup(2)
@@ -176,7 +176,7 @@ func storm():
 	g.foes[2].node.position=FORWARD*5.+Vector3.LEFT*2.95
 	g.action(0,UP)
 	tick(43)
-	check(first.hp<500 and g.foes[1].hp==500-roundi(32.*g.build.damage(true)*.6),"Storm splash")
+	check(first.hp<500 and g.foes[1].hp==500-roundi(34.*g.build.damage(true)*.6),"Storm splash")
 	check(g.foes[2].hp==500,"Storm splash falloff limit")
 	g.mana=0.
 	var old:float=g.foes[1].hp
@@ -205,7 +205,7 @@ func shade():
 	g.launch_spell(g.hero,UP,0,true)
 	tick(20)
 	check(g.mana==11.,"Shadow restores mana")
-	check(first.hp==before-roundi(32.*g.build.damage(true)*.72*1.54),"Shadow extra damage")
+	check(first.hp==before-roundi(34.*g.build.damage(true)*.72*1.54),"Shadow extra damage")
 
 func blood():
 	var first=setup(4)
@@ -216,7 +216,7 @@ func blood():
 	g.action(0,UP)
 	tick(40)
 	check(g.hp==before+10,"Blood heals")
-	check(first.hp==249-roundi(26.*g.build.damage(false)*1.3),"Blood extra damage")
+	check(first.hp==249-roundi(28.*g.build.damage(false)*1.3),"Blood extra damage")
 	check(g.paths.blade_damage(first,0,true,50.)==50. and g.hp==before+10,"Echo cannot double leech")
 	first.hp=250
 	check(g.paths.blade_damage(first,0,false,50.)==50. and g.hp==before+10,"Strict health threshold")

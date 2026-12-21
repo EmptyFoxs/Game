@@ -103,6 +103,7 @@ func test():
 	g.town.data.silver=121
 	g.wild.known[1]=true
 	g.wild.depleted["herbs"]=4242.
+	g.hunts14.trophies=5
 	g.save_game()
 	g.command("pause")
 	g.command("title")
@@ -127,6 +128,11 @@ func test():
 		check(cfg.get_value("explore","empty").get("herbs")==4242.,"float")
 		check(cfg.get_value("city","position") is Vector2,"vector")
 		check(cfg.get_value("beacons","voyage").wheels is Vector2i,"beacon puzzle")
+		check(cfg.get_value("hunts14","trophies",0)==5,"hunt trophies survive transfer")
+		for value in [-1,8,"5"]:
+			cfg.set_value("hunts14","trophies",value)
+			check(g.profiles.transfer.decode(g.profiles.transfer.encode(cfg))==null,"reject invalid trophy set")
+		cfg.set_value("hunts14","trophies",5)
 		cfg.set_value("district","at","invalid")
 		check(not g.profiles.import_hero(g.profiles.transfer.encode(cfg)),"reject invalid position")
 		cfg.set_value("district","at",Vector2.ZERO)

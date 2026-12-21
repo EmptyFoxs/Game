@@ -20,6 +20,7 @@ const RADII = [66,47,48,47,39,42]
 const OFFSETS = [Vector2(130,125),Vector2(102,266),Vector2(272,97),Vector2(232,218),Vector2(366,165),Vector2(322,301)]
 
 var game
+var version_label:String="v"+str(ProjectSettings.get_setting("application/config/version"))
 var town_ui = preload("res://town_ui.gd").new()
 var creator = preload("res://creator.gd").new()
 var rotate_id := -20
@@ -111,6 +112,7 @@ func _input(event):
 		if event.pressed and key==KEY_ESCAPE:
 			if game.page=="" and game.hp>0:game.command("pause")
 			elif game.page=="workshop":game.close_gear()
+			elif game.page in ["legends14","arena14","vein14"] and game.menu_back():return
 			elif game.wild.back():return
 			elif game.page in ["talk","journal","atlas"]:game.command("resume")
 			elif game.page=="talents":game.command("talent_back")
@@ -191,13 +193,13 @@ func press(id:int,pos:Vector2):
 			rotate_id=id
 			rotate_start=pos.x
 		return
-	if game.page!="" or game.hp<=0:return
+	if game.page!="" or game.hp<=0 or game.hunts14.finished():return
 	for i in (0 if game.in_city or game.wild.sail() or (game.locals.active and not game.locals.hostile()) else OFFSETS.size()):
 		var hit:bool=pos.distance_to(size-OFFSETS[i])<RADII[i]+10 if touch else skill_rect(i).grow_individual(4,4,4,22).has_point(pos)
 		if hit:
 			trigger(id,i,pos)
 			return
-	if not touch and Rect2(size.x*.5-194,size.y-108,388,108).has_point(pos):return
+	if not touch and Rect2(size.x*.5-230,size.y-108,460,108).has_point(pos):return
 	if touch and stick_id==-20 and pos.x<minf(size.x*.42,540.) and pos.y>size.y*.4:
 		stick_id=id
 		if game.in_city:game.town.stop()
@@ -455,7 +457,7 @@ func title_screen():
 	var links_y:=y+(292 if game.has_save else 226)
 	story_link("prologue","Пролог",Vector2(x,links_y))
 	menu_icon("sound",Vector2(size.x-57,51))
-	words("EmptyFoxs     ·     v0.13.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
+	words("EmptyFoxs     ·     "+version_label,Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
 
 func modal(page:String):
 	var c:=size*.5
@@ -527,7 +529,7 @@ func modal(page:String):
 			var points:int=game.wild.trade.free_points()
 			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
-			words("%s    ·    %d FPS в игре    ·    v0.13.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
+			words("%s    ·    %d FPS в игре    ·    %s"%[game.renderer,game.play_fps,version_label],c+Vector2(0,-123),18,BLUE)
 			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
 			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)
@@ -535,7 +537,7 @@ func modal(page:String):
 			button("zoom","Вид · "+["Обычный","Ближе","Дальше"][game.zoom_mode],c+Vector2(128,84),236,false,60)
 			button("sheet","Персонаж",c+Vector2(-128,154),236,false,60)
 			button("help","Управление",c+Vector2(128,154),236,false,60)
-			button("journal" if game.in_city else "home","План города" if game.in_city else ("Отступить" if game.siege.active else "В город"),c+Vector2(-128,224),236,false,60)
+			button("journal" if game.in_city else "home","План города" if game.in_city else ("Отступить" if game.siege.active else ("К месту старта" if game.hunts14.active else "В город")),c+Vector2(-128,224),236,false,60)
 			button("title","В главное меню",c+Vector2(128,224),236,false,60)
 		"help":
 			var rows=[
@@ -610,33 +612,34 @@ func bar(p:Vector2,w:float,ratio:float):
 		gem(p+Vector2(x,7),3,GOLD)
 
 func skill_rect(i:int)->Rect2:
-	return Rect2(roundf(size.x*.5)+(i-2)*72-30,size.y-94,60,60)
+	return Rect2(roundf(size.x*.5)+(i-2.5)*72-30,size.y-94,60,60)
 
 func desktop_skills():
 	var c:=Vector2(roundf(size.x*.5),size.y-61)
-	var bg:=Rect2(c-Vector2(190,45),Vector2(380,98))
+	var bg:=Rect2(c-Vector2(226,45),Vector2(452,98))
 	draw_colored_polygon(bevel(bg.grow(4),12),Color(INK,.62))
 	draw_leather(bg,.11)
 	rim(bg,10,GOLD,BRASS)
 	rim(bg.grow(-4),8,Color(BRASS,.58),Color(BRASS,.37))
 	for side in [-1,1]:
-		var at:=c+Vector2(side*190,0)
+		var at:=c+Vector2(side*226,0)
 		gem(at,10,BRASS)
 		gem(at,8,INK)
 		gem(at,4,HIGHLIGHT)
+		if side==1:continue
 		draw_line(at+Vector2(side*11,0),at+Vector2(side*56,0),Color(GOLD,.7),1.0)
 		draw_line(at+Vector2(side*11,3),at+Vector2(side*44,0),Color(BRASS,.9),1.0,true)
 		gem(at+Vector2(side*59,0),3,BRASS)
-	for i in 5:
+	for i in KEYMAP.size():
 		var slot:=skill_rect(i)
 		var p:=slot.get_center()
 		var hot:=slot.grow_individual(4,4,4,22).has_point(hover)
 		var pressed:=held.values().has(i)
-		var cd:float=game.cooldown[i]
+		var cd:float=game.powder_cd if i==5 else game.cooldown[i]
 		var unavailable:bool=cd>0 or (i==4 and game.potions==0)
 		var edge:=HIGHLIGHT if hot or pressed else Color("ad8650")
 		draw_colored_polygon(bevel(slot.grow(3),6),Color("050505"))
-		draw_texture_rect(ART[attack_icon() if i==0 else i],slot.grow(-4 if pressed else -1),false)
+		draw_texture_rect(ART[attack_icon() if i==0 else (8 if i==5 else i)],slot.grow(-4 if pressed else -1),false)
 		rim(slot.grow(2),6,edge,Color("604222"))
 		rim(slot,5,Color("4f3723"),edge)
 		if unavailable:
@@ -648,12 +651,18 @@ func desktop_skills():
 			var tag:=p+Vector2(19,-18)
 			draw_circle(tag,11,Color(INK,.94),true,-1,true)
 			words(str(game.potions),tag,16,GOLD)
-		words(SHORTCUTS[i],p+Vector2(0,41),15,HIGHLIGHT if pressed or hot else IVORY)
+		var key:String=SHORTCUTS[i]
+		if i==5 and not game.powder_mark.is_empty():
+			var queued:bool=game.powder_mark.has("next_dir")
+			key+=" · Ждёт" if queued else " · Летит"
+			var progress:float=clampf(game.powder_mark.time/game.POWDER_FLIGHT,0.,1.)
+			draw_rect(Rect2(slot.position+Vector2(0,55),Vector2(slot.size.x*progress,4)),BLUE if queued else GOLD)
+		words(key,p+Vector2(0,41),14 if i==5 else 15,HIGHLIGHT if pressed or hot else IVORY)
 		if hot:
 			var tooltip:=Rect2(p-Vector2(95,86),Vector2(190,38))
 			draw_colored_polygon(bevel(tooltip,6),Color(INK,.93))
 			rim(tooltip,6,BRASS,BRASS)
-			words(SKILLS[i],tooltip.get_center(),18,IVORY)
+			words(["Удар мечом","Удар посохом","Удар клинком"][game.build.job] if i==0 else SKILLS[i],tooltip.get_center(),18,IVORY)
 
 func attack_icon()->int:
 	return [0,6,7][game.build.job]
@@ -664,7 +673,7 @@ func obscures(body:Vector2,i:int)->bool:
 
 func over_enemy(i:int)->bool:
 	for f in game.foes:
-		if f.dead:continue
+		if f.dead or f.get("veiled",false):continue
 		var point:Vector3=f.node.position+Vector3.UP*.95
 		if not game.camera.is_position_behind(point) and obscures(game.camera.unproject_position(point),i):return true
 	return false
@@ -692,6 +701,8 @@ func controls():
 		var r:float=RADII[i]
 		if held.values().has(i):r-=3
 		var t:float=game.powder_cd if i==5 else game.cooldown[i]
+		var airborne:bool=i==5 and not game.powder_mark.is_empty()
+		var queued:bool=airborne and game.powder_mark.has("next_dir")
 		var ready:bool=t<=0 and not (i==4 and game.potions==0) and not (i==3 and game.history.is_empty())
 		if over_enemy(i):
 			# Keep the touch hitbox and cooldown feedback, reveal the enemy behind the icon.
@@ -705,12 +716,14 @@ func controls():
 			if i==0:mark=["Меч","Посох","Рапира"][game.build.job]
 			if i==4:mark=str(game.potions)+" шт."
 			if t>0:mark="%.1f"%t
+			if airborne:mark="Ждёт" if queued else "Летит"
 			draw_colored_polygon(bevel(Rect2(tag-Vector2(32,12),Vector2(64,24)),5),Color(INK,.77))
 			words(mark,tag,16,IVORY)
 			continue
 		if i==5:
 			medallion(p,r,8,Color("ed9b47"))
-			words("Порох",p+Vector2(0,r+16),15,IVORY)
+			var caption:="В очереди" if queued else ("В полёте" if airborne else "Порох")
+			words(caption,p+Vector2(0,r+16),15,GOLD if airborne else IVORY)
 		else:medallion(p,r,attack_icon() if i==0 else i,(BLUE if i==3 else GOLD) if ready else Color("576272"))
 		if not ready:
 			draw_circle(p,r,Color(INK,.75),true,-1,true)
@@ -718,6 +731,9 @@ func controls():
 				var duration:float=[1,.83,1.04,8 if game.gift==1 else 12,1.6,game.POWDER_DELAY][i]
 				draw_arc(p,r,-PI*.5,-PI*.5+TAU*(1-t/duration),42,BLUE,3.6,true)
 				words("%.1f"%t if t<2 else str(ceili(t)),p,25)
+		if airborne:
+			var flight:float=clampf(game.powder_mark.time/game.POWDER_FLIGHT,0.,1.)
+			draw_arc(p,r+3,-PI*.5,-PI*.5+TAU*flight,36,HIGHLIGHT if queued else GOLD,3.,true)
 		if i==0 and game.build.job==1 and game.mana>=game.SPELL_COST:
 			draw_arc(p,r+5,0,TAU,50,Color("c699ff"),3.2,true)
 			gem(p+Vector2(0,-r),8,Color("b99dfb"))
@@ -812,7 +828,7 @@ func foe_signals()->Array:
 	var here:Vector3=game.hero.position+Vector3.UP*.95
 	var center:=size*.5
 	for f in game.foes:
-		if f.dead:continue
+		if f.dead or f.get("veiled",false):continue
 		var body:Vector3=f.node.position+Vector3.UP*.95
 		if not cam.is_position_behind(body) and in_play_area(cam.unproject_position(body)):continue
 		var rel:=cam.global_transform.basis.inverse()*(body-here)
@@ -853,6 +869,10 @@ func _draw():
 		medallion(size*.5-Vector2(0,163),93,5)
 		words("Поверни экран",size*.5+Vector2(0,49),90,IVORY,TITLE)
 		words("Для игры нужен горизонтальный режим",size*.5+Vector2(0,155),41,GOLD)
+	elif game.arena14.active or game.page=="arena14":game.arena14.draw(self)
+	elif game.page=="legends14":game.legends14.paint(self)
+	elif game.page=="vein14":game.markets14.draw(self)
+	elif game.page=="" and game.hunts14.active:game.hunts14.hud(self)
 	elif game.page=="create":creator.paint()
 	elif game.page=="title":title_screen()
 	elif game.page=="folio":game.folio.paint(self)
@@ -892,6 +912,7 @@ func _draw():
 		if game.red>0:draw_rect(Rect2(Vector2.ZERO,size),Color(.8,0,0,minf(game.red,.23)))
 		game.wild.marker_overlay(self)
 		game.wild.atlas.hud(self)
+		game.markets14.hud(self)
 		game.locals.shortcuts(self)
 		menu_icon("pause",Vector2(size.x-57,51))
 		menu_icon("sound",Vector2(size.x-130,51))
@@ -903,7 +924,7 @@ func _draw():
 		game.locals.shortcuts(self)
 	elif game.page=="":battle()
 	else:modal(game.page)
-	if size.x>=size.y and game.page=="" and game.hp>0 and game.has_save:
+	if size.x>=size.y and game.page=="" and game.hp>0 and game.has_save and not game.arena14.active:
 		game.domain.shortcut(self)
 		game.bag.ui.shortcut(self)
 		game.bag.ui.slots(self)

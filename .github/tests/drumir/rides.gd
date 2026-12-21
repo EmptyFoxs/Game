@@ -26,6 +26,9 @@ func handling(surface:int):
 	var ramp:float=m.DRIVE[surface]
 	var brake:float=m.STOP[surface]
 	var skid:float=m.SIDE[surface]
+	# A one-second 90 degree turn loses lateral velocity over the
+	# rated time for the hull. Forward acceleration stays independent.
+	if surface==2:skid/=[1.,.905,.810][s.ship]
 	for hz in [30,60,120]:
 		var tag:=" / %d @%d"%[surface,hz]
 		var dt:float=1./hz

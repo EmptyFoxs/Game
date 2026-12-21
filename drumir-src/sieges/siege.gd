@@ -35,6 +35,8 @@ var kills:=0
 var squad:Array[Dictionary]=[]
 var following:=true
 var shots:Array[Dictionary]=[]
+const Tide=preload("res://legends/markets_water.gd")
+var tide:=Tide.new()
 var support=preload("res://sieges/support.gd").new()
 var fort:Fortress
 var overlay:=Overlay.new()
@@ -53,6 +55,7 @@ func setup(game):
 func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	unload()
 	active=true
+	tide=Tide.new()
 	region=i
 	defending=defend
 	var lord:int=g.politics.owner(i)
@@ -148,7 +151,9 @@ func _spawn(role:String,p:Vector2,sapper:=false)->Dictionary:
 	if g.alive_count()>=6:return {}
 	var boss:=role=="warden"
 	var size:=.605 if boss else .35
-	if not g.locals.valid(p,size):
+	# The second sapper wave runs into a prepared flood. Other units
+	# keep the normal dry spawn search. The tide resolves before AI.
+	if not (sapper and tide.remain>0. and tide.lane.has_point(p)) and not g.locals.valid(p,size):
 		for n in 12:
 			var q:=p+Vector2.from_angle(n*TAU/12.)*1.72
 			if g.locals.valid(q,size):
@@ -293,7 +298,7 @@ func engage(f:Dictionary,dt:float)->bool:
 	var victim:={}
 	if outside:
 		mode="gate"
-		target=Vector2(clampf(p.x,-fort.width+.52,fort.width-.52),1.01)
+		target=tide.route(Vector2(clampf(p.x,-fort.width+.52,fort.width-.52),1.01))
 	else:
 		var dist:=hero.distance_to(p)
 		if f.kind=="archer":return true
@@ -482,6 +487,7 @@ func tick(dt:float):
 			g.note("Вылазка с флангов!",2.2)
 		if gate_hp<=.0 or (defending and stage_time>=PHASE_TIME):_breach()
 	elif phase==1 and not captain.is_empty() and captain.dead:_standard()
+	tide.tick(self,dt)
 	barrage_wait-=dt
 	if barrage_wait<=.0 and phase<2:
 		var p:=hero_pos()
@@ -550,6 +556,7 @@ func command(cmd:String)->bool:
 	if not active or g.page!="" or not cmd.begins_with("siege_"):return false
 	if _ended:return true
 	var key:=cmd.substr(6)
+	if tide.command(self,key):return true
 	if key=="support":support.use(self)
 	elif key=="order":
 		following=not following
@@ -566,3 +573,4 @@ func hud(h):
 	if active:
 		overlay.paint(self,h)
 		support.paint(self,h)
+		tide.paint(self,h)

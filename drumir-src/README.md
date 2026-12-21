@@ -1,16 +1,38 @@
 # Эхо Друмира
 
-EmptyFoxs · Android и браузер 0.13.1 · код версии Android 20
+EmptyFoxs · Android и браузер 0.14.0 · код версии Android 21
 
-[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.13.1](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.13.1/Echo-Drumir-0.13.1.apk) · [Резервная загрузка](https://emptyfoxs.github.io/Game/drumir/android.html)
+[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.14.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.14.0/Echo-Drumir-0.14.0.apk) · [Резервная загрузка](https://emptyfoxs.github.io/Game/drumir/android.html)
 
-Чтобы сохранить героя из 0.13.0 на Android, установите обновление поверх игры. Весь мир и ресурсы входят в один APK. Версия 0.8 остаётся отдельной игрой.
+Установите APK поверх версии 0.13.1 без удаления приложения. Герои и их снаряжение сохранятся. В браузере свой прогресс. Для переноса героя между устройствами выберите «Герои» в главном меню и сохраните код персонажа. В него входят и трофеи охоты.
+
+## [Семь легенд в 0.14.0](https://emptyfoxs.github.io/Game/drumir/legends.html)
+
+На площади откройте **«Приключения» → «Легенды»**. В справочнике есть условия каждого события, кнопка перехода, название книги и глава.
+
+| Событие | Как пройти |
+|---|---|
+| Турнир Ветеранов | Выберите специализацию, подготовьте два набора и по очереди выступите против одной тройки. Когда Ловчий исчезнет, подойдите к голубым следам с факелом. Судья сравнит время, урон, потерю здоровья, расход маны и прерванные атаки. Временные усиления возвращаются при выходе. |
+| Песчаный червь | Выманите его к опоре моста во Фронтире. За убийство получите клык. На другой охоте поставьте метку и пройдите мимо фонтана к логову за кристаллом миража. |
+| Король василисков | В Пещерах Арха при 3% здоровья король на 6 секунд уходит под защиту базальта. Прервите обе атаки сородичей, чтобы разбить панцирь раньше. |
+| Тайники Клопа | После первого сундука проверьте план этажа. У «Сквозняка» войдите в боковую комнату. Поймайте три штифта отмычкой, примените свиток или разбейте петли и победите двух сторожей. В 85 обычных ярусах и 35 больших залах спрятаны 120 тайников. |
+| Сердце Хроноса | В большом зале «Часы без стрелок» поднимите решётку и запустите испытание. Три ниши открываются по очереди на четыре секунды. Шипы ускоряются. Собранные кристаллы сохраняются между попытками. |
+| Водяной портал | В начале штурма или обороны выберите русло слева или справа от ворот. Вода смывает сапёров и 10 секунд перекрывает путь обеим сторонам. Один раз за осаду. |
+| Аукцион координат | Подойдите к кристаллу или эссенции вне боя. Если автоматически началась добыча, отмените её. Сравните предложения двух кланов. Проданная жила занята до восстановления. |
+
+### Бой и движение
+
+- Бонус «Грозы великанов» против главарей снижен с 6% до 4% за ранг. Базовая серия посоха составляет 34 / 34 / 48, клинка — 28 / 30 / 45. Для сильного выстрела нужна мана и при замахе, и при выпуске заряда.
+- Менять комплект, приёмы, пассивные умения и ветку можно через четыре секунды после последнего нанесённого или полученного урона. Меню показывает оставшееся время. На паузе оно не убывает.
+- После «Картечи» можно поставить повторный бросок в очередь во время полёта первого заряда. «Приговор» подсвечивается, когда отравленная цель получит повышенный урон.
+- В начале переката можно немного изменить направление. Сила отбрасывания зависит от массы зверя. На полном ходу скакун и тяжёлое судно поворачивают по более широкой дуге. Камера смотрит немного вперёд.
+- [Все 30 эффектов и короткая запись боя](https://emptyfoxs.github.io/Game/drumir/legends.html#effects) · [Сравнение 4 320 пар и сценариев на стенде](https://emptyfoxs.github.io/Game/drumir/legends.html#balance). Данные 0.14.0 сняты в Godot на 22-м уровне с шагом 1/60 с за 20 секунд. Описание условий и стенд доступны в [тестах баланса](../.github/tests/balance13/).
 
 ## [Руны и рычаги в 0.13.1](https://emptyfoxs.github.io/Game/drumir/balance.html#roots)
 
 У закрытого сундука и рычага можно выбрать переход к нужной руне. В «Корнях первоцвета» откройте план и начните с юго-востока. Текущая цель подсвечена золотым. Нажмите её вверху экрана для автоматического движения. После попадания в ловушку герой продолжит путь, если выжил и рядом нет боя. Противники за стеной больше не блокируют взаимодействие.
 
-[Подбор умений](https://emptyfoxs.github.io/Game/drumir/balance.html#compare-kit) сравнивает 90 вариантов для каждой из 12 специализаций в четырёх ситуациях. Доступны экспорт CSV и [методика проверки](../.github/tests/balance13/). Боевые характеристики 0.13.0 сохранены.
+[Подбор умений](https://emptyfoxs.github.io/Game/drumir/balance.html#compare-kit) сравнивает 90 вариантов для каждой из 12 специализаций в четырёх ситуациях. Доступны экспорт CSV и [методика проверки](../.github/tests/balance13/). Эта страница хранит результаты для 0.13.0 и 0.13.1.
 
 ## [Города и умения в 0.13.0](https://emptyfoxs.github.io/Game/drumir/skills.html)
 
@@ -199,7 +221,7 @@ Android 0.12.1, код версии 18. При первом запуске вы 
 
 ## Сборка
 
-Проект открывается в Godot 4.8 с шаблоном Android той же версии. Используется стандартный экспорт Android, пакет io.github.emptyfoxs.drumir, код версии 19. На ARM64 выбран Vulkan Mobile с резервным OpenGL ES, для x86_64 выбран OpenGL ES Compatibility. Ключей и паролей в проекте нет. Чтобы Android принял обновление, его нужно подписать тем же сертификатом, что и ранее установленный пакет.
+Проект открывается в Godot 4.8 с шаблоном Android той же версии. Используется стандартный экспорт Android, пакет io.github.emptyfoxs.drumir, код версии 21. На ARM64 выбран Vulkan Mobile с резервным OpenGL ES, для x86_64 выбран OpenGL ES Compatibility. Ключей и паролей в проекте нет. Чтобы Android принял обновление, его нужно подписать тем же сертификатом, что и ранее установленный пакет.
 
 ## Проверка из корня репозитория
 
@@ -207,7 +229,7 @@ Android 0.12.1, код версии 18. При первом запуске вы 
 
 ```bash
 godot --headless --path drumir-src --import
-for suite in newareas beasts talents roam story packs play save portrait salvage climate pearls beacons routes profiles saga life districts delves mounts journey arsenal trail_save riddles portraits politics sieges journeys_books architecture bestiary residents crafting mastery nature motion satchel domain market frontier dangers species spellcraft quarters deposits fauna harvest regions topography traction vaults scenery catacombs skyline alliance arts courts loadouts pedestrians regalia rides
+for suite in newareas beasts talents roam story packs play save portrait salvage climate pearls beacons routes profiles saga life districts delves mounts journey arsenal trail_save riddles portraits politics sieges journeys_books architecture bestiary residents crafting mastery nature motion satchel domain market frontier dangers species spellcraft quarters deposits fauna harvest regions topography traction vaults scenery catacombs skyline alliance arts courts loadouts pedestrians regalia rides interactions vault_touch arena14 chambers14 hunts14 legends14 markets14 skills14 visual14 annex_routes14
 do
   godot --headless --path drumir-src --fixed-fps 60 --script "$PWD/.github/tests/drumir/$suite.gd" || exit 1
 done
@@ -228,6 +250,6 @@ node --test .github/tests/drumir/download.mjs
 
 ## Файлы релиза
 
-Фрагменты установщиков и ресурсов 0.6–0.8 перенесены без изменения в [архив сборок](../.github/archive/drumir). Они больше не участвуют в публикации сайта.
+Фрагменты установщиков и ресурсов 0.6–0.8 и 0.10–0.11.1 перенесены без изменения в [архив сборок](../.github/archive/drumir). На сайте остаются общие блоки 0.9 и версии с 0.12.0.
 
-Файл `drumir/files.js` содержит размеры и контрольные суммы установщика и комплекта ресурсов для браузера. Каждый неизменившийся фрагмент используется повторно по ссылке из поля `reuse`. Точный список для сборки APK указан в `.github/workflows/drumir.yml`. Сценарий для эмулятора Android 14 в `.github/checks/drumir-android.py` создаёт героя в 0.12.1, устанавливает 0.13.0 поверх игры и открывает сохранение.
+Файл `drumir/files.js` содержит размеры и контрольные суммы установщика и комплекта ресурсов для браузера. Каждый неизменившийся фрагмент используется повторно по ссылке из поля `reuse`. Точный список для сборки APK указан в `.github/workflows/drumir.yml`. Сценарий для эмулятора Android 14 в `.github/checks/drumir-android.py` создаёт героя в 0.13.1, устанавливает 0.14.0 поверх игры и открывает сохранение.

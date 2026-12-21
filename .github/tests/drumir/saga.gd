@@ -16,6 +16,8 @@ var pictures:=OS.get_environment("CAPTURE")
 class Expedition:
 	var saga=Saga.new()
 	var page:=""
+	var arena14:={"active":false}
+	var hunts14:={"active":false}
 	var build:={"hero_name":"Константин Чернов"}
 	var locals:={"region":0,"kind":"city","active":false}
 	var wild:

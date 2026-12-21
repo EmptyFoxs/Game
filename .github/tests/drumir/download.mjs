@@ -14,7 +14,7 @@ function checkout(secure=true) {
   let corrupt='', remaining=0;
   async function fetch(url,{cache,signal}) {
     const path=new URL(url,'https://example.test/Game/drumir/').pathname.slice('/Game/drumir/'.length);
-    assert.match(path,/^(packs|android)\/0\.(?:9|10b?|11(?:\.1)?|12\.[01]|13\.[01])-\d\d$/);
+    assert.match(path,/^(packs|android)\/0\.(?:9|10b?|11(?:\.1)?|12\.[01]|13\.[01]|14\.0)-\d\d$/);
     const list=calls.get(path) || [];
     list.push(cache);
     calls.set(path,list);
@@ -29,15 +29,16 @@ function checkout(secure=true) {
     load:(folder,length,checksum)=>download(folder,length,checksum,n=>samples.push(n))};
 }
 
-const web=['packs',66105140,'b166602947e6e3240e564a21972d82bd6bc4fec5ed9126bb8641417097611771'];
-const apk=['https://example.test/Game/drumir/android',108687354,'64774fc9872cb97784f1c1b8fdf4391eeee5f2261966c90124de06dfbb945d59'];
-for(const [spec,bad,parts] of [[web,'packs/0.13.1-14',15],[apk,'android/0.13.1-24',25]]) {
+const web=['packs',66240952,'806115c8946f985d4b46a102d82e8ea2010ae6049766b5b7ac1700315871fb22'];
+const apk=['https://example.test/Game/drumir/android',108824331,'71c33d8d1c06b8b270769d762dfb411a256b0b8b1aafb6bb9a1d96a919843761'];
+for(const [spec,bad,parts] of [[web,'packs/0.14.0-14',15],[apk,'android/0.14.0-24',25]]) {
   test('reload only '+bad+' after one bit changes',async()=>{
     const page=checkout();
     page.damage(bad,1);
     const data=await page.load(...spec);
     assert.equal(createHash('sha256').update(data).digest('hex'),spec[2]);
     assert.equal(page.calls.size,parts);
+    assert.deepEqual(page.calls.get(bad),['default','reload']);
     for(const [path,attempts] of page.calls) {
       assert.deepEqual(attempts,path===bad?['default','reload']:['default']);
     }
@@ -48,9 +49,9 @@ for(const [spec,bad,parts] of [[web,'packs/0.13.1-14',15],[apk,'android/0.13.1-2
 }
 test('stop on persistent damage and do not report completion',async()=>{
   const page=checkout();
-  page.damage('packs/0.13.1-00',Infinity);
-  await assert.rejects(page.load(...web),/Повреждён файл packs\/0\.13\.1-00/);
-  assert.deepEqual(page.calls.get('packs/0.13.1-00'),['default','reload','reload']);
+  page.damage('packs/0.14.0-00',Infinity);
+  await assert.rejects(page.load(...web),/Повреждён файл packs\/0\.14\.0-00/);
+  assert.deepEqual(page.calls.get('packs/0.14.0-00'),['default','reload','reload']);
   assert.ok(!page.samples.includes(1));
 });
 test('reject mixed builds before fetching',async()=>{

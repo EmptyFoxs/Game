@@ -54,11 +54,11 @@ func hud(l,h):
 	h.rim(banner,11,h.BRASS,Color("483823"))
 	atlas._fit(h,heading,Vector2(mid,45),441,30,h.IVORY,true)
 	if nearby.is_empty():
-		if l.vault:
+		if l.vault or l.annex:
 			h.zones["vault_step"]=banner
 			h.words("›",banner.end-Vector2(22,34),33,GOLD)
-		var subheading:String=l.vault_goal() if l.vault else (l.hollows.name_of(l.region) if l.hostile() else l.w.hub_name(l.region))
-		if l.vault:subheading+="  ·  маршрут"
+		var subheading:String=l.vault_goal() if l.vault or l.annex else (l.hollows.name_of(l.region) if l.hostile() else l.w.hub_name(l.region))
+		if l.vault or l.annex:subheading+="  ·  маршрут"
 		if l.kind=="memory":subheading="Книжная прогулка  ·  осмотрено %d из 3"%g.folio.count_at(l.level)
 		if l.data.get("mode",0):subheading=l.Plan.MODES[l.data.mode]+"  ·  "+subheading
 		atlas._fit(h,subheading,Vector2(mid,73),430,17,GOLD)
@@ -69,6 +69,9 @@ func hud(l,h):
 		var b:Vector2=g.camera.unproject_position(g.floor_pos(point,.1))
 		h.draw_dashed_line(a,b,Color("f0da94af"),2.8,9)
 		a=b
+	if l.annex and l.chamber.beat>=0:
+		var pct:float=1.-fmod(l.chamber.pulse,4.)/4.
+		h.draw_rect(Rect2(mid-197,88,394*pct,4),JADE)
 	var nearest:String=l.nearest()
 	var occupied:Array=[]
 	for k in l.sites:
@@ -123,7 +126,7 @@ func _actions(l)->Array:
 					if l.sealed(k):label={"chest2":"Руна II","secret":"Рычаг","relic":"Реликвия"}[k]+" · закрыто"
 					actions.append(["guide_walk:"+k,label])
 			if l.hostile():
-				if not l.vault and not l.danger():actions.append(["guide_replay","Новый спуск"])
+				if not l.vault and not l.annex and not l.danger():actions.append(["guide_replay","Новый спуск"])
 			elif l.kind=="city":actions.append(["guide_world","В открытый мир"])
 			actions.append_array([["guide_saga","Книжная сага"],["guide_log","Путевой журнал"]])
 	if l.guide in ["world","sites"] and l.g.residents.brief()!="":actions.push_front(["guide_personal","Личное поручение"])
@@ -141,7 +144,23 @@ func _floor(l,h,box:Rect2,actions:Array):
 		if not actions[i][0].begins_with("guide_walk:"):continue
 		var key:String=actions[i][0].substr(11)
 		var position:Vector2=origin+l.sites[key].pos*scale
-		var next:bool=l.vault and key==l.objective()
+		# Draft hatches sit close to existing chests. Offset their numbered
+		# marker only when touch areas collide. Keep a line to the true tile.
+		if key=="draft":
+			var here:=position
+			for j in 33:
+				var probe:=here if j==0 else here+Vector2.UP.rotated(TAU*(j-1)/16.)*(44. if j<=16 else 70.)
+				if not box.grow(-17).has_point(probe):continue
+				var clear:=true
+				for name in h.zones:
+					if name.ends_with("@") and h.zones[name].intersects(Rect2(probe-Vector2.ONE*18,Vector2.ONE*36)):
+						clear=false
+						break
+				if clear:
+					position=probe
+					break
+			if position!=here:h.draw_line(position,here,JADE,1.6,true)
+		var next:bool=(l.vault and not l.annex and key==l.objective()) or key=="draft" or key.begins_with("gem")
 		var color:Color=ASH if l.sealed(key) else (JADE if next else GOLD)
 		if next:h.draw_circle(position,18.,JADE,false,2.,true)
 		h.draw_circle(position,14.,DARK)
@@ -178,6 +197,9 @@ func _meeting(l,h):
 		h.button("guide_saga","Открыть главу" if quest else "Книжная сага",c+Vector2(290,262),267,quest,68)
 
 func draw(l,h):
+	if l.annex and l.guide in ["lockbox","picking","hinges","chronos"]:
+		_chamber(l,h)
+		return
 	if l.guide in ["companion","landmark","retreat"]:
 		_meeting(l,h)
 		return
@@ -199,6 +221,9 @@ func draw(l,h):
 	if l.guide=="portals":info="Для открытия портала побывай в другом поселении" if actions.is_empty() else "Выбери одно из открытых поселений"
 	if plan and l.data.get("mode",0):info=l.Plan.MODES[l.data.mode]+"  ·  "+l.Plan.RULES[l.data.mode]
 	if plan and l.vault:info=l.vault_goal()+"   ·   Нажми на закрытый объект, чтобы найти нужную цель"
+	if plan and l.annex:info=l.chamber.goal(l)+"   ·   Можно вернуться через обратный проход"
+	if plan and not l.annex and l.kind=="dungeon" and not l.data.get("mode",0) and not l.usable("draft") and not l.chamber.cleared(l):
+		info=(l.vault_goal()+"   ·   " if l.vault else "")+("После рычага откроется Сердце Хроноса" if l.chamber.clock else "Открой сундук и прислушайся к сквозняку")
 	if l.guide=="restart":
 		info="На всех этажах изменятся проходы и отряды. Содержимое сундуков и ловушки восстановятся."
 		h.words("Следующий спуск  ·  "+l.Plan.MODES[l.next_rule()],c-Vector2(0,42),38,GOLD,h.TITLE)
@@ -212,7 +237,70 @@ func draw(l,h):
 		if i>=actions.size():break
 		var a:Array=actions[i]
 		var prefix:=str(i+1)+"   " if a[0].begins_with("guide_walk:") else ""
-		h.button(a[0],prefix+a[1],Vector2(left+gap*(j%2),c.y+142 if l.guide=="restart" else c.y-146+floori(j/2.)*66),gap-16,plan and l.vault and a[0]=="guide_walk:"+l.objective(),54)
+		h.button(a[0],prefix+a[1],Vector2(left+gap*(j%2),c.y+142 if l.guide=="restart" else c.y-146+floori(j/2.)*66),gap-16,plan and ((l.vault and not l.annex and a[0]=="guide_walk:"+l.objective()) or a[0]=="guide_walk:draft" or a[0].begins_with("guide_walk:gem")),54)
 	h.button("guide_back","Назад",c+Vector2(0,268),288,true)
 	if l.sheet>0:h.button("guide_prev","‹  Ранее",c+Vector2(-300,268),224)
 	if l.sheet<pages-1:h.button("guide_next","Далее  ›",c+Vector2(300,268),224)
+
+func _chamber(l,h):
+	var c:Vector2=h.size*.5
+	var room=l.chamber
+	var lock:bool=l.guide=="lockbox"
+	var pick:bool=l.guide=="picking"
+	var clock:bool=l.guide=="chronos"
+	var border:=Rect2(c-Vector2(493,306),Vector2(986,612))
+	h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("04090da6"))
+	h.draw_colored_polygon(h.bevel(border,24),Color("09151bf8"))
+	h.rim(border,24,GOLD,h.BRASS)
+	h.linework(c-Vector2(0,201),830)
+	var text:String={"lockbox":"Тайник Клопа","picking":"Секрет замка","hinges":"Сорвать петли","chronos":"Сердце Хроноса"}[l.guide]
+	h.words(text,c-Vector2(0,250),43,h.IVORY,h.TITLE)
+	if clock:
+		_fit(h,"Три удара сердца   ·   По четыре секунды на каждую нишу",c.x,c.y-161,887,GOLD,h.BODY,26)
+		for j in 3:
+			var x:float=c.x+260*(j-1)
+			var lit:bool=l.done("gem"+str(j))
+			h.draw_circle(Vector2(x,c.y-78),44.,Color("143e46") if lit else Color("132931"))
+			h.draw_circle(Vector2(x,c.y-78),44.,JADE if lit else h.BRASS,false,2,true)
+			h.gem(Vector2(x,c.y-78),25.,JADE if lit else GOLD)
+			h.words(str(j+1),Vector2(x,c.y-78),23,Color("09141b"))
+			h.words("Собрано" if lit else room.ZONES[j].capitalize(),Vector2(x,c.y-2),22,JADE if lit else h.IVORY)
+		_paragraph(h,"Беги к сияющему кристаллу или нажми цель вверху. Шипы ускоряются. Обходи их сбоку или делай перекат. Собранные кристаллы останутся у тебя. Можно повторить попытку или уйти.",c+Vector2(-422,42),845,126)
+		h.button("chronos_begin","Начать испытание",c+Vector2(193,226),377,true,67)
+	elif lock:
+		_fit(h,"За двойным дном спрятаны серебро, кристалл и местный ресурс.",c.x,c.y-150,883,h.IVORY,h.BODY,25)
+		var scroll:String="Начертить и прочесть за 1 эссенцию  ·  Есть %d"%l.g.gear.materials[5] if l.marks.has("klop/scroll") else "Первый свиток в подарок. Он сгорит при чтении."
+		var lines:=["Удержи три штифта. Число попыток не ограничено.",scroll,"Три удара вызовут двух сторожей. Победи их."]
+		for j in 3:
+			var y:float=c.y-74+j*84
+			h.button(["cache_pick","cache_scroll","cache_force"][j],["Отмычка","Свиток","Сбить петли"][j],Vector2(c.x-288,y),269,j==0,63)
+			_fit(h,lines[j],c.x-126,y,575,ASH if j==1 and not room.has_scroll(l) else h.IVORY,h.BODY,22,0.)
+		_fit(h,room.hint if room.hint!="" else "Способ вскрытия не влияет на содержимое.",c.x,c.y+161,830,JADE,h.BODY,21)
+	else:
+		var k:Vector2=c+Vector2(-226,0)
+		var amount:int=room.pins if pick else room.blows
+		h.draw_circle(k,141.,Color("061015"))
+		h.draw_circle(k,143.,h.BRASS,false,3.,true)
+		for j in 48:
+			var axis:=Vector2.UP.rotated(TAU*j/48.)
+			h.draw_line(k+axis*133,k+axis*(115 if j%4==0 else 125),h.BRASS,2.,true)
+		if pick:
+			var target:float=-PI*.5+TAU*room.center(l)
+			var reach:float=TAU*room.margin()
+			h.draw_arc(k,108,target-reach,target+reach,48,JADE,17.,true)
+			room.visible_hand=room.hands()
+			var axis:=Vector2.UP.rotated(TAU*room.visible_hand)
+			h.draw_line(k-axis*27,k+axis*120,GOLD,6.,true)
+			h.gem(k+axis*104,11.,h.IVORY)
+			h.gem(k,17.,GOLD)
+		else:
+			for i in 3:
+				var p:=k+Vector2(-75,56*(i-1))
+				h.draw_rect(Rect2(p,Vector2(150,28)),h.BRASS)
+				for d in [18,132]:h.draw_circle(p+Vector2(d,14),7,Color("19262b"))
+				if i<amount:h.draw_line(p+Vector2(51,38),p+Vector2(99,-10),Color("ff8462"),8.,true)
+		_fit(h,("Штифты" if pick else "Удары")+"   ·   %d / 3"%amount,c.x+171,c.y-109,453,JADE,h.TITLE,35)
+		_paragraph(h,"Нажми «Зажать», когда стрелка в бирюзовом секторе. С каждым щелчком он сужается." if pick else "Третий удар поднимет тревогу. Одолей двух сторожей и забери добычу из сундука.",c+Vector2(-40,-55),449,134)
+		_fit(h,room.hint,c.x+176,c.y+122,445,GOLD,h.BODY,21)
+		h.button("cache_hit","Зажать" if pick else "Ударить",c+Vector2(193,226),358,true,67)
+	h.button("guide_back","Назад",c+Vector2(0 if lock else -190,226),268,false,67)

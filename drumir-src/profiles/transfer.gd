@@ -7,7 +7,7 @@ const LIMIT=262144
 const MAX_CODE=360000
 const Hero=preload("res://character.gd")
 const SECTIONS=["hero","game","city","story","chronicle","path","expedition_1","expedition_2","expedition_3",
-	"talents","workshop","explore","packs","voices","beacons","caravan","life","saga","district","transport","council","bag","people","crafting","frontier","domain","titans"]
+	"talents","workshop","explore","packs","voices","beacons","caravan","life","saga","district","transport","council","bag","people","crafting","frontier","domain","titans","hunts14"]
 const CITY_LIMITS={"bag":2,"weapon":3,"armor":3,"patrol":3,"courier":4}
 var opened:=false
 var importing:=false
@@ -131,6 +131,7 @@ func _valid_fields(fields:Dictionary)->bool:
 		for key in data:
 			if not key is String or key.length()>80 or not key.is_valid_identifier():return false
 			var x=data[key]
+			if section=="hunts14" and (key!="trophies" or not x is int or x<0 or x>7):return false
 			if section=="district":
 				match key:
 					"origin","kind":

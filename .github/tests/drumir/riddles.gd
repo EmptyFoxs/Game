@@ -56,6 +56,7 @@ class TouchProbe:
 	class TestGame:
 		extends Node
 		var page := "trail_lock"
+		var arena14:={"active":false}
 		var trail = preload("res://chronicle/trail.gd").new()
 		var latest := ""
 		var saves := 0

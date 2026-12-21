@@ -104,5 +104,8 @@ func draw(h):
 	a._fit(h,"Редкий гость   ·   "+w.packs.visitor_name(i),Vector2(right,c.y+212),510,19,Color("b3c7cd"))
 	h.button("stone_trade","Каменщик  ·  %d / 3"%w.harvest.stone,c+Vector2(-445,298),263,false,62)
 	var hint:="Обменяй 3 камня в городе на 2 руды и 7 серебра"
-	a._fit(h,msg if msg!="" else hint,c+Vector2(25,298),602,20,IVORY)
+	if i in [7,13] and i==g.locals.area() and msg=="" and not g.locals.hostile() and not (w.active and (w.danger() or w.sail())):
+		h.button("hunt_worm" if i==7 else "hunt_basilisk","Песчаный червь" if i==7 else "Король василисков",c+Vector2(25,298),468,true,62)
+	else:
+		a._fit(h,msg if msg!="" else hint,c+Vector2(25,298),602,20,IVORY)
 	h.button("region_back","Назад",c+Vector2(465,298),223,false,62)

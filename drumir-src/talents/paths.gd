@@ -17,15 +17,15 @@ const BONUS=[
 	["Первый удар по невредимому врагу","сильнее на 20%."],
 	["Полный заряд посоха замораживает","обычного противника на 0,4 с."],
 	["Обычный заряд возвращает 2 маны","при попадании в цель."],
-	["Парирование сразу даёт перекат","и усиливает следующий удар на 50%."],
+	["Парирование возвращает перекат","и усиливает контрудар на 50%."],
 	["Каждое боевое умение сокращает","откат пороха на 1 с."]
 ]
 # Labels name the effect of one rank. The rank gems show how many are active.
 const SKILLS=[
 	[["Латы","−4% входящего урона"],["Отпор","+12 к урону контрудара"],["Второе дыхание","+4 здоровья при парировании"]],
-	[["Рассечение","+12% урона третьего удара"],["Гроза великанов","+6% урона мечом по главарям"],["Темп","+4% к скорости ударов"]],
+	[["Рассечение","+12% урона третьего удара"],["Гроза великанов","+4% урона мечом по главарям"],["Темп","+4% к скорости ударов"]],
 	[["Раскат","+0,35 м к радиусу разряда"],["Гром","+10% урона соседним целям"],["Источник","+1 маны в секунду"]],
-	[["Зеркало","+18% урона снарядов Тени"],["Призыв","−0,2 с к откату Тени за попадание"],["Полночь","+2 маны за попадание Тени"]],
+	[["Зеркало","+18% урона снарядов Тени"],["Призыв","−0,2 с к откату Тени за удар посохом"],["Полночь","+2 маны за попадание Тени"]],
 	[["Добивание","+10% урона по целям ниже 50% сил"],["Жажда","+2 к лечению клинком"],["Натиск","+4% к скорости ударов"]],
 	[["Фитиль","Ещё −0,1 с к откату за удар"],["Селитра","+10% урона порохом"],["Контузия","+0,2 с оглушения от взрыва"]],
 	[["Построение","−3% входящего урона"],["Оклик","−0,3 с к откату умений при парировании"],["Знамя","+3 здоровья при парировании"]],
@@ -56,6 +56,16 @@ var spare_moves:=[[0,1],[0,1],[0,1],[0,1]]
 var spare_traits:=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]]
 var kit:=[0,0,0,0]
 var leaf:=0
+# Recovery buffs advance the per-move clock, never this independent timer.
+const QUIET_TIME:=4.
+var swap_lock:=0.
+
+func engage():
+	swap_lock=QUIET_TIME
+
+func editable(cmd:String)->bool:
+	# The book can still be read and paged while the simulation is paused.
+	return swap_lock<=0. or cmd in ["talent_back","talent_stats","talent_spells","talent_traits","talent_slot0","talent_slot1"] or cmd.begins_with("talent_leaf")
 
 func fresh():
 	selected=-1
@@ -200,6 +210,14 @@ func empowered_ray(id:=15)->bool:
 		if origin.distance_squared_to(pos)<=radius*radius and g.clear_path(origin,pos):return true
 	return false
 
+func empowered_sentence()->bool:
+	if selected<0 or g.build.job!=2 or arts.poison_steps<=0 or not can_fight():return false
+	var slot:int=loadout[selected].find(6)
+	if not equipped(slot) or cd[slot]>0. or g.mana<cost(slot):return false
+	# The weakest visible target may differ from the one hit by the needle.
+	var targets:Array=arts._targets(g,g.xz(g.hero.position),Arts.MOVES[29][4])
+	return not targets.is_empty() and arts.poisoned(arts.sentence_target(targets))
+
 func medallion(h,at:Vector2,radius:float,id:int,tint:Color):
 	h.medallion(at,radius,Arts.MOVES[id][1],tint)
 	if id>=21:sheet.emblem(h,at,radius,id-21,Arts.COLORS[id])
@@ -210,6 +228,11 @@ func medallion(h,at:Vector2,radius:float,id:int,tint:Color):
 		var end:float=TAU*arts.charge_time/Arts.CHARGE_SECONDS-PI*.5
 		h.draw_arc(at,radius+5.,-PI*.5,end,42,TINT[STORM],3.5,true)
 		h.draw_circle(at+Vector2.from_angle(end)*(radius+5.),4.,h.IVORY,true,-1.,true)
+	elif id==29 and empowered_sentence():
+		var remaining:float=clampf((arts.poison_steps-1+arts.poison_wait)/Arts.POISON_SECONDS,0.,1.)
+		var end:float=TAU*remaining-PI*.5
+		h.draw_arc(at,radius+5.,-PI*.5,end,42,Color("b2ff71"),3.5,true)
+		h.gem(at+Vector2.from_angle(end)*(radius+5.),6.,h.IVORY)
 
 func skill_tint(slot:int)->Color:
 	if selected<0:return Color("918578")
@@ -230,7 +253,7 @@ func power()->float:
 	return g.build.damage(g.build.job==1)*(1.+.01*(g.town.level()-1))*(1.+.08*rank(1) if active()==ALCHEMY else 1.)
 
 func can_fight()->bool:
-	return g.page=="" and g.hp>0 and not g.in_city and g.keeper==null and not g.wild.sail() and (g.siege.active or not g.locals.active or g.locals.hostile())
+	return not g.hunts14.finished() and g.page=="" and g.hp>0 and not g.in_city and g.keeper==null and not g.wild.sail() and (g.siege.active or not g.locals.active or g.locals.hostile())
 
 func cast(slot:int)->bool:
 	if not equipped(slot) or not can_fight() or cd[slot]>0.:return false
@@ -261,6 +284,7 @@ func outgoing(f,amount:float)->float:
 	return arts.outgoing(f,amount)
 
 func reset_combat():
+	swap_lock=0.
 	instinct.reset()
 	arts.clear()
 	cd=[0.,0.]
@@ -278,6 +302,8 @@ func _restore_delays():
 		cd[i]=maxf(0.,ready_at.get(skill_id(i),0.)-clock) if selected>=0 else 0.
 
 func tick(dt:float):
+	swap_lock=maxf(0.,swap_lock-dt)
+	if swap_lock<.000001:swap_lock=0.
 	_recover(dt)
 	instinct.tick(dt)
 	arts.tick(g,dt)
@@ -299,7 +325,7 @@ func command(cmd:String)->bool:
 	if cmd=="talent_back":
 		tab=0
 		return false
-	if g.page!="talents":return true
+	if g.page!="talents" or not editable(cmd):return true
 	var i:=cmd.right(1).to_int()
 	if cmd in ["talent_path0","talent_path1","talent_path2","talent_path3"]:
 		if selected!=i:
@@ -375,7 +401,7 @@ func on_parry():
 	var origin:Vector2=g.xz(g.hero.position)
 	g.ring(origin,2.8,TINT[BASTION],.36)
 	for f in g.foes:
-		if f.dead or f.kind=="boss":continue
+		if f.dead or f.get("veiled",false) or f.kind=="boss":continue
 		var p:Vector2=g.xz(f.node.position)
 		if origin.distance_to(p)<=2.8 and g.clear_path(origin,p):
 			f.wind=0.
@@ -386,7 +412,7 @@ func blade_damage(f,chain:int,echo:bool,damage:float)->float:
 	damage=instinct.blade(self,f,chain,damage)
 	match active():
 		BREAKER:
-			if f.kind=="boss":damage*=1.+.06*rank(1)
+			if f.kind=="boss":damage*=1.+.04*rank(1)
 			if chain==2:damage*=1.+.12*rank(0)
 		BLOOD:
 			if f.hp<f.maximum*.5:
@@ -427,7 +453,7 @@ func on_bolt(f,amount:float,echo:bool,weak:bool):
 	var radius:=1.85+.35*rank(0)
 	g.ring(origin,radius,TINT[STORM],.32)
 	for other in g.foes:
-		if other.dead or other.node==f.node:continue
+		if other.dead or other.get("veiled",false) or other.node==f.node:continue
 		var p:Vector2=g.xz(other.node.position)
 		if origin.distance_to(p)<=radius and g.clear_path(origin,p):
 			g.damage_foe(other,amount*(.3+.1*rank(1)),origin.direction_to(p))
