@@ -1,0 +1,311 @@
+extends RefCounted
+
+const HEIGHT={"water":1.18,"oil":1.18,"crate":.97,"fence":1.12,"door":1.89}
+const RADIUS={"water":.47,"oil":.47,"crate":.57,"fence":.19,"door":.18}
+const DURABILITY={"water":1,"oil":1,"crate":1,"fence":2,"door":3}
+const LABEL={"water":"Вода","oil":"Масло","crate":"Ящик","fence":"Частокол","door":"Створка ворот"}
+const TINT={"water":Color("6fe7ff"),"oil":Color("ffbf60"),"crate":Color("ffd69b"),"fence":Color("ffd69b"),"door":Color("ffd69b")}
+var timber=preload("res://elements/timber.gd").new()
+var items:=[]
+var chips:=[]
+var camps:={}
+var pending:=true
+var scan:=0.
+var last_encounter:=-1
+var g
+
+func _discard(node):
+	if is_instance_valid(node) and not node.is_queued_for_deletion():
+		node.hide()
+		node.queue_free()
+
+func clear():
+	for item in items:_discard(item.node)
+	for bit in chips:_discard(bit.mesh)
+	chips.clear()
+	items.clear()
+	camps.clear()
+	pending=true
+	scan=0.
+	last_encounter=-1
+
+func _mesh(kind:String,p:Vector3)->MeshInstance3D:
+	var node:=MeshInstance3D.new()
+	node.mesh=timber.timber(kind)
+	node.position=p
+	g.units.add_child(node)
+	return node
+
+# An upright gate and a fence have thin, oriented colliders. The same chain
+# of contact volumes is used for rolled collisions, staff shots and steel.
+func spawn(kind:String,p:Vector2,rotation:=.0)->bool:
+	if items.size()>=12 or not HEIGHT.has(kind):return false
+	var wide:=kind in ["door","fence"]
+	var reach:=1.03 if wide else .59
+	if not g.in_bounds(p,reach):return false
+	if g.wild.active:
+		if not g.wild.data.land(p) or not g.wild.valid(p,reach):return false
+		if p.distance_squared_to(g.wild.center(g.wild.region(p)))<484.:return false
+	if g.locals.active:
+		for site in g.locals.sites.values():
+			if p.distance_squared_to(site.pos)<4.4:return false
+		if g.locals.data.has("traps"):
+			for trap in g.locals.data.traps:
+				if trap is Vector2 and p.distance_squared_to(trap)<1.7:return false
+	if g.trail.active:
+		for site in g.trail.points+g.trail.traps:
+			if p.distance_squared_to(site.at)<4.:return false
+	if p.distance_squared_to(g.xz(g.hero.position))<(reach+1.)*(reach+1.):return false
+	for f in g.foes:
+		if _live(f) and p.distance_squared_to(g.xz(f.node.position))<(reach+.68)*(reach+.68):return false
+	for other in items:
+		if p.distance_squared_to(other.p)<pow(other.reach+reach,2):return false
+	var line:=PackedVector2Array()
+	if wide:
+		var axis:=Vector2.from_angle(-rotation)
+		for i in range(-3,4):line.append(p+axis*(.27 if kind=="fence" else .245)*i)
+	else:line.append(p)
+	var node:=_mesh(kind,g.floor_pos(p))
+	node.rotation.y=rotation
+	items.append({"p":p,"kind":kind,"node":node,"reach":reach,"r":RADIUS[kind],
+			"hp":DURABILITY[kind],"line":line,"tilt":.0,"weight":.0})
+	return true
+
+func _live(f)->bool:
+	return not f.dead and not f.get("veiled",false) and is_instance_valid(f.node) and not f.node.is_queued_for_deletion()
+
+func _legacy():
+	match g.stage:
+		0:
+			spawn("water",Vector2(-1.34,11.3))
+			spawn("oil",Vector2(3.86,11.7))
+			spawn("crate",Vector2(5.21,11.36),.18)
+			spawn("fence",Vector2(-5.41,9.17),.26)
+		1:
+			spawn("water",Vector2(-2.14,4.7))
+			spawn("oil",Vector2(2.13,-2.1))
+			spawn("crate",Vector2(4.24,-8.33),.32)
+		2,3:
+			spawn("fence",Vector2(-5.35,-13.51),-.25)
+			spawn("door",Vector2(-3.22,-13.78))
+			spawn("crate",Vector2(-6.73,-15.18),.29)
+			spawn("oil",Vector2(-1.44,-11.24))
+			spawn("water",Vector2(3.21,-10.14))
+			spawn("fence",Vector2(5.98,-11.84),.36)
+
+func _trail():
+	var p:Vector2=g.trail.base
+	var end:Vector2=g.trail.destination
+	var edge:=p.direction_to(end).orthogonal()
+	var signum:=1. if g.trail.seed_value%2==0 else -1.
+	var rotation:float=-edge.angle()
+	spawn("water",p.lerp(end,.19)+edge*1.51*signum)
+	spawn("oil",p.lerp(end,.28)-edge*1.66*signum)
+	spawn("crate",p.lerp(end,.28)-edge*2.98*signum,rotation+.34)
+	var bend:=p.lerp(end,.54)
+	spawn("door",bend+edge*1.84,rotation)
+	spawn("fence",bend+edge*3.95,rotation)
+	spawn("fence",bend-edge*2.57,rotation)
+
+func _dungeon():
+	var layout=["water","oil","door","fence","crate"]
+	var k:=0
+	for f in g.foes:
+		if not _live(f):continue
+		var home:Vector2=g.xz(f.node.position)
+		for n in 9:
+			var a:float=(n+g.locals.level)*2.4+k*1.59
+			if spawn(layout[k],home+Vector2.from_angle(a)*2.05,-a):
+				k+=1
+				break
+		if k>=layout.size():break
+
+func _camps():
+	var pos:Vector2=g.xz(g.hero.position)
+	for i in range(items.size()-1,-1,-1):
+		if pos.distance_squared_to(items[i].p)>900.:
+			_discard(items[i].node)
+			items.remove_at(i)
+	for key in camps.keys():
+		if pos.distance_squared_to(camps[key])>1600.:camps.erase(key)
+	if g.wild.sail():return
+	for f in g.foes:
+		if not _live(f) or not f.has("pack") or not f.pack.has("group"):continue
+		var key:String=f.pack.group
+		if camps.has(key) or pos.distance_squared_to(f.pack.home)>441.:continue
+		camps[key]=f.pack.home
+		var forward:=Vector2.from_angle((key.hash()%360)*PI/180.)
+		var side:=forward.orthogonal()
+		var origin:Vector2=f.pack.home
+		spawn("water",origin+forward*1.85)
+		spawn("oil",origin-forward*1.85)
+		spawn("crate",origin-side*1.66-forward*1.93,.57)
+		if key.hash()%3==0:spawn("fence",origin+side*3.42,-forward.angle())
+		if g.wild.climate._wet>.56 and g.wild.valid(origin,.56):
+			g.elements.spill("water",origin,2.1)
+
+func _populate(dt:float):
+	# The world scene is streamed after spawn_stage. Wait until the first
+	# simulation tick when its navmesh, sites and actual enemies are ready.
+	if g.in_city or g.arena14.active or g.hunts14.active or g.expedition.active or g.keeper!=null:return
+	if g.wild.active:
+		scan-=dt
+		if scan<=0.:
+			scan=.61
+			_camps()
+		return
+	if g.trail.active and last_encounter!=g.trail.seed_value:
+		clear()
+		last_encounter=g.trail.seed_value
+	if not pending or g.foes.is_empty():return
+	pending=false
+	if g.locals.active:
+		if g.locals.hostile() and not g.locals.annex:_dungeon()
+	elif g.trail.active:_trail()
+	elif g.abbey.visible:_legacy()
+
+func step(dt:float):
+	_populate(dt)
+	for item in items:
+		item.weight=maxf(0.,item.weight-dt)
+		if item.tilt<=0.:continue
+		item.tilt=maxf(0.,item.tilt-dt)
+		item.node.rotation.z=.14*sin(item.tilt*32.)*smoothstep(0.,.32,item.tilt)
+	for i in range(chips.size()-1,-1,-1):
+		var e=chips[i]
+		e.life-=dt
+		if e.life<=0.:
+			_discard(e.mesh)
+			chips.remove_at(i)
+			continue
+		var node:MeshInstance3D=e.mesh
+		var v:Vector3=e.velocity
+		node.position+=v*dt+Vector3.DOWN*6.4*dt*dt
+		v.y-=12.8*dt
+		if node.position.y<e.floor_y and v.y<0.:
+			node.position.y=e.floor_y
+			v*=Vector3(.55,-.34,.55)
+		e.velocity=v
+		node.rotation+=e.spin*dt*smoothstep(0.,.9,e.life)
+		node.scale=Vector3.ONE*maxf(.01,smoothstep(.0,.24,e.life))
+
+func _splinter(p:Vector3,force:Vector2):
+	for i in (4 if g.quality==0 else 8):
+		if chips.size()>=32:break
+		var axis:=Vector2.from_angle(i*2.4+p.x)
+		var v:=axis*(.92+sin(i*4.9)*.68)+force*.72
+		var bit:=_mesh("hoop" if i%4==1 else "chip",p+Vector3(0,.47,.0))
+		bit.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bit.rotation=Vector3(axis.x,i*.46,axis.y)
+		chips.append({"mesh":bit,"life":.81+.18*absf(axis.x),"floor_y":p.y+.074,
+				"velocity":Vector3(v.x,1.49+cos(i*3.71)*1.38,v.y),"spin":Vector3(4.*axis.x,5.,8.*axis.y)})
+
+func hit(item,points:int,force:=Vector2.ZERO):
+	if item.hp<=0:return
+	item.hp-=points
+	if item.hp>0:
+		item.tilt=.32
+		g.sparks(item.p,TINT[item.kind])
+		g.sound.play("hit")
+		return
+	items.erase(item)
+	_splinter(item.node.position,force)
+	_discard(item.node)
+	g.sound.play("heavy")
+	if item.kind in ["water","oil"]:
+		g.elements.spill(item.kind,item.p,2.36 if item.kind=="water" else 2.04)
+		g.elements.label(item.p,LABEL[item.kind],TINT[item.kind])
+	else:
+		g.sparks(item.p,TINT[item.kind])
+		g.ring(item.p,.86,TINT[item.kind],.31)
+
+func nearest(p:Vector2,r:float):
+	var pick=null
+	var best:=r*r
+	for item in items:
+		var d:=p.distance_squared_to(item.p)
+		if d<=best and g.clear_path(p,item.p):
+			pick=item
+			best=d
+	return pick
+
+func smash(center:Vector2,radius:float):
+	for i in range(items.size()-1,-1,-1):
+		var item=items[i]
+		if center.distance_to(item.p)<=radius+item.r and g.clear_path(center,item.p):
+			hit(item,3,center.direction_to(item.p))
+
+func sweep(stroke,before,blade,chain:int,echo:bool):
+	if items.is_empty():return
+	var source=g.ghost if echo else g.hero
+	if not is_instance_valid(source):return
+	var p:Vector2=g.xz(source.position)
+	var count:=clampi(ceili(before[1].distance_to(blade[1])/.14),1,18)
+	for i in range(items.size()-1,-1,-1):
+		var obj=items[i]
+		if p.distance_squared_to(obj.p)>13.7 or stroke.victims.has(obj.node) or not g.clear_path(p,obj.p):continue
+		var touched:=false
+		for q in obj.line:
+			var anchor:Vector3=g.floor_pos(q)
+			for j in count+1:
+				var t:=float(j)/count
+				var a:Vector3=before[0].lerp(blade[0],t)
+				var b:Vector3=before[1].lerp(blade[1],t)
+				if g.blade_contact(a,b,anchor,obj.r,HEIGHT[obj.kind]+.27)!=null:
+					touched=true
+					break
+			if touched:break
+		if touched:
+			stroke.victims.append(obj.node)
+			hit(obj,3 if chain==2 else 1,p.direction_to(obj.p))
+
+func shot(a:Vector2,b:Vector2,t:float,damage:int)->bool:
+	if items.is_empty():return false
+	var pick=null
+	for obj in items:
+		if a.distance_squared_to(obj.p)>pow(obj.reach+b.distance_to(a)+.3,2):continue
+		for center in obj.line:
+			var hit_at:float=g.contact(a,b,center,obj.r+.17)
+			if hit_at<t and g.clear_path(a,center):
+				t=hit_at
+				pick=obj
+	if pick==null:return false
+	hit(pick,damage,a.direction_to(b))
+	return true
+
+func block(unit,next:Vector2)->Vector2:
+	if items.is_empty() or unit==g.ghost:return next
+	var p:Vector2=g.xz(unit.position)
+	var delta:=next-p
+	if delta.length_squared()<.00000001:return next
+	var player:bool=unit==g.hero
+	var r:float=g.body_radius(unit)
+	var assist:bool=player and (g.destination!=null or (g.locals.active and not g.locals.trail.is_empty()) or (g.wild.active and not g.wild.track.is_empty()))
+	for obj in items:
+		if next.distance_squared_to(obj.p)>pow(obj.reach+r+delta.length(),2.):continue
+		var contact:=INF
+		var anchor:=Vector2.ZERO
+		for q in obj.line:
+			if (p-q).dot(delta)>=0.:continue
+			var t:float=g.contact(p,next,q,r+obj.r)
+			if t<contact:
+				contact=t
+				anchor=q
+		if contact==INF:continue
+		var knock:=false
+		if not player:
+			for f in g.foes:
+				if f.node==unit:
+					knock=f.shove.length_squared()>9.
+					break
+		# Repeated battering, a roll through light wood, or the force
+		# of a thrown combatant can open a path without a special tool.
+		obj.weight+=3.*minf(.16,delta.length())
+		if knock or assist or obj.weight>1.95 or (player and g.state=="dodge" and obj.kind!="door"):
+			hit(obj,3,delta.normalized())
+			return next
+		var impact:=p.lerp(next,maxf(0.,contact-.001))
+		var normal:Vector2=anchor.direction_to(impact)
+		var along:Vector2=(next-impact).slide(normal)
+		return g.slide(p,impact-p+along,r)
+	return next

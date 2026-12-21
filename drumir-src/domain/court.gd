@@ -32,16 +32,27 @@ func build(root:Node3D,d)->Dictionary:
 		npc.walking(false)
 	info.walls.append(Rect2(-5.5*side-1.54,-9.48,3.08,1.57))
 	info.walls.append(Rect2(5.9*side-1.42,-13.32,2.84,1.93))
+	if d.g.realm.ranks[5]>0:info.sites.append(_cellar())
 	refresh(d)
 	return info
 
+func _cellar()->Dictionary:
+	return {"key":"keep_cellar","title":"Подземный ход","pos":Vector2(0,-13.26)}
+
 func refresh(d):
+	# The first tier can also be commissioned while already in the yard.
+	var l=d.g.locals
+	if d.g.realm.ranks[5]>0 and l.active and l.kind=="estate" and l.data.has("sites") and not l.sites.has("keep_cellar"):
+		var entry:=_cellar()
+		l.data.sites.append(entry)
+		l.sites.keep_cellar=entry
 	if is_instance_valid(works):
 		works.hide()
 		works.queue_free()
 	var a:=Wings.new()
 	a.rng.seed=99+d.home
 	a.raise_wings(signf(yard.engine.x),d.ranks,d.tint(),yard.width)
+	preload("res://realm/works.gd").build(a,d.g.realm.ranks,signf(yard.engine.x),d.tint(),yard.width)
 	works=yard._piece(a.finish(),Vector2.ZERO,"Владения")
 	yard.veil.visible=d.ranks[0]>0
 	yard.core.visible=d.ranks[2]>0

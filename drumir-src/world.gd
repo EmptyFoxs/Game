@@ -86,6 +86,13 @@ var quality := 1
 var abbey
 var town = preload("res://town.gd").new()
 var in_city := false
+var elements=preload("res://elements/elements.gd").new()
+var expedition=preload("res://expedition/expedition.gd").new()
+var retinue=preload("res://retinue/retinue.gd").new()
+var realm=preload("res://realm/realm.gd").new()
+var relics=preload("res://relics/relics.gd").new()
+var impact=preload("res://actors/impact.gd").new(self)
+var atlas15=preload("res://journey/atlas15.gd").new()
 var paths=preload("res://talents/paths.gd").new()
 var visual14=preload("res://legends/visual14.gd").new(self)
 var arena14=preload("res://legends/arena.gd").new(self)
@@ -151,7 +158,7 @@ func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
-	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier]:service.setup(self)
+	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics]:service.setup(self)
 	load_profile()
 	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
 	tune_rendering()
@@ -184,7 +191,7 @@ func load_profile():
 	has_save=false
 	quest_taken=false
 	gift=-1
-	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14]:service.fresh()
+	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics]:service.fresh()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path)==OK:
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
@@ -201,7 +208,7 @@ func load_profile():
 			paths.read_save(cfg)
 			gear.read_save(cfg)
 			wild.read_save(cfg)
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14]:service.read_save(cfg)
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -220,6 +227,7 @@ func emit_event(kind:String,region:int,detail:String=""):
 		residents.signal_event(kind,region,detail)
 		politics.signal_event(kind,region,detail)
 		saga.signal_event(kind,region,detail)
+		for service in [expedition,retinue,realm,relics]:service.event(kind,region,detail)
 
 func saga_route(kind:String,region:int,detail:String=""):
 	locals.route(kind,region,detail)
@@ -257,6 +265,16 @@ func _settle(victory:bool):
 	note(outcome+" · "+politics.clan(politics.owner(i)),4.5)
 
 func menu_back()->bool:
+	if page.begins_with("exp15"):expedition.back()
+	elif page.begins_with("realm15"):realm.back()
+	elif page.begins_with("rel15"):relics.back()
+	elif page.begins_with("ret15"):retinue.command("ret15_back")
+	elif page.begins_with("elem15"):elements.command("elem15_back")
+	elif page=="atlas15":panel("adventure")
+	else:return previous_menu()
+	return true
+
+func previous_menu()->bool:
 	if arena14.back() or markets14.back():return true
 	if page=="legends14":
 		legends14.back()
@@ -416,7 +434,7 @@ func save_game():
 		paths.write(config)
 		gear.write(config)
 		wild.write(config)
-		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14]:service.write(config)
+		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics]:service.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -444,12 +462,14 @@ func walk_limit(v:Vector2,r:float)->float:
 	return RAIL-r
 
 func in_bounds(p:Vector2,r:=0.0)->bool:
+	if expedition.active:return expedition.valid(p,r)
 	if locals.active:return locals.valid(p,r)
 	if wild.active:return wild.inside(p)
 	if trail.active:return absf(p.x)<=15.-r+EPS and absf(p.y)<=19.-r+EPS
 	return p.y>=-23.4+r-EPS and p.y<=19.55-r+EPS and absf(p.x)<=walk_limit(p,r)+EPS
 
 func clear_path(a:Vector2,b:Vector2,r:=0.0)->bool:
+	if expedition.active:return expedition.clear_path(a,b,r)
 	if locals.active:return locals.clear_path(a,b,r)
 	if wild.active:return wild.clear(a,b,r)
 	if not in_bounds(a,r) or not in_bounds(b,r):return false
@@ -463,6 +483,7 @@ func clear_path(a:Vector2,b:Vector2,r:=0.0)->bool:
 	return true
 
 func slide(p:Vector2,delta:Vector2,r:float)->Vector2:
+	if expedition.active:return expedition.slide(p,delta,r)
 	if locals.active:return locals.slide(p,delta,r)
 	if wild.active:return wild.slide(p,delta,r)
 	if trail.active:return (p+delta).clamp(Vector2(-15+r,-19+r),Vector2(15-r,19-r))
@@ -483,6 +504,7 @@ func body_radius(unit)->float:
 
 func move_unit(unit,vector:Vector2):
 	var next:=slide(xz(unit.position),vector,body_radius(unit))
+	next=elements.block(unit,next)
 	if wild.active and unit!=hero and unit!=ghost and not wild.data.land(next):return
 	unit.position=floor_pos(next)
 
@@ -508,6 +530,7 @@ func separate_actors():
 			if rest>.001:move_unit(b,n*rest)
 
 func direction_to(pos:Vector2,to:Vector2,r:=.345)->Vector2:
+	if expedition.active:return expedition.towards(pos,to,r)
 	if locals.active:return locals.towards(pos,to,r)
 	if wild.active:return wild.approach(pos,to,r)
 	if trail.active:return pos.direction_to(to)
@@ -665,6 +688,7 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	boss_enraged=false
 	camera_target=hero.position
 	hero.pose(.01,"idle",0)
+	for service in [expedition,retinue,elements,realm,relics]:service.enter()
 
 func panel(name:String):
 	if name!="":wild.harvest.cancel()
@@ -676,8 +700,10 @@ func panel(name:String):
 	hud.release_all()
 	page=name
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
-	visible=hud.cover==null or name not in ["title","prologue"]
-	get_tree().paused=page.begins_with("trail_") or page in ["legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
+	# The journal and full-screen ledgers cover the scene. Avoid drawing
+	# the entire city behind a book on battery-limited mobile devices.
+	visible=name not in ["adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
+	get_tree().paused=atlas15.is_menu(page) or page.begins_with("trail_") or page in ["legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
 	hud.queue_redraw()
 
 func command(cmd:String,skill_axis:=Vector2.ZERO):
@@ -690,6 +716,23 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 	if resolving:return
 	if arena14.command(cmd,skill_axis) or hunts14.command(cmd) or markets14.command(cmd):return
 	if legends14.command(cmd):return
+	if cmd=="atlas15_open" and page=="adventure":
+		panel("atlas15")
+		return
+	if cmd=="atlas15_back" and page=="atlas15":
+		panel("adventure")
+		return
+	if cmd.begins_with("atlas15_volume_") and page=="atlas15":
+		var key:=cmd.trim_prefix("atlas15_volume_")
+		if key.is_valid_int() and int(key) in range(9):
+			saga.open()
+			saga.command("saga_shelf")
+			saga.command("saga_book"+key)
+		return
+	if cmd=="atlas15_story" and page=="atlas15":
+		saga.open()
+		return
+	if expedition.command(cmd) or retinue.command(cmd) or realm.command(cmd) or relics.command(cmd) or elements.command(cmd):return
 	if page=="folio" or cmd.begins_with("folio_"):
 		folio.command(cmd)
 		return
@@ -761,7 +804,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			paths.fresh()
 			gear.fresh()
 			wild.fresh()
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14]:service.fresh()
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics]:service.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")
@@ -1058,6 +1101,7 @@ func begin_swing(d:Vector2):
 	if cast:base=.54
 	length_sec=base/(build.attack_speed()*paths.swing_speed())
 	hero_hit=start_hit(cast and mana<SPELL_COST)
+	relics.begin(hero_hit)
 
 # Closest point on a physical blade versus a vertical body capsule.
 # Resolve the torso in XZ first, then the round head and foot caps in XYZ.
@@ -1097,6 +1141,7 @@ func blade_sweep(unit,hit:Dictionary,d:Vector2,chain:int,echo:bool,t:float):
 	effects.append({"type":"steel","a":before,"b":blade,"life":life,"max":life,"color":tint})
 	var travel:=maxf(before[1].distance_to(blade[1]),before[0].distance_to(blade[0]))
 	var samples:=clampi(ceili(travel/.075),1,24)
+	elements.sweep(hit,before,blade,chain,echo)
 	for f in foes:
 		if f.dead or f.get("veiled",false) or hit.victims.has(f.node):continue
 		var center:=xz(f.node.position)
@@ -1111,12 +1156,14 @@ func blade_sweep(unit,hit:Dictionary,d:Vector2,chain:int,echo:bool,t:float):
 			if point==null:continue
 			hit.victims.append(f.node)
 			var amount:float=paths.blade_damage(f,chain,echo,power)
+			amount=relics.blade(hit,f,chain,echo,amount)
 			damage_foe(f,amount*(1.24 if gift==0 else 1.),off.normalized(),chain==2,point)
 			paths.stagger(f,chain,echo)
 			if gift==2:hp=minf(max_hp,hp+4.5)
 			break
 
 func strike_pose(unit,hit:Dictionary,d:Vector2,chain:int,magic:bool,t:float,duration:float,echo:bool):
+	relics.pose(unit,hit,chain,t,magic,echo)
 	var lock:=CAST_POINT if magic else BLADE_LOCK
 	if not hit.done and t>=lock:
 		hit.done=true
@@ -1124,15 +1171,15 @@ func strike_pose(unit,hit:Dictionary,d:Vector2,chain:int,magic:bool,t:float,dura
 			# A skill can spend the staff's mana between wind-up and contact.
 			# Record the actual shot so the echo and the judge agree.
 			if magic and mana<SPELL_COST:hit.weak=true
-			history.append({"time":elapsed-t*duration,"face":d,"duration":duration,"combo":chain,"cast":magic,"weak":hit.weak})
+			history.append({"time":elapsed-t*duration,"face":d,"duration":duration,"combo":chain,"cast":magic,"weak":hit.weak,"grip":hit.get("grip",0)})
 		if magic:
 			if not echo and not hit.weak:mana=maxf(0.,mana-SPELL_COST)
-			launch_spell(unit,d,chain,echo,hit.weak)
+			launch_spell(unit,d,chain,echo,hit.weak,hit.get("grip",-1))
 		else:
 			sound.play("thrust" if build.job==2 and chain!=2 else ("heavy" if chain==2 else "swing"))
 	if not magic:blade_sweep(unit,hit,d,chain,echo,t)
 
-func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false):
+func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false,grip:=-1):
 	var origin:Vector3=unit.cast_origin()
 	var hand:=xz(origin)
 	var p:=xz(unit.position)
@@ -1141,10 +1188,12 @@ func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false):
 	if is_echo and gift!=1:damage*=.72
 	if gift==0:damage*=1.24
 	damage=paths.bolt_damage(damage,is_echo)
+	damage=relics.bolt(damage,chain,is_echo,weak,grip)
 	# A foe in contact may already be between the torso and the crystal.
 	# Check that span before the projectile is allowed to leave the staff.
 	sound.play("crystal")
 	var close=intercept(p,hand)
+	if elements.bolt(p,hand,is_echo,heavy,close):return
 	if close!=null:
 		damage=paths.instinct.bolt_power(paths,close,damage,is_echo,weak)
 		damage_foe(close,damage,dir,heavy)
@@ -1190,6 +1239,9 @@ func update_spells(dt:float):
 		bolt.p+=bolt.dir*travel
 		bolt.left-=travel
 		var victim=intercept(previous,bolt.p)
+		if elements.bolt(previous,bolt.p,bolt.echo,bolt.heavy,victim):
+			bolts.remove_at(i)
+			continue
 		if victim!=null:
 			bolt.damage=paths.instinct.bolt_power(paths,victim,bolt.damage,bolt.echo,bolt.weak)
 			damage_foe(victim,bolt.damage,bolt.dir,bolt.heavy)
@@ -1205,6 +1257,7 @@ func update_spells(dt:float):
 func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 	if f.dead:return
 	if arena14.active and arena14.shielded(f):return
+	amount=elements.outgoing(f,amount,strong)
 	if trail.active or wild.active or locals.active:amount=trail.ai.hit(f,amount)
 	amount=paths.outgoing(f,amount)
 	if town.data.oath and hp>0:hp=minf(max_hp,hp+3.)
@@ -1216,6 +1269,7 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 	amount*=1.+clampf(weapon_bonus,0.,5.)
 	amount*=1.+crafting.power()
 	amount=motion.hit(f,amount,strong)
+	impact.interrupt(f,amount,strong)
 	if roundi(amount)>0:paths.engage()
 	f.hp=maxf(0.,f.hp-roundi(amount))
 	if hunts14.active and hunts14.guard(f):return
@@ -1239,7 +1293,12 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 		f.dead=true
 		f.clock=0
 		paths.instinct.kill(paths)
-		if not arena14.active and not hunts14.active:frontier.kill(f)
+		impact.launch(f,dir,strong)
+		if not arena14.active and not hunts14.active and not expedition.active:
+			frontier.kill(f)
+			retinue.fallen(f)
+			realm.fallen(f)
+		relics.fallen(f)
 		if wild.active:wild.packs.kill(f)
 		elif locals.active:locals.kill(f)
 		ring(p,1.15,Color("60c5f2"),.53)
@@ -1301,6 +1360,7 @@ func update_hero(dt:float):
 			if state=="attack":
 				var weight:=smoothstep(.17,.37,phase)*(1.-smoothstep(.57,.84,phase))
 				var min_pace:=.53 if cast or build.job==2 else .36
+				min_pace=relics.tempo(min_pace,hero_hit)
 				slow=lerpf(.81,min_pace,weight)
 			move_unit(hero,travel.limit_length(1)*dt*5.12*build.pace()*slow)
 	if not (wild.active and stable.pose(dt)):
@@ -1332,6 +1392,7 @@ func update_ghost(dt:float):
 		return
 	if not frame.has("hit"):
 		frame.hit=start_hit(frame.get("weak",false))
+		frame.hit.grip=frame.get("grip",0)
 		aim(ghost,frame.face)
 
 	var t:=clampf((echo_time-frame.time)/frame.duration,0.,1.)
@@ -1349,6 +1410,7 @@ func sparks(p:Vector2,color:Color):
 
 func parry():
 	paths.on_parry()
+	relics.parry()
 	sound.play("parry")
 	var p:=xz(hero.position)
 	ring(p,2.1,Color("a2f9ff"),.42)
@@ -1358,8 +1420,9 @@ func parry():
 	floating.append({"p":p,"text":"Парирование","life":.72,"color":Color("adffff")})
 
 func evade():
-	if not (wild.active or locals.hostile() or arena14.active or hunts14.active) or state!="dodge" or phase>.54 or counter_time>0:return
+	if state!="dodge" or phase>.54 or counter_time>0:return
 	counter_time=2.2
+	impact.focus()
 	paths.instinct.dodge(paths)
 	var p:=xz(hero.position)
 	ring(p,1.42,Color("79f2e4"),.5)
@@ -1391,8 +1454,12 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 	hero.react_to_hit(smash)
 	if paths.active()==paths.BASTION:amount*=1.-.04*paths.rank(0)
 	amount=paths.received(amount)*(1.-crafting.armor())
+	amount=relics.guard(amount)
 	motion.kick(incoming,smash,guarded)
 	amount=maxf(1.,roundf(amount*(1.-clampf(armor_bonus,0.,.85))))
+	amount=retinue.absorb(amount,source)
+	if amount<=0.:return
+	impact.break_cast(smash)
 	hp=maxf(0,hp-amount)
 	paths.engage()
 	invulnerable=.46
@@ -1410,6 +1477,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 		hud.release_all()
 
 func reset_combat():
+	impact.reset()
 	motion.reset()
 	paths.reset_combat()
 	counter_time=0.
@@ -1475,6 +1543,7 @@ func update_powder(dt:float):
 			f.shove=axis*lerpf(3.2,6.1,force)/sqrt(motion.mass(f))
 			f.stun=maxf(f.stun,.42+.25*force)
 			if paths.active()==paths.DEMOLITION:f.stun+=.2*paths.rank(2)
+	elements.ignite(center,POWDER_RADIUS)
 	if buffered!=Vector2.ZERO and powder_cd<=0. and paths.can_fight():
 		_throw_powder(buffered)
 
@@ -1499,11 +1568,17 @@ func update_arrows(dt:float):
 		var p:=xz(hero.position)
 		if a.reflected:
 			var victim=intercept(old,a.p)
+			if elements.arrow(old,a.p,INF if victim==null else contact(old,a.p,xz(victim.node.position),body_radius(victim.node)+.27)):
+				arrows.remove_at(i)
+				continue
 			if victim!=null:
 				damage_foe(victim,86,a.dir,true)
 				a.life=0
 		elif hp>0:
 			var u:=contact(old,a.p,p,.51)
+			if elements.arrow(old,a.p,u):
+				arrows.remove_at(i)
+				continue
 			if u!=INF and clear_path(old,p):
 				a.p=old.lerp(a.p,u)
 				if invulnerable>0.0:
@@ -1516,6 +1591,7 @@ func update_arrows(dt:float):
 					a.dir=-a.dir
 					parry()
 				else:
+					if state=="block" and face.dot(-a.dir)>.32 and a.source.kind=="archer":impact.lodge(a.dir)
 					take_hit((12 if a.source.kind=="archer" else 17)*a.source.get("mult",1.),null,false,-a.dir)
 					a.life=0
 		if a.life<=0 or not clear_path(old,a.p):arrows.remove_at(i)
@@ -1601,6 +1677,7 @@ func incoming_sweep(f,t:float):
 func update_foe(f,dt:float):
 	f.clock+=dt
 	if f.dead:
+		if impact.tumble(f,dt):return
 		if f.clock<1.23:f.node.pose(dt,"dead",minf(f.clock,1))
 		if f.clock>1.48:
 			f.node.position.y=floor_pos(xz(f.node.position)).y-minf((f.clock-1.48)*2.5,4)
@@ -1623,6 +1700,7 @@ func update_foe(f,dt:float):
 		ring(p,3.6,Color("ff5729"),.7)
 		note(f.title+"  ·  Берегись шипов" if (trail.active or wild.active or locals.active) else "Ярость Надсмотрщика  ·  Берегись шипов",2)
 		sound.play("boss")
+	if impact.over_edge(f):return
 	motion.foe(f,dt)
 	if f.wind>0. or f.stun>0.:f.stride=Vector2.ZERO
 	f.cool-=dt
@@ -1712,8 +1790,11 @@ func step(dt:float):
 	if arena14.active:
 		arena14.step(dt)
 		return
+	# Expedition and campaign clocks measure actual unpaused time.
+	# Dodge dilation only changes the following world simulation.
 	play_time+=dt
 	if trail.active and hp>0:trail.seconds+=dt
+	dt=impact.tick(dt)
 	notice_time-=dt
 	red=maxf(red-dt,0)
 	shake=move_toward(shake,0,dt*1.05)
@@ -1749,6 +1830,9 @@ func step(dt:float):
 	frontier.tick(dt)
 	if not siege.active:politics.tick(dt)
 	if page!="":return
+	for service in [expedition,realm,elements,relics,retinue]:
+		service.step(dt)
+		if page!="" or hp<=0:return
 	if in_city:
 		town.tick(dt)
 		return
@@ -1781,7 +1865,7 @@ func step(dt:float):
 		update_foe(f,dt)
 	separate_actors()
 	update_arrows(dt)
-	if hp<=0 or wild.active or locals.active:return
+	if hp<=0 or wild.active or locals.active or expedition.active:return
 	if trail.active:
 		trail.tick(dt)
 		return

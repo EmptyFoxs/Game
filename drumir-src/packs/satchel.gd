@@ -59,8 +59,9 @@ func _piece(place:int,id:int)->Dictionary:
 		if delta!=0:changes.append(gear.LABELS[i]+" "+("+" if delta>0 else "")+str(delta)+("" if i==2 else "%"))
 	var txt:="Если снять" if worn else "Если надеть"
 	txt+=" с учётом комплекта\n"+"   ·   ".join(changes) if changes.size() else " — показатели не изменятся"
+	var rarity:int=g.relics.rarity(place,id)
 	return {"kind":"piece","title":gear.item_name(place,id),"id":id,"slot":place,"count":1,"worn":worn,
-		"category":gear.SLOTS[place]+"   ·   "+gear.LINES[gear.line(id)],"description":txt,"color":BenchUI.LINES[gear.line(id)]}
+		"category":g.relics.label(place,rarity)+"   ·   "+gear.LINES[gear.line(id)],"description":txt,"color":g.relics.HUE[rarity]}
 
 func list_items()->Array:
 	var rows:=[]

@@ -141,12 +141,14 @@ func apply():
 	g.hero.outfit(g.build.race,g.build.job,g.build.dye)
 	_models.dress(g.hero,worn)
 	g.life.dress(g.hero)
+	g.relics.dress(g.hero)
 
 # Called just after Actor.outfit(draft.*) on character creation.
 # The equipped pieces remain in the saved game if creation is cancelled.
 func clear_preview():
 	if is_instance_valid(g.hero):_models.dress(g.hero,[0,0,0,0])
 	g.life.dress(g.hero,true)
+	g.relics.dress(g.hero,true)
 
 func _select(place:int):
 	trying=true
@@ -158,6 +160,7 @@ func _select(place:int):
 	notice=""
 
 func open():
+	g.visible=false
 	_mirror.open(g)
 	_select(slot)
 	_mirror.show_gear(g,_models,preview() if trying else worn)

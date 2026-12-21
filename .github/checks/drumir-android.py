@@ -1,4 +1,4 @@
-"""Create a 0.14.0 hero and verify an in-place Android update and world entry."""
+"""Create a 0.14.1 hero and verify an in-place Android update and world entry."""
 from pathlib import Path
 import subprocess
 import sys
@@ -72,14 +72,14 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 21)
+    install_and_launch("previous.apk", 22)
     for number in [1, 2, 3]:
         frame = screen("creator-" + str(number), lambda f: f.creation(number))
         tap(frame, frame.next)
     screen("previous-city", Frame.city)
     time.sleep(2)
     adb("shell", "am", "force-stop", package)
-    install_and_launch("game.apk", 22)
+    install_and_launch("game.apk", 23)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -89,6 +89,30 @@ def run():
                    f.button((f.width - 229, f.height - 226), 346), 140)
     tap(title, resume(title))
     city = screen("same-hero", Frame.city)
+    # Check touch targets on mobile independently of Godot test scripts.
+    # The centered cards use virtual canvas coordinates for wide screens.
+    def chronicles(f):
+        return f.button((f.cx+242, f.cy+292), 271)
+
+    def hub(f):
+        # Two jade and amber plate interiors, no gold call to action.
+        colors = [f.rgb(f.cx-270, f.cy+dy) for dy in (-97, 69, 235)]
+        return (not chronicles(f) and not f.city() and
+                all(10 < r < 55 and 18 < g < 58 and 21 < b < 64 for r,g,b in colors)
+                and f.bronze_tab((f.cx+486, f.cy+290)))
+
+    tap(city, (city.width-153, 401))
+    log = screen("adventures", chronicles)
+    tap(log, (log.cx+242, log.cy+292))
+    menu = screen("chronicles", hub)
+    tap(menu, (menu.cx+307, menu.cy-164))
+    expeditions = screen("expeditions", lambda f: f.button((f.cx+413, f.cy+292), 376))
+    tap(expeditions, (expeditions.cx-479, expeditions.cy+292))
+    menu = screen("chronicles-return", hub)
+    tap(menu, (menu.cx+486, menu.cy+290))
+    log = screen("adventures-return", chronicles)
+    tap(log, (log.cx+498, log.cy+292))
+    city = screen("after-chronicles", Frame.city)
     tap(city, city.skill_book)
     path = screen("paths", Frame.paths)
     tap(path, path.first_path)
@@ -124,7 +148,7 @@ def run():
     tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.14.0 -> 0.14.1, resume existing hero, passive slots, city, bag, crafting, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.14.1 -> 0.15.0, resume existing hero, chronicles, expeditions, passive slots, city, bag, crafting, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

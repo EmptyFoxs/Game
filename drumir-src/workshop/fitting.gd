@@ -49,6 +49,9 @@ func show_gear(g,models,loadout:Array):
 	var staff:bool=person.job==1
 	doll.outfit(person.race,person.job,person.dye)
 	models.dress(doll,loadout)
+	g.life.dress(doll)
+	g.relics.dress(doll)
+	doll._enamel()
 	doll.rotation.y=PI-[.245,.47,.39][person.job]+angle*TAU/8.
 	doll.position.x=.055 if staff and (angle<2 or angle==7) else 0.
 	camera.size=h*(2.76 if staff else 2.4)

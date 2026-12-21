@@ -438,6 +438,7 @@ func on_bolt(f,amount:float,echo:bool,weak:bool):
 	if not weak and not echo:
 		if active()==FROST:
 			_recover(.1*rank(2))
+			g.elements.frost(g.xz(f.node.position),.45)
 			if not f.dead and f.kind!="boss":
 				f.stun=maxf(f.stun,.4+.12*rank(0))
 				f.wind=0.

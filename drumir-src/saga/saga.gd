@@ -20,10 +20,25 @@ var pending:=[]
 var active:=false
 var receipt:=false
 var awarded:=false
-var count:=0
+var main_count:=0
+var count:int:
+	get:return trace_count if tracing else main_count
+	set(value):
+		if tracing:trace_count=value
+		else:main_count=value
 var state:=0
 # 0 = direct route, 1 = scouting, 2 = dispatch, 3 = scouting complete.
 var scout:=0
+
+# The extra lead has its own objective. Changing leads never consumes a
+# puzzle move, overwrites a scouting dispatch or resets a partial hunt.
+var tracing:=false
+var trace_count:=0
+var decision:=-1
+var traces:={}
+const SUPPORT_SPAN=5
+const WINGS=56
+const RIFT=130
 
 var view:="shelf"
 var selected:=0
@@ -44,8 +59,10 @@ func fresh():
 	active=false
 	receipt=false
 	awarded=false
-	count=0
+	main_count=0
 	scout=0
+	traces.clear()
+	_reset_trace()
 	state=0
 	view="shelf"
 	selected=0
@@ -63,9 +80,13 @@ func write(cfg:ConfigFile):
 	cfg.set_value("saga","active",active)
 	cfg.set_value("saga","receipt",receipt)
 	cfg.set_value("saga","awarded",awarded)
-	cfg.set_value("saga","count",count)
+	cfg.set_value("saga","count",main_count)
 	cfg.set_value("saga","scout",scout)
 	cfg.set_value("saga","state",state)
+	cfg.set_value("saga","traces",traces.duplicate())
+	cfg.set_value("saga","tracing",tracing)
+	cfg.set_value("saga","trace_count",trace_count)
+	cfg.set_value("saga","decision",decision)
 
 func _integer(cfg:ConfigFile,key:String)->int:
 	var n=cfg.get_value("saga",key,0)
@@ -131,6 +152,11 @@ func read_save(cfg:ConfigFile):
 		_prepare()
 		return
 	paid=maxi(paid,answers.size())
+	var saved=cfg.get_value("saga","traces",{})
+	if saved is Dictionary:
+		for i in saved:
+			if i is int and i>=0 and i<answers.size() and saved[i] is int and saved[i] in [0,1]:
+				traces[i]=saved[i]
 	receipt=not answers.is_empty() and is_same(cfg.get_value("saga","receipt",false),true)
 	awarded=receipt and is_same(cfg.get_value("saga","awarded",false),true)
 	active=(receipt or not finished()) and is_same(cfg.get_value("saga","active",false),true)
@@ -138,6 +164,12 @@ func read_save(cfg:ConfigFile):
 		count=clampi(_integer(cfg,"count"),0,needed())
 		if BOOK.SCOUT.has(current()) and not ready():scout=clampi(_integer(cfg,"scout"),0,3)
 		state=trials.restored(encounter(),_integer(cfg,"state")) if ready() else trials.initial(encounter())
+
+		trace_count=clampi(_integer(cfg,"trace_count"),0,trace_needed())
+		var selected_decision=cfg.get_value("saga","decision",-1)
+		if trace_count==trace_needed() and selected_decision is int and selected_decision in [0,1]:
+			decision=selected_decision
+		tracing=decision<0 and is_same(cfg.get_value("saga","tracing",false),true)
 
 func finished()->bool:
 	return answers.size()>=TOTAL
@@ -161,7 +193,27 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	return scene(current())
 
+func lead(i:int)->Array:
+	return BOOK.TRAILS[book(i)][i%BOOK.STEPS]
+
+func trace_goal(i:int)->Array:
+	var key:String=lead(i)[0]
+	var region:int=BOOK.CHAPTERS[i][3][1]
+	if ROOMS.has(key):return ["room",region,key]
+	if key in ["kill","gather"]:return [key,region,"",2]
+	return [key,region]
+
+func trace_needed()->int:
+	var task:=trace_goal(current())
+	return maxi(1,task[3]-int(_has_help(task[0]))) if task.size()==4 else 1
+
+func _reset_trace():
+	tracing=false
+	trace_count=0
+	decision=-1
+
 func goal()->Array:
+	if tracing:return trace_goal(current())
 	var objective:Array=BOOK.CHAPTERS[current()][3]
 	if scout>0:return ["room",objective[1],BOOK.SCOUT[current()][0]]
 	return objective
@@ -178,14 +230,28 @@ func ally()->String:
 		1:return "Клан Ветеранов"
 	return "Вольный разведчик"
 
+func _has_help(kind:String)->bool:
+	if kind not in ["kill","gather"]:return false
+	var side:=int(kind=="kill")
+	if bond()==side:return true
+	for i in range(maxi(0,current()-SUPPORT_SPAN),current()):
+		if traces.get(i,-1)==side:return true
+	return false
+
 func assisted()->bool:
-	return (goal()[0]=="kill" and bond()==1) or (goal()[0]=="gather" and bond()==0)
+	return _has_help(goal()[0]) and goal().size()==4 and goal()[3]>1
+
+func assistance()->String:
+	if goal()[0]=="kill":
+		return "Ветераны берут на себя одного врага." if bond()==1 else "Дозор отвлечёт одного врага."
+	return "Мира найдёт один образец." if bond()==0 else "Жители принесут один образец."
 
 func needed()->int:
 	var base:int=goal()[3] if goal().size()==4 else 1
 	return maxi(1,base-int(assisted()))
 
 func ready()->bool:
+	if tracing:return trace_count>=trace_needed()
 	return scout>=2 if scout>0 else count>=needed()
 
 func where()->String:
@@ -213,7 +279,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
-	if scout>0:return BOOK.SCOUT[current()][1]+" Восстанови порядок знаков."
+	if not tracing and scout>0:return BOOK.SCOUT[current()][1]+" Восстанови порядок знаков."
 	match goal()[0]:
 		"room":return "Пройди через ворота и войди в здание с нужной вывеской."
 		"meet":return "Разыщи собеседника на площади. Нажми на его имя, чтобы поговорить."
@@ -236,7 +302,7 @@ func short_goal()->String:
 	if not active:return ""
 	if receipt:return "Книги · Итог главы"
 	if finished():return ""
-	if ready():return "Книги · Открыть главу"
+	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	match goal()[0]:
 		"kill":return "Книги · Враги %d/%d"%[count,needed()]
 		"gather":return "Книги · Сбор %d/%d"%[count,needed()]
@@ -253,11 +319,14 @@ func echo(i:int)->String:
 	var pair:Array=BOOK.ECHO[i]
 	return pair[1+answers[pair[0]]]
 
+func votes(side:int)->int:
+	return answers.count(side)+traces.values().count(side)
+
 func score()->String:
-	return "Забота  %d     ·     Дозор  %d"%[answers.count(0),answers.count(1)]
+	return "Забота  %d     ·     Дозор  %d"%[votes(0),votes(1)]
 
 func ending()->String:
-	var diff:=answers.count(0)-answers.count(1)
+	var diff:=votes(0)-votes(1)
 	if diff>2:return "Хранитель имён"
 	if diff< -2:return "Картограф миров"
 	return "Проводник между мирами"
@@ -270,13 +339,18 @@ func epilogue()->String:
 		_:line+="на твоей карте рядом с переходами стоят имена. На другом берегу каждого путника встретит проводник."
 	if bond()==0:line+=" Мира повязывает тебе на запястье синий шнурок."
 	else:line+=" Ветераны поднимают твоё знамя над Южным замком."
-	if answers.back()==0:return line+" Из окна капсулы снова слышен знакомый стук."
+	if traces.has(0) and traces.has(TOTAL-1):
+		line+=" У окна мать Миры отбивает старый пароль." if traces[TOTAL-1]==0 else " На дороге путников встречает стук первого жетона."
+	if answers.back()==0:return line+" Сквозь стекло слышны голоса родных."
 	return line+" В Ясном городе открывается первая общая станция связи."
 
 func reward(i:int,choice:int)->String:
-	if choice==0:return "2 льна"
-	if choice==1:return "1 кристалл"
-	return "1 эссенция" if i%BOOK.STEPS==BOOK.STEPS-1 else ""
+	var items:=[]
+	if choice==0:items.append("2 льна")
+	elif choice==1:items.append("1 кристалл")
+	elif i%BOOK.STEPS==BOOK.STEPS-1:items.append("1 эссенция")
+	if traces.has(i):items.append("1 древесина" if traces[i]==0 else "1 руда")
+	return "   +".join(items)
 
 func xp(i:int)->int:
 	return 24+book(i)*5+2*(i%BOOK.STEPS)
@@ -289,6 +363,7 @@ func _clear_tip():
 	suggested=-1
 
 func _prepare():
+	_reset_trace()
 	count=0
 	scout=0
 	state=0 if finished() else trials.initial(scene(current()))
@@ -329,22 +404,36 @@ func _locate():
 	elif kind=="dungeon":signal_event("dungeon",g.locals.region,"0")
 	else:signal_event("room",g.locals.region,kind)
 
+func _expedition_credit()->bool:
+	if current() not in [WINGS,RIFT] or not "expedition" in g or g.expedition==null:return false
+	if current()==WINGS:return g.expedition.rescued
+	return g.expedition.beacon or g.expedition.cache
+
 func signal_event(kind:String,region:int,extra:String):
-	if not active or receipt or finished() or ready():return
+	if not active or receipt or finished():return
+	if kind=="expedition":
+		if decision<0 and ((current()==WINGS and extra=="dragon") or (current()==RIFT and extra in ["beacon","cache"])):
+			trace_count=trace_needed()
+			g.save_game()
+			g.note("Книги   ·   Новый след",3.)
+		return
+	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
 	if detail()!="" and detail()!=extra:return
 	if kind=="meet" and extra!=speaker():return
 	if kind=="boss" and extra!="dungeon":return
-	if scout==1:
+	if not tracing and scout==1:
 		scout=2
 		state=trials.initial(encounter())
 	else:count+=1
 	g.save_game()
 	if g.page!="saga":
-		g.note("Книги   ·   Открой главу" if ready() else short_goal(),3.0)
+		g.note(short_goal(),3.0)
 
 func _resolve(choice:=-1):
 	var i:=current()
+	if decision in [0,1]:traces[i]=decision
+	_reset_trace()
 	answers.append(choice)
 	receipt=true
 	awarded=not rewarded(i)
@@ -356,6 +445,7 @@ func _resolve(choice:=-1):
 	if awarded:
 		if choice>=0:g.politics.change(BOOK.CHAPTERS[i][3][1],choice==0,BOOK.CHAPTERS[i][0])
 		var loot:=[0,0,0,0,0,0]
+		if traces.has(i):loot[1-traces[i]]=1
 		if choice==0:loot[3]=2
 		elif choice==1:loot[4]=1
 		elif i%BOOK.STEPS==BOOK.STEPS-1:loot[5]=1
@@ -426,6 +516,23 @@ func _chapter_command(action:String):
 			g.save_game()
 		return
 	if finished() or not active:return
+	if action=="trace" and decision<0:
+		tracing=not tracing
+		if tracing and _expedition_credit():trace_count=trace_needed()
+		_clear_tip()
+		g.save_game()
+		_locate()
+		return
+	if tracing:
+		if ready() and action in ["care","watch"]:
+			decision=int(action=="watch")
+			tracing=false
+			g.save_game()
+			_locate()
+		elif not ready() and action=="go":
+			_locate()
+			if not ready():g.saga_route(goal()[0],goal()[1],detail())
+		return
 	if not ready():
 		if action in ["scout","fight"] and BOOK.SCOUT.has(current()):
 			scout=1 if action=="scout" else 0

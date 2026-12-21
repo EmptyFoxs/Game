@@ -638,6 +638,12 @@ func use(key:String):
 # Encounters use the existing roaming combat and save partial kills in the
 # pack ledger. Their makeup follows the scene, even after a den was cleared.
 const PATROLS={
+	"Первый приказ":"worker scout","До гонга":"stalker guard","Костяная пыль":"guard archer",
+	"Зов слепой матери":"archer archer","Прореха в сети":"weaver weaver","Гул трибун":"stalker scout",
+	"Каменная стража":"ember prism","Два штандарта":"guard shaman","Разомкнутая спираль":"prism mantis",
+	"Последний голем":"ember shade","Ступень для знаменосца":"archer guard","Длина вспышки":"lantern prism",
+	"Сбитый такт":"weaver weaver","Скрежет под створом":"drake mantis","Последний огонь":"stalker archer",
+	"Кошелёк Мимина":"scout worker","Гребень волны":"shade drake","Разбежавшиеся искры":"lantern lantern",
 	"След Тузика":"scout worker","За когтем мантикоры":"guard archer","Под куполом":"archer guard scout",
 	"Звезда Оркуса":"guard scout shaman","На весах Ллос":"archer stalker guard","Последний зверолов":"stalker archer scout",
 	"Очередь на вылет":"guard archer guard","Ноль Пятый":"ember shaman stalker",
@@ -654,7 +660,7 @@ func _patrol(i:int)->Vector2:
 	var default_pos:Vector2=here+here.direction_to(den)*26.
 	if not g.saga.targets("kill",i):return default_pos
 	var number:int=g.saga.current()
-	var title:String=g.saga.BOOK.CHAPTERS[number][0]
+	var title:String=g.saga.lead(number)[1] if g.saga.tracing else g.saga.BOOK.CHAPTERS[number][0]
 	var roles:=String(PATROLS.get(title,"guard scout archer")).split(" ")
 	var squad:=[]
 	for n in g.saga.needed()-g.saga.count:squad.append(roles[n%roles.size()])

@@ -69,7 +69,7 @@ func show(l):
 		camera.position.y+=1.61*stature-1.375
 
 func price(l,i:int)->int:
-	var surcharge:int=l.g.domain.surcharge(i)
+	var surcharge:int=l.g.domain.surcharge(i)+l.g.realm.fee(i)
 	var tariff:int=l.g.politics.tariff(i)
 	var reduction:int=l.rank(l.reputation[i])*4
 	return maxi(1,ceili(LIST[i][5]*(100.+surcharge+5*tariff-reduction)*.01))
@@ -162,6 +162,7 @@ func action(l,key:String):
 			l.reputation[i]+=1
 			l.reputation[origin]+=1
 			g.town.data.silver+=fee
+			g.realm.deliver(i)
 			if l.guild==2:l.standing[2]+=1
 			l.selected=0
 			l._emit("trade",LIST[origin][4])

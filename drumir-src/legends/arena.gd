@@ -272,6 +272,8 @@ func step(delta:float):
 		g.impact_time-=dt
 		dt*=.19
 	g.elapsed+=dt
+	g.relics.step(dt)
+	g.impact.tick(dt)
 	g.invulnerable-=dt
 	g.counter_time=maxf(0.,g.counter_time-dt)
 	g.buffer=maxf(0.,g.buffer-dt)

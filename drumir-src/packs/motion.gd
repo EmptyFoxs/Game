@@ -74,6 +74,7 @@ func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 		traction-=.13*clampf(g.wild.climate._wet+.6*g.wild.climate._snow,0.,1.)
 	# Reduce side grip on a larger hull, but preserve the responsive
 	# braking distance when the thumb releases the stick.
+	if surface!=2:traction*=g.elements.grip(g.xz(g.hero.position))
 	var rudder:=1.
 	if surface==2:
 		rudder-=.095*clampi(g.stable.ship,0,2)
@@ -180,6 +181,7 @@ func approach(f,request:Vector2,aim:Vector2,dt:float):
 	var v:Vector2=f.get("stride",Vector2.ZERO)
 	var braking:=v.dot(request-v)<0.
 	var accel:float=(32. if braking else 23.)*(.74 if f.kind=="boss" else 1.)
+	accel*=g.elements.grip(before)
 	var finish:=v.move_toward(request,dt*accel)
 	var t:=minf(dt,v.distance_to(request)/accel)
 	var step:=finish*dt+(v-finish)*(.5*t)
@@ -214,6 +216,7 @@ func load_guard(f,amount:float):
 	g.sound.play("parry")
 
 func hit(f,amount:float,strong:bool)->float:
+	if g.elements.reaction:return amount
 	if f.get("breach",0.)>0.:
 		f.breach=0.
 		f.brace=1.1

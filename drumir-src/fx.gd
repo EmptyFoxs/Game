@@ -170,6 +170,7 @@ func _process(dt: float) -> void:
 			if e.type=="signature" or e.type=="lightning" or e.type=="starlight" or e.type=="technique":
 				game.visual14.paint(arcana,e,game.quality==0)
 		game.visual14.status(arcana,game.quality==0)
+		game.elements.paint(arcana,game.quality==0)
 		arcana.finish()
 		if not game.powder_mark.is_empty():
 			burn(game.powder_mark.target,Vector2.DOWN,game.POWDER_RADIUS,1,game.powder_mark.time/game.POWDER_FLIGHT,Color("ffcb69"))
@@ -205,7 +206,7 @@ func burn(p: Vector2, axis: Vector2, radius: float, style: int, t: float, tint: 
 	var mat: ShaderMaterial = mark.material_override
 	mat.set_shader_parameter("origin",p)
 	mat.set_shader_parameter("expedition",game.trail.active)
-	mat.set_shader_parameter("open_world",game.wild.active or game.locals.active)
+	mat.set_shader_parameter("open_world",game.wild.active or game.locals.active or game.expedition.active)
 	mat.set_shader_parameter("aim",axis)
 	mat.set_shader_parameter("reach",radius)
 	mat.set_shader_parameter("progress",t)

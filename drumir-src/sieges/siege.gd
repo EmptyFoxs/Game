@@ -110,6 +110,7 @@ func start():
 		_spawn("scout",Vector2(2.94,4.87))
 		if power>=4:_spawn("archer",Vector2(-4.78,2.38))
 		welcome="Разбей ворота тараном или баллистой"
+	g.realm.deploy(self)
 	g.note(welcome,3.8)
 	g.sound.play("boss")
 	fort.tick(.0,p,.0,.0)
@@ -141,7 +142,9 @@ func _ally(p:Vector2):
 	var unit=g.make_actor("guard",p)
 	unit.outfit(1 if squad.size()%2 else 0,0,2)
 	unit.scale=Vector3.ONE*.94
-	var health:=roundf((106.+_staff*11.+power*5.*int(defending))*_scale)
+	var reserves:float=10.*g.realm.ranks[4] if defending and g.domain.home==region else 0.
+	if g.realm.officer==0:reserves+=26.
+	var health:=roundf((106.+reserves+_staff*11.+power*5.*int(defending))*_scale)
 	squad.append({"node":unit,"hp":health,"maximum":health,"cool":.35,"dead":false,
 		"wind":.0,"delay":.0,"age":.0,"target":{},"slot":squad.size()})
 	g.ring(p,1.14,GREEN,.64)
@@ -224,7 +227,7 @@ func _ally_tick(a:Dictionary,dt:float):
 		a.node.pose(dt,"attack",1.-a.wind/.69,0)
 		if a.wind<=.32 and old>.32 and not a.target.is_empty() and not a.target.dead:
 			if p.distance_to(_pos(a.target))<2.1 and g.clear_path(p,_pos(a.target)):
-				_wound(a.target,(16.+_staff*2.)*_scale)
+				_wound(a.target,(16.+_staff*2.+g.realm.ranks[2]*3.)*_scale)
 		if a.wind==.0:a.target={}
 		return
 	var target:Dictionary={}
@@ -244,7 +247,7 @@ func _ally_tick(a:Dictionary,dt:float):
 		if closest<1.53 and g.clear_path(p,goal):
 			g.aim(a.node,p.direction_to(goal))
 			if a.cool<=0:
-				a.cool=1.68
+				a.cool=1.36 if g.realm.officer==1 else 1.68
 				a.wind=.69
 				a.target=target
 			a.node.pose(dt,"idle",0)
@@ -388,7 +391,7 @@ func _shots_tick(dt:float):
 		else:
 			for f in g.foes:
 				if not f.dead and p.distance_to(_pos(f))<shot.radius:
-					_wound(f,86.*_scale)
+					_wound(f,shot.get("watchtower",86.*_scale))
 					f.stun=.82
 					f.wind=.0
 		shot.node.queue_free()
@@ -488,6 +491,7 @@ func tick(dt:float):
 		if gate_hp<=.0 or (defending and stage_time>=PHASE_TIME):_breach()
 	elif phase==1 and not captain.is_empty() and captain.dead:_standard()
 	tide.tick(self,dt)
+	g.realm.siege_tick(self,dt)
 	barrage_wait-=dt
 	if barrage_wait<=.0 and phase<2:
 		var p:=hero_pos()

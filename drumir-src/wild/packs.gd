@@ -134,6 +134,8 @@ func _candidates(p:Vector2)->Array:
 			result.append({"pos":job.pos,"roles":job.roles,"key":key,"area":w.region(job.pos),"story":true})
 	var titan:Dictionary=g.dangers.candidate(p)
 	if not titan.is_empty():result.append(titan)
+	var herd:Dictionary=g.realm.migrant(p)
+	if not herd.is_empty():result.append(herd)
 	for i in w.count():
 		var den:=lair(i)
 		if den.distance_to(p)>LOAD_DISTANCE:continue
@@ -202,6 +204,7 @@ func _spawn(a:Dictionary,j:int,key:String)->bool:
 		if f.pack.native:breeds.dress(f)
 		g.aim(f.node,a.dir)
 	else:g.aim(f.node,Vector2.from_angle(f.pack.phase))
+	g.realm.outfit(f,a)
 	if story:
 		g.ring(spawn,1.42,Color("ffb060"),.8)
 		f.active=true
@@ -383,7 +386,9 @@ func kill(f:Dictionary):
 		var slots:Array=_ambushes[a.group].roles
 		if slots[a.member]=="":return
 		slots[a.member]=""
-		if slots.all(func(role):return role==""):_ambushes.erase(a.group)
+		if slots.all(func(role):return role==""):
+			_ambushes.erase(a.group)
+			if a.group==g.realm.ROAD:g.realm.road_cleared()
 	else:
 		if _expiry.has(a.key):return
 		var cooldown:=360. if boss else (205. if a.elite else 128.)
@@ -408,7 +413,7 @@ func kill(f:Dictionary):
 			g.gear.add_pearl(2)
 			a.reward+="  ·  +2 жемчуга"
 		w.tales.guardian_down(a.region)
-	if not g.life.escort_pack(a.group):w.tales.kills(a.region,a.role,boss,a.story)
+	if a.group!=g.realm.ROAD and not g.life.escort_pack(a.group):w.tales.kills(a.region,a.role,boss,a.story)
 	g.emit_event("kill",a.region,a.role)
 	if boss:g.emit_event("boss",a.region,"world")
 	w.gain(xp,silver,loot)

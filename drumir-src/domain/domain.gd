@@ -165,6 +165,10 @@ func back():
 
 func use(key:String):
 	if not g.locals.active or g.locals.kind!="estate" or here()!=home:return
+	if key=="keep_cellar" and g.realm.ranks[5]>0:
+		if surcharge(home)>0:g.note("Погаси розыск, чтобы открыть подземный ход.",3.)
+		else:g.locals.enter_vault(home)
+		return
 	direct=true
 	choice={"keep_gate":0,"keep_market":1,"keep_forge":2}.get(key,0)
 	_say("")

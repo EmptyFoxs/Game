@@ -1,0 +1,249 @@
+extends SceneTree
+
+# Both decisions, all 270 physical leads, direct/scout switches, replay and
+# pre-0.15 saves. The original saga suite also plays every direct route by tap.
+const Saga=preload("res://saga/saga.gd")
+const Book=preload("res://saga/volumes.gd")
+var game
+var s
+var checks:=0
+var errors:=0
+
+class World:
+	var saga=Saga.new()
+	var page:="saga"
+	var locals:={"active":false,"region":0,"kind":"city"}
+	var expedition:={"beacon":false,"cache":false,"rescued":false}
+	var build:={"hero_name":"Добрыня"}
+	var route:=[]
+	var items:=[0,0,0,0,0,0]
+	var grants:=0
+	var wild:
+		get:return self
+	var politics:
+		get:return self
+	func panel(where:String):page=where
+	func note(_msg:String,_t:float):pass
+	func change(_i:int,_side:bool,_title:String):pass
+	func save_game():pass
+	func saga_route(kind:String,region:int,extra:String):route=[kind,region,extra]
+	func gain(_xp:int,_silver:int,loot:Array):
+		grants+=1
+		for n in 6:items[n]+=loot[n]
+
+func check(ok:bool,why:String):
+	checks+=1
+	if ok:return
+	errors+=1
+	if errors<12:printerr("FAIL story ",s.current()," ",why)
+
+func resume():
+	var c:=ConfigFile.new()
+	s.write(c)
+	var old:Array=[s.answers,s.traces,s.tracing,s.trace_count,s.decision,s.main_count,s.state,s.scout,s.receipt,s.paid]
+	s=Saga.new()
+	s.setup(game)
+	game.saga=s
+	s.read_save(c)
+	s.open()
+	check([s.answers,s.traces,s.tracing,s.trace_count,s.decision,s.main_count,s.state,s.scout,s.receipt,s.paid]==old,"checkpoint")
+
+func step_objective():
+	var goal:Array=s.goal()
+	var extra:String=s.detail()
+	var response:String=extra
+	if goal[0]=="meet":response=s.speaker()
+	elif goal[0]=="boss":response="dungeon"
+	game.route=[]
+	s.command("saga_go")
+	check(game.route==[goal[0],goal[1],extra],"active route")
+	var previous:int=s.count
+	s.signal_event(goal[0],-1,response)
+	if response!="":s.signal_event(goal[0],goal[1],"wrong")
+	check(s.count==previous,"reject alien event")
+	s.signal_event(goal[0],goal[1],response)
+
+func complete_primary(side:int):
+	for t in 16:
+		if s.receipt:return
+		var e:Array=s.encounter()
+		var pick:int=side if e[0]=="vow" else (0 if e[0]=="read" else s.trials.hint(e,s.state))
+		s.command("saga_pick"+str(pick))
+	check(s.receipt,"primary puzzle")
+
+func run_campaign(side:int):
+	var names:={}
+	for i in s.TOTAL:
+		if s.view=="shelf":s.command("saga_play")
+		check(i==s.current() and s.active and not s.tracing,"active primary")
+		var lead:Array=s.lead(i)
+		check(lead.size()==5 and not names.has(lead[1]) and lead[3]!=lead[4],"unique authored choice")
+		names[lead[1]]=true
+		var primary:Array=s.goal()
+		var task:Array=s.trace_goal(i)
+		check(task!=primary and task[1]==primary[1],"separate target")
+		check(task[0] in ["room","meet","secret","chest","kill","gather","landmark"],"routable goal")
+		if side==0:
+			for attempt in 4:
+				if s.ready():break
+				step_objective()
+			if s.encounter()[0]=="runes":s.command("saga_pick"+str(s.trials.hint(s.encounter(),s.state)))
+		var saved:Array=[s.state,s.count,s.ready()]
+		s.command("saga_trace")
+		check(s.tracing and s.goal()==task and not s.ready(),"switch to lead")
+		s.command("saga_care")
+		s.command("saga_pick0")
+		check(s.decision==-1 and not s.receipt,"no early decision")
+		for j in s.needed():
+			step_objective()
+			if not s.ready():resume()
+		check(s.ready(),"found lead")
+		s.command("saga_trace")
+		check([s.state,s.count,s.ready()]==saved,"independent progress")
+		s.command("saga_trace")
+		resume()
+		s.command("saga_care" if side==0 else "saga_watch")
+		s.command("saga_trace")
+		check(s.decision==side and not s.tracing,"lock answer")
+		resume()
+		for attempt in 4:
+			if s.ready():break
+			step_objective()
+		complete_primary(side)
+		if not s.receipt:return
+		check(s.traces.get(i,-1)==side and s.answers.size()==i+1,"durable choice")
+		check(game.grants==(i+1 if side==0 else s.TOTAL),"no replay loot")
+		if i%30==29:resume()
+		s.command("saga_next")
+	check(s.finished() and s.traces.size()==270 and s.votes(side)>270,"book ending")
+	check(s.ending()==("Хранитель имён" if side==0 else "Картограф миров"),"ending")
+	check(game.items[1]==270 and game.items[0]==0,"single deferred material")
+
+func prepare(i:int):
+	s.fresh()
+	for n in i:s.answers.append(0 if s.scene(n)[0]=="vow" else -1)
+	s.active=true
+	s.paid=i
+	s._prepare()
+	s.open()
+
+func edge_cases():
+	prepare(10)
+	step_objective()
+	s.command("saga_scout")
+	step_objective()
+	s.command("saga_pick"+str(s.trials.hint(s.encounter(),s.state)))
+	s.command("saga_trace")
+	resume()
+	s.command("saga_trace")
+	check(s.scout==2 and s.state==1 and s.count==1,"paused scout dispatch")
+	prepare(3)
+	s.traces[0]=0
+	check(s.needed()==1,"residents help")
+	prepare(7)
+	s.traces[0]=1
+	check(s.needed()==2,"aid expired")
+	s.traces[6]=1
+	check(s.needed()==1,"watch helps")
+	prepare(s.WINGS)
+	check(Book.CHAPTERS[s.current()][0]=="Путь для крыльев","dragon index")
+	game.expedition.rescued=true
+	s.command("saga_trace")
+	check(s.ready(),"earlier rescue")
+	prepare(s.RIFT)
+	s.command("saga_trace")
+	s.signal_event("expedition",0,"cache")
+	check(s.ready(),"expedition credit")
+	prepare(17)
+	var cfg:=ConfigFile.new()
+	s.write(cfg)
+	for k in ["tracing","trace_count","traces","decision"]:cfg.erase_section_key("saga",k)
+	s.read_save(cfg)
+	check(s.current()==17 and s.decision==-1 and not s.tracing and s.traces.is_empty(),"old saves")
+	cfg.set_value("saga","traces",{0:9,1:0,18:1,"str":0})
+	cfg.set_value("saga","trace_count",-10)
+	cfg.set_value("saga","decision",1)
+	s.read_save(cfg)
+	check(s.traces=={1:0} and s.decision==-1 and s.trace_count==0,"malformed choices")
+
+# Optional integration pass through the production scene, including real city
+# walks and dungeon switches. Set STORY15_ROUTES=1 to enable this slower pass.
+func walk_to_goal():
+	for frame in 780:
+		if game.locals.trail.is_empty() or game.page!="":return
+		game.step(1./30.)
+
+func outdoor(task:Array):
+	var w=game.wild
+	check(w.active and w.region(w.pos())==task[1],"outdoor region")
+	for j in s.needed():
+		if s.ready():return
+		if j>0:
+			s.open()
+			game.command("saga_go")
+		for step in 700:
+			game.step(1./30.)
+			if w.harvest.active():
+				if absf(w.harvest.cursor()-w.harvest.center)<.035:game.command("harvest_hit")
+			for f in game.foes:
+				if not f.dead and f.active:game.damage_foe(f,999999.,Vector2.RIGHT)
+			if s.count>j or (w.travel_target==null and not w.harvest.active()):break
+
+func check_live():
+	game=load("res://world.tscn").instantiate()
+	game.save_path="user://story15_live_%d.cfg"%Time.get_ticks_usec()
+	game.muted=true
+	root.add_child(game)
+	game.set_process(false)
+	game.set_physics_process(false)
+	game.sound.set_enabled(false)
+	game.draft.preset()
+	game.command("enter")
+	s=game.saga
+	var turns:={}
+	for i in s.TOTAL:
+		game.panel("")
+		for f in game.foes:f.active=false
+		game.hp=game.max_hp
+		game.potions=5
+		game.invulnerable=900.
+		prepare(i)
+		s.command("saga_trace")
+		var task:Array=s.goal()
+		var kind:String=task[0]
+		turns[kind]=turns.get(kind,0)+1
+		if not s.ready():game.command("saga_go")
+		if not s.ready():
+			match kind:
+				"kill","gather":outdoor(task)
+				"secret","chest":
+					for f in game.foes:
+						if not f.dead:game.damage_foe(f,999999.,Vector2.RIGHT)
+					game.locals._approach(kind)
+					walk_to_goal()
+				_:walk_to_goal()
+		check(s.ready(),"incomplete "+str(task)+" in "+str(game.locals.kind))
+		await process_frame
+	game.queue_free()
+	await process_frame
+	print("Story15 routes | ",turns," ",checks," checks, ",errors," failures")
+	quit(int(errors>0))
+
+func _initialize():
+	if OS.get_environment("STORY15_ROUTES")=="1":
+		OS.set_environment("ECHO_QA","1")
+		call_deferred("check_live")
+		return
+	game=World.new()
+	s=game.saga
+	s.setup(game)
+	s.open()
+	for b in 9:check(Book.TRAILS[b].size()==30,"book index coverage")
+	run_campaign(0)
+	s.command("saga_repeat")
+	s.command("saga_again")
+	run_campaign(1)
+	edge_cases()
+	print("Story15 | 270 leads, 540 decisions, ",checks," checks, ",errors," failures")
+	s.g=null
+	quit(int(errors>0))

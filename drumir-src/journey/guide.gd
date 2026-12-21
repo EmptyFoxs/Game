@@ -191,7 +191,8 @@ func _meeting(l,h):
 	if not retreat:
 		text=g.castbook.description(l.visitor) if speaker else l.sites[l.guide].get("say","")
 	var quest:bool=not retreat and g.saga.active and not g.saga.receipt and g.saga.ready() and g.saga.goal()[1]==l.region and g.saga.goal()[0]==("meet" if speaker else "landmark")
-	if quest and speaker:text=g.saga.BOOK.CHAPTERS[g.saga.current()][2].replace("{имя}",g.build.hero_name)
+	if quest and g.saga.tracing:text=g.saga.lead(g.saga.current())[2].replace("{имя}",g.build.hero_name)
+	elif quest and speaker:text=g.saga.BOOK.CHAPTERS[g.saga.current()][2].replace("{имя}",g.build.hero_name)
 	var box:=Rect2(c+Vector2(-476,-75),Vector2(952,405))
 	h.grad(Rect2(Vector2.ZERO,h.size),Color("06101625"),Color("0610169b"),true)
 	h.draw_colored_polygon(h.bevel(box,19),Color("09141bf9"))

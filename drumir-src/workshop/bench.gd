@@ -129,7 +129,9 @@ func _inventory(h,gear,b:Rect2):
 		h.draw_colored_polygon(h.bevel(r,9),Color(tint,.16 if selected else .03))
 		h.rim(r,9,border,border)
 		_symbol(h,Vector2(x+53,p.y),i,tint if value>0 or selected else h.BRASS,1.,gear.g.build.job)
-		h.words(gear.SLOTS[i],Vector2(x+86,p.y-15),18,tint,h.BODY,0.)
+		var rarity:int=gear.g.relics.rarity(i,value)
+		var suffix:String=(" · "+gear.g.relics.label(i,rarity)) if rarity else ""
+		_fitted(h,gear.SLOTS[i]+suffix,Vector2(x+86,p.y-15),18,gear.g.relics.HUE[rarity] if rarity else tint,h.BODY,b.size.x-112,0.)
 		var title:String=gear.item_name(i,value) if value else "Без улучшений"
 		_fitted(h,title,Vector2(x+86,p.y+13),22,h.IVORY if value else PALE,h.BODY,b.size.x-112,0.)
 		h.zones["gear_slot"+str(i)]=r
@@ -250,6 +252,7 @@ func paint(h,gear,tex):
 	_doll(h,gear,Rect2(origin.x+width+17,origin.y+76,other,520),tex,tint)
 	_recipe(h,gear,Rect2(all.end.x-slab,origin.y+76,slab,520),tint)
 	h.button("gear_back","Назад",all.end-Vector2(106,33),208,false,61)
+	h.button("rel15_open","Живое оружие",all.end-Vector2(351,33),251,false,61)
 	var info:="Нажми на ресурс вверху, чтобы узнать, где его искать."
 	var color:=PALE
 	if gear.help_id>=0:
@@ -258,4 +261,8 @@ func paint(h,gear,tex):
 	elif gear.notice!="":
 		info=gear.notice
 		color=GOOD
-	_fitted(h,info,origin+Vector2(8,647),22,color,h.BODY,size.x-263.,0.)
+	if h.BODY.get_string_size(info,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x>size.x-510.:
+		var mid:=info.find(" ",int(info.length()*.47))
+		_fitted(h,info.left(mid),origin+Vector2(8,633),20,color,h.BODY,size.x-510.,0.)
+		_fitted(h,info.substr(mid+1),origin+Vector2(8,658),20,color,h.BODY,size.x-510.,0.)
+	else:_fitted(h,info,origin+Vector2(8,647),22,color,h.BODY,size.x-510.,0.)

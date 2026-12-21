@@ -101,21 +101,37 @@ func _left(h,saga,i:int,p:Vector2):
 	_fit(h,ch[1],p.x+108,p.y+47,256,h.IVORY,h.TITLE,31,0.)
 	_fit(h,saga.g.wild.hub_name(ch[3][1]),p.x+108,p.y+79,256,c,h.BODY,19,0.)
 	_bar(h,p+Vector2(30,116),466)
+	if saga.view=="chapter" and saga.tracing:
+		var entry:Array=saga.lead(i)
+		_fit(h,entry[1],p.x+30,p.y+153,465,c,h.TITLE,31,0.)
+		_paragraph(h,entry[2],p+Vector2(30,188),465,163)
+		_bar(h,p+Vector2(30,363),466)
+		_paragraph(h,"Отдельная цель. Можно вернуться к главе, сохранив оба задания.",p+Vector2(30,383),465,66)
+		return
 	var echo:String=saga.echo(i)
 	if saga.view=="chapter" and saga.scout==3:echo="Разведка завершена. Отряд прошёл без боя."
 	var label:="Ранее в пути"
 	if echo=="" and BOOK.VOICE.has(i):
 		label=ch[1]
 		echo="— "+BOOK.VOICE[i]
+	if saga.view=="chapter" and not saga.receipt and saga.decision<0:
+		var clue:Array=saga.lead(i)
+		label="По следу   ·   "+clue[1]
+		echo=clue[2].get_slice(".",0)+"."
+		if saga.trace_count>=saga.trace_needed():
+			echo="Улика найдена. Реши, кому помочь, пока глава открыта."
+		_bar(h,p+Vector2(30,330),466)
 	var text:String=ch[2].replace("{имя}",saga.g.build.hero_name)
 	_paragraph(h,text,p+Vector2(30,143),465,190 if not echo.is_empty() else 272)
 	if not echo.is_empty():
-		h.words(label,p+Vector2(30,353),18,c,h.BODY,0.)
+		_fit(h,label,p.x+30,p.y+353,465,c,h.BODY,19,0.)
 		_paragraph(h,echo,p+Vector2(30,378),465,70)
 
 func _objective(h,saga,p:Vector2):
 	var count:="   %d / %d"%[saga.count,saga.needed()] if saga.goal()[0] in ["kill","gather"] else ""
-	if BOOK.SCOUT.has(saga.current()):
+	if saga.tracing:
+		h.words("По следу   ·   дополнительная цель",p+Vector2(329,52),23,h.GOLD)
+	elif BOOK.SCOUT.has(saga.current()):
 		h.button("saga_fight","Сражение",p+Vector2(190,51),245,saga.scout==0)
 		h.button("saga_scout","Разведка",p+Vector2(468,51),245,saga.scout==1)
 	else:h.words("Задание",p+Vector2(329,52),23,h.GOLD)
@@ -124,9 +140,24 @@ func _objective(h,saga,p:Vector2):
 	_bar(h,p+Vector2(55,207),548)
 	_paragraph(h,saga.instructions(),p+Vector2(55,232),548,111)
 	if saga.assisted():
-		var ally:="Мира соберёт один образец." if saga.bond()==0 else "Ветераны возьмут одного противника."
-		h.words(ally,p+Vector2(329,348),20,JADE)
+		h.words(saga.assistance(),p+Vector2(329,348),20,JADE)
 	h.button("saga_go","В путь",p+Vector2(329,410),409,true,69)
+
+func _trace(h,saga,i:int,p:Vector2):
+	var entry:Array=saga.lead(i)
+	h.words("Кому помочь?",p+Vector2(329,42),36,h.HIGHLIGHT,h.TITLE)
+	var effects:="Решение влияет на финал"
+	if i+1<saga.TOTAL:effects+="   ·   помощь на %d гл."%mini(saga.TOTAL-1-i,saga.SUPPORT_SPAN)
+	_fit(h,effects,p.x+329,p.y+86,600,DIM,h.BODY,21)
+	var awarded:bool=not saga.rewarded(i)
+	for n in 2:
+		var y:=141+158*n
+		var label:="Забота   ·   помощь при сборе" if n==0 else "Дозор   ·   помощь в бою"
+		if i+1==saga.TOTAL:label="Забота" if n==0 else "Дозор"
+		if awarded:label+=("   +1 древесина" if n==0 else "   +1 руда")
+		_fit(h,label,p.x+329,p.y+y,600,JADE if n==0 else GOLDEN,h.BODY,21)
+		h.button("saga_care" if n==0 else "saga_watch",entry[3+n],p+Vector2(329,y+62),572,false,77)
+	h.words("Заверши основную главу, чтобы закрепить решение",p+Vector2(329,431),18,DIM)
 
 func _result(h,saga,i:int,p:Vector2,history:bool):
 	var e:Array=saga.scene(i)
@@ -135,7 +166,11 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
 	_fit(h,head,p.x+329,p.y+51,586,h.HIGHLIGHT,h.TITLE,35)
 	_bar(h,p+Vector2(45,93),568)
-	_paragraph(h,body,p+Vector2(45,124),568,170)
+	_paragraph(h,body,p+Vector2(45,112),568,134 if saga.traces.has(i) else 180)
+	if saga.traces.has(i):
+		var act:int=saga.traces[i]
+		var entry:Array=saga.lead(i)
+		_fit(h,entry[1]+"   ·   "+entry[3+act],p.x+329,p.y+275,582,JADE if act==0 else GOLDEN,h.BODY,20)
 	if history:
 		h.words("Запись  %d  /  %d"%[i%BOOK.STEPS+1,saga.completed(saga.book(i))],p+Vector2(329,328),21,JADE)
 		if i%BOOK.STEPS>0:h.button("saga_prev","Раньше",p+Vector2(178,406),258)
@@ -252,9 +287,16 @@ func _chapter(h,saga,p:Vector2):
 	_plate(h,Rect2(right,Vector2(658,468)),_accent(b))
 	if history or saga.receipt:_result(h,saga,i,right,history)
 	elif not saga.ready():_objective(h,saga,right)
+	elif saga.tracing:_trace(h,saga,i,right)
 	else:_encounter(h,saga,right)
 	_footer(h,saga,p)
 	if history:h.words("Записи разведчика",p+Vector2(1045,654),24,h.GOLD)
+	elif not saga.receipt and saga.decision<0:
+		var caption:String="К основной главе" if saga.tracing else "По следу  ·  "+saga.lead(i)[1]
+		h.button("saga_trace",caption,p+Vector2(1019,654),421,not saga.tracing,67)
+	elif not saga.receipt:
+		var side:int=saga.decision
+		_fit(h,saga.lead(i)[3+side],p.x+1019,p.y+654,426,JADE if side==0 else GOLDEN,h.BODY,20)
 	else:
 		var seen:bool=saga.rewarded(saga.current())
 		var line:="Итог главы" if saga.receipt else ("Повторное прохождение" if seen else "+%d опыта   ·   +%d серебра"%[saga.xp(i),saga.silver(i)])

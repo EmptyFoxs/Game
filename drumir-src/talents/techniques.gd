@@ -160,6 +160,7 @@ func _chain(g,targets:Array,power:float,tint:Color,aimed:=false):
 	var from:Vector3=g.hero.cast_origin()
 	var prev:Vector2=g.xz(g.hero.position)
 	var source=g.hero
+	var linked:=[]
 	conductors.clear()
 	charge_time=CHARGE_SECONDS
 	for hop in mini(3,targets.size()):
@@ -179,11 +180,13 @@ func _chain(g,targets:Array,power:float,tint:Color,aimed:=false):
 		var life:=.43+hop*.075
 		g.effects.append({"type":"lightning","source":source,"target":f.node,"offset":at-f.node.position,
 			"start_offset":from-source.position,"from":from,"to":at,"hop":hop,"life":life,"max":life})
+		linked.append(f)
 		_hit(g,f,52.*power,tint,0.,false)
 		if _live(f):conductors[f.node.get_instance_id()]=true
 		from=at
 		source=f.node
 		prev=g.xz(at)
+	g.elements.conduct(linked,power)
 	if conductors.is_empty():charge_time=0.
 
 func _charged_target(targets:Array):
@@ -226,6 +229,7 @@ func _ram(g,f,power:float):
 	var axis:Vector2=g.xz(g.hero.position).direction_to(point)
 	_cue(g,21,.62,f)
 	_hit(g,f,40.*power,COLORS[21],1.1,false)
+	g.elements.smash(point,1.3)
 	if _live(f) and f.kind!="boss":f.shove=axis*8.6
 	g.cooldown[1]=0.
 
@@ -261,6 +265,8 @@ func _lance(g,f,power:float):
 	var span:=1.4
 	if f.kind!="boss" and f.stun>0.:span=2.4
 	_hit(g,f,45.*power,COLORS[24],span,false)
+	g.elements.freeze(f,span)
+	g.elements.frost(g.xz(shard.foot),1.12)
 
 func _nova(g,targets:Array,power:float):
 	# Spend the one charge at the epicentre. Other conductors remain
@@ -273,6 +279,7 @@ func _nova(g,targets:Array,power:float):
 	var point:Vector2=g.xz(burst.foot)
 	for f in _targets(g,point,burst.radius):
 		if _live(f):_hit(g,f,(82. if surge else 58.)*power,COLORS[26],0.,false,point)
+	g.elements.ignite(point,burst.radius)
 
 func _hook(g,f,power:float):
 	var anchor:Vector2=g.xz(g.hero.position)
@@ -358,6 +365,7 @@ func _tick_mine(g,dt:float):
 		var impact:float=mine.damage
 		for f in _targets(g,center,blast.radius):
 			if _live(f):_hit(g,f,impact,COLORS[28],1.2,false,center)
+		g.elements.ignite(center,blast.radius)
 		g.sound.play("heavy")
 	elif mine.time<5.:return
 	_end_field(mine)
@@ -445,10 +453,14 @@ func use(p,slot:int,axis:=Vector2.ZERO)->bool:
 					var span:=.54 if f.kind=="boss" else stun
 					g.effects.append({"type":"hoarfrost","target":f.node,"foot":f.node.position,"life":span,"max":span})
 				_hit(g,f,base*power,tint,stun)
+				if id==8:g.elements.freeze(f,stun)
 				if id==13 and not f.dead and f.kind!="boss":
 					f.shove=g.xz(f.node.position).direction_to(origin)*7.
 					f.wind=0.
 				if id==20 and g.hp>0:g.hp=minf(g.max_hp,g.hp+4.)
+			if id==8:g.elements.frost(origin,spec[4])
+			if id==16:g.elements.ignite(origin,spec[4])
+			if id in [1,5]:g.elements.smash(origin,spec[4])
 		2:_chain(g,targets,power,tint,not axis.is_zero_approx())
 		3:
 			mark=targets[0]

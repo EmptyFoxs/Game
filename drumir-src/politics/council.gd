@@ -245,6 +245,7 @@ func siege_result(i:int,won:bool,defense:bool):
 	var outcome:="Удержали крепость" if defense else "Штурм отражён"
 	if owner(i)!=old:outcome="Смена власти"
 	_news("%s · %s. Владелец — %s. Разрушения %d%%."%[w.hub_name(i),outcome,clan(owner(i)),damage[i]])
+	g.realm.blockade(i,owner(i)!=old)
 	if won:signal_event("siege",i,"victory")
 	_mark(i)
 
@@ -267,6 +268,7 @@ func _front():
 	for offset in w.count():
 		var candidate:=posmod(origin+offset,w.count())
 		if danger[candidate]>danger[i]:i=candidate
+	var incumbent:=owner(i)
 	turn+=1
 	danger[i]=mini(3,danger[i]+1)
 	var rival:=attacker(i)
@@ -282,6 +284,7 @@ func _front():
 			text="Ворота пали. Теперь правит клан «%s»."%clan(rival)
 		damage[i]=mini(100,damage[i]+20)
 		danger[i]=0
+	g.realm.turn_tick(i,owner(i)!=incumbent)
 	_news(w.hub_name(i)+" · "+text)
 	_mark(i)
 	g.note(news[0],3.)

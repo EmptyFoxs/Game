@@ -79,6 +79,8 @@ func news(i:int)->String:
 	var tax:int=g.politics.tariff(i)
 	var text:="Розыск +%d%%   ·   "%fee if fee else ""
 	if tax:text+="Пошлина %+d%%   ·   "%(tax*5)
+	var supply:int=g.realm.fee(i)
+	if supply:text+="Подвоз %+d%%   ·   "%supply
 	return text+event(i)
 func _demand(i:int,n:int)->int:
 	var index:int=w.resources(i).find(n)
@@ -93,6 +95,7 @@ func _lot(i:int,n:int,buy:bool)->int:
 	if (demand>0 and buy) or (demand<0 and not buy):limit=maxi(1,limit/2)
 	if (n==ample(i) and buy) or (n==wanted(i) and not buy):limit+=maxi(1,limit/2)
 	if g.politics.tariff(i)>0 and buy:limit=maxi(1,limit-limit/4)
+	if buy:limit=clampi(limit+g.realm.supply(i),1,18)
 	return limit
 func _left(i:int,n:int,buy:bool)->int:
 	return maxi(0,_lot(i,n,buy)-int(orders.get(_key(i,n,buy),0)))
@@ -107,6 +110,7 @@ func _price(i:int,n:int,buy:bool)->int:
 	var ask:=unit*premium*pressure
 	if buy:
 		var fee:int=g.domain.surcharge(i)+5*g.politics.tariff(i)-2*g.life.rank(g.life.reputation[i])
+		fee=maxi(-11,fee+g.realm.fee(i))
 		return maxi(2,ceili(ask*(1.+fee*.01)))
 	var ceiling:=ceili(unit*premium*.89*.91)-1
 	return clampi(floori(ask*.79),1,maxi(1,ceiling))
