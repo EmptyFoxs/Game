@@ -1,0 +1,895 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подземелья и подбор умений · Эхо Друмира</title>
+<meta name="theme-color" content="#0c181d">
+<style>
+:root{color-scheme:dark;--paper:#f6eddb;--ink:#0a1419;--dim:#aec2c1;--gold:#f2c789;--mint:#86dec7;--line:#30434a;--pane:#13242b}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 system-ui,sans-serif;background:var(--ink);color:var(--paper)}
+main,nav,footer,header>div{width:min(1140px,92%);margin:auto}
+nav,footer,.row,.rail{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+nav{padding:16px 0;font-size:.9rem}a{color:var(--mint);text-underline-offset:.23em}nav a,.rail a,.btn{text-decoration:none}
+strong,b{color:#ffe3ae}b{font-variant-numeric:tabular-nums}
+header{background:linear-gradient(90deg,#0b151af7 1%,#0b151ad9 38%,#0b151a2e),linear-gradient(0deg,#0a1419,transparent 40%),url(v13/nova.webp) center 42% / cover}
+header>div{padding:clamp(28px,5.4vw,75px) 0}
+header p{max-width:580px;font-size:1.12rem;text-shadow:0 1px 4px #081519}
+h1,h2,h3{font-family:Georgia,serif;font-weight:500;line-height:1.1;letter-spacing:-.025em;margin:.45em 0}
+h1{font-size:clamp(2.5rem,6.6vw,5.7rem)}h2{font-size:clamp(1.8rem,4vw,2.85rem)}h3{font-size:1.55rem;margin:1.35em 0 .5em}
+.kicker{font-size:.77rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);font-weight:720}
+nav strong{font:22px Georgia,serif}.btn,.rail a,button,select{font:inherit;color:var(--paper);border:1px solid #465861;background:#12222ad9;border-radius:8px;padding:9px 14px;cursor:pointer}
+.btn{background:var(--gold);color:#231708;font-weight:700;border:0}.rail{justify-content:flex-start;margin-top:1.7em;gap:10px;font-size:.94rem}
+.btn:hover,button:hover,.rail a:hover,select:hover{border-color:var(--mint);filter:brightness(1.12)}
+a:focus-visible,summary:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+section{border-top:1px solid var(--line);padding:36px 0 42px;scroll-margin-top:8px}
+p,li{max-width:89ch}li{margin:.55em 0}p{margin:.82em 0}section{overflow-wrap:anywhere}code{overflow-wrap:anywhere}.grid{align-items:end}pre{overflow-x:auto;background:#102128;padding:10px;border-radius:7px}h1,h2,h3{overflow-wrap:anywhere}
+figure{margin:0}img{display:block;max-width:100%;border-radius:10px;border:1px solid var(--line)}
+figcaption,small,.dim{font-size:.92rem;color:var(--dim)}figcaption{margin:.6em 0}
+.pics,.twins{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:1.65em 0 0}
+.pan{background:var(--pane);border:1px solid #375157;padding:clamp(13px,2vw,23px);border-radius:14px;margin-top:1.2em}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{font-size:.84rem;color:var(--dim);font-weight:580}select{display:block;width:100%;margin-top:5px;min-height:48px;background:#0e1e24;font-size:1rem;font-weight:500}
+.score{margin:1.25em 0 1em;padding:15px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-block:1px solid #406067}
+.score b{display:block;font:clamp(1.6rem,4.25vw,2.45rem) Georgia,serif;color:var(--mint)}
+#combo{font-size:1.1rem;max-width:none}.focus{color:var(--mint)}#compare{display:grid;gap:6px;margin:1.3em 0}
+.rank{display:grid;grid-template-columns:158px 1fr 80px;align-items:center;gap:14px;border:0;text-align:left;font:inherit;font-size:.95rem;background:transparent;color:var(--dim);padding:8px 12px}
+.rank b{text-align:right;color:inherit}.rank i{display:block;height:11px;border-radius:3px;background:linear-gradient(90deg,#517c85,#74a699)}
+.rank.on{background:#25383f;color:#fff}.rank.on i{background:linear-gradient(90deg,#c98a4a,#ffd090)}
+.bars{background:#1b2c32;border-radius:3px}.scroll{max-width:100%;overflow:auto;margin:1em 0;border-block:1px solid #3f535c;max-height:68vh;scrollbar-color:#497466 #13242b}
+table{border-spacing:0;width:100%;font-size:.925rem;line-height:1.48;min-width:620px;font-variant-numeric:tabular-nums}
+td,th{padding:13px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+td:first-child{min-width:130px;color:var(--gold);font-weight:600}td:last-child{min-width:120px}th{position:sticky;top:0;background:#1c353e;color:#b7dcd9;z-index:1;font-weight:620}
+tr:nth-child(even){background:#102128}tr:hover td{background:#20323b}#pairs td:first-child{min-width:242px}#pairs button{padding:4px 10px;font-size:.9rem}
+#pairs .picked td{background:#2c433f}#pairs .picked button{border-color:var(--gold)}
+details{border-block-start:1px solid var(--line);padding:12px 0}summary{color:var(--mint);cursor:pointer;padding:8px 0;font-weight:660}
+details[open] summary{color:var(--gold)}
+#book td:last-child{width:46%}#book td:nth-child(2){width:34%}
+footer{border-top:1px solid var(--line);padding:26px 0 52px;font-size:.94rem}
+@media(max-width:720px){body{font-size:16px}.grid{grid-template-columns:1fr 1fr}.grid label:first-child{grid-column:1/-1}.pics,.twins{grid-template-columns:1fr;gap:8px}.pan select{font-size:.91rem;padding:8px}.rank{grid-template-columns:114px 1fr 63px;gap:7px;font-size:.875rem;padding:9px 3px}.score{gap:8px}.score small{font-size:.74rem}.score b{font-size:1.43rem}header{background-position:65% center}header p{font-size:1rem}section{padding:28px 0}nav .sub{display:none}.rail{font-size:.84rem}.rail a{padding:9px 12px}td,th{padding:11px}#book table,#book tbody,#book tr,#book td{display:block;min-width:0;width:100%!important}#book thead{display:none}#book tr{margin:.7em 0;border:1px solid var(--line);border-radius:9px}#book td:first-child{font:1.3rem Georgia,serif}#book td:nth-child(2){color:var(--dim)}#book .scroll{max-height:none;border:0}}
+@media(max-width:390px){.grid{grid-template-columns:1fr}.score{grid-template-columns:repeat(2,1fr)}.score div:last-child{grid-column:1/-1}nav strong{font-size:1.1rem}nav .btn{padding:8px 10px}}
+@media print{body,td,th,tr,*{color:#111!important;background:white!important}button,.rail,nav{display:none}.scroll{max-height:none;overflow:visible}section{break-before:page}tr{break-inside:avoid}}
+</style></head><body>
+<nav><strong>Эхо Друмира</strong><a href="skills.html" class="sub">Города и умения</a><a href="./" class="sub">Играть</a><a class="btn" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.13.1/Echo-Drumir-0.13.1.apk">APK 0.13.1</a></nav>
+<header><div><span class="kicker">Боевой справочник · Уровень 22</span>
+<h1>Две ячейки.<br>Какую пару взять?</h1>
+<p>Крушитель выигрывает долгий бой в упор. Если противники разошлись, Грозовед достаёт до всех троих. Сравните умения и выберите набор под свою задачу.</p>
+<div class="rail"><a href="#compare-kit">Подбор умений</a><a href="#roots">Корни первоцвета</a><a href="#kits">Наборы</a><a href="#traits">Пассивные</a><a href="#tests">Баланс</a><a href="#book">По книгам</a></div>
+</div></header>
+<main>
+<section id="roots"><span class="kicker">Исправлено в 0.13.1</span><h2>Сундук у грибов хранит вторую руну</h2>
+<p>Начните с сундука внизу справа на плане. Затем вернитесь за второй руной, поднимите решётку рычагом вверху слева и заберите «Живое семя». В версии 0.13.0 выберите «Первая руна» в меню «План этажа».</p>
+<div class="pics"><figure><a href="v131/chest2.webp"><img width="1536" height="708" style="height:auto" src="v131/chest2.webp" alt="У второй руны появилась кнопка К первой руне"></a><figcaption>У закрытого объекта нажмите подсказку внизу. Нужный путь также можно выбрать по цели вверху экрана.</figcaption></figure><figure><a href="v131/plan.webp"><img width="1536" height="708" style="height:auto" src="v131/plan.webp" alt="На плане выделен путь к первой руне в юго-восточном углу"></a><figcaption>Золотая кнопка ведёт к цели. Серые значки показывают, что пока закрыто. Для увеличения нажмите на снимок.</figcaption></figure></div>
+<p class="dim">Шипы по-прежнему наносят урон. Если герой выжил и поблизости нет боя, путь к объекту восстанавливается. Во время боя сначала разберитесь с противником. При обновлении поверх 0.13.0 сохраняются герой и собранные руны.</p></section>
+<section id="compare-kit"><span class="kicker">Баланс 0.13.0 · 4 320 испытаний с активными умениями</span>
+<h2>Сравнить боевые наборы</h2>
+<p>В каждой ветке проверили все 45 пар в обоих порядках. Первое умение в строке получает приоритет, когда обе кнопки готовы. В расчёт входят обычные удары, Тень и Порох. В группах урон складывается по трём мишеням.</p>
+<p class="dim">Испытания в Godot 4.8 на неподвижных целях. Все герои без экипировки и дара. Для сравнения веток внутри каждого класса закреплена одна пара пассивных умений. В обновлении 0.13.1 боевые числа сохранены. <a href="#how">Как считали</a></p>
+<div class="pan">
+<div class="grid"><label>Боевая ситуация<select id="mode"><option value="1">Трое рядом</option><option value="3">Трое на расстоянии</option><option value="0">Босс со 100% здоровья</option><option value="2">Босс с 35% здоровья</option></select></label><label>Специализация<select id="path"></select></label><label>Показатель<select id="sort"><option value="damage">Урон в секунду</option><option value="burst">Урон за первые 3 с</option><option value="lead">По главной цели за 20 с</option></select></label></div>
+<div id="best" aria-live="polite"></div>
+<div class="row"><strong>Все пары выбранной ветки</strong><button id="csv">Скачать 90 строк CSV</button></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнение пар"><table id="pairs"><thead><tr><th>Приоритет умений</th><th>Урон/с</th><th>За 3 с</th><th>Всего за 20 с</th><th>По главной цели</th><th>Применения</th><th>Мана на умения</th><th>Мана в конце</th></tr></thead><tbody></tbody></table></div>
+<small>Выберите пару в таблице, чтобы сравнить с лидером. Таблицы прокручиваются вправо. Разницу до 5% лучше перепроверить на своём герое.</small></div>
+<h3>Все 12 специализаций</h3>
+<div id="compare"></div><p class="dim" id="chartnote"></p>
+<details id="tuning"><summary>Как меняют урон 15 пар пассивных способностей</summary><div id="trial"></div></details>
+</section>
+<section id="kits"><span class="kicker">Выбор под задачу</span><h2>Что поставить в ячейки</h2>
+<p>Откройте «Умения», выберите ветку и один из двух наборов. На вкладках «Активные» и «Пассивные» сначала нажмите на ячейку, затем на навык. Смена набора сохраняет время восстановления использованных приёмов.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Ситуация</th>
+<th>Ветка</th>
+<th>Активные по приоритету</th>
+<th>Пассивные</th>
+<th style="text-align: right;">Урон/с</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Главарь</td>
+<td>Крушитель</td>
+<td>Боевой клич → Казнь</td>
+<td>Связка + Кузнечный ритм</td>
+<td style="text-align: right;">963,80</td>
+</tr>
+<tr class="even">
+<td>Главарь</td>
+<td>Теневик</td>
+<td>Печать Тени → Звёздный луч</td>
+<td>Связка + Проводник Тени</td>
+<td style="text-align: right;">786,40</td>
+</tr>
+<tr class="odd">
+<td>Главарь</td>
+<td>Алый клинок</td>
+<td>Выпад → Ядовитая игла</td>
+<td>Дуэль + Едкая смесь</td>
+<td style="text-align: right;">619,05</td>
+</tr>
+<tr class="even">
+<td>Трое рядом</td>
+<td>Крушитель</td>
+<td>Серп стали → Боевой клич</td>
+<td>Связка + Кузнечный ритм</td>
+<td style="text-align: right;">1569,30</td>
+</tr>
+<tr class="odd">
+<td>Трое рядом</td>
+<td>Подрывник</td>
+<td>Пороховая мина → Картечь</td>
+<td>Связка + Дуэль</td>
+<td style="text-align: right;">1182,85</td>
+</tr>
+<tr class="even">
+<td>Трое рядом</td>
+<td>Грозовед</td>
+<td>Перелив → Цепь молний</td>
+<td>Третий импульс + Зимнее эхо</td>
+<td style="text-align: right;">1040,35</td>
+</tr>
+<tr class="odd">
+<td>Трое рядом</td>
+<td>Криомант</td>
+<td>Печать Тени → Пепел</td>
+<td>Третий импульс + Зимнее эхо</td>
+<td style="text-align: right;">985,15</td>
+</tr>
+<tr class="even">
+<td>Главарь с 35% здоровья</td>
+<td>Алый клинок</td>
+<td>Выпад → Ядовитая игла</td>
+<td>Дуэль + Едкая смесь</td>
+<td style="text-align: right;">837,55</td>
+</tr>
+<tr class="odd">
+<td>Главарь с 35% здоровья</td>
+<td>Крушитель</td>
+<td>Боевой клич → Казнь</td>
+<td>Связка + Кузнечный ритм</td>
+<td style="text-align: right;">1034,60</td>
+</tr>
+<tr class="even">
+<td>Трое на расстоянии</td>
+<td>Грозовед</td>
+<td>Перелив → Цепь молний</td>
+<td>Связка + Третий импульс</td>
+<td style="text-align: right;">901,60</td>
+</tr>
+<tr class="odd">
+<td>Трое на расстоянии</td>
+<td>Крушитель</td>
+<td>Стяжка → Боевой клич</td>
+<td>Связка + Кузнечный ритм</td>
+<td style="text-align: right;">818,85</td>
+</tr>
+</tbody>
+</table></div>
+
+<p class="dim">В таблице приведён суммарный урон за секунду на отрезке 20 секунд. Для выбранных активных пар в первых трёх сценариях дополнительно сравнили 15 пар пассивных. При разнесённых целях оставили базовые пассивные. Расстановки, при которых персонаж вынужден двигаться или парировать, могут изменить порядок.</p>
+<h3 id="какие-два-набора-сохранить-чернокнижнику">Какие два набора сохранить Чернокнижнику</h3>
+<p><strong>I · Зачистка.</strong> Если играете за Грозоведа с «Орбитой» и «Сверхновой», сначала поменяйте только первую кнопку на «Цепь молний». На плотной тройке с теми же пассивными умениями «Связка» и «Третий импульс» за первые три секунды урон вырос с 3 040 до 3 670 (+20,7%). Средний урон за 20 секунд вырос с 834,35 до 923,50 в секунду. Для затяжной схватки выберите «Перелив → Цепь молний». Получилось 965,70 в секунду, а с «Третьим импульсом» и «Зимним эхом» — 1 040,35.</p>
+<p><strong>II · Главарь.</strong> Перейдите на Теневика и поставьте «Печать Тени → Звёздный луч». У Теневика с теми же двумя базовыми пассивными умениями результат вырос с 492,85 до 699,55 в секунду (+41,9%) относительно «Орбиты» и «Сверхновой». «Связка» и «Проводник Тени» поднимают его до 786,40. Первые три секунды стреляйте из посоха. Вызовите Тень вручную и следите, когда она исчезнет. «Печать» сбрасывает время ожидания следующего вызова.</p>
+<h3 id="когда-важнее-выжить-или-прервать-атаку">Когда важнее выжить или прервать атаку</h3>
+<ul>
+<li><strong>Страж под тяжёлыми ударами.</strong> Бастиону оставьте «Отражение» на опасный замах. Дождитесь окончания 1,4 с неуязвимости и включите «Живую броню» на следующие 5 с. Крушителю против тройки подойдёт «Боевой клич → Разлом». При 1 537,85 урона в секунду он уступает лидеру всего 2%, а враги провели в оглушении суммарно 44,1 с из 60 возможных.</li>
+<li><strong>Чернокнижник против группы.</strong> Криомант с «Ледоставом» и «Печатью Тени» удерживал трёх врагов в оглушении суммарно 45,57 с. Прямую заморозку главари игнорируют. Для исследования подземелий с небольшим запасом зелий подойдут «Живучесть» и «Зимнее эхо».</li>
+<li><strong>Дуэлянт при добивании.</strong> Алый клинок с «Выпадом» и «Ядовитой иглой» при фиксированных пассивных умениях поднялся с 592,45 до 781,35 урона в секунду, когда у главаря осталось 35% здоровья. «Дуэль» и «Едкая смесь» дали 837,55. Если вокруг много обычных противников, попробуйте Подрывника с «Картечью» и «Веером клинков». Сначала бросьте Порох и дождитесь взрыва. Затем примените «Картечь», чтобы ускорить следующий бросок.</li>
+</ul>
+
+</section>
+<section id="mage"><span class="kicker">Проверка двух заклинаний · Без обычных атак</span><h2 id="какие-кнопки-поставить-чернокнижнику-с-посохом">Какие кнопки поставить Чернокнижнику с посохом</h2>
+<p>Для примера взят Грозовед, высший эльф 22-го уровня с 11 единицами интеллекта, 188 маны и талантами 5/5/5. В этой проверке отключены пассивные умения, экипировка, дары и расходники.</p>
+<p><strong>В толпе меняйте «Орбиту» на «Цепь молний».</strong> Сначала ударьте молнией, затем в течение трёх секунд примените «Сверхновую». Урон взрыва вырастет у всех противников в круге. При трёх стоящих рядом целях это даёт на 630 урона больше за 4 дополнительные единицы маны. Если враг один, «Орбита» со «Сверхновой» слегка выигрывает по первому залпу. В долгой дуэли полезнее второй раз успеть выпустить «Звёздный луч».</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Порядок применения</th>
+<th style="text-align: right;">Мана</th>
+<th style="text-align: right;">Одна цель</th>
+<th style="text-align: right;">Три цели суммарно</th>
+<th style="text-align: right;">Урон на единицу маны по тройке</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Орбита → Сверхновая</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">570</td>
+<td style="text-align: right;">1 056</td>
+<td style="text-align: right;">25,1</td>
+</tr>
+<tr class="even">
+<td>Цепь молний → Сверхновая</td>
+<td style="text-align: right;">46</td>
+<td style="text-align: right;">562</td>
+<td style="text-align: right;">1 686</td>
+<td style="text-align: right;">36,7</td>
+</tr>
+<tr class="odd">
+<td>Цепь молний → Пепел</td>
+<td style="text-align: right;">46</td>
+<td style="text-align: right;">520</td>
+<td style="text-align: right;">1 560</td>
+<td style="text-align: right;">33,9</td>
+</tr>
+<tr class="even">
+<td>Пепел → Сверхновая</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">545</td>
+<td style="text-align: right;">1 635</td>
+<td style="text-align: right;">34,1</td>
+</tr>
+<tr class="odd">
+<td>Орбита → Пепел</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">629</td>
+<td style="text-align: right;">1 233</td>
+<td style="text-align: right;">29,4</td>
+</tr>
+<tr class="even">
+<td>Цепь молний → Звёздный луч</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">554</td>
+<td style="text-align: right;">990</td>
+<td style="text-align: right;">27,5</td>
+</tr>
+<tr class="odd">
+<td>Орбита → Звёздный луч</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">595</td>
+<td style="text-align: right;">595</td>
+<td style="text-align: right;">18,6</td>
+</tr>
+</tbody>
+</table></div>
+<p>Это отдельный опыт в Godot 4.8. В начале боя два умения применены по разу почти одновременно. Показана убыль здоровья за первые две секунды без обычных атак, Тени и пороха. Обычные мишени стоят на прямой в 1,10, 2,25 и 3,40 м от героя, в пределах одного взрыва. У каждой достаточно здоровья, чтобы пережить весь залп. На движущейся группе крайние цели могут уйти из зоны, а на дистанции от 6 до 7 м «Сверхновая» попадает сразу и «Орбита» ждёт сближения. Проверка не измеряет постоянный урон в секунду.</p>
+<p>Для этого опыта множитель от интеллекта и уровня равен 1,44 × 1,21 = 1,7424. Затем результат умножается на общий коэффициент 1 + 0,067 × 21 = 2,407. Игра округляет каждый удар отдельно. Одна сфера наносит 109, обычная «Сверхновая» 243, «Цепь молний» 218, усиленная «Сверхновая» 344. Поэтому «Орбита» и обычная «Сверхновая» дают 3 × 109 + 243 = 570. Цепь и усиленный взрыв дают 218 + 344 = 562 каждому из трёх врагов. В подземелье на результат дополнительно влияют защита врагов, экипировка, эффект пробоя и другие бонусы.</p>
+<h3 id="как-работает-посох">Как работает посох</h3>
+<ul>
+<li>Обычные полноценные выстрелы дают 32, 32 и 46 базового урона за серию, по 8 маны каждый. При нехватке маны выстрел стоит 0 и даёт 16. Время одного взмаха без ловкости и ускорений — 0,54 с.</li>
+<li>При 6 единицах духа восстановление составляет 8 маны в секунду. У Грозоведа с пятью рангами «Источника» — 13. Непрерывная стрельба без промахов требует примерно 14,8 маны в секунду до округления времени кадра. «Третий импульс» возвращает 12 за три полноценных попадания и снимает часть нагрузки.</li>
+<li>У Грозоведа «Раскат» и «Гром» пятого ранга дают соседям 80% урона заряда посоха в радиусе 3,60 м. «Цепь молний» и «Орбита» не запускают этот эффект. Полноценными для него считаются и первый, и второй, и третий выстрелы героя с расходом маны.</li>
+<li>«Тень» повторяет обычные атаки из истории последних трёх секунд. «Двойник» и «Печать Тени» обнуляют таймер вызова, но для появления Тени нужно применить её отдельно, после записи ударов и исчезновения предыдущей Тени.</li>
+</ul>
+</section>
+<section id="traits"><span class="kicker">Сравнение при равном числе обычных попаданий</span><h2 id="какие-пассивные-умения-поставить-на-22-м-уровне">Какие пассивные умения поставить на 22-м уровне</h2>
+<p>В примере у Чернокнижника 390 здоровья и 188 маны, в ячейках стоят «Орбита» и «Сверхновая». С 8-го уровня у всех четырёх веток класса одинаковый выбор активных навыков.</p>
+<p>Для зачистки подземелья с этими кнопками я бы взял <strong>Криоманта, «Зимнее эхо» и «Живучесть»</strong>. Выстрел посоха за 8 маны замораживает обычного врага на секунду. Пока держится заморозка, следующий полный заряд получает два множителя по 1,30, то есть +69% к урону. Добивание возвращает до 27,3 здоровья, если с прошлого лечения прошло хотя бы 6 секунд. Когда выживаемость перестанет быть проблемой, полезно заменить «Живучесть» на «Связку».</p>
+<p>Если оставить именно эти две кнопки, против главаря без прислужников и без оглушения можно перейти на <strong>Чародея со «Связкой» и «Несгибаемостью»</strong>. Для этого набора маны важно после выстрела сохранить хотя бы 94 единицы. Пока запас выше порога или равен ему, посох получает +30%. «Сверхновая» рядом с «Орбитой» наносит базовые 58, а 82 даёт только оставшийся на цели заряд «Цепи молний».</p>
+<h3 id="сравнение-пассивных-пар">Сравнение пассивных пар</h3>
+<p>На каждом персонаже доступны три общих и три классовых пассивных умения. Это 15 пар. Для всех 12 специализаций проверены обе ситуации, в каждой также проведён бой с пустыми ячейками. Получилось <strong>384 прогона в Godot</strong>. В таблице указан суммарный урон за 20 секунд. Прирост посчитан внутри строки относительно пустых ячеек.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Цель и ветка</th>
+<th>Две пассивные способности</th>
+<th style="text-align: right;">Пустые ячейки</th>
+<th style="text-align: right;">С парой</th>
+<th style="text-align: right;">Прирост</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Главарь · Крушитель</td>
+<td>Связка + Кузнечный ритм</td>
+<td style="text-align: right;">6 589</td>
+<td style="text-align: right;">6 813</td>
+<td style="text-align: right;">3,4%</td>
+</tr>
+<tr class="even">
+<td>Обычный · Воевода</td>
+<td>Кузнечный ритм + Слом строя</td>
+<td style="text-align: right;">4 979</td>
+<td style="text-align: right;">5 530</td>
+<td style="text-align: right;">11,1%</td>
+</tr>
+<tr class="odd">
+<td>Обычный · Криомант</td>
+<td>Связка + Зимнее эхо</td>
+<td style="text-align: right;">6 563</td>
+<td style="text-align: right;">7 872</td>
+<td style="text-align: right;">19,9%</td>
+</tr>
+<tr class="even">
+<td>Обычный · Криомант</td>
+<td>Живучесть + Зимнее эхо</td>
+<td style="text-align: right;">6 563</td>
+<td style="text-align: right;">7 446</td>
+<td style="text-align: right;">13,5%</td>
+</tr>
+<tr class="odd">
+<td>Обычный · Криомант</td>
+<td>Третий импульс + Зимнее эхо</td>
+<td style="text-align: right;">6 563</td>
+<td style="text-align: right;">7 446</td>
+<td style="text-align: right;">13,5%</td>
+</tr>
+<tr class="even">
+<td>Главарь · Чародей</td>
+<td>Связка + Несгибаемость</td>
+<td style="text-align: right;">5 100</td>
+<td style="text-align: right;">5 427</td>
+<td style="text-align: right;">6,4%</td>
+</tr>
+<tr class="odd">
+<td>Главарь · Алхимик</td>
+<td>Дуэль + Едкая смесь</td>
+<td style="text-align: right;">5 940</td>
+<td style="text-align: right;">6 802</td>
+<td style="text-align: right;">14,5%</td>
+</tr>
+<tr class="even">
+<td>Обычный · Подрывник</td>
+<td>Дуэль + Едкая смесь</td>
+<td style="text-align: right;">5 996</td>
+<td style="text-align: right;">6 883</td>
+<td style="text-align: right;">14,8%</td>
+</tr>
+</tbody>
+</table></div>
+<p>У Криоманта замена «Связки» на «Живучесть» стоила 426 урона и дала 66,78 здоровья за три добивания. «Третий импульс» при тех же 7 446 урона оставил в конце 125,6 маны против 29,6 у «Живучести». Эти значения получены без экипировки при 318 здоровья и 188 маны. В данном тесте Чародея на главаре любой второй талант рядом со «Связкой» даёт тот же урон. «Несгибаемость» сохранила дополнительно 20 здоровья.</p>
+<p><strong>Порядок важен.</strong> Ещё в 384 контрольных прогонах при совпадении перезарядок первой срабатывала вторая ячейка. У Криоманта со «Связкой» и «Зимним эхом» по обычной цели порядок «Орбита» → «Сверхновая» дал 7 872 урона против 7 446 в обратном порядке. «Связка» ускорила первую из двух кнопок и позволила вызвать четыре «Орбиты» за 20 с вместо трёх. При другом времени боя эта разница может исчезнуть.</p>
+<h3 id="когда-срабатывает-каждая-пассивная-способность">Когда срабатывает каждая пассивная способность</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Класс</th>
+<th>Способность</th>
+<th>Эффект в 0.13.0</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Все</td>
+<td>Живучесть</td>
+<td>7% максимума здоровья за убийство. Откат 6 с. При полном здоровье заряд сохраняется.</td>
+</tr>
+<tr class="even">
+<td>Все</td>
+<td>Несгибаемость</td>
+<td>Входящий урон ×0,8, если перед ударом здоровье строго ниже 35%. Для 390 здоровья порог равен 136,5.</td>
+</tr>
+<tr class="odd">
+<td>Все</td>
+<td>Связка</td>
+<td>Два разных приёма с интервалом меньше 4 с сокращают ожидание первого на 2 секунды, вплоть до нуля. Остаток в 10,8 с у «Орбиты» сразу падает до 8,8 с.</td>
+</tr>
+<tr class="even">
+<td>Страж</td>
+<td>Щит рассвета</td>
+<td>При парировании возвращает 10 маны и снимает до 1 с ожидания переката. На готовом перекате эта часть пропадает.</td>
+</tr>
+<tr class="odd">
+<td>Страж</td>
+<td>Кузнечный ритм</td>
+<td>Попадание третьим взмахом снимает по 0,8 с ожидания двух умений. Восемь серий дают до 6,4 с на каждое.</td>
+</tr>
+<tr class="even">
+<td>Страж</td>
+<td>Слом строя</td>
+<td>+22% клинком, пока противник готовит удар или выстрел. При четверти базового урона в это окно общий прирост меча равен 5,5%.</td>
+</tr>
+<tr class="odd">
+<td>Чернокнижник</td>
+<td>Третий импульс</td>
+<td>Каждый третий полный заряд героя возвращает 12 маны. За 24 попадания до 96 маны.</td>
+</tr>
+<tr class="even">
+<td>Чернокнижник</td>
+<td>Проводник Тени</td>
+<td>Полный заряд Тени снимает по 1 с ожидания двух умений. Ограничение 1 раз в 1,5 с.</td>
+</tr>
+<tr class="odd">
+<td>Чернокнижник</td>
+<td>Зимнее эхо</td>
+<td>+30% полному заряду героя по уже оглушённой цели. Слабый выстрел, Тень и сами заклинания этот бонус не получают.</td>
+</tr>
+<tr class="even">
+<td>Дуэлянт</td>
+<td>Ускользание</td>
+<td>В открытом мире или подземелье уклонение в начале переката даёт 8 маны и сокращает ожидание пороха на 2 с. Текущий бонус контратаки блокирует эффект.</td>
+</tr>
+<tr class="odd">
+<td>Дуэлянт</td>
+<td>Дуэль</td>
+<td>Третье попадание клинком в одну цель за 4 с получает +40%. На серии 26 + 28 + 41 прибавка ко всей серии равна 17,3%.</td>
+</tr>
+<tr class="even">
+<td>Дуэлянт</td>
+<td>Едкая смесь</td>
+<td>Клинок ×1,25 по цели своей «Ядовитой иглы». Вместе с «Дуэлью» третий удар получает ×1,75 до округления.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="что-даёт-каждая-специализация-при-распределении-5--5--5">Что даёт каждая специализация при распределении 5 / 5 / 5</h3>
+<p>На 22-м уровне доступны 15 очков на ветку и обе ячейки каждого типа. Базовые перезарядки активных умений умножаются на 0,90.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Класс</th>
+<th>Ветка</th>
+<th>Эффект при полном развитии</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Страж</td>
+<td>Бастион</td>
+<td>−20% входящего урона. Парирование возвращает 20 здоровья, оглушает обычных врагов в 2,8 м на 0,7 с. Базовый урон ответного удара вблизи 104 вместо 44.</td>
+</tr>
+<tr class="even">
+<td>Страж</td>
+<td>Крушитель</td>
+<td>Скорость ударов +20%, меч по главарю ×1,30, третий удар ×1,60. Вместе ×2,08. Третий удар сильнее отбрасывает и оглушает обычных врагов на 0,8 с.</td>
+</tr>
+<tr class="odd">
+<td>Страж</td>
+<td>Воевода</td>
+<td>−15% входящего урона. Парирование даёт 15 здоровья и снимает по 2,5 с перезарядки умений.</td>
+</tr>
+<tr class="even">
+<td>Страж</td>
+<td>Охотник</td>
+<td>Скорость ударов +15%. По цели с полным здоровьем ×1,65. По главарю ×1,25. Первый удар по свежему главарю ×2,0625.</td>
+</tr>
+<tr class="odd">
+<td>Чернокнижник</td>
+<td>Грозовед</td>
+<td>По 80% от заряда посоха соседям в радиусе 3,6 м. Дополнительно 5 маны в секунду.</td>
+</tr>
+<tr class="even">
+<td>Чернокнижник</td>
+<td>Теневик</td>
+<td>Снаряд Тени ×1,90 и +15 маны за попадание. Собственное попадание посохом снимает 1 с ожидания Тени.</td>
+</tr>
+<tr class="odd">
+<td>Чернокнижник</td>
+<td>Криомант</td>
+<td>Полный заряд посоха снимает по 0,5 с перезарядки умений и замораживает обычного врага на 1 с. Урон по уже оглушённой цели ×1,30.</td>
+</tr>
+<tr class="even">
+<td>Чернокнижник</td>
+<td>Чародей</td>
+<td>За попадание полным зарядом +7 маны и −1 с ожидания Тени. При остатке от половины маны посох ×1,30.</td>
+</tr>
+<tr class="odd">
+<td>Дуэлянт</td>
+<td>Алый клинок</td>
+<td>Скорость ударов +20%. По цели со здоровьем ниже половины клинок ×1,50 и +14 здоровья за каждое попадание.</td>
+</tr>
+<tr class="even">
+<td>Дуэлянт</td>
+<td>Подрывник</td>
+<td>Попадание клинком снимает 0,9 с ожидания пороха за каждого противника. Взрыв ×1,50, обычным врагам ещё 1 с оглушения.</td>
+</tr>
+<tr class="odd">
+<td>Дуэлянт</td>
+<td>Фехтовальщик</td>
+<td>Скорость ударов +15%. Парирование даёт 15 здоровья и возвращает перекат. Контратака получает ×1,25 сверх общего ×1,50.</td>
+</tr>
+<tr class="even">
+<td>Дуэлянт</td>
+<td>Алхимик</td>
+<td>Боевые умения ×1,40. Каждое применение восстанавливает до 15 здоровья и снимает до 2,5 с ожидания пороха.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="как-сравнивались-пары">Как сравнивались пары</h3>
+<p>Использованы игровые функции Godot из коммита 70b77bc. Для каждой ветки взят высший эльф с рекомендованными характеристиками, уровень 22, полная мана, 34% здоровья, без экипировки и дара. Цель стоит в 1,5 м. Урон измерен за 20 игровых секунд с шагом 0,05 с, включая уровневый множитель 2,407 и округление каждого события. Число попаданий уравнено вручную, чтобы отделить действие пассивных способностей от скорости анимаций.</p>
+<p>Каждые 2,5 с герой попадал трижды с интервалом 0,6 с, всего 24 попадания. Активные приёмы применялись по готовности, при совпадении приоритет получала первая ячейка. Страж использовал «Разлом» и «Серп стали», Чернокнижник «Орбиту» и «Сверхновую», Дуэлянт «Ядовитую иглу» и «Приговор». Дуэлянт бросал порох по готовности с попаданием в центр. Герой получал четыре удара по 25. У главаря отсутствовали прислужники и окна оглушения, его здоровье оставалось выше 50%.</p>
+<p>Второй сценарий добавлял обычной цели возможность оглушения и подготовку атаки перед первым ударом каждой серии, когда цель в сознании. Отдельно заданы три срабатывания события убийства и два парирования у Стража, два повтора серии Тенью у Чернокнижника или два уклонения у Дуэлянта. Урон от добиваний других врагов не учитывался. Движение, промахи, пробой и ИИ отключены. В такой постановке нельзя ранжировать классы по силе в реальном бою или оценить добивания Алого клинка.</p>
+<p>Основание расчётов — <code>talents/instincts.gd</code>, <code>talents/paths.gd</code>, <code>talents/techniques.gd</code>, <code>world.gd</code>, <code>town.gd</code> и <code>character.gd</code> в каталоге <code>drumir-src</code>.</p>
+</section>
+<section id="reference"><span class="kicker">Справочник · 3 класса</span><h2 id="все-30-активных-умений">Все 30 активных умений</h2>
+<p>Указаны значения до множителей персонажа. Две цифры в столбце восстановления означают базовое время и время на 22-м уровне в секундах. Пассивные сокращения туда не входят. Вторая активная ячейка открывается на 3-м уровне, приёмы остальных веток своего класса — на 8-м. С 12-го уровня доступны все десять активных умений класса. В названии ветки указан её стартовый приём. Заимствование приёма не переносит таланты другой ветки.</p>
+<p>По умолчанию цель выбирается по наименьшей дистанции при свободной линии до неё. Способность, требующая цель, не тратит ману при отсутствии подходящей цели. Круговые атаки бьют от героя, если не указан другой центр. Обычные оглушения, отбрасывание, заморозка и притяжение не действуют на главарей. Успешное парирование и пробой могут дать главарю короткую уязвимость.</p>
+<h3 id="страж">Страж</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Умение</th>
+<th style="text-align: right;">Мана</th>
+<th style="text-align: right;">Восстановление, с</th>
+<th>Что происходит</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Отражение · Бастион</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">13 → 11,7</td>
+<td>Неуязвимость 1,4 с, блок снова готов. Пока есть неуязвимость, удар пропускается без парирования.</td>
+</tr>
+<tr class="even">
+<td>Разлом · Крушитель</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">11 → 9,9</td>
+<td>В радиусе 3,8 м наносит по 55, оглушает на 1,4 с.</td>
+</tr>
+<tr class="odd">
+<td>Клятва · Воевода</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">16 → 14,4</td>
+<td>Возвращает по 4% максимального здоровья в секунду в течение 6 с, всего до 24%.</td>
+</tr>
+<tr class="even">
+<td>Казнь · Охотник</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">9 → 8,1</td>
+<td>До 4 м наносит 60. При здоровье цели строго ниже 40% наносит 120.</td>
+</tr>
+<tr class="odd">
+<td>Живая броня</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">13 → 11,7</td>
+<td>На 5 с уменьшает входящий урон на 45%. С «Последним рубежом» использует один таймер защиты.</td>
+</tr>
+<tr class="even">
+<td>Стяжка</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">8 → 7,2</td>
+<td>До 5 м наносит всем по 30. Обычным врагам прерывает подготовку атаки и придаёт импульс к герою. Дальних врагов может не дотянуть до меча.</td>
+</tr>
+<tr class="odd">
+<td>Боевой клич</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">16 → 14,4</td>
+<td>На 6 с добавляет 30 процентных пунктов к скорости взмахов и 20% ко всему исходящему урону, включая умения.</td>
+</tr>
+<tr class="even">
+<td>Таран</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">8 → 7,2</td>
+<td>До 4,4 м наносит 40, отбрасывает, оглушает на 1,1 с и возвращает блок.</td>
+</tr>
+<tr class="odd">
+<td>Серп стали</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">10 → 9</td>
+<td>До трёх врагов в полосе шириной 2,06 м в направлении ближайшего, в пределах 5,7 м. По 45 каждому, по уже оглушённым 68.</td>
+</tr>
+<tr class="even">
+<td>Последний рубеж</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">20 → 18</td>
+<td>Снижает входящий урон на 45% на 4 с. Если здоровье героя в момент применения ниже половины, сразу восстанавливает 20% максимума.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Применение.</strong> В узком проходе используйте «Разлом» → «Серп стали». Если все трое стоят в полосе и под оглушением, получается 3 × (55 + 68) = 369 базового урона. Против главаря полезны «Боевой клич» → «Казнь» по цели ниже 40%, что даёт 144 до остальных множителей. Когда важнее выжить, чередуйте «Клятву» и «Последний рубеж». Не тратьте оба защитных умения с общим таймером одновременно.</p>
+<h3 id="чернокнижник">Чернокнижник</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Умение</th>
+<th style="text-align: right;">Мана</th>
+<th style="text-align: right;">Восстановление, с</th>
+<th>Что происходит</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Цепь молний · Грозовед</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">10 → 9</td>
+<td>До трёх врагов в 7 м от героя, по 52. Каждый переход требует свободного пути. Выжившие получают заряд на 3 с.</td>
+</tr>
+<tr class="even">
+<td>Печать Тени · Теневик</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">12 → 10,8</td>
+<td>На ближайшей цели в 7 м на 6 с увеличивает весь получаемый от героя урон на 40%. Сбрасывает откат Тени.</td>
+</tr>
+<tr class="odd">
+<td>Ледостав · Криомант</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">12 → 10,8</td>
+<td>По 28 всем в 4,7 м, заморозка на 2,4 с.</td>
+</tr>
+<tr class="even">
+<td>Перелив · Чародей</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">15 → 13,5</td>
+<td>Возвращает до 40% максимальной маны и усиливает весь исходящий урон на 30% на 5 с.</td>
+</tr>
+<tr class="odd">
+<td>Звёздный луч</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">6 → 5,4</td>
+<td>До 8 м. Предпочитает заряженную цель. Наносит 64, при расходе заряда 80.</td>
+</tr>
+<tr class="even">
+<td>Пепел</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">13 → 11,7</td>
+<td>Один удар по 72 всем врагам в 5 м. Повторного горения нет.</td>
+</tr>
+<tr class="odd">
+<td>Двойник</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">18 → 16,2</td>
+<td>Неуязвимость 2 с и немедленный сброс отката вызова Тени.</td>
+</tr>
+<tr class="even">
+<td>Ледяное копьё</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">8 → 7,2</td>
+<td>До 7,5 м наносит 45. Замораживает на 1,4 с, уже оглушённых на 2,4 с.</td>
+</tr>
+<tr class="odd">
+<td>Орбита</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">12 → 10,8</td>
+<td>Три раза по 26 в ближайшую на момент выстрела цель в 6 м от героя. При постоянном контакте выстрелы в 0,46, 1,18 и 1,90 с. Поиск длится до 6 с.</td>
+</tr>
+<tr class="even">
+<td>Сверхновая</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">14 → 12,6</td>
+<td>До 7 м выбирает центр, предпочитая заряженную цель. В круге 2,6 м от центра бьёт всех по 58 или по 82 при расходе заряда в центре.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Применение.</strong> Для тесной группы используйте «Цепь молний» → «Сверхновую». Для нескольких разрозненных врагов на ближней дистанции «Пепел» охватывает круг в 5 м вокруг героя. Для экономии маны против одиночной цели возьмите «Перелив» → «Звёздный луч». Если бой идёт через обычные выстрелы и Тень, «Печать Тени» ставьте до повторения Тенью серии атак.</p>
+<h3 id="дуэлянт">Дуэлянт</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Умение</th>
+<th style="text-align: right;">Мана</th>
+<th style="text-align: right;">Восстановление, с</th>
+<th>Что происходит</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Укус · Алый клинок</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">11 → 9,9</td>
+<td>До 3,6 м наносит 48 и восстанавливает герою 15% максимального здоровья. Лечение не зависит от нанесённого урона.</td>
+</tr>
+<tr class="even">
+<td>Картечь · Подрывник</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">12 → 10,8</td>
+<td>По 37 всем в 4 м. Полностью сбрасывает откат пороха.</td>
+</tr>
+<tr class="odd">
+<td>Финт · Фехтовальщик</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">9 → 8,1</td>
+<td>Перекат готов. В течение 2,2 с первый нанесённый урон усиливается на 50%, включая яд и взрыв.</td>
+</tr>
+<tr class="even">
+<td>Ядовитая игла · Алхимик</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">9 → 8,1</td>
+<td>До 6 м, пять порций по 18. Первая через 0,25 с, последняя через 4,25 с. Одновременно отравлена одна цель.</td>
+</tr>
+<tr class="odd">
+<td>Выпад</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">6 → 5,4</td>
+<td>До 4,2 м наносит 52, по оглушённому противнику 78.</td>
+</tr>
+<tr class="even">
+<td>Дымовая завеса</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">14 → 12,6</td>
+<td>Неуязвимость на 1,8 с, откат пороха сокращается на 4 с.</td>
+</tr>
+<tr class="odd">
+<td>Веер клинков</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">12 → 10,8</td>
+<td>По 47 всем в 5,3 м. Восстанавливает по 4 здоровья за каждое попадание.</td>
+</tr>
+<tr class="even">
+<td>Крюк</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">10 → 9</td>
+<td>До 5,6 м наносит 32, притягивает и оглушает на 0,52 с. Следующий урон за 2,4 с усиливается на 50%.</td>
+</tr>
+<tr class="odd">
+<td>Пороховая мина</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">12 → 10,8</td>
+<td>Остаётся в точке установки на 5 с. Готова через 0,36 с. При враге в 1,6 м взрывается в радиусе 2,45 м, наносит 58 и оглушает на 1,2 с.</td>
+</tr>
+<tr class="even">
+<td>Приговор</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">11 → 9,9</td>
+<td>В пределах 5,8 м выбирает врага с минимальной долей здоровья. Наносит 72 или 105, если у этой цели ещё остались порции яда.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Применение.</strong> Против одной живучей цели «Ядовитая игла» → «Приговор» дают до 90 + 105 = 195 базового урона за 29 маны. В группе «Приговор» может выбрать другого врага. Для мгновенной атаки по обычному противнику используйте «Крюк» → «Выпад» сразу после сближения. Если оглушение ещё действует и усиление не потрачено другим ударом, сумма равна 32 + 78 × 1,5 = 149. Для второго взрыва «Пороха» сначала дождитесь первого взрыва через 0,48 с, затем используйте «Картечь» и бросьте следующую порцию.</p>
+</section>
+<section id="tests"><span class="kicker">Предложения · В игру пока не внесены</span><h2 id="какие-изменения-стоит-испытать">Какие изменения стоит испытать</h2>
+<p><strong>Сначала устранить двусмысленности в бою.</strong> При сравнении цифр нашлись механики, которые легко принять за ошибку экипировки.</p>
+<ol type="1">
+<li><strong>Два набора.</strong> В проверке через «Рюкзак» → «Умения» герой применил «Орбиту» и «Сверхновую», переключил набор на паузе и тут же применил «Цепь молний» и «Звёздный луч». Боевые часы остались на нуле, мана снизилась со 188 до 110. Откаты одинаковых умений сохраняются, но четыре разные кнопки фактически доступны сразу. Предложение — после нанесения или получения урона на 4 с блокировать замену приёмов, специализации и набора. Просмотр описаний оставлять доступным. Показывать время до разрешения замены.</li>
+<li><strong>Фехтовальщик.</strong> Парирование даёт усиление на 2,2 с, которое сразу тратится на автоматическую контратаку. На стенде после парирования оставалось 0 с, ответ нанёс 199 при полных талантах. Для ясности подпишите эффект «Парирование сразу усиливает ответный удар на 50% и возвращает перекат». Второй бонус на следующий ручной удар здесь не нужен.</li>
+<li><strong>Яд и Приговор.</strong> Пятая порция яда срабатывает через 4,25 с, и сразу же пропадает усиление «Приговора». Укажите фактическое время и подсвечивайте готовый «Приговор», только когда выбрана отравленная цель. У мишени должен быть наименьший процент здоровья в пределах 5,8 м.</li>
+<li><strong>Теневик.</strong> Талант «Призыв» ускоряет перезарядку Тени за попадания самого героя посохом. Выстрелы самой Тени возвращают ману. Укажите источник попадания в описании каждого таланта. «Двойник» и «Печать Тени» сейчас лишь сбрасывают таймер вызова.</li>
+<li><strong>Картечь.</strong> Порох летит 0,48 с. При слишком быстром повторном броске после сброса отката первый снаряд заменяется. Ввести отдельное состояние «В полёте» на эти 0,48 с и принять повторный ввод в очередь до взрыва. До исправления дождитесь первого взрыва.</li>
+<li><strong>Повторное оглушение.</strong> В плотной тройке у Подрывника с «Картечью» и «Веером клинков» суммарное оглушение достигло 59,48 с из 60. Сначала нужно повторить опыт на подвижных врагах. Если эффект сохраняется, для элитных противников стоит испытать убывающую длительность повторных оглушений в пределах 4 с — 100%, 60% и 30%. Первое прерывание сохраняет полную силу.</li>
+</ol>
+<h3 id="пробная-настройка-урона">Пробная настройка урона</h3>
+<p>В отдельной копии боевых формул проверены три изменения. Публичную версию они не затрагивают.</p>
+<ul>
+<li><strong>Крушитель.</strong> Снизить прибавку «Рассечения» за ранг с 12% до 8%, «Грозы великанов» с 6% до 4%. Сейчас на пятом ранге их совместный множитель для третьего удара по главарю равен 1,60 × 1,30 = 2,08. В пробе он составил 1,40 × 1,20 = 1,68.</li>
+<li><strong>Чернокнижник.</strong> Усилить обычные полноценные выстрелы посоха с 32/32/46 до 34/34/48. Слабый выстрел оставить на 16. Это поднимает продолжительный урон и отдачу от Тени. Прямой урон магических умений остаётся прежним.</li>
+<li><strong>Дуэлянт.</strong> Увеличить базу трёх ударов с 26/28/41 до 28/30/45. Вся серия получает 103 вместо 95, на 8,4% больше до бонусов. Не увеличивать лечение и урон яда в той же пробе.</li>
+</ul>
+<p>Сравнение при 60 Гц. На каждой из 12 веток повторены одинаковые пары умений на 20 боевых секунд против главаря, трёх противников и раненого главаря. Сохранены стартовые характеристики, пассивные умения, порядок применения и правила основного теста. Из 90 упорядоченных пар для каждого сценария взяты четыре лидера исходной версии и контроль без активных умений. Все 180 контрольных запусков на исходных значениях точно совпали с основной серией.</p>
+<p>В таблице приведён урон в секунду с исходной парой-победителем до и после пробной настройки. Для группы указан суммарный урон по трём целям. В каждой строке сравниваются одни и те же кнопки в одной и той же последовательности.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Ветка</th>
+<th style="text-align: right;">Главарь</th>
+<th style="text-align: right;">Плотная тройка</th>
+<th style="text-align: right;">Главарь с 35% здоровья</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Бастион</td>
+<td style="text-align: right;">584,05 без изменений</td>
+<td style="text-align: right;">1295,60 без изменений</td>
+<td style="text-align: right;">654,85 без изменений</td>
+</tr>
+<tr class="even">
+<td>Крушитель</td>
+<td style="text-align: right;">963,80 → 855,00</td>
+<td style="text-align: right;">1569,30 → 1530,05</td>
+<td style="text-align: right;">1034,60 → 925,80</td>
+</tr>
+<tr class="odd">
+<td>Воевода</td>
+<td style="text-align: right;">584,05 без изменений</td>
+<td style="text-align: right;">1295,60 без изменений</td>
+<td style="text-align: right;">654,85 без изменений</td>
+</tr>
+<tr class="even">
+<td>Охотник</td>
+<td style="text-align: right;">817,30 без изменений</td>
+<td style="text-align: right;">1466,25 без изменений</td>
+<td style="text-align: right;">902,50 без изменений</td>
+</tr>
+<tr class="odd">
+<td>Грозовед</td>
+<td style="text-align: right;">519,90 → 542,25</td>
+<td style="text-align: right;">965,70 → 1007,95</td>
+<td style="text-align: right;">519,90 → 542,25</td>
+</tr>
+<tr class="even">
+<td>Теневик</td>
+<td style="text-align: right;">699,55 → 732,15</td>
+<td style="text-align: right;">698,55 → 728,25</td>
+<td style="text-align: right;">699,55 → 732,15</td>
+</tr>
+<tr class="odd">
+<td>Криомант</td>
+<td style="text-align: right;">667,25 → 692,90</td>
+<td style="text-align: right;">855,55 → 885,50</td>
+<td style="text-align: right;">667,25 → 692,90</td>
+</tr>
+<tr class="even">
+<td>Чародей</td>
+<td style="text-align: right;">664,45 → 693,75</td>
+<td style="text-align: right;">689,80 → 718,50</td>
+<td style="text-align: right;">664,45 → 693,75</td>
+</tr>
+<tr class="odd">
+<td>Алый клинок</td>
+<td style="text-align: right;">592,45 → 630,15</td>
+<td style="text-align: right;">959,95 → 1026,55</td>
+<td style="text-align: right;">781,35 → 836,80</td>
+</tr>
+<tr class="even">
+<td>Подрывник</td>
+<td style="text-align: right;">577,15 → 608,60</td>
+<td style="text-align: right;">1182,85 → 1242,85</td>
+<td style="text-align: right;">577,15 → 608,60</td>
+</tr>
+<tr class="odd">
+<td>Фехтовальщик</td>
+<td style="text-align: right;">582,35 → 618,45</td>
+<td style="text-align: right;">933,50 → 998,00</td>
+<td style="text-align: right;">582,35 → 618,45</td>
+</tr>
+<tr class="even">
+<td>Алхимик</td>
+<td style="text-align: right;">591,70 → 623,60</td>
+<td style="text-align: right;">998,20 → 1058,75</td>
+<td style="text-align: right;">591,70 → 623,60</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Решение для следующей пробы.</strong> Крушитель сохраняет первое место в этих трёх сценариях, но его преимущество над Охотником по главарю с полным здоровьем снижается с 17,9% до 4,6%. На раненом главаре Алый клинок приближается к ним. Снижение двух талантов Крушителя стоит проверить в первую очередь. Усиление оружия остальных классов нужно проверить в движении. В реальном бою маг бьёт с дистанции и успевает атаковать, пока бойцы ближнего боя догоняют цель. Стенд не измеряет это преимущество.</p>
+<p>Для проверки чувствительности весь перебор повторён на 30 Гц с исходными и пробными параметрами. По главарю с полным здоровьем лучший результат Крушителя изменился с 941,4 до 837,9 урона в секунду, снижение на 11,0%. При 60 Гц результат исходной лучшей пары снизился на 11,3%. Точные показатели и порядок лучших кнопок зависят от частоты боевого шага.</p>
+</section>
+<section id="book"><span class="kicker">Возможные задания и механики · Проект</span><h2 id="семь-идей-по-книгам">Семь идей по книгам</h2>
+<p>Книжные события и их возможная реализация разделены в таблице. Все числа в последнем столбце предложены для первого игрового теста.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>Механика</th>
+<th>Эпизод книги</th>
+<th>Что сможет сделать игрок</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Тайник Клопа</td>
+<td>В «Срыве», гл. 10, Клоп находит дверь в нише. В «Битве», гл. 6, Лаит вскрывает ящики свитками, а когда портит замок, разбивает петли.</td>
+<td>Найти по сквозняку боковую комнату. Отмычка требует точности, свиток расходуется, три удара по петлям зовут стражу. Добыча одна и та же. Правило действует только для дополнительных тайников. Квестовые сундуки и руны остаются бесплатными.</td>
+</tr>
+<tr class="even">
+<td>Турнир Ветеранов</td>
+<td>«Срыв», гл. 23–24. Судья снимает магические эффекты. Чужие усиления, свитки и эликсиры запрещены. Свет факела выдаёт невидимого противника.</td>
+<td>В Восточном замке по очереди испытать наборы I и II на одинаковых соперниках. Перед боем выдать всем факел. После двух попыток сравнить время победы, потерянное здоровье, расход маны и прерванные атаки. Повторы доступны без платы и наград.</td>
+</tr>
+<tr class="odd">
+<td>Сердце Хроноса</td>
+<td>«Инферно», гл. 15. В склепе время течёт быстрее, чем снаружи. После удара сердца титана капля крови превращается в кристалл.</td>
+<td>В зале «Часы без стрелок» после открытия решётки выбрать дополнительное испытание. Три удара сердца. На каждом на 4 секунды открывается ниша с кристаллом и ускоряются ловушки. Выход остаётся открыт, уже собранное сохраняется.</td>
+</tr>
+<tr class="even">
+<td>Последний шанс василиска</td>
+<td>«Война», гл. 4. На 3% здоровья василиск застывает в базальте, а двое его сородичей контратакуют.</td>
+<td>Один раз за бой ящер окаменеет на 6 секунд. Прицел переключится на напарников. Если сорвать обе атаки, панцирь треснет досрочно. Даже если сорвать не удалось, защита спадёт по таймеру.</td>
+</tr>
+<tr class="odd">
+<td>Водяной портал</td>
+<td>«Война», гл. 5. В каньоне предлагают открыть грузовой портал в затопленную пещеру гномов. Струя направлена по уклону ущелья.</td>
+<td>Перед осадой выбрать русло и увидеть на земле границы потока. Один раз за осаду открыть портал и смыть сапёров. Вода на 10 секунд закроет тот же проход для своих.</td>
+</tr>
+<tr class="even">
+<td>Охота под песком</td>
+<td>«Дорога домой», гл. 10–11. Гигантский червь атакует дорогу. На обратном пути он сбрасывает магическую метку возле иллюзорного фонтана.</td>
+<td>Во Фронтире заметить волну в песке, выманить червя к опоре моста и поставить метку. След приведёт к фонтану Города Бесконечных Возможностей. Убийство даст трофей, слежка откроет вход в логово.</td>
+</tr>
+<tr class="odd">
+<td>Торги за координаты</td>
+<td>«Срыв», гл. 20. Участникам похода обещают долю от аукциона координат редких находок.</td>
+<td>Обнаружив редкую жилу, выбрать между собственной добычей и продажей координат одному из кланов. Совет покажет две ставки и последствия для гарнизонов. Проданная жила будет занята до следующего обновления. Повторная продажа той же находки исключена.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Первыми стоит сделать тайники и турнир. Дополнительные комнаты дадут причину обследовать знакомые этажи. На арене игрок сможет сам проверить, приносит ли замена умения пользу именно его герою.</p>
+</section>
+<section id="how"><span class="kicker">Проверка результатов</span><h2>Методика</h2>
+<p><a href="https://github.com/EmptyFoxs/Game/commit/70b77bcce0fc2fcacdd574463075b99be8c07d6c">Версия 0.13.0, коммит 70b77bc</a> · <a href="https://github.com/EmptyFoxs/Game/tree/main/drumir-src/talents">Умения в исходниках</a> · <a href="https://github.com/EmptyFoxs/Game/tree/main/.github/tests/balance13">Повторить расчёты</a></p>
+<p>Использован Godot 4.8 и код коммита 70b77bcce0fc2fcacdd574463075b99be8c07d6c. На каждой из 12 веток доступны 10 активных навыков, 45 разных пар и 90 порядков их приоритета. Проверялись как связки из разных веток одного класса, так и собственные умения. Дополнительно для каждой ветки есть контроль без активных умений. Обычные удары, Тень и Порох в контроле сохраняются.</p>
+<p>Для трёх классов выбран высший эльф 22-го уровня с обычным распределением 25 очков для своего класса, без экипировки и дара. В каждой ветке таланты прокачаны на 5/5/5. Урон от уровня учитывается. Мана и здоровье в начале полные. У Стража 388 здоровья и 148 маны, у Чернокнижника 318 и 188, у Дуэлянта 318 и 148.</p>
+<p>Для сравнения пар у всех веток фиксирована «Связка». Вторая пассивная способность Стража — «Кузнечный ритм», Чернокнижника — «Третий импульс», Дуэлянта — «Дуэль». Все 15 сочетаний доступных пассивок отдельно проверены на победившей паре каждого из трёх основных сценариев каждой ветки. Такой подход не гарантирует глобальный максимум среди всех комплектов.</p>
+<p>Основной замер идёт 20 секунд игрового времени с шагом 1/60 с. Считается фактическое уменьшение здоровья мишеней после игрового округления. Урон в секунду — результат за 20 с, делённый на 20. Стартовый урон считается за первые 3 с. Для группы складывается урон по всем трём, поле lead показывает урон только по центральной цели.</p>
+<h3 id="мишени-и-управление">Мишени и управление</h3>
+<p>В сценарии 0 у босса в начале миллион здоровья, в сценарии 2 у того же босса осталось 350 тысяч. Большой запас удерживает врага по одну сторону порогов добивания в течение всего боя. В обоих случаях он в 1,37 м впереди. В сценарии 1 к обычному воину на такой же позиции добавлены два воина в точках (−0,88, −1,48) и (0,88, −1,54) относительно героя в начале координат. Дополнительный файл spread60.json переносит фланги в точки (−2,3, −3,2) и (2,3, −3,2). В обоих вариантах это суммарный урон по тройке без замен и добиваний.</p>
+<p>Герой удерживает атаку прямо перед собой. Умения проверяются с первого тика в порядке ячеек. После успешного применения действует введённый для эксперимента интервал ввода не короче 0,25 с. При 60 Гц это 15 тиков, при 30 Гц — 8. Второй приём срабатывает, если первый ещё восстанавливается или недостаточно маны именно на него. Это простая политика приоритетов. Задержку для совпадения откатов двух умений вручную не подбирали.</p>
+<p>Порох запускается при готовности с начала боя, если предыдущий снаряд уже разорвался. Тень вызывается с третьей секунды при готовности и отсутствии активной Тени. Чтобы не создавать тысячи визуальных копий, одна модель Тени используется повторно. Контрольные 360 прогонов при шаге 1/30 с с обычным созданием модели совпали по всем зарегистрированным полям.</p>
+<p>Стенд использует реальную сцену world.tscn, пути p.cast, p.tick, update_hero, update_ghost, update_spells, motion.foe, damage_foe. Проверяются контакты с анимированным клинком, снаряды, мана, пробой и оглушение. Время учитывается по шагам симуляции. Визуальная приостановка при ударе, искусственный интеллект, перемещение мишеней, физическое смещение при попадании, парирование, перекаты, входящий урон и смерти исключены. Спецзащита региональных мобов не задействуется. Тест оценивает наносимый урон в заданной расстановке. Для сравнения выживаемости, ценности лечения и манёвренности нужны отдельные сценарии. Мишень типа «босс» получает обычный короткий стан от пробоя, хотя невосприимчива к прямому оглушению приёмом.</p>
+<h3 id="устойчивость">Устойчивость</h3>
+<p>В трёх основных сценариях сравнили 3 240 порядков применения. Лучшие пары при 30 и 60 шагах в секунду совпали в 34 из 36 случаев, если отбросить порядок. По модулю изменения урона относительно 30 шагов медиана составила 2,3%, 95-й процентиль 5%, максимум 8,8%. Здесь менялась частота симуляции. Частоту кадров на смартфоне отдельно не измеряли. При сдвиге окна с 0–20 на 3–23 с у 28 из 36 победителей сохранился состав пары. Абсолютные изменения относительно окна 0–20 с при 60 Гц составили 2,24% по медиане, 7,26% на 95-м процентиле и 12,86% в максимуме. Преимущество в несколько процентов может исчезнуть при смене момента атаки.</p>
+<h3 id="как-воспроизвести">Как воспроизвести</h3>
+<p>Нужны Godot 4.8, Python 3.10 или новее и Bash. Возьмите исходники EmptyFoxs/Game на коммите 70b77bcce0fc2fcacdd574463075b99be8c07d6c. Положите рядом stand.gd и rerun.sh, затем из этой папки запустите команду с путём к проекту Godot и новой папкой результатов.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">bash</span> rerun.sh /path/to/Game/drumir-src ./result</span></code></pre></div>
+<p>Скрипт запускает по одному процессу на класс, импортирует ресурсы и пишет журналы тестов в папку результатов. Включены три основных сценария при двух частотах, отдельная тройка на дистанции и повтор на 15 парах пассивок для 36 выигравших наборов. Итого 8 184 боя вместе с контрольными. На разных сборках Godot пограничный контакт клинка может влиять на результат.</p>
+<p>Идентификаторы начинаются с нуля и соответствуют исходному порядку массивов NAMES в talents/paths.gd, MOVES в talents/techniques.gd и DATA в talents/instincts.gd. Их русские названия перечислены также в labels.json.</p>
+<ul>
+<li>В all60.json и all30.json по 3 276 записей. Поле mode принимает значения 0, 1 и 2. В spread60.json ещё 1 092 записи со значением 1 для отдельной геометрии.</li>
+<li>Поля job и path обозначают класс и ветку. ids содержит массив из двух активных приёмов по порядку, пустой массив соответствует контролю. trait_ids — выбранные пассивные способности.</li>
+<li>Поля damage, burst и lead обозначают урон по всем целям за 20 и 3 секунды и по центральной мишени за 20 секунд. d17 и d23 показывают суммарный урон за 17 и 23 секунды. shifted покрывает интервал 3–23 с.</li>
+<li>casts показывает количество срабатываний каждой ячейки, spent — затраты маны только на эти две ячейки, mana — остаток маны. powder и echo считают Порох и Тень, weak — ослабленные выстрелы героя. stun — суммарное время оглушения в секундах по всем целям, максимум 60 для тройки.</li>
+<li>В passive60.json поле base хранит результат с фиксированной парой пассивок, all — 15 вариантов, ties — все равные по урону лидеры, win — один из них с приоритетом исходной пары и оставшейся маны. Защитные пассивки и лечение от победы на этом стенде не активируются.</li>
+</ul>
+
+</section></main>
+<footer><a href="#compare-kit">К подбору умений ↑</a><a href="skills.html">Города из книг</a><a href="./">Играть в браузере</a></footer>
+<script src="balance13.js"></script>
+</body></html>

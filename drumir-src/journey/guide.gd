@@ -43,17 +43,22 @@ func hud(l,h):
 		_tag(h,"saga_open",saga if saga!="" else "Книжная сага",Vector2(168,195),290,JADE)
 		var order:String=g.life.brief()
 		_tag(h,"order_open",order if order!="" else "Путевой журнал",Vector2(168,244),290,GOLD)
+	var fighting:bool=l.danger()
 	var heading:String=l.data.title
 	var nearby:Dictionary={}
 	for f in g.foes:
-		if not f.dead and f.active and (nearby.is_empty() or f.kind=="boss"):nearby=f
+		if (not l.vault or fighting) and not f.dead and f.active and (nearby.is_empty() or f.kind=="boss"):nearby=f
 	if not nearby.is_empty():heading=nearby.title
 	var banner:=Rect2(mid-236,18,472,73)
 	h.draw_colored_polygon(h.bevel(banner,11),DARK)
 	h.rim(banner,11,h.BRASS,Color("483823"))
 	atlas._fit(h,heading,Vector2(mid,45),441,30,h.IVORY,true)
 	if nearby.is_empty():
+		if l.vault:
+			h.zones["vault_step"]=banner
+			h.words("›",banner.end-Vector2(22,34),33,GOLD)
 		var subheading:String=l.vault_goal() if l.vault else (l.hollows.name_of(l.region) if l.hostile() else l.w.hub_name(l.region))
+		if l.vault:subheading+="  ·  маршрут"
 		if l.kind=="memory":subheading="Книжная прогулка  ·  осмотрено %d из 3"%g.folio.count_at(l.level)
 		if l.data.get("mode",0):subheading=l.Plan.MODES[l.data.mode]+"  ·  "+subheading
 		atlas._fit(h,subheading,Vector2(mid,73),430,17,GOLD)
@@ -68,13 +73,14 @@ func hud(l,h):
 	var occupied:Array=[]
 	for k in l.sites:
 		var entry:Dictionary=l.sites[k]
-		if k==nearest and not l.danger():continue
+		if k==nearest:continue
 		if l.kind=="city" and (k.begins_with("citizen") or k.begins_with("guard")) and l._pos().distance_squared_to(entry.pos)>24.:continue
-		if not l.usable(k) or l._pos().distance_squared_to(entry.pos)>144.:continue
+		if not (l.usable(k) or l.sealed(k)) or l._pos().distance_squared_to(entry.pos)>144.:continue
 		var point:Vector3=g.floor_pos(entry.pos,2.4 if entry.has("node") else 1.58)
 		if not g.camera.is_position_in_frustum(point):continue
 		var p:Vector2=g.camera.unproject_position(point)
-		var width:float=h.BODY.get_string_size(entry.title,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+32.
+		var caption:String=("Закрыто  ·  " if l.sealed(k) else "")+entry.title
+		var width:float=h.BODY.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+32.
 		var rect:=Rect2(p-Vector2(width*.5,20),Vector2(width,40))
 		if p.y<156 and l.kind in l.ROOMS and k==l.kind:
 			p.y=170.
@@ -86,10 +92,19 @@ func hud(l,h):
 		for taken:Rect2 in occupied:
 			if taken.grow(3).intersects(rect):blocked=true
 		if blocked:continue
-		_tag(h,"walk:"+k,entry.title,p,width,JADE if entry.has("node") or k=="portal" else GOLD)
+		_tag(h,"walk:"+k,caption,p,width,ASH if l.sealed(k) else (JADE if entry.has("node") or k=="portal" else GOLD))
 		occupied.append(rect)
-	if nearest!="" and not l.danger():
-		h.button("nearby",l.sites[nearest].title,Vector2(mid,s.y-(66 if h.touch or not l.hostile() else 154)),349,true,70)
+	if nearest!="":
+		var at:=Vector2(mid,s.y-(66 if h.touch or not l.hostile() else 154))
+		var action:String=l.sites[nearest].title
+		if fighting:
+			if l.kind=="dungeon":_tag(h,"",action+"  ·  идёт бой",at,337,ASH)
+			return
+		if l.sealed(nearest):
+			var what:String={"secret":"Рычаг","chest2":"Вторая руна","relic":"Реликвия"}[nearest]
+			_tag(h,"",what+"  ·  "+l.vault_goal(),at-Vector2(0,66),390,GOLD)
+			action=l.direction()
+		h.button("nearby",action,at,349,true,70)
 func _actions(l)->Array:
 	var actions:=[]
 	match l.guide:
@@ -103,8 +118,10 @@ func _actions(l)->Array:
 			if l.kind=="city":actions.append(["guide_vault","Большой зал · 1 этаж"])
 			if not l.hostile():actions.append_array([["guide_council","Совет кланов"],["guide_heroes","Герои книг"]])
 			for k in l.sites:
-				if l.usable(k) or (k=="boss" and not l.done(k) and (not l.vault or not l._locked(k))):
-					actions.append(["guide_walk:"+k,l.sites[k].title])
+				if l.usable(k) or l.sealed(k) or (k=="boss" and not l.done(k) and (not l.vault or not l._locked(k))):
+					var label:String=l.sites[k].title
+					if l.sealed(k):label={"chest2":"Руна II","secret":"Рычаг","relic":"Реликвия"}[k]+" · закрыто"
+					actions.append(["guide_walk:"+k,label])
 			if l.hostile():
 				if not l.vault and not l.danger():actions.append(["guide_replay","Новый спуск"])
 			elif l.kind=="city":actions.append(["guide_world","В открытый мир"])
@@ -124,9 +141,12 @@ func _floor(l,h,box:Rect2,actions:Array):
 		if not actions[i][0].begins_with("guide_walk:"):continue
 		var key:String=actions[i][0].substr(11)
 		var position:Vector2=origin+l.sites[key].pos*scale
+		var next:bool=l.vault and key==l.objective()
+		var color:Color=ASH if l.sealed(key) else (JADE if next else GOLD)
+		if next:h.draw_circle(position,18.,JADE,false,2.,true)
 		h.draw_circle(position,14.,DARK)
-		h.draw_circle(position,14.,GOLD,false,1.3,true)
-		h.words(str(i+1),position,16,GOLD)
+		h.draw_circle(position,14.,color,false,1.3,true)
+		h.words(str(i+1),position,16,color)
 		h.zones[actions[i][0]+"@"]=Rect2(position-Vector2.ONE*17,Vector2.ONE*34)
 	var hero:Vector2=origin+l._pos()*scale
 	h.draw_circle(hero,9.,DARK)
@@ -166,6 +186,7 @@ func draw(l,h):
 	var pages:=maxi(1,ceili(actions.size()/12.))
 	l.sheet=clampi(l.sheet,0,pages-1)
 	var plan:bool=l.guide=="sites"
+	var fighting:bool=l.danger()
 	var heading:String=l.data.title if plan else {"portals":"Городские порталы","restart":"Новый спуск","world":l.w.hub_name(l.area())}.get(l.guide,"Путеводитель")
 	h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("04090dcd"))
 	var b:=Rect2(c-Vector2(594,329),Vector2(1188,658))
@@ -177,7 +198,7 @@ func draw(l,h):
 	if l.guide=="world":info="В каждой области два входа. Большой зал занимает один этаж."
 	if l.guide=="portals":info="Для открытия портала побывай в другом поселении" if actions.is_empty() else "Выбери одно из открытых поселений"
 	if plan and l.data.get("mode",0):info=l.Plan.MODES[l.data.mode]+"  ·  "+l.Plan.RULES[l.data.mode]
-	if plan and l.vault:info=l.vault_goal()
+	if plan and l.vault:info=l.vault_goal()+"   ·   Нажми на закрытый объект, чтобы найти нужную цель"
 	if l.guide=="restart":
 		info="На всех этажах изменятся проходы и отряды. Содержимое сундуков и ловушки восстановятся."
 		h.words("Следующий спуск  ·  "+l.Plan.MODES[l.next_rule()],c-Vector2(0,42),38,GOLD,h.TITLE)
@@ -191,7 +212,7 @@ func draw(l,h):
 		if i>=actions.size():break
 		var a:Array=actions[i]
 		var prefix:=str(i+1)+"   " if a[0].begins_with("guide_walk:") else ""
-		h.button(a[0],prefix+a[1],Vector2(left+gap*(j%2),c.y+142 if l.guide=="restart" else c.y-146+floori(j/2.)*66),gap-16,false,54)
+		h.button(a[0],prefix+a[1],Vector2(left+gap*(j%2),c.y+142 if l.guide=="restart" else c.y-146+floori(j/2.)*66),gap-16,plan and l.vault and a[0]=="guide_walk:"+l.objective(),54)
 	h.button("guide_back","Назад",c+Vector2(0,268),288,true)
 	if l.sheet>0:h.button("guide_prev","‹  Ранее",c+Vector2(-300,268),224)
 	if l.sheet<pages-1:h.button("guide_next","Далее  ›",c+Vector2(300,268),224)

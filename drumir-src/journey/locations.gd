@@ -177,6 +177,57 @@ func _locked(key:String)->bool:
 	if key=="relic":return not done("secret") or (Vault.rule(region)==Vault.WARDEN and not done("boss"))
 	return false
 
+# A sealed prop must remain discoverable. Resolving the current objective
+# never changes flags or issues loot. Only use() can do that on arrival.
+func sealed(key:String)->bool:
+	if not vault or not sites.has(key) or done(key):return false
+	if key=="relic" and not done("secret"):return false
+	return key in ["secret","chest2","relic"] and _locked(key)
+
+func objective()->String:
+	if not vault:return ""
+	if done("relic"):return "exit"
+	if done("secret"):return "boss" if _locked("relic") else "relic"
+	if _seal()=="":return "secret"
+	match Vault.rule(region):
+		Vault.DUEL:return "boss"
+		Vault.RAID:return "patrol"
+		Vault.PAIR,Vault.ORDER:return "chest2" if done("chest") else "chest"
+	return "chest"
+
+func direction()->String:
+	match objective():
+		"chest","chest2":
+			match Vault.rule(region):
+				Vault.ORDER:return "Ко второй руне" if done("chest") else "К первой руне"
+				Vault.PAIR:return "К солнечной печати" if done("chest") else "К лунной печати"
+			return "К сундуку с ключом"
+		"boss":return "К хранителю"
+		"patrol":return "К дозору"
+		"secret":return "К рычагу"
+		"relic":return "К реликвии"
+	return "К выходу"
+
+func lead():
+	if not active or not vault or g.page!="":return
+	if danger():
+		g.note("Сначала закончи бой")
+		return
+	var next:=objective()
+	if next=="patrol":
+		var closest:=INF
+		var goal:=Vector2.ZERO
+		for f in g.foes:
+			if f.dead or f.kind=="boss":continue
+			var pos:Vector2=g.xz(f.node.position)
+			var d:=pos.distance_squared_to(_pos())
+			if d<closest:
+				closest=d
+				goal=pos
+		if closest<INF:walk(goal)
+		return
+	_approach(next)
+
 func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false):
 	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon","siege","estate","memory"]:return
 	if place=="estate" and g.domain.home!=i:place="city"
@@ -326,7 +377,11 @@ func engage(f:Dictionary,dt:float)->bool:
 	return true
 func danger()->bool:
 	for f in g.foes:
-		if f.active and not f.dead and _pos().distance_squared_to(g.xz(f.node.position))<100.:return true
+		if not f.active or f.dead:continue
+		var pos:Vector2=g.xz(f.node.position)
+		if _pos().distance_squared_to(pos)>=100.:continue
+		# An alerted guard behind a grille cannot reach or shoot the hero.
+		if kind!="dungeon" or clear_path(_pos(),pos,.05):return true
 	return false
 func kill(f:Dictionary):
 	if g.siege.active:
@@ -362,11 +417,18 @@ func walk(p:Vector2,key:=""):
 	prev=_pos()
 func _approach(key:String):
 	if not sites.has(key):return
+	if sealed(key):
+		g.note("Заперто  ·  "+vault_goal(),3.)
+		lead()
+		return
 	if _locked(key):
 		g.note(vault_goal())
 		return
 	if key=="relic" and not done("secret"):
 		g.note("Сначала найди рычаг")
+		return
+	if kind=="dungeon" and key in ["chest","chest2","secret","relic"] and near(key):
+		use(key)
 		return
 	if key=="boss":
 		for f in g.foes:
@@ -406,7 +468,7 @@ func nearest()->String:
 	var key:=""
 	var best:=INF
 	for k in sites:
-		if not usable(k) or not near(k):continue
+		if not (usable(k) or sealed(k)) or not near(k):continue
 		var d:=_pos().distance_squared_to(sites[k].pos)
 		if d<best:
 			key=k
@@ -415,7 +477,7 @@ func nearest()->String:
 func tap(pos:Vector2)->bool:
 	if hostile() and danger():return false
 	for k in sites:
-		if not usable(k):continue
+		if not (usable(k) or sealed(k)):continue
 		var anchor:Vector3=g.floor_pos(sites[k].pos,1.)
 		if g.camera.is_position_in_frustum(anchor) and g.camera.unproject_position(anchor).distance_to(pos)<53.:
 			_approach(k)
@@ -436,9 +498,15 @@ func tick(dt:float):
 			hollows.disarm(i)
 			if g.state=="dodge":g.note("Перекат через шипы")
 			else:
+				# Traps still hurt, but an environmental hit need not discard
+				# the selected destination. Never resume through a fight or death.
+				var pending:=target
+				var onward:=trail[-1] if not trail.is_empty() else Vector2.INF
 				g.take_hit(12.+minf(w.level(region),g.town.level()+5.)*.9,null,true)
-				g.note("Шипы! Перекат защищает от ловушки")
 				if g.hp<=0:return
+				if onward.is_finite() and trail.is_empty() and not danger():
+					walk(onward,pending)
+				g.note("Шипы! Перекат защищает от ловушки")
 	else:
 		streets.tick(dt,p)
 		if kind=="city":g.residents.tick(dt)
@@ -452,7 +520,11 @@ func tick(dt:float):
 		stop()
 		if near(action):use(action)
 func use(key:String):
-	if not near(key) or not usable(key) or g.page!="":return
+	if not near(key) or g.page!="":return
+	if sealed(key):
+		g.note("Заперто  ·  "+vault_goal(),3.)
+		return
+	if not usable(key):return
 	stop()
 	if kind=="memory":
 		g.folio.interact(key)
@@ -482,7 +554,7 @@ func use(key:String):
 			nav.grids.clear()
 			hollows.unlock()
 			g.sound.play("rune")
-			g.note("Решётка поднята  ·  Тайник открыт")
+			g.note("Решётка поднята  ·  "+vault_goal() if vault else "Решётка поднята  ·  Тайник открыт")
 			g.emit_event("secret",region)
 			g.save_game()
 		"chest","chest2","relic":
@@ -638,8 +710,12 @@ func command(cmd:String)->bool:
 				if g.in_city:enter(0,"city")
 			"guide_open":_menu("sites" if active else "world")
 			"order_open":g.life.open("log",area())
+			"vault_step":lead()
 			"nearby":
-				if active:use(nearest())
+				if active:
+					var key:=nearest()
+					if sealed(key):lead()
+					else:use(key)
 			_:
 				if active and cmd.begins_with("walk:"):_approach(cmd.substr(5))
 				else:return false

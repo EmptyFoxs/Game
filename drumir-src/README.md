@@ -1,10 +1,16 @@
 # Эхо Друмира
 
-EmptyFoxs · Android и браузер 0.13.0 · код версии Android 19
+EmptyFoxs · Android и браузер 0.13.1 · код версии Android 20
 
-[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.13.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.13.0/Echo-Drumir-0.13.0.apk) · [Резервная загрузка](https://emptyfoxs.github.io/Game/drumir/android.html)
+[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.13.1](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.13.1/Echo-Drumir-0.13.1.apk) · [Резервная загрузка](https://emptyfoxs.github.io/Game/drumir/android.html)
 
-Чтобы сохранить героя из 0.12.1 на Android, установите обновление поверх игры. Весь мир и ресурсы входят в один APK. Версия 0.8 остаётся отдельной игрой.
+Чтобы сохранить героя из 0.13.0 на Android, установите обновление поверх игры. Весь мир и ресурсы входят в один APK. Версия 0.8 остаётся отдельной игрой.
+
+## [Руны и рычаги в 0.13.1](https://emptyfoxs.github.io/Game/drumir/balance.html#roots)
+
+У закрытого сундука и рычага можно выбрать переход к нужной руне. В «Корнях первоцвета» откройте план и начните с юго-востока. Текущая цель подсвечена золотым. Нажмите её вверху экрана для автоматического движения. После попадания в ловушку герой продолжит путь, если выжил и рядом нет боя. Противники за стеной больше не блокируют взаимодействие.
+
+[Подбор умений](https://emptyfoxs.github.io/Game/drumir/balance.html#compare-kit) сравнивает 90 вариантов для каждой из 12 специализаций в четырёх ситуациях. Доступны экспорт CSV и [методика проверки](../.github/tests/balance13/). Боевые характеристики 0.13.0 сохранены.
 
 ## [Города и умения в 0.13.0](https://emptyfoxs.github.io/Game/drumir/skills.html)
 
