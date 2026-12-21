@@ -49,19 +49,31 @@ func back():g.panel(return_to)
 func _piece(place:int,id:int)->Dictionary:
 	var gear=g.gear
 	var worn:bool=gear.worn[place]==id
-	var preview:Array=gear.worn.duplicate()
-	preview[place]=0 if worn else id
-	var before:Array=gear.bonuses(gear.worn)
-	var after:Array=gear.bonuses(preview)
-	var changes:=[]
-	for i in 4:
-		var delta:int=after[i]-before[i]
-		if delta!=0:changes.append(gear.LABELS[i]+" "+("+" if delta>0 else "")+str(delta)+("" if i==2 else "%"))
-	var txt:="Если снять" if worn else "Если надеть"
-	txt+=" с учётом комплекта\n"+"   ·   ".join(changes) if changes.size() else " — показатели не изменятся"
 	var rarity:int=g.relics.rarity(place,id)
 	return {"kind":"piece","title":gear.item_name(place,id),"id":id,"slot":place,"count":1,"worn":worn,
-		"category":g.relics.label(place,rarity)+"   ·   "+gear.LINES[gear.line(id)],"description":txt,"color":g.relics.HUE[rarity]}
+		"category":g.relics.label(place,rarity)+"   ·   "+gear.LINES[gear.line(id)],"color":g.relics.HUE[rarity]}
+
+# Compute one preview for the selected entry, not one per inventory item.
+# The equipped pieces stay untouched until "Надеть" or "Снять".
+func compare(entry:Dictionary)->Dictionary:
+	var gear=g.gear
+	var preview:Array=gear.worn.duplicate()
+	preview[entry.slot]=0 if entry.worn else entry.id
+	var before:Array=gear.bonuses(gear.worn)
+	var after:Array=gear.bonuses(preview)
+	var old_pairs:Array=gear.pairs(gear.worn)
+	var new_pairs:Array=gear.pairs(preview)
+	before.append(10*floori(old_pairs[2]*.5))
+	after.append(10*floori(new_pairs[2]*.5))
+	var changed:=0
+	var line:=-1
+	for i in gear.LINES.size():
+		if (old_pairs[i]==4)!=(new_pairs[i]==4):
+			changed=1 if new_pairs[i]==4 else -1
+			line=i
+			break
+	return {"before":before,"after":after,"original":gear.item_name(entry.slot,gear.worn[entry.slot]),
+		"line":line,"changed":changed}
 
 func list_items()->Array:
 	var rows:=[]

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b151b">
-<title>Хроники · Эхо Друмира 0.15.0</title>
-<meta name="description" content="Как открыть тайники, пройти две охоты и сравнить наборы в Друмире. 30 эффектов в игре и 4 320 расчётов урона по классам.">
+<title>Хроники · Эхо Друмира 0.16.0</title>
+<meta name="description" content="Посмотри, сколько опыта нужно до следующего уровня. Выбери задание, настрой боевые комплекты и отправляйся на охоту в Друмир.">
 <link rel="icon" href="index.icon.png">
 <style>
 :root{color-scheme:dark;--bg:#0a1219;--edge:#34424b;--fg:#f3edde;--muted:#b0c3cd;--gold:#efc587;--aqua:#91dfd2;--panel:#111f29}
@@ -101,16 +101,67 @@ footer small{margin-right:auto}
  #aim .video-grid{grid-template-columns:1.35fr 1fr;gap:22px;margin:12px 0;font-size:15px;line-height:1.4}
  #aim .video-grid p{margin:0 0 10px}
 }
+.path-calc{padding:clamp(16px,2vw,28px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px 44px;align-items:center;background:linear-gradient(115deg,#1a3039,#101c26);border:1px solid #476563;border-radius:9px;margin-block:26px}
+.path-scale{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 12px;min-width:0}
+#path-rank{text-align:right;font:clamp(18px,2.4vw,28px) Georgia,serif;color:var(--gold)}
+#path-range,.path-shortcuts{grid-column:1/-1;width:100%;min-width:0}
+#path-range{margin:2px 0;accent-color:var(--gold);height:44px;cursor:pointer}
+.path-shortcuts{display:flex;gap:6px;flex-wrap:wrap}
+.path-shortcuts button{flex:1;min-width:42px;font-size:14px;padding:.4em .5em;white-space:nowrap}
+.path-details strong{display:block;color:var(--aqua);font:clamp(20px,2vw,25px)/1.28 Georgia,serif}
+#path-xp{font-size:15px;color:var(--fg);margin-top:9px;font-variant-numeric:tabular-nums}
+@media(max-width:790px){.path-calc{grid-template-columns:1fr}.path-details{min-height:98px}}
+@media(max-width:450px){.path-scale label{position:absolute;clip-path:inset(100%)}#path-rank{grid-column:1/-1;text-align:left}.path-shortcuts button:last-child{flex-basis:100%}}
 </style>
 </head>
 <body>
-<header><a class="logo" href="../">Эхо Друмира</a><a href="./">Играть</a><a class="apk" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.15.0/Echo-Drumir-0.15.0.apk">Скачать APK</a></header>
-<div class="hero"><div><span class="over">EmptyFoxs &nbsp; / &nbsp; Обновление 0.15.0</span><h1>Хроники <br><i>Друмира</i></h1>
-<p>Проведи драконицу к птенцам, разбуди древнее оружие или выведи караван из засады. В игре открой <strong>«Приключения» → «Хроники»</strong>.</p>
+<header><a class="logo" href="../">Эхо Друмира</a><a href="./">Играть</a><a class="apk" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.16.0/Echo-Drumir-0.16.0.apk">Скачать APK</a></header>
+<div class="hero"><div><span class="over">EmptyFoxs &nbsp; / &nbsp; Обновление 0.16.0</span><h1>Хроники <br><i>Друмира</i></h1>
+<p>Пройди путь до 100-го уровня. Найди нужную главу в журнале и подготовь два комплекта умений для сражений на дороге и в подземельях.</p>
 <a href="android.html">Обновить игру на Android · 109 МБ</a></div></div>
-<nav><a href="#chronicles">Хроники</a><a href="#aim">Ручной прицел</a><a href="#places">События</a><a href="#effects">Эффекты умений</a><a href="#balance">Сравнить наборы</a><a href="#movement">Движение и бой</a></nav>
+<nav><a href="#progression">Рост героя</a><a href="#chronicles">Хроники</a><a href="#aim">Ручной прицел</a><a href="#places">События</a><a href="#effects">Эффекты умений</a><a href="#balance">Сравнить наборы</a><a href="#movement">Движение и бой</a></nav>
 <main>
 <noscript><p>Включи JavaScript для выбора события и сравнения приёмов. <a href="https://github.com/EmptyFoxs/Game/blob/main/drumir-src/README.md">Открыть текстовый путеводитель</a></p></noscript>
+<section id="progression">
+<span class="over">Версия 0.16.0 &nbsp; / &nbsp; Рост героя</span>
+<h2>От первого задания до сотого уровня</h2>
+<p>Выбери уровень на шкале. Она покажет, сколько опыта нужно накопить с начала игры, сколько стоит следующий переход и какой бонус ты получишь на ближайшем рубеже.</p>
+<div class="path-calc" hidden>
+<div class="path-scale">
+<label for="path-range">Уровень героя</label>
+<output id="path-rank" for="path-range"></output>
+<input type="range" min="1" max="120" step="1" value="40" id="path-range">
+<div class="path-shortcuts" role="group" aria-label="Перейти к уровню">
+<button data-level="1">1</button><button data-level="10">10</button><button data-level="40">40</button><button data-level="70">70</button><button data-level="100">100</button><button data-level="120">Мастер XX</button>
+</div>
+</div>
+<div class="path-details" aria-live="polite"><strong id="path-gift"></strong><div id="path-xp"></div></div>
+</div>
+<div class="video-grid">
+<a href="v16/growth.png"><img src="v16/growth.png" width="1280" height="720" alt="Полоса опыта рядом со здоровьем и четыре приёма в бою" loading="lazy"></a>
+<div><h3>За старым пределом</h3>
+<p>После обновления останутся твой уровень и доля пройденного пути до следующего. Если герой набрал больше 6 225 опыта к 40-му уровню в 0.15.0, излишек уйдёт в запас. Из него к новым наградам добавляется 25%, пока запас не иссякнет.</p>
+<p>На каждом десятом уровне герой получает постоянный бонус. Достигнув 100-го уровня, можно заработать 20 рангов мастерства. За каждые 1 500 опыта полагается ещё 5 здоровья и 2 маны.</p></div>
+</div>
+<div class="video-grid">
+<a href="v16/journal.png"><img src="v16/journal.png" width="1280" height="720" alt="Журнал героя с разделами и выбранным заданием" loading="lazy"></a>
+<div><h3>Одно задание на карте</h3>
+<p>Коснись карточки слева под показателями героя. Выбери раздел и закрепи задание. Проверь, куда ведёт стрелка, и открой карту. Кнопка «К заданию» покажет ту же цель.</p>
+<p>Оставь свою путевую метку, если хочешь ненадолго свернуть с дороги. Задание останется в журнале. Карточку можно свернуть, чтобы освободить обзор в бою.</p></div>
+</div>
+<div class="video-grid">
+<a href="v16/sets.png"><img src="v16/sets.png" width="1280" height="720" alt="Два комплекта умений рядом с кнопками настройки" loading="lazy"></a>
+<div><h3>От «Похода» к «Охоте»</h3>
+<p>Выбери специализацию и открой <strong>«Умения» → «Комплекты»</strong>. Дай комплектам свои имена. По мере роста героя в каждом можно задействовать четыре активных и два пассивных умения.</p>
+<p>Коснись плашки комплекта для смены или удерживай её для настройки. После удара в любую сторону пройдёт четыре секунды до следующей смены. Умения продолжают восстанавливаться по своему таймеру.</p>
+<a href="skills.html#arts">Посмотреть умения по классам и уровням</a></div>
+</div>
+<div class="rules">
+<p><strong>Захват цели.</strong> Коснись противника, чтобы сосредоточить на нём атаки. Коснись его ещё раз, чтобы снять захват. Для ручного прицела потяни от кнопки умения к цели.</p>
+<p><strong>Экран и управление.</strong> В паузе выбери 30 или 60 кадров в секунду, настрой расстояние до героя и кнопки боя. В режиме экономии игра снижает детализацию и ограничивает частоту до 30 кадров в секунду.</p>
+</div>
+</section>
+<script defer src="growth16.js?v=0160"></script>
 <section id="chronicles">
 <span class="over">Версия 0.15.0 &nbsp; / &nbsp; Девять томов</span>
 <h2>По следу из книги</h2>
@@ -197,6 +248,6 @@ footer small{margin-right:auto}
 <p><strong>Яд и «Приговор».</strong> Пять порций яда действуют 4,25 секунды. Подсветка появляется, когда «Приговор» готов и выберет именно отравленного врага. Базовый урон тогда растёт с 72 до 105.</p>
 </div></section>
 </main>
-<footer><small>EmptyFoxs · Эхо Друмира 0.15.0</small><a href="skills.html">Города и классы</a><a href="lands.html">Земли</a><a href="balance.html#book">Книжные главы</a><a href="./">К игре ↑</a></footer>
+<footer><small>EmptyFoxs · Эхо Друмира 0.16.0</small><a href="skills.html">Города и классы</a><a href="lands.html">Земли</a><a href="balance.html#book">Книжные главы</a><a href="./">К игре ↑</a></footer>
 <script src="legends14.js"></script>
 </body></html>

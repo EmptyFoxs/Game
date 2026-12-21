@@ -99,7 +99,7 @@ func _assist(unit,f:Dictionary,k:int):
 				f.wind=0.
 		8:
 			g.motion.load_guard(f,.27)
-			for i in 2:
+			for i in g.paths.cd.size():
 				g.paths.cd[i]=maxf(0.,g.paths.cd[i]-.5-.2*r)
 				if g.paths.equipped(i):g.paths.ready_at[g.paths.skill_id(i)]=g.paths.clock+g.paths.cd[i]
 			tag+="  ·  Ковка"

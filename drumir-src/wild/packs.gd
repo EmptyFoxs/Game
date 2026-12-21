@@ -190,8 +190,12 @@ func _spawn(a:Dictionary,j:int,key:String)->bool:
 	var n:=key.hash()
 	var rise:=2 if boss or elite else int(n%3)
 	if w.level(region)<=2 and not boss and not elite:rise=0
-	f.level=mini(w.level(region)+rise,40)
-	if story and g.saga.targets("kill",region):f.level=mini(f.level,g.town.level()+2)
+	f.level=mini(w.level(region)+rise,100)
+	if story and a.key!=g.realm.ROAD:
+		# A staged patrol or scripted ambush should still be beatable
+		# for a hero who chose the dialogue route through earlier quests.
+		var chapter:int=g.saga.current() if g.saga.targets("kill",region) else 0
+		f.level=g.town.Growth.scene_level(f.level,g.town.level(),chapter,boss)
 	f.cool=.51+float(n%4)*.12 if not story else 1.05+j*.32
 	if a.has("titan"):g.dangers.outfit(f,a)
 	else:Book.outfit(g,art,f,role,region,w.biome(region),elite,story)
@@ -330,6 +334,10 @@ func engage(f:Dictionary,dt:float)->bool:
 	var boss:bool=f.kind=="boss"
 	var aggro:=8.4 if boss else (4.55 if a.role=="stag" else 6.7)
 	if a.has("habit"):aggro=Ranges.ALERT[a.habit]
+	# Give travellers a path past packs in dangerous regions. This
+	# shortens the first sighting only. Provocation or proximity still
+	# initiates a full-strength encounter with normal pursuit.
+	if not f.active and not boss and not a.story and f.level>g.town.level()+12:aggro=minf(aggro,3.4)
 	var leash:=18. if boss else 24.
 	var over:bool=pos.distance_to(a.home)>leash
 	if not f.active and not _safe and not a.returning and pos.distance_to(w.center(a.region))>=SAFE:
@@ -401,10 +409,10 @@ func kill(f:Dictionary):
 		loot[4]+=2
 		loot[w.resources(a.region)[0]]+=3
 	elif a.elite:loot[5]+=1
-	var xp:int=(98+f.level*3 if boss else (41+f.level if a.elite else 15+floori(f.level*.59)))
-	var silver:int=26+f.level if boss else (10 if a.elite else 2)+floori(f.level*.14)
-	var advantage:int=g.town.level()-f.level
-	if advantage>5:xp=maxi(1,roundi(xp*maxf(.14,1.-(advantage-5)*.11)))
+	var xp:int=g.town.Growth.field_reward(f.level,a.elite,boss)
+	var trade_level:int=g.town.Growth.tier(f.level)
+	var silver:int=26+trade_level if boss else (10 if a.elite else 2)+floori(trade_level*.14)
+	xp=g.town.Growth.adjusted(xp,g.town.level(),f.level)
 	a.reward="+%d опыта  ·  +%d серебра"%[xp,silver]
 	# Cooldowns expire when the player leaves. First-clear rewards never do.
 	if boss and not a.story and w.data.port(a.region):

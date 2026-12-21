@@ -12,6 +12,8 @@ var language := 0
 var upper := true
 var active := false
 var original := ""
+var heading := "Имя героя"
+var empty_note := "Напиши имя или нажми «Отмена»"
 var h
 var destination := Callable()
 var cleaner = preload("res://character.gd").new()
@@ -148,9 +150,9 @@ func draw():
 	h.draw_leather(panel,.05)
 	h.rim(panel,16,h.GOLD,h.BRASS)
 	h.rim(panel.grow(-6),12,Color("705233"),Color("483626"))
-	h.words("Имя героя",c+Vector2(-533,-280),42,h.IVORY,h.TITLE,0)
+	h.words(heading,c+Vector2(-533,-280),42,h.IVORY,h.TITLE,0)
 	var empty:bool=cleaner.clean_name(field.text).is_empty()
-	var note:="Напиши имя или нажми «Отмена»" if empty else "%d / %d знаков"%[field.text.length(),field.max_length]
+	var note:=empty_note if empty else "%d / %d знаков"%[field.text.length(),field.max_length]
 	h.words(note,c+Vector2(532,-280),22,h.GOLD if empty else h.BLUE,h.BODY,1)
 	var box:=Rect2(c+Vector2(-540,-234),Vector2(842,78))
 	h.draw_rect(box,Color("0c0c0f"))

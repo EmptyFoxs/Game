@@ -369,9 +369,10 @@ func _enemy(key:String,p:Vector2,role:String):
 	var f:Dictionary=g.spawn_enemy(type,p.x,p.y)
 	f.local_key=key
 	f.role=role
-	f.level=mini(40,w.level(region)+level+int(boss))
+	f.level=mini(100,w.level(region)+level+int(boss))
 	for event in ["secret","chest","boss"]:
-		if g.saga.targets(event,region):f.level=mini(f.level,g.town.level()+3+int(boss))
+		if g.saga.targets(event,region):
+			f.level=g.town.Growth.scene_level(f.level,g.town.level(),g.saga.current(),boss)
 	f.veteran=data.mode==1 and key=="mob0"
 	Bestiary.outfit(g,w.packs.art,f,role,region,w.biome(region),f.veteran,false)
 	f.active=false
@@ -407,13 +408,14 @@ func kill(f:Dictionary):
 	var boss:bool=f.local_key=="boss"
 	var loot:=[0,0,0,0,0,0]
 	loot[Bestiary.DROPS[f.role]]=3 if boss else 1
-	var xp:int=180+6*f.level if boss else 24+f.level
+	var xp:int=g.town.Growth.dungeon_reward(f.level,boss)
 	if f.get("veteran",false):
 		loot[4]+=2
 		xp+=24
+	xp=g.town.Growth.adjusted(xp,g.town.level(),f.level)
 	g.emit_event("kill",region,f.role)
 	if boss:g.emit_event("boss",region,"dungeon")
-	w.gain(xp,50+f.level if boss else 4,loot)
+	w.gain(xp,50+g.town.Growth.tier(f.level) if boss else 4,loot)
 	g.note(("Страж побеждён" if boss else f.title)+"  ·  +%d опыта"%xp+("  ·  Кристалл +2" if f.get("veteran",false) else ""))
 func stop():
 	trail.clear()
@@ -535,7 +537,7 @@ func tick(dt:float):
 				# the selected destination. Never resume through a fight or death.
 				var pending:=target
 				var onward:=trail[-1] if not trail.is_empty() else Vector2.INF
-				g.take_hit(12.+minf(w.level(region),g.town.level()+5.)*.9,null,true)
+				g.take_hit(12.+(1.+g.town.Growth.rank(mini(w.level(region),g.town.level()+5)))*.9,null,true)
 				if g.hp<=0:return
 				if onward.is_finite() and trail.is_empty() and not danger():
 					walk(onward,pending)
@@ -607,7 +609,7 @@ func use(key:String):
 			var coins:=14+level*3+(20 if bonus else 0)+(42 if prize else 0)
 			if pearl:g.gear.add_pearl(1)
 			g.emit_event("chest",region,key)
-			w.gain(55+level*15+(120 if prize else 0),coins,loot)
+			w.gain(44+level*12+(96 if prize else 0),coins,loot)
 			g.sound.play("loot")
 			if prize:
 				g.note(Vault.BOOK[region][5]+"  ·  Жемчуг +1  ·  +56 серебра",3.5)
@@ -704,24 +706,19 @@ func route(event:String,i:int,detail:String):
 		w.last_mp=energy
 		w.remaining=bottles
 		w.enter(w.center(i)+w.START,true)
-		var distance:=INF
 		var point:Vector2=w.packs.lair(i)
 		var key:=""
 		if event=="gather":
-			for it in w.nearby():
-				if not it.has("slot") or w.region(it.pos)!=i:continue
-				var d:float=w.pos().distance_squared_to(it.pos)
-				if d<distance:
-					distance=d
-					key=it.key
-					point=it.pos
-			if key=="":
+			var deposit:Dictionary=g.assist.gather_point(i)
+			if deposit.is_empty():
 				g.note("Запасы истощены. Ищи материалы за стенами")
 				return
+			key=deposit.key
+			point=deposit.pos
 		elif event=="kill":
 			point=_patrol(i)
 			g.note("Следуй к отряду за городской чертой")
-		w.navigate(point)
+		w.navigate(point,true)
 		w.auto_interact=key
 
 func _menu(view:String):

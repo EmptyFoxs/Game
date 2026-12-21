@@ -19,6 +19,7 @@ const INITIAL:=[0,-1,-1,0,-1,-1]
 const GEAR:=[["Седельные сумки","Парадная сбруя"],["Обшивка","Носовая фигура"]]
 var g
 var saddle:=0
+var preferred:=0
 var ship:=0
 var levels:=INITIAL.duplicate()
 var selected:=1
@@ -40,6 +41,7 @@ func fresh():
 	if steed and is_instance_valid(steed.mount):steed.mount.queue_free()
 	steed=null
 	saddle=0
+	preferred=0
 	ship=0
 	selected=1
 	levels=INITIAL.duplicate()
@@ -59,10 +61,13 @@ func read_save(cfg):
 	var water:=int(cfg.get_value("transport","ship",0))
 	if land in [1,2] and levels[land]>=0:saddle=land
 	if water in [1,2] and levels[water+3]>=0:ship=water
+	var last:=int(cfg.get_value("transport","preferred",saddle))
+	if last in [1,2] and levels[last]>=0:preferred=last
 
 func write(cfg):
 	cfg.set_value("transport","pace",pace_mode)
 	cfg.set_value("transport","saddle",saddle)
+	cfg.set_value("transport","preferred",preferred)
 	cfg.set_value("transport","ship",ship)
 	for i in range(1,6):cfg.set_value("transport","rank%d"%i,levels[i])
 
@@ -71,6 +76,23 @@ func ship_kind()->String:return ["Лодка","Шлюп","Драккар"][ship]
 func toggle_label()->String:return "Транспорт"
 func equipped(i:int)->bool:return i==saddle or i==3+ship
 func bonus(i:int)->int:return PACE[i]+maxi(0,levels[i])*7
+
+func favorite()->int:
+	for id in [saddle,preferred,2,1]:
+		if id in [1,2] and levels[id]>=0:return id
+	return 0
+
+func quick_ride():
+	var ride:=favorite()
+	if ride==0:return
+	if g.wild.danger() or g.state not in ["idle","run"] or cooldown>0.:
+		g.note("Дождись окончания боя",1.4)
+		return
+	preferred=ride
+	saddle=ride if saddle==0 else 0
+	tick(0.)
+	g.note(NAMES[saddle],1.4)
+	g.save_game()
 
 func is_mounted()->bool:
 	return saddle!=0 and g.wild.active and not g.wild.sail() and cooldown<=0. and g.hp>0. and g.state in ["idle","run"] and not g.wild.danger()
@@ -204,7 +226,9 @@ func _choose():
 			return
 		g.town.data.silver-=COST[selected]
 		levels[selected]=0
-	if selected<3:saddle=selected
+	if selected<3:
+		saddle=selected
+		if saddle>0:preferred=saddle
 	else:ship=selected-3
 	notice="Выбрано   ·   "+NAMES[selected]
 	g.save_game()

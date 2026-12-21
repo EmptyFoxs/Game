@@ -241,7 +241,7 @@ func _end(text:String,detail:String,silver:=0,xp:=0,loot:=[]):
 
 func _spawn(at:Vector2,ranged:bool,title:String,vigor:float,droid:=false)->Dictionary:
 	var f:Dictionary=g.spawn_enemy("archer" if ranged else "knight",at.x,at.y)
-	var level:=minf(40.,g.town.level()-1.)
+	var level:float=g.town.combat_rank()
 	f.maximum=roundi(vigor*(1.+.063*level))
 	f.hp=f.maximum
 	f.mult=.69+.015*level+.07*(floor_id-1 if droid else 0.)

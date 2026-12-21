@@ -49,7 +49,7 @@ func command(cmd:String,axis:=Vector2.ZERO)->bool:
 		match cmd:
 			"vet_light":
 				if g.page=="":ignite()
-			"mastery0","mastery1":
+			"mastery0","mastery1","mastery2","mastery3":
 				if g.page=="":
 					var i:=int(cmd.right(1))
 					var cost:int=g.paths.cost(i) if g.paths.equipped(i) else 0
@@ -114,7 +114,7 @@ func _start(i:int):
 	footprint=0.
 	field=preload("res://legends/arena_ring.gd").new()
 	field.build(g.units,CENTER)
-	var level:int=g.town.level()
+	var level:float=1.+g.town.combat_rank()
 	var bulk:=roundi((215.+level*18.)*(1.+g.weapon_bonus))
 	for n in 3:
 		var at:Vector2=CENTER+[Vector2(-1.4,-.83),Vector2(1.4,-.83),Vector2(0,-4.06)][n]
@@ -170,7 +170,7 @@ func kit_text(i:int,passives:=false)->String:
 	var moves:Array=p.loadout[b] if current else p.spare_moves[b]
 	var traits:Array=p.traits[b] if current else p.spare_traits[b]
 	var result:PackedStringArray=[]
-	for j in 2:
+	for j in (traits.size() if passives else moves.size()):
 		if passives:
 			if traits[j]>=0 and p.trait_slot(j):result.append(p.TRAITS[p.trait_id(traits[j])][0])
 		elif p.unlocked(moves[j]) and g.town.level()>=p.Arts.CHARGE[j]:

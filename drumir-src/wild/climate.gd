@@ -24,7 +24,7 @@ var _wet:=0.
 func start(wild):
 	if _game!=null:stop()
 	_game=wild.g
-	wild.scenery.quality=_game.quality
+	wild.scenery.quality=_game.detail_quality()
 	wild.scenery.surf=wild.sea.style
 	var sun:DirectionalLight3D=_game.sun
 	_sun_state={"basis":sun.basis,"light_color":sun.light_color,
@@ -152,7 +152,7 @@ func _forecast(dt:float,first:bool):
 	var clouds:=_rain+.69*_snow
 	_fall.visible=_rain+_snow>.016
 	if _fall.visible:
-		_drops.visible_instance_count=COUNTS[_game.quality]
+		_drops.visible_instance_count=COUNTS[_game.detail_quality()]
 		_drops.mesh.material.set_shader_parameter("fall",Vector2(_rain,_snow))
 
 	var phase:=TAU*(fposmod(t,DAY)/DAY+.4)
@@ -176,8 +176,8 @@ func _forecast(dt:float,first:bool):
 	_env.ambient_light_energy=.263+.078*day+.046*clouds
 	var tint:=Vector3(.34,.48,.72).lerp(Vector3.ONE,day).lerp(Vector3(.83,.87,.94),clouds*.56)
 	var glint:=Vector3(.05,.13,.24)*(1.-day)+Vector3(.75,.31,.095)*gold
-	w.sea.life.light(day,clouds,zone,_game.quality)
-	w.scenery.quality=_game.quality
+	w.sea.life.light(day,clouds,zone,_game.detail_quality())
+	w.scenery.quality=_game.detail_quality()
 	w.sea.style.set_shader_parameter("sea_light",tint)
 	w.sea.style.set_shader_parameter("storm",clouds)
 	var sunlight:=Vector2(.287*sin(phase),(.194+.42*day)*(1.-clouds*.82))

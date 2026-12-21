@@ -105,7 +105,7 @@ func visit(key:String)->bool:
 	else:
 		var prize:bool=l.vault and key=="relic"
 		check(g.town.data.silver==before[0]+14+l.level*3+(42 if prize else 0),"payout "+key)
-		check(g.town.data.xp==before[1]+55+l.level*15+(120 if prize else 0),"experience "+key)
+		check(g.town.data.xp==before[1]+44+l.level*12+(96 if prize else 0),"experience "+key)
 		check(g.gear.pearls==before[2]+int(prize),"pearl "+key)
 		var slot:int=5 if key=="relic" else g.wild.resources(l.region)[l.level%3]
 		check(g.gear.materials[slot]==before[3][slot]+2+l.level,"material "+key)

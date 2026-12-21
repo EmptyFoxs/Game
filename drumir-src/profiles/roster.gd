@@ -132,7 +132,6 @@ func _activate(id:int)->bool:
 		g.load_profile()
 		return false
 	g.tune_rendering()
-	g.sun.shadow_enabled=g.shadows
 	g.sound.set_enabled(not g.muted)
 	committed()
 	return true

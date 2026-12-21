@@ -36,6 +36,7 @@ var hero
 var foes: Array = []
 var arrows: Array = []
 var effects: Array = []
+var mote_pool: Array[Dictionary] = []
 var floating: Array = []
 var history: Array = []
 var ghost
@@ -78,11 +79,18 @@ var camera_target := Vector3.ZERO
 var lens := 1.0
 var zoom_to := 1.0
 var zoom_mode:=0
-const ZOOM=[1.0,.76,1.18]
+const ZOOM=[1.0,.76,1.18,.66,1.32]
 var fade_out := 0.0
 var renderer := ""
 var play_fps := 0
 var quality := 1
+var display16=preload("res://options/display.gd").new()
+var touchpad=preload("res://input/touchpad.gd").new()
+var assist=preload("res://convenience/assist.gd").new()
+var tracker=preload("res://journal/tracker.gd").new()
+var growth_return:="sheet"
+func detail_quality()->int:
+	return display16.detail(quality)
 var abbey
 var town = preload("res://town.gd").new()
 var in_city := false
@@ -138,14 +146,10 @@ var powder_mark := {}
 # COMBAT_END
 
 func tune_rendering():
-	# Draw the HUD at native resolution. Only reduce resolution of the 3D world.
-	var height := maxi(1,DisplayServer.window_get_size().y)
-	var target_h:float = [720.0,1080.0,1440.0][quality]
-	get_viewport().scaling_3d_scale = minf(1.0,target_h/height) if OS.has_feature("android") or OS.has_feature("web") else 1.0
-	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if quality==0 or (OS.has_feature("web") and quality==1) else Viewport.MSAA_2X
-	Engine.max_fps = 30 if quality==0 else 60
+	display16.configure(self)
 
 func _ready():
+	assist.g=self
 	town.g=self
 	paths.g=self
 	folio.g=self
@@ -158,7 +162,7 @@ func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
-	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics]:service.setup(self)
+	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker]:service.setup(self)
 	load_profile()
 	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
 	tune_rendering()
@@ -191,16 +195,18 @@ func load_profile():
 	has_save=false
 	quest_taken=false
 	gift=-1
-	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics]:service.fresh()
+	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker]:service.fresh()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path)==OK:
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
 		saved_gift=cfg.get_value("story","gift",-1)
 		muted=cfg.get_value("game","muted",false)
 		shadows=cfg.get_value("game","shadow",true)
-		zoom_mode=clampi(cfg.get_value("game","view",0),0,2)
+		zoom_mode=clampi(cfg.get_value("game","view",0),0,ZOOM.size()-1)
 		zoom_to=ZOOM[zoom_mode]
 		quality=clampi(cfg.get_value("game","quality",1),0,2)
+		display16.read_save(cfg,quality)
+		touchpad.read_save(cfg)
 		has_save=build.read_save(cfg)
 		if has_save:
 			town.read_save(cfg)
@@ -208,7 +214,7 @@ func load_profile():
 			paths.read_save(cfg)
 			gear.read_save(cfg)
 			wild.read_save(cfg)
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics]:service.read_save(cfg)
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -230,7 +236,9 @@ func emit_event(kind:String,region:int,detail:String=""):
 		for service in [expedition,retinue,realm,relics]:service.event(kind,region,detail)
 
 func saga_route(kind:String,region:int,detail:String=""):
+	tracker.note_saga()
 	locals.route(kind,region,detail)
+	tracker.capture_route()
 
 func start_siege(region:int,defend:bool):
 	if not has_save or siege.active or region<0 or region>=wild.count() or hp<=0:return
@@ -259,13 +267,17 @@ func _settle(victory:bool):
 	politics.siege_result(i,victory,defending)
 	if victory:
 		emit_event("siege",i,"defend" if defending else "attack")
-		wild.gain(160+3*wild.level(i),55,[2,2,0,0,1,1])
+		wild.gain(town.Growth.siege_reward(wild.level(i)),55,[2,2,0,0,1,1])
 	locals.enter(i,"city",0,"castle")
 	var outcome:="Победа · +55 серебра" if victory else "Поражение"
 	note(outcome+" · "+politics.clan(politics.owner(i)),4.5)
 
 func menu_back()->bool:
-	if page.begins_with("exp15"):expedition.back()
+	if page=="tracker":tracker.back()
+	elif page=="touch16":touchpad.back(self)
+	elif page=="settings16":panel("pause")
+	elif page=="growth":panel(growth_return)
+	elif page.begins_with("exp15"):expedition.back()
 	elif page.begins_with("realm15"):realm.back()
 	elif page.begins_with("rel15"):relics.back()
 	elif page.begins_with("ret15"):retinue.command("ret15_back")
@@ -382,11 +394,11 @@ func setup_lighting():
 	sun.rotation_degrees=Vector3(-34,-51,0)
 	sun.light_color=Color("ffd699")
 	sun.light_energy=.86
-	sun.shadow_enabled=shadows
+	sun.shadow_enabled=shadows and not display16.battery
 	sun.shadow_opacity=.9
 	sun.shadow_bias=.024
 	sun.shadow_normal_bias=.75
-	sun.directional_shadow_max_distance=47
+	sun.directional_shadow_max_distance=[26.,40.,47.][detail_quality()]
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
 	var rim:=DirectionalLight3D.new()
@@ -423,6 +435,8 @@ func save_game():
 	config.set_value("story","quest",quest_taken)
 	config.set_value("game","quality",quality)
 	config.set_value("game","view",zoom_mode)
+	display16.write(config)
+	touchpad.write(config)
 	config.set_value("story","stage",checkpoint)
 	config.set_value("story","gift",saved_gift)
 	config.set_value("game","muted",muted)
@@ -434,7 +448,7 @@ func save_game():
 		paths.write(config)
 		gear.write(config)
 		wild.write(config)
-		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics]:service.write(config)
+		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker]:service.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -612,8 +626,8 @@ func refresh_gear():
 	var ratio:float=hp/maxf(1.,max_hp)
 	var arcane:float=mana/maxf(1.,max_mana)
 	town.apply_bonus()
-	max_hp=build.health()+life.health()+8*(town.level()-1)+gear.health()+wild.trade.health()
-	max_mana=build.mana()+4*(town.level()-1)
+	max_hp=build.health()+life.health()+town.bonus_health()+gear.health()+wild.trade.health()
+	max_mana=build.mana()+town.bonus_mana()
 	hp=clampf(ratio,0.,1.)*max_hp
 	mana=clampf(arcane,0.,1.)*max_mana
 
@@ -697,13 +711,15 @@ func panel(name:String):
 		play_fps=Engine.get_frames_per_second()
 		if in_city or trail.active or wild.active or locals.active:save_game()
 	if page=="create" and name!="create":hud.creator.close()
+	if page=="talents" and name!="talents":paths.close_editor()
 	hud.release_all()
+	if page!="" and name=="":display16.restart()
 	page=name
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	# The journal and full-screen ledgers cover the scene. Avoid drawing
 	# the entire city behind a book on battery-limited mobile devices.
-	visible=name not in ["adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
-	get_tree().paused=atlas15.is_menu(page) or page.begins_with("trail_") or page in ["legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
+	visible=name not in ["touch16","settings16","growth","tracker","adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
+	get_tree().paused=atlas15.is_menu(page) or page.begins_with("trail_") or page in ["touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
 	hud.queue_redraw()
 
 func command(cmd:String,skill_axis:=Vector2.ZERO):
@@ -714,6 +730,16 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 	if wild.harvest.active() and cmd not in ["pause","sound","title"]:return
 	sound.play("ui")
 	if resolving:return
+	if assist.command(cmd):return
+	if touchpad.command(self,cmd) or display16.command(self,cmd):return
+	if cmd.begins_with("track16_") and tracker.command(cmd):return
+	if cmd=="growth" and page in ["sheet","pause"] and has_save:
+		growth_return=page
+		panel("growth")
+		return
+	if cmd=="growth_back" and page=="growth":
+		panel(growth_return)
+		return
 	if arena14.command(cmd,skill_axis) or hunts14.command(cmd) or markets14.command(cmd):return
 	if legends14.command(cmd):return
 	if cmd=="atlas15_open" and page=="adventure":
@@ -781,6 +807,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 		panel("talents")
 		return
 	if cmd=="talent_back" and page=="talents":
+		if paths.cancel_rename():return
 		panel(path_return)
 		return
 	if paths.command(cmd,skill_axis):return
@@ -804,7 +831,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			paths.fresh()
 			gear.fresh()
 			wild.fresh()
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics]:service.fresh()
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker]:service.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")
@@ -836,11 +863,12 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			panel("")
 			update_camera(1.0)
 		"zoom":
-			zoom_mode=(zoom_mode+1)%3
+			zoom_mode=(zoom_mode+1)%ZOOM.size()
 			zoom_to=ZOOM[zoom_mode]
 			save_game()
 		"quality":
 			quality=(quality+1)%3
+			display16.reset()
 			tune_rendering()
 			save_game()
 		"sheet":panel("sheet")
@@ -852,7 +880,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			save_game()
 		"shadows":
 			shadows=not shadows
-			sun.shadow_enabled=shadows
+			tune_rendering()
 			save_game()
 		"title":
 			spawn_stage(0)
@@ -912,7 +940,7 @@ func _notification(what):
 		if menu_back():return
 		elif page=="workshop":close_gear()
 		elif wild.back():return
-		elif page=="talents":panel(path_return)
+		elif page=="talents":command("talent_back")
 		elif page.begins_with("trail_"):trail.back()
 		elif page=="title":get_tree().quit()
 		elif page=="create":hud.creator.back()
@@ -937,7 +965,7 @@ func nearest(limit:float):
 			limit=dist
 	return best
 
-# Tapping the scene is a turn, never a lock-on or a path to an enemy.
+# Project the ground only after enemy hit testing has had its turn.
 func ground(pos:Vector2)->Vector2:
 	var origin:=camera.project_ray_origin(pos)
 	var ray:=camera.project_ray_normal(pos)
@@ -966,6 +994,7 @@ func screen_dir(stick:Vector2)->Vector2:
 	return axis.normalized()*minf(1.,stick.length())
 
 func tap(pos:Vector2):
+	if assist.tap(pos):return
 	if locals.active and locals.tap(pos):return
 	if wild.active and wild.tap(pos):return
 	if in_city:
@@ -984,6 +1013,8 @@ func tap(pos:Vector2):
 
 func look_dir(axis:=Vector2.ZERO)->Vector2:
 	if axis.length_squared()>.001:return axis.normalized()
+	var locked:Vector2=assist.direction()
+	if not locked.is_zero_approx():return locked
 	if move_dir.length_squared()>.001:return move_dir.normalized()
 	return face
 
@@ -1047,7 +1078,7 @@ func action(i:int,axis:=Vector2.ZERO):
 	if keeper!=null:
 		if i==0:approach_keeper()
 		return
-	var d:=look_dir(axis)
+	var d:=look_dir(move_dir if i==2 and axis.is_zero_approx() else axis)
 	if i==0:
 		buffer=.19
 		buffer_dir=d
@@ -1403,10 +1434,21 @@ func update_ghost(dt:float):
 
 
 func ring(p:Vector2,r:float,color:Color,life:float):
-	effects.append({"type":"ring","p":p,"radius":r,"color":color,"life":life,"max":life})
+	_mote("ring",p,r,color,life)
 
 func sparks(p:Vector2,color:Color):
-	effects.append({"type":"sparks","p":p,"radius":1.15,"color":color,"life":.31,"max":.31})
+	_mote("sparks",p,1.15,color,.31)
+
+func _mote(kind:String,p:Vector2,r:float,color:Color,life:float):
+	# No gameplay state lives in the transient ring/spark descriptors.
+	var m:Dictionary=mote_pool.pop_back() if not mote_pool.is_empty() else {"reusable":true}
+	m.type=kind
+	m.p=p
+	m.radius=r
+	m.color=color
+	m.life=life
+	m.max=life
+	effects.append(m)
 
 func parry():
 	paths.on_parry()
@@ -1477,6 +1519,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 		hud.release_all()
 
 func reset_combat():
+	assist.clear()
 	impact.reset()
 	motion.reset()
 	paths.reset_combat()
@@ -1801,7 +1844,10 @@ func step(dt:float):
 	for items in [effects,floating]:
 		for i in range(items.size()-1,-1,-1):
 			items[i].life-=dt
-			if items[i].life<=0:items.remove_at(i)
+			if items[i].life<=0:
+				if items[i].get("reusable",false) and mote_pool.size()<48:
+					mote_pool.append(items[i])
+				items.remove_at(i)
 	if hunts14.finished():
 		hero.pose(dt,"idle",0.)
 		return
@@ -1836,6 +1882,7 @@ func step(dt:float):
 	if in_city:
 		town.tick(dt)
 		return
+	assist.step(dt)
 	update_hero(dt)
 	if locals.active:
 		locals.tick(dt)
@@ -1889,6 +1936,7 @@ func _physics_process(dt:float):
 	if page=="":step(dt)
 
 func _process(delta:float):
+	if page=="" and display16.sample(delta):tune_rendering()
 	var dt:=minf(.075,delta)
 	if page=="frontier":frontier.menu_tick(dt)
 	if page=="justice":domain.animate(dt)

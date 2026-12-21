@@ -55,7 +55,7 @@ func menus():
 	test(p.traits[0]==[0,-1] and p.socket==0,"locked second trait and skill")
 	await tap("talent_remove")
 	test(not p.has_trait(0),"clear passive")
-	g.town.data.xp=2200
+	g.town.data.xp=g.town.Growth.threshold(20)
 	await tap("talent_trait2")
 	await tap("talent_slot1")
 	await tap("talent_leaf1")
@@ -70,7 +70,7 @@ func menus():
 	await tap("talent_skill6")
 	test(p.skill_id(0)==2 and p.skill_id(1)==26,"storm and nova")
 	await tap("talent_kit1")
-	test(p.traits[0]==[-1,-1] and p.skill_id(1)==15,"independent second loadout")
+	test(p.traits[0]==[3,-1] and p.skill_id(1)==24,"independent second loadout")
 	await tap("talent_leaf2")
 	await tap("talent_skill8")
 	test(p.skill_id(0)==8,"ice skill without changing path")
@@ -88,13 +88,13 @@ func menus():
 	cfg.set_value("talents","t001",3)
 	cfg.set_value("talents","r00",456)
 	p.read_save(cfg)
-	test(p.traits[0]==[3,-1] and p.spare_moves[0]==[0,1],"corrupt entries")
+	test(p.traits[0]==[3,-1] and p.spare_moves[0].slice(0,2)==[0,1],"corrupt entries")
 	await tap("talent_back")
 
 func combat(job:int):
 	g.build.job=job
 	g.build.preset()
-	g.town.data.xp=2700
+	g.town.data.xp=g.town.Growth.threshold(23)
 	g.quest_taken=true
 	g.spawn_stage(1)
 	g.panel("")
@@ -147,7 +147,7 @@ func combat(job:int):
 		test(g.mana==10. and g.cooldown[2]==1.,"parry")
 		p.traits[0]=[4,5]
 		f.wind=.25
-		p.cd=[3.,3.]
+		p.cd=[3.,3.,3.,3.]
 		test(is_equal_approx(p.blade_damage(f,2,false,100.),122.),"intercept")
 		p.blade_damage(g.foes[1],2,false,20.)
 		test(is_equal_approx(p.cd[0],2.2),"one recovery per swing")
@@ -156,7 +156,7 @@ func combat(job:int):
 		test(g.mana==12.,"mana cycle")
 		p.traits[0]=[4,5]
 		f.stun=.7
-		p.cd=[3.,3.]
+		p.cd=[3.,3.,3.,3.]
 		a.bolt(p,true,false)
 		a.bolt(p,true,false)
 		test(p.cd[0]==2.,"echo")
@@ -169,7 +169,7 @@ func combat(job:int):
 		var prior:float=p.cd[0]
 		test(p.cast(1) and is_equal_approx(p.cd[0],prior-2.),"two-skill combo")
 		p._kit(1)
-		test(p.cd[0]>0. and not p.cast(0),"cooldown across kits")
+		test(p.cd[2]>0. and not p.cast(2),"cooldown across kits")
 		p._kit(0)
 		test(not p.cast(1),"return cooldown")
 	else:

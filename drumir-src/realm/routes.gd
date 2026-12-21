@@ -321,7 +321,7 @@ func collect():
 	var next:int=g.life.destination(i)
 	var spoiled:=risk>=20.
 	_release()
-	var coin:int=17+w.level(i)
+	var coin:int=17+w.tier(i)
 	var mat:int=w.resources(i)[0]
 	var cargo:=[]
 	var text:=""
@@ -350,7 +350,7 @@ func collect():
 	g.emit_event("caravan",i,"raid" if raid else "rescue")
 	g.panel("")
 	g.sound.play("loot")
-	w.gain(28+w.level(i),coin,cargo)
+	w.gain(28+w.tier(i),coin,cargo)
 	g.note(text,4.)
 
 # Commit the stage before the final guard drops loot. A save taken on

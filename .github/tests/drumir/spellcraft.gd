@@ -135,7 +135,7 @@ func start():
 	g.sound.set_enabled(false)
 	g.command("enter")
 	g.town.fresh()
-	g.town.data.xp=1300
+	g.town.data.xp=g.town.Growth.threshold(13)
 	g.build.job=1
 	g.build.preset()
 	g.quest_taken=true

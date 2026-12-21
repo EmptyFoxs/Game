@@ -22,7 +22,7 @@ func check(ok:bool,label:String):
 
 func prepare(id:int,branch:=0):
 	g.town.fresh()
-	g.town.data.xp=1300
+	g.town.data.xp=g.town.Growth.threshold(13)
 	g.build.job=(id-21)/3
 	g.build.preset()
 	g.quest_taken=true
@@ -65,7 +65,7 @@ func all_moves():
 		var label:String=p.Arts.MOVES[id][0]
 		check(not labels.has(label),label)
 		labels[label]=true
-		var threshold:int={3:200,7:600,12:1115}[level]
+		var threshold:int=g.town.Growth.threshold(level)
 		g.town.data.xp=threshold-1
 		check(not p.equipped(0) and not p.cast(0),"locked "+label)
 		g.town.data.xp=threshold

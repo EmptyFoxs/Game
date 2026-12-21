@@ -13,17 +13,11 @@ func _tag(h,id:String,txt:String,p:Vector2,width:float,col:Color):
 func shortcuts(l,h):
 	var g=l.g
 	var s:Vector2=h.size
-	var saga:String=g.saga.short_goal()
 	if g.in_city:
-		h.button("saga_open","Книжная сага",Vector2(148,269),223,false,55)
-		h.button("quarter","Кварталы города",Vector2(s.x-153,269),250,false,55)
+		h.button("quarter","Кварталы города",Vector2(s.x-153,269),250,g.tracker.quarter(),55)
 		h.button("council","Совет кланов",Vector2(s.x-153,335),250,false,55)
-		if saga!="":_tag(h,"saga_open_hint",saga,Vector2(172,392),273,JADE)
 		return
-	h.button("guide_open","Путеводитель",Vector2(132,207),218,false,55)
 	h.button("stable_open","Транспорт",Vector2(s.x-96,207),154,false,55)
-	if saga!="":_tag(h,"saga_open",saga,Vector2(169,263),292,JADE)
-	elif g.life.brief()!="":_tag(h,"order_open",g.life.brief(),Vector2(169,263),292,JADE)
 func hud(l,h):
 	var g=l.g
 	var s:Vector2=h.size
@@ -39,10 +33,7 @@ func hud(l,h):
 		h.button("folio_next","К отметке" if g.folio.count_at(l.level)<3 else "Дальше",Vector2(134,238),210,true,54)
 	else:
 		h.button("guide_open","План этажа" if l.hostile() else "Путеводитель",Vector2(s.x-131,139),212,false,56)
-		var saga:String=g.saga.short_goal()
-		_tag(h,"saga_open",saga if saga!="" else "Книжная сага",Vector2(168,195),290,JADE)
-		var order:String=g.life.brief()
-		_tag(h,"order_open",order if order!="" else "Путевой журнал",Vector2(168,244),290,GOLD)
+		g.tracker.card(h,176.)
 	var fighting:bool=l.danger()
 	var heading:String=l.data.title
 	var nearby:Dictionary={}
@@ -98,7 +89,8 @@ func hud(l,h):
 			p.y=170.
 			rect.position.y=150.
 		if p.y<156 or p.y>s.y-157 or rect.position.x<8 or rect.end.x>s.x-8:continue
-		if rect.position.x<325 and p.y<289 or rect.end.x>s.x-261 and p.y<320:continue
+		if l.hostile() and rect.end.x>s.x-456 and rect.end.y>216:continue
+		if rect.position.x<355 and p.y<302 or rect.end.x>s.x-261 and p.y<320:continue
 		if p.y>s.y-317 and (rect.position.x<239 or (l.hostile() and rect.end.x>s.x-433)):continue
 		var blocked:=false
 		for taken:Rect2 in occupied:

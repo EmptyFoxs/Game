@@ -39,7 +39,7 @@ func read_save(cfg):
 	fresh()
 	var budget:=earned()
 	for j in 3:
-		points[j]=clampi(int(cfg.get_value("caravan","branch%d"%j,0)),0,budget)
+		points[j]=clampi(int(cfg.get_value("caravan","branch%d"%j,0)),0,mini(30,budget))
 		budget-=points[j]
 	draft=points.duplicate()
 	epoch=int(cfg.get_value("caravan","epoch",-1))
@@ -56,7 +56,9 @@ func write(cfg):
 	cfg.set_value("caravan","epoch",epoch)
 	cfg.set_value("caravan","orders",orders)
 
-func earned()->int:return clampi(g.town.level()-10,0,30)
+func earned()->int:
+	var lv:int=g.town.level()
+	return clampi(lv-10,0,30)+floori(maxi(0,lv-40)/5.)
 func free_points()->int:return maxi(0,earned()-points[0]-points[1]-points[2])
 func health()->int:return points[0]*10
 func power()->float:return points[1]*.01
@@ -179,7 +181,7 @@ func _deal(buy:bool):
 	var text:="Куплено" if buy else "Продано"
 	_commit("%s   •   %s × %d     %s%d серебра"%[text,g.gear.MATERIALS[item],amount,"−" if buy else "+",total])
 
-func _cost()->int:return 2+floori(w.level(hub)/8.)
+func _cost()->int:return 2+floori(w.tier(hub)/8.)
 func _needs_rest()->bool:return g.hp<g.max_hp or g.mana<g.max_mana or g.potions<3+g.town.data.bag
 
 func _rest():
@@ -206,7 +208,9 @@ func _train(cmd:String):
 		g.refresh_gear()
 		_commit("Наставник принял твой выбор.  Очков в запасе • %d"%free_points())
 	elif cmd in ["cv_add0","cv_add1","cv_add2"]:
-		if _spare()>0:draft[int(cmd.right(1))]+=1
+		var idx:=int(cmd.right(1))
+		if draft[idx]>=30:_notice("В эту ветку вложены все 30 очков. Выбери другую.",PALE)
+		elif _spare()>0:draft[idx]+=1
 		else:_notice("Снимай очки с других навыков или повышай уровень.",PALE)
 	elif cmd in ["cv_sub0","cv_sub1","cv_sub2"]:
 		var idx:=int(cmd.right(1))
@@ -328,7 +332,7 @@ func _inn(h,u:Vector2):
 		h.words(bonus,p+Vector2(428,46),22,tone)
 		skin._chip(h,"cv_sub"+str(j),p+Vector2(504,46),Vector2(60,58),"−",tone,draft[j]>0)
 		h.words(str(draft[j]),p+Vector2(585,46),24,h.IVORY)
-		skin._chip(h,"cv_add"+str(j),p+Vector2(665,46),Vector2(60,58),"+",tone,_spare()>0)
+		skin._chip(h,"cv_add"+str(j),p+Vector2(665,46),Vector2(60,58),"+",tone,_spare()>0 and draft[j]<30)
 	h.button("cv_clear","Сбросить выбор",right+Vector2(194,446),331,false,76)
 	h.button("cv_save","Применить" if draft!=points else "Сохранено",right+Vector2(566,446),331,draft!=points,76)
 
@@ -344,7 +348,7 @@ func draw(h):
 	h.words("Серебро   %d"%g.town.data.silver,u+Vector2(1201,38),25,h.GOLD,h.BODY,1.)
 	if market:_market(h,u)
 	else:_inn(h,u)
-	var tip:="С 11-го по 40-й уровень получаешь по очку. Менять выбор можно бесплатно."
+	var tip:="С 11-го по 40-й по очку за уровень, затем за каждые 5. До 30 очков в ветке."
 	if market:
 		var t:=ceili(CYCLE-fmod(w.travel_time,CYCLE))
 		tip=news(hub)+"   ·   Подвоз через %d:%02d пути"%[t/60,t%60]

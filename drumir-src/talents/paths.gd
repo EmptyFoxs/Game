@@ -13,7 +13,7 @@ const BONUS=[
 	["Снаряды Тени при попадании","возвращают тебе 5 маны."],
 	["Удар клинком вернёт 4 ед. здоровья,","если у врага осталось меньше половины."],
 	["Каждое попадание клинком","сокращает откат пороха на 0,4 с."],
-	["Парирование ускоряет восстановление","обоих боевых умений на 1 с."],
+	["Парирование ускоряет восстановление","всех боевых умений на 1 с."],
 	["Первый удар по невредимому врагу","сильнее на 20%."],
 	["Полный заряд посоха замораживает","обычного противника на 0,4 с."],
 	["Обычный заряд возвращает 2 маны","при попадании в цель."],
@@ -40,8 +40,12 @@ const Sheet=preload("res://talents/sheet.gd")
 var g
 var selected:=-1
 var points:=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]]
-var loadout:=[[0,1],[0,1],[0,1],[0,1]]
-var cd:=[0.,0.]
+const KIT_NAMES=["Поход","Охота"]
+# Spell indexes are relative to each specialization, not global skill IDs.
+# Every default is usable the moment its slot unlocks (1, 3, 5, 8).
+const START_MOVES=[[0,1,2,4],[1,4,0,5]]
+var loadout:=[[],[],[],[]]
+var cd:=[0.,0.,0.,0.]
 var clock:=0.
 var ready_at:={}
 var arts=Arts.new()
@@ -52,37 +56,129 @@ const Instincts=preload("res://talents/instincts.gd")
 const TRAITS=Instincts.DATA
 var instinct=Instincts.new()
 var traits:=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]]
-var spare_moves:=[[0,1],[0,1],[0,1],[0,1]]
-var spare_traits:=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]]
+var spare_moves:=[[],[],[],[]]
+var spare_traits:=[[3,-1],[3,-1],[3,-1],[3,-1]]
+var names:=[["",""],["",""],["",""],["",""]]
+var edit_index:=-1
+var keyboard
 var kit:=[0,0,0,0]
 var leaf:=0
 # Recovery buffs advance the per-move clock, never this independent timer.
 const QUIET_TIME:=4.
 var swap_lock:=0.
 
+func _init():
+	fresh()
+
 func engage():
 	swap_lock=QUIET_TIME
 
+func _browse(cmd:String)->bool:
+	return cmd in ["talent_back","talent_stats","talent_spells","talent_traits","talent_kits","talent_edit0","talent_edit1"] or cmd.begins_with("talent_leaf") or cmd.begins_with("talent_slot")
+
 func editable(cmd:String)->bool:
-	# The book can still be read and paged while the simulation is paused.
-	return swap_lock<=0. or cmd in ["talent_back","talent_stats","talent_spells","talent_traits","talent_slot0","talent_slot1"] or cmd.begins_with("talent_leaf")
+	return swap_lock<=0. or _browse(cmd)
 
 func fresh():
+	close_editor()
 	selected=-1
-	points=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]]
-	loadout=[[0,1],[0,1],[0,1],[0,1]]
-	traits=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]]
-	spare_moves=[[0,1],[0,1],[0,1],[0,1]]
-	spare_traits=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]]
-	kit=[0,0,0,0]
+	for branch in 4:
+		points[branch]=[0,0,0]
+		loadout[branch]=START_MOVES[0].duplicate()
+		spare_moves[branch]=START_MOVES[1].duplicate()
+		traits[branch]=[-1,-1]
+		spare_traits[branch]=[3,-1]
+		names[branch]=["",""]
+		kit[branch]=0
+	reset_combat()
+
+func kit_name(index:=-1)->String:
+	if selected<0:return "Выбрать путь"
+	if index<0:index=kit[selected]
+	var label:String=names[selected][index]
+	return label if not label.is_empty() else KIT_NAMES[index]
+
+func editing()->int:
+	return edit_index if edit_index>=0 else kit[selected]
+
+func moves_for(index:int)->Array:
+	return loadout[selected] if kit[selected]==index else spare_moves[selected]
+
+func traits_for(index:int)->Array:
+	return traits[selected] if kit[selected]==index else spare_traits[selected]
+
+func same_kits()->bool:
+	if selected<0:return false
+	for i in Arts.CHARGE.size():
+		if ready_move(0,i)!=ready_move(1,i):return false
+		if ready_move(0,i) and moves_for(0)[i]!=moves_for(1)[i]:return false
+	return traits_for(0)==traits_for(1)
+
+func renaming()->bool:
+	return keyboard!=null and keyboard.active
+
+func cancel_rename()->bool:
+	if not renaming():return false
+	keyboard.cancel()
+	return true
+
+func close_editor():
+	cancel_rename()
+	edit_index=-1
 	tab=0
 	leaf=0
 	socket=0
-	reset_combat()
+
+func _resize_field():
+	if not renaming():return
+	var size:Vector2=g.hud.size
+	keyboard.field.visible=size.x>=size.y
+	if keyboard.field.visible:keyboard.arrange()
+
+func _rename(index:int):
+	if keyboard==null:
+		keyboard=preload("res://profiles/keyboard.gd").new()
+		keyboard.setup(g.hud)
+		g.hud.resized.connect(_resize_field)
+		keyboard.field.name="KitName"
+		keyboard.empty_note="Введи название комплекта"
+		keyboard.field.placeholder_text="Название комплекта"
+	keyboard.heading="Комплект "+["I","II"][index]
+	keyboard.open(kit_name(index),_commit_name.bind(index))
+
+func _commit_name(value:String,index:int):
+	if g.page!="talents" or selected<0:return
+	if value.nocasecmp_to(kit_name(1-index))==0:
+		keyboard.heading="Это название уже занято"
+		keyboard.open(value,_commit_name.bind(index))
+		return
+	names[selected][index]=value
+	g.save_game()
+	g.hud.queue_redraw()
 
 func _value(cfg:ConfigFile,key:String,fallback:int)->int:
 	var n=cfg.get_value("talents",key,fallback)
 	return n if n is int else fallback
+
+func _read_moves(cfg:ConfigFile,prefix:String,index:int)->Array:
+	# Preserve valid 0.15 pairs, then fill missing slots from the kit defaults.
+	# A locked slot may contain its future starter but never a hidden shortcut.
+	var level:int=g.town.level()
+	var opening:=_value(cfg,prefix+"0",START_MOVES[index][0])
+	var second:=_value(cfg,prefix+"1",START_MOVES[index][1])
+	var result:=[opening,second]
+	if not unlocked(opening) or second not in range(10) or need(second)>maxi(level,Arts.CHARGE[1]) or opening==second:
+		result=[0,1]
+	for slot in range(2,Arts.CHARGE.size()):
+		var move:=_value(cfg,prefix+str(slot),-1)
+		var limit:=maxi(level,Arts.CHARGE[slot])
+		if move not in range(10) or move in result or need(move)>limit:
+			for candidate in START_MOVES[index]+START_MOVES[1-index]:
+				if candidate not in result and need(candidate)<=limit:
+					move=candidate
+					break
+		result.append(move)
+	return result
 
 func read_save(cfg:ConfigFile):
 	fresh()
@@ -95,19 +191,27 @@ func read_save(cfg:ConfigFile):
 			var n:=clampi(_value(cfg,"p%d%d"%[branch,i],0),0,mini(cap(),rest))
 			points[branch][i]=n
 			rest-=n
-		var a:=_value(cfg,"s%d0"%branch,0)
-		var b:=_value(cfg,"s%d1"%branch,1)
-		if unlocked(a) and unlocked(b) and a!=b:loadout[branch]=[a,b]
-
-		var x:=_value(cfg,"r%d0"%branch,0)
-		var y:=_value(cfg,"r%d1"%branch,1)
-		if unlocked(x) and unlocked(y) and x!=y:spare_moves[branch]=[x,y]
-		kit[branch]=1 if _value(cfg,"k%d"%branch,0)==1 else 0
+		var k:=1 if _value(cfg,"k%d"%branch,0)==1 else 0
+		kit[branch]=k
+		loadout[branch]=_read_moves(cfg,"s%d"%branch,k)
+		spare_moves[branch]=_read_moves(cfg,"r%d"%branch,1-k)
 		for pair in 2:
+			var title_key:="n%d%d"%[branch,pair]
+			var value=cfg.get_value("talents",title_key,"")
+			if value is String:names[branch][pair]=g.build.clean_name(value)
 			var dest:Array=traits[branch] if pair==0 else spare_traits[branch]
+			if not cfg.has_section_key("talents","t%d%d0"%[branch,pair]):continue
+			dest.fill(-1)
 			for j in 2:
-				var value:=_value(cfg,"t%d%d%d"%[branch,pair,j],-1)
-				if trait_slot(j) and trait_ready(value) and value not in dest:dest[j]=value
+				var n:=_value(cfg,"t%d%d%d"%[branch,pair,j],-1)
+				if trait_slot(j) and trait_ready(n) and n not in dest:dest[j]=n
+		# Old untouched profiles saved two indistinguishable copies. Replace
+		# only the inactive default. Retain every customized pair, including
+		# an intentionally duplicated pair in an already upgraded profile.
+		if k==0 and not cfg.has_section_key("talents","r%d2"%branch) and loadout[branch].slice(0,2)==[0,1] and spare_moves[branch].slice(0,2)==[0,1]:
+			if traits[branch]==[-1,-1] and spare_traits[branch]==[-1,-1]:
+				spare_moves[branch]=START_MOVES[1].duplicate()
+				spare_traits[branch]=[3,-1]
 
 func write(cfg:ConfigFile):
 	cfg.set_value("talents","branch",selected)
@@ -115,9 +219,10 @@ func write(cfg:ConfigFile):
 	for branch in 4:
 		for i in 3:cfg.set_value("talents","p%d%d"%[branch,i],points[branch][i])
 		cfg.set_value("talents","k%d"%branch,kit[branch])
+		for i in loadout[branch].size():cfg.set_value("talents","s%d%d"%[branch,i],loadout[branch][i])
+		for i in spare_moves[branch].size():cfg.set_value("talents","r%d%d"%[branch,i],spare_moves[branch][i])
 		for i in 2:
-			cfg.set_value("talents","s%d%d"%[branch,i],loadout[branch][i])
-			cfg.set_value("talents","r%d%d"%[branch,i],spare_moves[branch][i])
+			cfg.set_value("talents","n%d%d"%[branch,i],names[branch][i])
 			cfg.set_value("talents","t%d0%d"%[branch,i],traits[branch][i])
 			cfg.set_value("talents","t%d1%d"%[branch,i],spare_traits[branch][i])
 
@@ -173,6 +278,8 @@ func has_trait(id:int)->bool:
 	return false
 
 func _kit(n:int):
+	if selected<0:return
+	edit_index=-1
 	if n==kit[selected]:return
 	kit[selected]=n
 	var old:Array=loadout[selected]
@@ -186,11 +293,14 @@ func _kit(n:int):
 	socket=0
 	leaf=0
 
+func ready_move(index:int,slot:int)->bool:
+	return selected>=0 and slot in range(Arts.CHARGE.size()) and slot<moves_for(index).size() and g.town.level()>=Arts.CHARGE[slot] and unlocked(moves_for(index)[slot])
+
 func equipped(slot:int)->bool:
-	return selected>=0 and slot in range(2) and g.town.level()>=Arts.CHARGE[slot] and unlocked(loadout[selected][slot])
+	return selected>=0 and ready_move(kit[selected],slot)
 
 func skill_id(slot:int)->int:
-	return id_for(loadout[selected][slot]) if selected>=0 and slot in range(2) else 0
+	return id_for(loadout[selected][slot]) if selected>=0 and slot in range(loadout[selected].size()) else 0
 
 func skill_name(slot:int)->String:
 	return Arts.MOVES[skill_id(slot)][0] if equipped(slot) else ""
@@ -204,7 +314,9 @@ func empowered_ray(id:=15)->bool:
 	if not equipped(slot) or cd[slot]>0. or g.mana<cost(slot):return false
 	var origin:Vector2=g.xz(g.hero.position)
 	var radius:float=Arts.MOVES[id][4]
+	var locked:Dictionary=g.assist.current()
 	for foe in g.foes:
+		if not locked.is_empty() and not is_same(foe,locked):continue
 		if not arts.charged(foe):continue
 		var pos:Vector2=g.xz(foe.node.position)
 		if origin.distance_squared_to(pos)<=radius*radius and g.clear_path(origin,pos):return true
@@ -244,13 +356,13 @@ func cost(slot:int)->int:
 	return Arts.MOVES[skill_id(slot)][2]
 
 func recovery()->float:
-	return 1.-.05*floorf(g.town.level()/10.)
+	return 1.-.03*floorf(g.town.level()/10.)
 
 func delay(slot:int)->float:
 	return Arts.MOVES[skill_id(slot)][3]*recovery()
 
 func power()->float:
-	return g.build.damage(g.build.job==1)*(1.+.01*(g.town.level()-1))*(1.+.08*rank(1) if active()==ALCHEMY else 1.)
+	return g.build.damage(g.build.job==1)*(1.+.01*g.town.combat_rank())*(1.+.08*rank(1) if active()==ALCHEMY else 1.)
 
 func can_fight()->bool:
 	return not g.hunts14.finished() and g.page=="" and g.hp>0 and not g.in_city and g.keeper==null and not g.wild.sail() and (g.siege.active or not g.locals.active or g.locals.hostile())
@@ -287,19 +399,19 @@ func reset_combat():
 	swap_lock=0.
 	instinct.reset()
 	arts.clear()
-	cd=[0.,0.]
+	cd=[0.,0.,0.,0.]
 	clock=0.
 	ready_at.clear()
 
 func _recover(dt:float):
 	clock+=dt
-	for i in 2:cd[i]=maxf(0.,cd[i]-dt)
+	for i in cd.size():cd[i]=maxf(0.,cd[i]-dt)
 
 func _restore_delays():
 	# Recovery belongs to a move. Unbinding it and filling the other slot
 	# with the same move must not grant an extra cast mid-fight.
-	for i in 2:
-		cd[i]=maxf(0.,ready_at.get(skill_id(i),0.)-clock) if selected>=0 else 0.
+	for i in cd.size():
+		cd[i]=maxf(0.,ready_at.get(skill_id(i),0.)-clock) if equipped(i) else 0.
 
 func tick(dt:float):
 	swap_lock=maxf(0.,swap_lock-dt)
@@ -309,21 +421,44 @@ func tick(dt:float):
 	arts.tick(g,dt)
 
 func _assign(index:int):
-	var current:Array=loadout[selected]
-	var other:=1-socket
+	var current:=moves_for(editing())
 	if current[socket]==index:return
-	if current[other]==index:
-		current[other]=current[socket]
+	var other:=current.find(index)
+	if other>=0:current[other]=current[socket]
 	current[socket]=index
-	_restore_delays()
+	if editing()==kit[selected]:_restore_delays()
+
+func _quick(edit:bool):
+	if g.page!="" or g.hp<=0 or not g.has_save or g.arena14.active or g.hunts14.active:return
+	if edit or selected<0:
+		g.path_return=""
+		close_editor()
+		if selected>=0:tab=3
+		g.panel("talents")
+		return
+	if swap_lock>0.:
+		g.note(("Смена через %.1f с без урона"%(ceilf(swap_lock*10.)/10.)).replace(".",","),1.)
+		return
+	g.hud.sight.reset()
+	_kit(1-kit[selected])
+	g.note(kit_name()+"  ·  Умения одинаковы" if same_kits() else "Комплект  ·  "+kit_name(),1.5)
+	g.save_game()
+	g.hud.queue_redraw()
 
 func command(cmd:String,axis:=Vector2.ZERO)->bool:
-	if cmd in ["mastery0","mastery1"]:
+	if cmd in ["mastery0","mastery1","mastery2","mastery3"]:
 		cast(cmd.right(1).to_int(),axis)
+		return true
+	if cmd in ["kit_edit","kit_toggle"]:
+		_quick(cmd=="kit_edit")
+		return true
+	if renaming():
+		keyboard.press(cmd)
+		g.hud.queue_redraw()
 		return true
 	if not cmd.begins_with("talent_"):return false
 	if cmd=="talent_back":
-		tab=0
+		close_editor()
 		return false
 	if g.page!="talents" or not editable(cmd):return true
 	var i:=cmd.right(1).to_int()
@@ -331,12 +466,22 @@ func command(cmd:String,axis:=Vector2.ZERO)->bool:
 		if selected!=i:
 			arts.clear()
 			instinct.clear_combo()
-			socket=0
-			leaf=0
+			close_editor()
 		selected=i
 		_restore_delays()
-	elif cmd=="talent_stats":tab=0
+	elif cmd=="talent_stats":close_editor()
 	elif selected<0:return true
+	elif cmd=="talent_kits":
+		close_editor()
+		tab=3
+	elif cmd in ["talent_name0","talent_name1"]:
+		_rename(i)
+		return true
+	elif cmd in ["talent_edit0","talent_edit1"]:
+		edit_index=i
+		tab=1
+		leaf=0
+		socket=0
 	elif cmd in ["talent_spells","talent_traits"]:
 		tab=1 if cmd=="talent_spells" else 2
 		leaf=0
@@ -344,27 +489,27 @@ func command(cmd:String,axis:=Vector2.ZERO)->bool:
 	elif cmd in ["talent_kit0","talent_kit1"]:_kit(i)
 	elif cmd in ["talent_leaf0","talent_leaf1","talent_leaf2"]:
 		if tab==1 or (tab==2 and i<2):leaf=i
-	elif cmd in ["talent_slot0","talent_slot1"]:
-		if (tab==1 and equipped(i)) or (tab==2 and trait_slot(i)):socket=i
+	elif cmd in ["talent_slot0","talent_slot1","talent_slot2","talent_slot3"]:
+		if (tab==1 and ready_move(editing(),i)) or (tab==2 and trait_slot(i)):socket=i
 	elif cmd=="talent_remove":
 		if tab!=2 or not trait_slot(socket):return true
-		traits[selected][socket]=-1
-		instinct.clear_combo()
+		traits_for(editing())[socket]=-1
+		if editing()==kit[selected]:instinct.clear_combo()
 	elif cmd=="talent_trait"+str(i):
 		if tab!=2 or not trait_ready(i) or not trait_slot(socket):return true
-		var arr:Array=traits[selected]
+		var arr:=traits_for(editing())
 		if arr[1-socket]==i:arr[1-socket]=arr[socket]
 		arr[socket]=i
-		instinct.clear_combo()
+		if editing()==kit[selected]:instinct.clear_combo()
 	elif cmd=="talent_skill"+str(i):
-		if tab!=1 or not unlocked(i) or not equipped(socket):return true
+		if tab!=1 or not unlocked(i) or not ready_move(editing(),socket):return true
 		_assign(i)
 	elif cmd=="talent_none":
 		selected=-1
 		instinct.clear_combo()
 		arts.clear()
 		_restore_delays()
-		tab=0
+		close_editor()
 	elif cmd=="talent_reset":points[selected]=[0,0,0]
 	elif cmd in ["talent_add0","talent_add1","talent_add2","talent_sub0","talent_sub1","talent_sub2"]:
 		if cmd.begins_with("talent_add"):
@@ -374,12 +519,15 @@ func command(cmd:String,axis:=Vector2.ZERO)->bool:
 			if rank(i)==0:return true
 			points[selected][i]-=1
 	else:return false
-	if not cmd in ["talent_stats","talent_spells","talent_traits","talent_slot0","talent_slot1"] and not cmd.begins_with("talent_leaf"):g.save_game()
+	if not _browse(cmd):g.save_game()
 	g.hud.queue_redraw()
 	return true
 
 func draw(h):
-	sheet.draw(self,h)
+	if renaming():
+		keyboard.arrange()
+		keyboard.draw()
+	else:sheet.draw(self,h)
 
 func swing_speed()->float:
 	var amount:float=1.3 if arts.haste>0. else 1.

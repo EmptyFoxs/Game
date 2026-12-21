@@ -42,6 +42,9 @@ func sigil(h,at:Vector2,r:float,bolt:bool):
 
 func _text(h,s:String,pos:Vector2,size:int,color:Color,font,width:float,align:=.5):
 	while size>15 and font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:size-=1
+	if size==15 and font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:
+		while s.length() and font.get_string_size(s+"…",HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:s=s.left(-1)
+		s+="…"
 	h.words(s,pos,size,color,font,align)
 
 func _panel(h,rect:Rect2,tint:Color,chosen:=false):
@@ -107,15 +110,15 @@ func _skills(p,h,top:Vector2):
 		_key(h,row+Vector2(512,0),false,"talent_sub"+str(i),n>0,tint)
 		_key(h,row+Vector2(594,0),true,"talent_add"+str(i),n<cap and p.available()>0,tint)
 		h.draw_line(row+Vector2(30,51),row+Vector2(631,51),edge,1.)
-	h.words("В бою",top+Vector2(32,434),21,h.GOLD,h.BODY,0.)
-	for s in 2:
-		var at:=top+Vector2(145+s*247,434)
-		if p.equipped(s):
-			p.medallion(h,at,22,p.skill_id(s),p.skill_tint(s))
-			_text(h,p.skill_name(s),at+Vector2(35,0),18,h.IVORY,h.BODY,193,0.)
-		else:h.words("Ур. 3",at+Vector2(58,0),20,DIM)
+	var at:=top+Vector2(0,434)
+	_text(h,"В бою  ·  "+p.kit_name(),at+Vector2(32,0),21,h.GOLD,h.BODY,284,0.)
+	for s in 4:
+		var pos:=at+Vector2(352+s*83,0)
+		if p.equipped(s):p.medallion(h,pos,24,p.skill_id(s),p.skill_tint(s))
+		else:
+			h.draw_circle(pos,26,h.BRASS,false,1.5,true)
+			h.words("Ур. "+str(p.Arts.CHARGE[s]),pos,15,DIM)
 
-# New techniques use the same glyph on the book and on the two combat keys.
 func emblem(h,at:Vector2,r:float,n:int,tint:Color):
 	h.draw_circle(at,r,Color("0a1220"),true,-1.,true)
 	for i in 7:h.draw_circle(at,r*(.98-.12*i),Color(tint,.06),true,-1.,true)
@@ -214,45 +217,79 @@ func _trait_icon(p,h,id:int,pos:Vector2,r:float):
 			h.draw_circle(pos+Vector2(.12,.04)*r,r*.11,white)
 	for side in [-1.,1.]:h.gem(pos+Vector2(0,r*side),r*.22,color)
 
+# Previews always read the selected card. Editing a reserve never equips it.
+func _preview(p,h,index:int,slot:int,passive:bool,pos:Vector2,r:float)->String:
+	if passive:
+		var choice:int=p.traits_for(index)[slot]
+		if p.trait_slot(slot) and choice>=0:
+			var id:int=p.trait_id(choice)
+			_trait_icon(p,h,id,pos,r)
+			return p.TRAITS[id][0]
+	elif p.ready_move(index,slot):
+		var id:int=p.id_for(p.moves_for(index)[slot])
+		p.medallion(h,pos,r,id,p.TINT[id] if id<12 else p.Arts.COLORS.get(id,h.GOLD))
+		return p.Arts.MOVES[id][0]
+	h.draw_circle(pos,r,Color(h.IVORY,.22),false,1.7,true)
+	h.gem(pos,r*.32,h.BRASS)
+	if passive and p.trait_slot(slot):return "Свободно"
+	return "С уровня %d"%(p.Instincts.UNLOCK[slot] if passive else p.Arts.CHARGE[slot])
+
+func _kits(p,h,top:Vector2):
+	for index in 2:
+		var active:bool=p.kit[p.selected]==index
+		var accent:Color=Color("9fead3") if active else h.GOLD
+		var at:=top+Vector2(index*612,0)
+		_panel(h,Rect2(at,Vector2(588,493)),accent,active)
+		h.gem(at+Vector2(39,33),8,accent)
+		h.words(["I","II"][index]+("   ·   Используется" if active else "   ·   В резерве"),at+Vector2(56,33),18,accent,h.BODY,0.)
+		_text(h,p.kit_name(index),at+Vector2(27,73),37,h.IVORY,h.TITLE,330,0.)
+		h.button("talent_name"+str(index),"Переименовать",at+Vector2(467,54),196,false,62)
+		for section in 2:
+			var y:=113 if section==0 else 286
+			h.words("Активные" if section==0 else "Пассивные",at+Vector2(29,y),19,accent,h.BODY,0.)
+			h.draw_line(at+Vector2(158,y),at+Vector2(561,y),Color(accent,.28),1.3)
+			for slot in (4 if section==0 else 2):
+				var pos:=at+Vector2(56+(slot%2)*272,y+50+(slot>>1)*67)
+				var label:=_preview(p,h,index,slot,section==1,pos,21)
+				var dim:=label.begins_with("С уровня") or label=="Свободно"
+				_text(h,label,pos+Vector2(38,0),19,DIM if dim else h.IVORY,h.BODY,193,0.)
+		h.button("talent_edit"+str(index),"Настроить",at+Vector2(159,436),251,false,66)
+		if active:
+			h.gem(at+Vector2(351,436),9,accent)
+			h.words("Активен",at+Vector2(437,436),24,accent)
+		else:h.button("talent_kit"+str(index),"Включить",at+Vector2(428,436),251,true,66)
+
 func _slot(p,h,at:Vector2,slot:int,passive:bool):
-	var rect:=Rect2(at,Vector2(384,115))
-	var ready:bool=p.trait_slot(slot) if passive else p.equipped(slot)
+	var rect:=Rect2(at,Vector2(384,119 if passive else 94))
+	var ready:bool=p.trait_slot(slot) if passive else p.ready_move(p.editing(),slot)
 	var chosen:bool=p.socket==slot
 	var color:Color=Color("a7edce") if passive else p.TINT[p.active()]
 	_panel(h,rect,color,chosen)
 	if ready:h.zones["talent_slot"+str(slot)]=rect
-	var pos:=at+Vector2(54,57)
-	var label:="Свободно" if ready else "С уровня %d"%(5 if passive else 3)
+	var pos:=at+Vector2(52,rect.size.y*.5)
+	var label:=_preview(p,h,p.editing(),slot,passive,pos,29)
 	var kind:="Пассивная" if passive else "Боевая"
-	if ready and passive and p.traits[p.selected][slot]>=0:
-		var id:int=p.trait_id(p.traits[p.selected][slot])
-		label=p.TRAITS[id][0]
-		_trait_icon(p,h,id,pos,32)
-	elif ready and not passive:
-		label=p.skill_name(slot)
-		p.medallion(h,pos,32,p.skill_id(slot),p.skill_tint(slot))
-	else:
-		h.draw_circle(pos,32,Color(h.IVORY,.24),false,1.7,true)
-		h.gem(pos,12,color if ready else h.BRASS)
-	h.words("%s  ·  %d"%[kind,slot+1],at+Vector2(105,33),19,color if chosen else DIM,h.BODY,0.)
-	_text(h,label,at+Vector2(105,74),30,h.IVORY if ready else DIM,h.TITLE,256,0.)
-	if chosen:h.gem(at+Vector2(352,32),9,color)
+	h.words("%s  ·  %d"%[kind,slot+1],pos+Vector2(47,-19),17,color if chosen else DIM,h.BODY,0.)
+	_text(h,label,pos+Vector2(47,13),27,h.IVORY if ready else DIM,h.TITLE,263,0.)
+	if chosen:h.gem(at+Vector2(355,24),8,color)
 
 func _loadout(p,h,top:Vector2):
 	var passive:bool=p.tab==2
 	var tint:Color=Color("a7edce") if passive else p.TINT[p.active()]
-	for k in 2:
-		h.button("talent_kit"+str(k),"Набор I" if k==0 else "Набор II",top+Vector2(92+k*200,30),184,p.kit[p.selected]==k,61)
-		_slot(p,h,top+Vector2(0,82+k*128),k,passive)
-	_panel(h,Rect2(top+Vector2(0,342),Vector2(384,151)),tint)
-	var center:=top+Vector2(192,378)
-	_text(h,p.title(),center,28,tint,h.TITLE,350)
+	var index:int=p.editing()
+	var reserve:bool=index!=p.kit[p.selected]
+	var action:int=1-p.kit[p.selected]
+	_text(h,("Резерв" if reserve else "Активен")+"  ·  "+["I","II"][index],top+Vector2(4,15),16,h.GOLD if reserve else tint,h.BODY,184,0.)
+	_text(h,p.kit_name(index),top+Vector2(4,44),25,h.IVORY,h.TITLE,187,0.)
+	h.button("talent_kit"+str(action),"Включить "+["I","II"][action],top+Vector2(292,30),184,false,61)
+	for k in (2 if passive else 4):
+		_slot(p,h,top+Vector2(0,81+k*(135 if passive else 106)),k,passive)
 	if passive:
-		h.words("Срабатывают автоматически",center+Vector2(0,42),19,h.IVORY)
-		h.words("Вторая ячейка с 5 уровня",center+Vector2(0,77),18,DIM)
-	else:
-		h.words(("Урон ×%.2f    ·    Откат −%d%%"%[p.power(),roundi(100.*(1.-p.recovery()))]).replace(".",","),center+Vector2(0,42),20,h.IVORY)
-		h.words("Вторая ячейка с 3 уровня",center+Vector2(0,77),18,DIM)
+		_panel(h,Rect2(top+Vector2(0,350),Vector2(384,143)),tint)
+		var center:=top+Vector2(192,383)
+		_text(h,p.title(),center,28,tint,h.TITLE,350)
+		h.words("Срабатывают автоматически",center+Vector2(0,39),19,h.IVORY)
+		h.words("Вторая ячейка с 5 уровня",center+Vector2(0,71),18,DIM)
 	var tabs:=["Общие",p.g.build.JOBS[p.g.build.job]] if passive else ["Основные","Классовые","Другие ветки"]
 	var w:=806./tabs.size()
 	for n in tabs.size():
@@ -265,7 +302,7 @@ func _loadout(p,h,top:Vector2):
 		var data:Array=p.TRAITS[id] if passive else p.Arts.MOVES[id]
 		var at:=top+Vector2(409,81+j*step)
 		var rect:=Rect2(at,Vector2(791,step-12))
-		var placed:int=p.traits[p.selected].find(n) if passive else p.loadout[p.selected].find(n)
+		var placed:int=p.traits_for(index).find(n) if passive else p.moves_for(index).find(n)
 		var available:bool=p.trait_ready(n) if passive else p.unlocked(n)
 		var color:Color=Color(data[5]) if passive else (p.TINT[id] if id<12 else p.Arts.COLORS.get(id,h.GOLD))
 		if not available:color=DIM
@@ -278,7 +315,7 @@ func _loadout(p,h,top:Vector2):
 		_text(h,data[0],title,29,color,h.TITLE,332,0.)
 		var need:int=data[3] if passive else p.need(n)
 		var status:="С уровня "+str(need) if not available else "Выбрать"
-		if placed>=0 and (passive or p.equipped(placed)):status="Ячейка "+str(placed+1)
+		if placed>=0 and (passive or p.ready_move(index,placed)):status="Ячейка "+str(placed+1)
 		elif available and p.swap_lock>0.:status="Бой"
 		h.words(status,Vector2(at.x+763,title.y),19,color,h.BODY,1.)
 		if passive:
@@ -304,32 +341,40 @@ func draw(p,h):
 	h.draw_texture_rect(h.vignette,screen,false)
 	var top:=c-Vector2(600,248)
 	var label:String=p.g.build.JOBS[p.g.build.job]
-	h.words(label,c+Vector2(-600,-305),38,h.IVORY,h.TITLE,0)
-	h.words("Ур. %d"%p.g.town.level(),c+Vector2(-266,-302),22,h.GOLD,h.BODY,1)
-	h.button("talent_stats","Ветки",c+Vector2(-121,-303),203,p.tab==0,61)
+	_text(h,label,c+Vector2(-600,-305),36,h.IVORY,h.TITLE,230,0.)
+	h.words("Ур. %d"%p.g.town.level(),c+Vector2(-284,-302),21,h.GOLD,h.BODY,1)
+	h.button("talent_stats","Ветки",c+Vector2(-190,-303),153,p.tab==0,61)
 	if p.selected>=0:
-		h.button("talent_spells","Активные",c+Vector2(135,-303),274,p.tab==1,61)
-		h.button("talent_traits","Пассивные",c+Vector2(447,-303),305,p.tab==2,61)
+		h.button("talent_spells","Активные",c+Vector2(3,-303),203,p.tab==1,61)
+		h.button("talent_traits","Пассивные",c+Vector2(231,-303),222,p.tab==2,61)
+		h.button("talent_kits","Комплекты",c+Vector2(478,-303),242,p.tab==3,61)
 	var tip:="Выбери ветку, чтобы настроить активные и пассивные умения."
-	if p.tab>0 and p.selected>=0:
+	if p.tab==3 and p.selected>=0:
+		_kits(p,h,top)
+		tip="В бой идут все умения активного комплекта. Время перезарядки сохраняется."
+		if p.same_kits():
+			tip="Комплекты одинаковы. Нажми «Настроить» и выбери другие умения."
+	elif p.tab in [1,2] and p.selected>=0:
 		_loadout(p,h,top)
-		tip="Сначала выбери ячейку слева, затем умение справа. Наборы сохраняются отдельно."
-		if p.tab==2 and p.traits[p.selected][p.socket]>=0:
+		tip="Выбери ячейку слева и умение справа. Изменения сохраняются сразу."
+		if p.tab==2 and p.traits_for(p.editing())[p.socket]>=0:
 			h.button("talent_remove","Снять",c+Vector2(315,302),203,false,62)
 			tip="Коснись другой способности справа, чтобы заменить выбранную."
+		if p.editing()!=p.kit[p.selected]:
+			tip="Ты меняешь резерв. В бою остаётся «"+p.kit_name()+"»."
 	else:
 		_paths(p,h,top)
 		_skills(p,h,top+Vector2(537,0))
 		if p.selected>=0:
 			h.button("talent_none","Без пути",c+Vector2(122,302),153,false,62)
 			h.button("talent_reset","Вернуть очки",c+Vector2(322,302),204,false,62)
-			tip="У каждой ветки свои очки, умения и два набора."
+			tip="Коснись комплекта в бою для смены, удерживай для настройки."
 	if p.swap_lock>0.:
 		tip="Смена через %s с без урона. Закрой меню для отсчёта."%("%.1f"%(ceilf(p.swap_lock*10.)/10.)).replace(".",",")
 		for cmd in h.zones.keys():
 			if not cmd.begins_with("talent_") or p.editable(cmd):continue
 			var r:Rect2=h.zones[cmd]
-			if cmd.begins_with("talent_kit") or cmd.begins_with("talent_add") or cmd.begins_with("talent_sub") or cmd in ["talent_reset","talent_none","talent_remove"]:
+			if cmd.begins_with("talent_kit") or cmd.begins_with("talent_name") or cmd.begins_with("talent_add") or cmd.begins_with("talent_sub") or cmd in ["talent_reset","talent_none","talent_remove"]:
 				h.draw_colored_polygon(h.bevel(r,9),Color("0b142494"))
 			h.zones.erase(cmd)
 	_text(h,tip,c+Vector2(-599,302),19,h.GOLD if p.swap_lock>0. else h.IVORY,h.BODY,810 if p.tab else 626,0.)

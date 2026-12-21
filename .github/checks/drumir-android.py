@@ -1,4 +1,4 @@
-"""Create a 0.14.1 hero and verify an in-place Android update and world entry."""
+"""Create a 0.15.0 hero and verify an in-place Android update and world entry."""
 from pathlib import Path
 import subprocess
 import sys
@@ -72,14 +72,14 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 22)
+    install_and_launch("previous.apk", 23)
     for number in [1, 2, 3]:
         frame = screen("creator-" + str(number), lambda f: f.creation(number))
         tap(frame, frame.next)
     screen("previous-city", Frame.city)
     time.sleep(2)
     adb("shell", "am", "force-stop", package)
-    install_and_launch("game.apk", 23)
+    install_and_launch("game.apk", 24)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -113,6 +113,12 @@ def run():
     log = screen("adventures-return", chronicles)
     tap(log, (log.cx+498, log.cy+292))
     city = screen("after-chronicles", Frame.city)
+    tap(city, city.tracker)
+    tracker = screen("city-journal", lambda f: f.tracker_tab(1))
+    tap(tracker, tracker.saga)
+    track_story = screen("saga-journal", lambda f: f.tracker_tab(0))
+    tap(track_story, track_story.close_tracker)
+    city = screen("after-journal", Frame.city)
     tap(city, city.skill_book)
     path = screen("paths", Frame.paths)
     tap(path, path.first_path)
@@ -121,7 +127,11 @@ def run():
     book = screen("passives", Frame.passive_book)
     tap(book, book.first_trait)
     saved = screen("first-passive", Frame.trait_set)
-    tap(saved, saved.close_skills)
+    tap(saved, saved.kits)
+    kits = screen("kit-selector", lambda f: f.kit_page(0))
+    tap(kits, kits.enable_second)
+    second = screen("second-active", lambda f: f.kit_page(1))
+    tap(second, second.close_skills)
     city = screen("city-after-skills", Frame.city)
     # The starter profile has a single piece of wood. Craft one pine infusion
     # and verify that the recipe becomes unavailable after the wood is spent.
@@ -148,7 +158,7 @@ def run():
     tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.14.1 -> 0.15.0, resume existing hero, chronicles, expeditions, passive slots, city, bag, crafting, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.15.0 -> 0.16.0, resume existing hero, chronicles, expeditions, journal, passive slots, kit switch, city, bag, crafting, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

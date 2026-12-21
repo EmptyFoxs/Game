@@ -93,7 +93,7 @@ func progress():
 	cfg.set_value("talents","s11",2)
 	cfg.set_value("talents","p10",999)
 	p.read_save(cfg)
-	check(p.rank(0)==5 and p.loadout[1]==[0,1],"Reject duplicate slots and invalid ranks")
+	check(p.rank(0)==5 and p.loadout[1]==[0,1,2,4],"Reject duplicate slots and invalid ranks")
 
 func prepare(job:int):
 	g.town.fresh()

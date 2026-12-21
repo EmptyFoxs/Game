@@ -65,7 +65,7 @@ func label(i:int)->String:return g.wild.hub_name(i)
 func fine()->int:return surcharge(here())*2
 func yield_silver()->int:
 	return (TAX+4*ranks[1])/(2 if home>=0 and g.politics.danger[home]>=2 else 1)
-func value()->int:return 22+g.wild.level(loot) if loot>=0 else 0
+func value()->int:return 22+g.wild.tier(loot) if loot>=0 else 0
 func near_city()->bool:
 	if g.in_city:return true
 	if g.locals.active:return not g.locals.hostile()

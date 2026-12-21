@@ -333,6 +333,22 @@ func _style(tree:bool)->ShaderMaterial:
 	_styles[key] = look
 	return look
 
+# Only decorative batches are culled. Terrain, silhouettes and interactable
+# objects always retain their original visibility and collision rules.
+func _detail(node:MultiMeshInstance3D,key:String):
+	if key in ["Blossoms","Brush","Meadow"]:
+		node.visibility_range_end=[31.,40.,54.][quality]
+		node.extra_cull_margin=.31
+	elif key=="Drift":
+		node.visibility_range_end=[37.,46.,65.][quality]
+		node.multimesh.visible_instance_count=roundi(node.multimesh.instance_count*[.35,.7,1.][quality])
+
+func update_detail(chunks:Dictionary):
+	for k in chunks:
+		if not is_instance_valid(chunks[k].root):continue
+		for node in chunks[k].root.get_children():
+			if node is MultiMeshInstance3D:_detail(node,str(node.name))
+
 func _commit(parent:Node3D) -> void:
 	for key in _instances:
 		var props:Array = _instances[key]
@@ -346,9 +362,7 @@ func _commit(parent:Node3D) -> void:
 		node.name = key
 		node.multimesh = batch
 		node.material_override = _style(key in TREES)
-		if key in ["Blossoms","Brush","Meadow"]:
-			node.visibility_range_end=37.
-			node.extra_cull_margin=.31
+		_detail(node,key)
 		if key in SMALL:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(node)
@@ -379,6 +393,7 @@ func _specks(parent:Node3D) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.name = "Drift"
 	node.multimesh = _dust[_zone]
+	_detail(node,"Drift")
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 

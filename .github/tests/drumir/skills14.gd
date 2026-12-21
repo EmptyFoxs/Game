@@ -20,7 +20,7 @@ func check(ok:bool,label:String):
 
 func prepare(job:int,branch:int):
 	g.town.fresh()
-	g.town.data.xp=2490
+	g.town.data.xp=g.town.Growth.threshold(22)
 	g.build.job=job
 	g.build.preset()
 	g.quest_taken=true
@@ -54,7 +54,7 @@ func refresh():
 func lockout():
 	var f=prepare(1,0)
 	p.loadout[0]=[5,6] # Orb / Nova
-	p.spare_moves[0]=[0,1]
+	p.spare_moves[0]=[1,4,0,5]
 	p.traits[0]=[0,1]
 	p.points[0]=[2,2,2]
 	check(p.cast(0) and p.cast(1),"original two casts")
@@ -105,7 +105,7 @@ func lockout():
 	await refresh()
 	check(g.hud.zones.has("talent_kit1"),"controls restored")
 	g.command("talent_kit1")
-	check(p.kit[0]==1 and p.loadout[0]==[0,1],"kit can change")
+	check(p.kit[0]==1 and p.loadout[0]==[1,4,0,5],"kit can change")
 	g.command("talent_kit0")
 	check(p.cd[0]>0. and p.cd[1]>0.,"cooldowns survive rebinding")
 	p.engage()

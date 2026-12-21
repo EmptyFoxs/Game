@@ -154,7 +154,7 @@ func _return_home():
 
 func _spawn(p:Vector2,young:bool)->Dictionary:
 	var f:Dictionary=g.spawn_enemy("knight" if young else "boss",p.x,p.y)
-	var level:int=g.town.level()
+	var level:=roundi(1.+g.town.combat_rank())
 	f.maximum=(310+level*27) if young else (640+level*86+level*level*2)
 	if worm:f.maximum=roundi(f.maximum*.72)
 	f.hp=f.maximum

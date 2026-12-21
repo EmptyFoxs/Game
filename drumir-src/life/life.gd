@@ -173,7 +173,7 @@ func price(i:int)->int:
 func weapon(i:int)->String:
 	if i==0:return ["Клинок рассвета","Посох глубин","Шип сумерек"][g.build.job]
 	return ["","Латы дозорного","Сердце дуба"][i]
-func rest_price()->int:return maxi(1,2+g.politics.tariff(city)+floori(w.level(city)/8.)-reputation_rank())
+func rest_price()->int:return maxi(1,2+g.politics.tariff(city)+floori(w.tier(city)/8.)-reputation_rank())
 func period(i:int)->int:return maxi(2,6-rank(mastery[i])-(1 if guild==1 and rank(standing[1])>=1 else 0))
 func yield_count(i:int)->int:return 2 if (mastery[i]+1)%period(i)==0 else 1
 func cost(recipe:Dictionary,processed:=false)->String:
@@ -431,7 +431,7 @@ func offer(area:int,kind:int)->Dictionary:
 
 func reward(job:Dictionary)->int:
 	var base:int=[job.goal*w.trade.VALUES[job.mat]+6,15,34,22][job.kind]
-	return base+floori(w.level(job.from)*.4)+rank(reputation[job.from])*2
+	return base+floori(w.tier(job.from)*.4)+rank(reputation[job.from])*2
 
 func is_escort()->bool:return not order.is_empty() and order.kind==2
 func _key()->String:return w.packs._quest_key(order.site) if is_escort() and order.stage==2 else ""

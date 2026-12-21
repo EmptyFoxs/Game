@@ -77,7 +77,7 @@ func _road(h,r,o:Vector2):
 		if i!=r.g.locals.area():info="Выбран другой город. Поставь отметку в атласе и доберись до его площади. Чтобы наняться здесь, нажми «Здесь»."
 		elif r.jobs[i]==r.c.turn:info="Местные повозки уже ушли. Через %d с игрового времени прибудут новые. До тех пор можно взять на доске заказ на сопровождение."%ceili(r.c.PERIOD-r.c.elapsed)
 		_paragraph(h,info,o+Vector2(40,144),617,153)
-		_fit(h,"Спасение   +%d серебра     /     Налёт   +%d и розыск"%[17+w.level(i),29+w.level(i)],o.x+349,o.y+316,637,h.GOLD,h.BODY,21)
+		_fit(h,"Спасение   +%d серебра     /     Налёт   +%d и розыск"%[17+w.tier(i),29+w.tier(i)],o.x+349,o.y+316,637,h.GOLD,h.BODY,21)
 		_button(h,"escort","Охранять",o+Vector2(130,383),201)
 		_button(h,"rescue","Спасти",o+Vector2(349,383),207,true)
 		_button(h,"raid","Напасть" if r.confirm=="raid" else "Ограбить",o+Vector2(568,383),201)
@@ -101,7 +101,7 @@ func _herds(h,r,left:Vector2,right:Vector2):
 	var k:int=r.cycle()
 	for j in r.HERDS.size():
 		var zone:int=r.herd_region(j,k)
-		var status:String=r.w.hub_name(zone)+"  ·  ур. "+str(mini(40,r.w.level(zone)+2))
+		var status:String=r.w.hub_name(zone)+"  ·  ур. "+str(mini(100,r.w.level(zone)+2))
 		if r.marks[j]>=k:status="Вожак побеждён"
 		_row(h,left+Vector2(23,25+j*100),444,"pack_%d"%j,r.HERDS[j][0],status,r.pack==j,PALETTE[2],88)
 	var i:int=r.pack

@@ -7,11 +7,13 @@ const LABELS = {"guard":"Страж", "merchant":"Мирра · торговка
 	"gravekeeper":"Смотритель", "herald":"Глашатай", "gate":"Восточные ворота"}
 const PLACES = {"guard":"Дозор", "merchant":"Рынок", "smith":"Кузница", "priest":"Храм",
 	"gravekeeper":"Кладбище", "herald":"Площадь", "gate":"Ворота"}
+const Growth=preload("res://progression/growth.gd")
+const GrowthPage=preload("res://progression/panel.gd")
 const START = Vector2(17,0)
 const SCALE = 2.
 const BASE = Vector2(-24,-21)
 const DEFAULTS = {"silver":12,"weapon":0,"armor":0,"bag":0,"courier":0,"patrol":0,
-	"prayer":0,"souls":0,"oath":0,"xp":0,"runs":0,"wins":0}
+	"prayer":0,"souls":0,"oath":0,"xp":0,"legacy_xp":0,"legacy_part":0,"runs":0,"wins":0}
 var g
 var root
 var grid := AStarGrid2D.new()
@@ -32,7 +34,14 @@ func read_save(cfg:ConfigFile):
 	for key in DEFAULTS:
 		data[key] = maxi(0,int(cfg.get_value("city",key,DEFAULTS[key])))
 
+	if int(cfg.get_value("city","growth",0))<Growth.EDITION:
+		data.legacy_xp=maxi(0,data.xp-Growth.PREVIOUS_TOP)
+		data.legacy_part=0
+		data.xp=Growth.migrate(data.xp)
+	else:data.legacy_part=clampi(data.legacy_part,0,3)
+
 func write(cfg:ConfigFile):
+	cfg.set_value("city","growth",Growth.EDITION)
 	cfg.set_value("city","home",last_home)
 	cfg.set_value("city","position",last_position)
 	for key in data:cfg.set_value("city",key,data[key])
@@ -42,28 +51,58 @@ func fresh():
 	last_position=START
 	last_home=true
 
+var _xp_cache:=-1
+var _lv_cache:=1
 func level()->int:
-	if data.xp<900:return 1+floori(data.xp/100.)
-	var points:int=data.xp-900
-	var rank:=10
-	while rank<40:
-		var price:=105+5*(rank-10)
-		if points<price:break
-		points-=price
-		rank+=1
-	return rank
+	if data.xp!=_xp_cache:
+		_xp_cache=data.xp
+		_lv_cache=Growth.level(data.xp)
+	return _lv_cache
+
+func mastery()->int:return Growth.mastery(data.xp)
+func combat_rank()->float:return Growth.rank(level())
+func progress_title()->String:return "Мастер %d"%mastery() if mastery()>0 else "Ур. %d"%level()
+func progress()->int:
+	return data.xp-Growth.threshold(level())-mastery()*Growth.MASTER_COST
+func span()->int:
+	if level()==Growth.LIMIT:return Growth.MASTER_COST
+	return Growth.threshold(level()+1)-Growth.threshold(level())
+func xp_ratio()->float:return 1. if mastery()==Growth.MASTERY else clampf(progress()/float(span()),0.,1.)
+func xp_label()->String:
+	return "%d / %d"%[span() if mastery()==Growth.MASTERY else progress(),span()]
+func draw_growth(h):GrowthPage.draw(self,h)
+
+func earn(amount:int):
+	if amount<=0:return
+	if data.legacy_xp>0:
+		var combined:int=amount+data.legacy_part
+		var bonus:=mini(data.legacy_xp,combined>>2)
+		data.legacy_part=combined%4
+		data.legacy_xp-=bonus
+		amount+=bonus
+	data.xp+=amount
+
+func bonus_health()->int:
+	return roundi(8.*combat_rank())+12*int(level()>=10)+24*int(level()>=50)+36*int(level()>=90)+5*mastery()
+func bonus_mana()->int:
+	return roundi(4.*combat_rank())+8*int(level()>=20)+16*int(level()>=60)+2*mastery()
+func bonus_power()->float:
+	return .062*combat_rank()+.04*int(level()>=30)+.06*int(level()>=70)+.10*int(level()>=100)
+func bonus_armor()->float:
+	return .02*int(level()>=40)+.03*int(level()>=80)+.02*int(level()>=100)
 
 func apply_bonus():
-	g.weapon_bonus=g.life.power()+.12*data.weapon+.067*(level()-1)+g.gear.power()+g.wild.trade.power()
-	g.armor_bonus=g.life.armor()+.09*data.armor+.04*data.prayer+g.gear.armor()
+	g.weapon_bonus=g.life.power()+.12*data.weapon+bonus_power()+g.gear.power()+g.wild.trade.power()
+	g.armor_bonus=g.life.armor()+.09*data.armor+.04*data.prayer+bonus_armor()+g.gear.armor()
 
 func award_wave():
 	var bit:int=1<<g.stage
 	if data.wins & bit:return
-	var before:=level()
+	var life_before:=bonus_health()
+	var mana_before:=bonus_mana()
 	data.wins|=bit
 	data.silver+=[7,11,14,24][g.stage]
-	data.xp+=[48,56,68,110][g.stage]
+	earn([48,56,68,110][g.stage])
 	if g.stage==1 or g.stage==2:data.souls+=1
 	if g.stage==3:
 		data.patrol=2
@@ -71,11 +110,12 @@ func award_wave():
 		last_home=true
 		last_position=START
 	apply_bonus()
-	var raised:=level()-before
-	g.max_hp+=8*raised
-	g.max_mana+=4*raised
-	g.hp=minf(g.max_hp,g.hp+8*raised)
-	g.mana=minf(g.max_mana,g.mana+4*raised)
+	var hp_delta:=bonus_health()-life_before
+	var mana_delta:=bonus_mana()-mana_before
+	g.max_hp+=hp_delta
+	g.max_mana+=mana_delta
+	g.hp=minf(g.max_hp,g.hp+hp_delta)
+	g.mana=minf(g.max_mana,g.mana+mana_delta)
 	g.sound.play("loot")
 	g.save_game()
 
@@ -396,7 +436,7 @@ func transact(cmd:String):
 		"deliver":
 			data.courier=4
 			data.silver+=18
-			data.xp+=50
+			earn(50)
 			reply="Поставка спасена. Получено 18 серебра и 50 опыта."
 		"prayer":
 			data.prayer=1
@@ -404,12 +444,12 @@ func transact(cmd:String):
 		"oath":
 			data.oath=1
 			data.souls-=1
-			data.xp+=35
+			earn(35)
 			reply="Открыто Поглощение. Каждое попадание вернёт 3 здоровья."
 		"reward":
 			data.patrol=3
 			data.silver+=40
-			data.xp+=100
+			earn(100)
 			reply="Получено 40 серебра и 100 опыта. У ворот новая вылазка."
 		"weapon","armor","bag":
 			if data.silver<price(cmd):
@@ -420,7 +460,7 @@ func transact(cmd:String):
 			reply="Улучшение экипировано. Осталось %d серебра."%data.silver
 			g.potions=3+data.bag
 	g.sound.play("loot")
-	apply_bonus()
+	g.refresh_gear()
 	g.save_game()
 
 func go_home():

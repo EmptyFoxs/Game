@@ -82,7 +82,7 @@ func run():
 	g.sound.set_enabled(false)
 	g.command("enter")
 	g.town.fresh()
-	g.town.data.xp=2490
+	g.town.data.xp=g.town.Growth.threshold(22)
 	p=g.paths
 	for child in g.hud.get_parent().get_children():
 		if child.get_script()==g.Fx:fx=child

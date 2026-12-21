@@ -38,7 +38,7 @@ func _offers(s:Dictionary,i:int)->Array:
 	var rival:int=p.attacker(i)
 	# Scouts buying a lead pay less than two well-mined items. A rare
 	# material or an established treaty raises a bidder's offer.
-	var base:int=(8 if s.slot==4 else 14)+mini(4,g.wild.level(i)/9)
+	var base:int=(8 if s.slot==4 else 14)+mini(4,g.wild.tier(i)/9)
 	var home:int=base+2*int(p.allied(i))+clampi(p.respect[keeper]/3,-2,2)
 	var raider:int=base+4+int(p.danger[i])+clampi(p.respect[rival]/3,-2,2)
 	return [{"id":keeper,"pay":home},{"id":rival,"pay":raider}]

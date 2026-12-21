@@ -55,7 +55,7 @@ func open():
 		_pin(w.waypoint,Focus.PIN if _terrain(w.waypoint) else Focus.SHIP)
 		if _point.distance_to(w.center(_picked))<.25:_city(_picked)
 		elif _point.distance_to(w.packs.lair(_picked))<.25:_focus=Focus.DEN
-		elif _point==w.tales.target():_focus=Focus.QUEST_SITE
+		elif _point==g.tracker.point():_focus=Focus.QUEST_SITE
 	elif w.sail():_pin(here,Focus.SHIP)
 	else:_city(w.region(here))
 
@@ -94,7 +94,7 @@ func tap(pos:Vector2)->bool:
 	if _confirm or not _chart_box.has_point(pos):return false
 	g.sound.play("ui")
 	var nearest:=_near_hub(pos)
-	var goal=w.tales.target()
+	var goal=g.tracker.point()
 	if goal!=null:
 		var icon:=_screen(goal)
 		var touched:bool=pos.distance_to(icon)<19. and _chart_box.grow(-14).has_point(icon)
@@ -133,8 +133,8 @@ func command(cmd:String)->bool:
 			else:_city(w.region(here))
 			_center=w.data.pixel(here)
 		"chart_quest":
-			var dest=w.tales.target()
-			if dest==null:g.command("tale_log")
+			var dest=g.tracker.point()
+			if dest==null:g.tracker.open()
 			else:
 				_pin(dest,Focus.QUEST_SITE)
 				_magnify=maxi(_magnify,1)
@@ -160,7 +160,7 @@ func command(cmd:String)->bool:
 			w.stop_walk()
 			w.waypoint=_point
 			g.panel("")
-			if cmd=="chart_walk":w.navigate(_point)
+			if cmd=="chart_walk":w.navigate(_point,true)
 			else:g.note("Метка на карте  ·  %d м"%ceili(_point.distance_to(_player())))
 		"chart_travel":
 			if _point.distance_to(w.center(_picked))<.6 and _can_pay():_confirm=true
@@ -340,7 +340,7 @@ func _picture(h,box:Rect2):
 	if unique and inside.has_point(here) and inside.has_point(pin):
 		h.draw_dashed_line(here,pin,Color("040608c5"),4.5,9.)
 		h.draw_dashed_line(here,pin,AMBER,2.,9.)
-	var goal=w.tales.target()
+	var goal=g.tracker.point()
 	var q:=_screen(goal) if goal!=null else Vector2.INF
 	var wp:=_screen(w.waypoint) if w.waypoint!=null else Vector2.INF
 	var show_goal:=inside.has_point(q) and q.distance_squared_to(pin)>361. and q.distance_squared_to(here)>361.
@@ -395,7 +395,7 @@ func _lineup(h,box:Rect2):
 	var region:String=w.hub_name(_picked)
 	var titan:int=g.dangers.index_at(_point)
 	var distance:="%d м"%dist
-	var band:="Ур. %d–%d"%[low,mini(40,low+4)]
+	var band:="Ур. %d–%d"%[low,mini(100,low+4)]
 	if not land:region="Открытое море"
 	var left:=x-width*.5+4.
 	var right:=x+width*.5-4.
@@ -436,7 +436,7 @@ func _lineup(h,box:Rect2):
 	elif _focus==Focus.DEN:
 		var cleared:bool=w.packs.boss_down(_picked)
 		h.words("ПОБЕЖДЁН" if cleared else "ХРАНИТЕЛЬ",Vector2(x,y+248),16,GREEN if cleared else RED)
-		_fit(h,w.packs.boss_name(_picked)+"   ·   Ур. %d"%mini(low+2,40),Vector2(x,y+281),width,21,PAPER)
+		_fit(h,w.packs.boss_name(_picked)+"   ·   Ур. %d"%mini(low+2,100),Vector2(x,y+281),width,21,PAPER)
 	else:
 		h.words("ПРОТИВНИКИ" if land else "БЛИЖАЙШАЯ ЗЕМЛЯ",Vector2(x,y+248),16,BRASS)
 		_two_lines(h,w.monster_names(_picked) if land else w.hub_name(_picked),Vector2(x,y+281),width,19,PAPER)
@@ -455,7 +455,7 @@ func _lineup(h,box:Rect2):
 	else:
 		var msg:="Для поездки выбери поселение на карте"
 		if titan>=0:msg=g.dangers.COUNTER[titan]
-		elif _focus==Focus.QUEST_SITE:msg=w.tales.detail()
+		elif _focus==Focus.QUEST_SITE:msg=g.tracker.info(g.tracker.active()).goal
 		elif _focus==Focus.DEN:msg="Хранитель повержен. Логово временно пустует." if w.packs.boss_down(_picked) else "Запасись зельями перед боем с хранителем"
 		elif not land:msg="Судно появится у берега само"
 		elif near_hub:
@@ -523,7 +523,11 @@ func obscured(h,rect:Rect2)->bool:
 	if not Rect2(Vector2.ZERO,size).grow(-8.).encloses(rect):return true
 	if rect.intersects(_radar_rect(Vector2(size.x-273.,100.)).grow(6.)):return true
 	if rect.intersects(Rect2(size.x-184,14,177,166)):return true
-	if rect.intersects(Rect2(10,12,339,160)):return true
+	if rect.intersects(Rect2(10,12,345,270)):return true
+	if rect.intersects(Rect2(size.x-515,220,515,91)):return true
+	if h.touch:
+		if rect.intersects(Rect2(size.x-433.,size.y-425.,433.,425.)) or rect.intersects(g.touchpad.tab(h)):return true
+	elif rect.intersects(Rect2(size.x-418.,size.y-230.,418.,230.)):return true
 	if rect.intersects(Rect2(_use_at(h)-Vector2(176,45),Vector2(352,90))) and not w.action_label().is_empty():return true
 	return false
 
@@ -619,10 +623,10 @@ func _radar(h,at:Vector2,p:Vector2,area:int,goal,nearby:Array):
 			h.draw_circle(point,5.,NIGHT,true,-1,true)
 			h.draw_circle(point,4.,RED,true,-1,true)
 	# If an optional waypoint is set, the story objective remains visible as a small pip.
-	for mark in [goal,w.waypoint]:
+	for mark in [w.waypoint,goal]:
 		if mark==null:continue
 		var delta:Vector2=(mark-p).rotated(g.YAW)*scale
-		var selected:bool=mark==w.waypoint
+		var selected:bool=mark!=goal
 		var color:=BLUE if selected else QUEST
 		if delta.length_squared()>pow(RADIUS-6,2):_arrow(h,at+delta.normalized()*(RADIUS-9.),delta,8.,color)
 		elif delta.length()>9.:_star(h,at+delta,6.,color)
@@ -655,11 +659,12 @@ func _stats(h,area:int):
 		h.words(str(floori(g.mana)),Vector2(316,85),16,BLUE,h.BODY,0.)
 	var mark:=Rect2(23,87,68,31)
 	_badge(h,mark)
-	h.words("Ур. %d"%level,mark.get_center(),16,AMBER)
+	_fit(h,g.town.progress_title(),mark.get_center(),63.,16,AMBER)
+	g.tracker.xp(h,Vector2(100,103),210.)
 	if g.locals.active and g.locals.kind=="memory":return
 	var name:String=w.hub_name(area)
 	var lo:int=w.level(area)
-	var tag:="%d–%d"%[lo,mini(lo+4,40)]
+	var tag:="%d–%d"%[lo,mini(lo+4,100)]
 	var danger:=RED if lo>level+3 else (AMBER if lo>level else GREEN)
 	if w.sail():
 		name="Открытое море"
@@ -690,27 +695,12 @@ func _agenda(h,screen:Vector2,p:Vector2,goal):
 			ink_color=g.dangers.COLORS[foe.eclipse.id]
 		_fit(h,heading,center-Vector2(0,16),card.size.x-70.,25,ink_color,true)
 		h.bar(center+Vector2(-card.size.x*.5+30.,6.),card.size.x-60.,clampf(float(foe.hp)/foe.maximum,0,1))
-		return
-	var anchor=goal if w.waypoint==null else w.waypoint
-	var tag:String="Журнал"
-	var label:String=w.tales.brief()
-	var ink:=QUEST
-	if w.waypoint!=null and w.waypoint!=goal:
-		var i:int=w.region(w.waypoint)
-		var titan:int=g.dangers.index_at(w.waypoint)
-		if titan>=0:label="Босс  ·  "+g.dangers.NAMES[titan]
-		elif w.waypoint.distance_to(w.packs.lair(i))<.25:label="Логово  ·  "+w.packs.boss_name(i)
-		else:label="Метка  ·  "+(str(w.hub_name(i)) if _terrain(w.waypoint) else "Море")
-		ink=BLUE
-	_badge(h,card,Color("080f16da"))
-	h.zones["tale_log"]=card
-	h.gem(card.position+Vector2(23,card.size.y*.5),9.,BRASS)
-	h.gem(card.position+Vector2(23,card.size.y*.5),5.,ink)
-	h.gem(card.end-Vector2(23,card.size.y*.5),9.,BRASS)
-	h.gem(card.end-Vector2(23,card.size.y*.5),5.,ink)
-	if anchor!=null:tag+="   ·   %d м"%ceili(p.distance_to(anchor))
-	h.words(tag,center-Vector2(0,16),17,ink)
-	_fit(h,label,center+Vector2(0,13),card.size.x-71.,22,PAPER)
+		break
+	g.tracker.card(h,176.)
+	# A manual mark stays cyan on the compass. Gold always leads to the
+	# chosen objective, including while a boss bar is visible.
+	var anchor=goal if goal!=null else w.waypoint
+	var ink:=QUEST if goal!=null else BLUE
 	if anchor!=null and p.distance_squared_to(anchor)>2.25:
 		var delta:Vector2=(anchor-p).rotated(g.YAW)
 		var heading:=Vector2(delta.x,delta.y*.69).normalized()
@@ -724,7 +714,7 @@ func hud(h):
 	var screen:Vector2=h.size
 	var p:=_player()
 	var area:int=w.region(p)
-	var goal=w.tales.target()
+	var goal=g.tracker.point()
 	var objects:Array=w.nearby()
 	h.grad(Rect2(0,0,screen.x,167),Color("050910bf"),Color("05091000"),true)
 	_stats(h,area)

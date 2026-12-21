@@ -9,7 +9,7 @@ document.getElementById('guide-open').addEventListener('click',()=>{
 });
 const portrait=matchMedia('(orientation: portrait)');
 function showControls(){
-  msg.textContent=!touch?'WASD — движение. B — рюкзак. 1 и 2 — умения. 3 — пояс.':
+  msg.textContent=!touch?'WASD — движение. B — рюкзак. 1–4 — умения. 5 — пояс. Z — смена комплекта.':
     portrait.matches?'Для игры поверни телефон горизонтально.':'Движение — левым стиком. Способности — справа.';
 }
 showControls();
@@ -44,7 +44,7 @@ start.onclick=async()=>{
       onExit:()=>{location.replace('../')}});
     await Promise.all([
       engine.init('index').then(()=>{core=1;update()}),
-      downloadParts('packs',66529624,'fc64be907be86830f3afa9421c286c2c65452aadafc69f59ab6bfbe1ad7b9d14',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
+      downloadParts('packs',66599076,'abfb26446d3b5aa8c87ecf64330c30b56ee4e9269e47fce0c9ee5cde58e5e335',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
     ]);
     await engine.start();
     if(guideDialog.open)guideDialog.close();

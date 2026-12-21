@@ -56,7 +56,7 @@ func area(i:int,epoch:int)->int:return GROUNDS[i][epoch%3][0]
 func spot(i:int,epoch:int)->Vector2:
 	var a=GROUNDS[i][epoch%3]
 	return g.wild.center(a[0])+Vector2(a[1],a[2])
-func rank(i:int,epoch:int)->int:return mini(40,g.wild.level(area(i,epoch))+3)
+func rank(i:int,epoch:int)->int:return mini(100,g.wild.level(area(i,epoch))+3)
 func ready(i:int)->bool:return last[i]!=cycle()
 func index_at(p:Vector2)->int:
 	var epoch:=cycle()
@@ -222,7 +222,7 @@ func reward(f:Dictionary):
 	wins[i]+=1
 	last[i]=epoch
 	if target==i and tracked==epoch:clear_track()
-	var xp:int=175+f.level*5
+	var xp:int=g.town.Growth.adjusted(140+2*f.level,g.town.level(),f.level)
 	var silver:int=44+f.level
 	var loot:=[0,0,0,0,2,3]
 	g.gear.add_pearl(pearls)

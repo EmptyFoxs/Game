@@ -17,7 +17,7 @@ const IVORY = Color("f9eacf")
 const INK = Color("0d0c0d")
 const BLUE = Color("94eeee")
 const RADII = [66,47,48,47,39,42]
-const OFFSETS = [Vector2(130,125),Vector2(102,266),Vector2(272,97),Vector2(232,218),Vector2(366,165),Vector2(322,301)]
+const OFFSETS = [Vector2(122,116),Vector2(91,239),Vector2(260,86),Vector2(218,218),Vector2(348,132),Vector2(345,235)]
 
 var game
 var version_label:String="v"+str(ProjectSettings.get_setting("application/config/version"))
@@ -28,6 +28,7 @@ var rotate_start := 0.0
 var zones := {}
 var zone_page := ""
 var stick_id := -20
+var stick_tap_until:=0
 var stick := Vector2.ZERO
 var stick_base := Vector2.ZERO
 var held := {}
@@ -67,9 +68,11 @@ func _ready():
 func release_all():
 	rotate_id=-20
 	stick_id=-20
+	stick_tap_until=0
 	held.clear()
 	gestures.clear()
 	sight.reset()
+	game.touchpad.cancel()
 	auto_dir=Vector2.ZERO
 	stick=Vector2.ZERO
 	zones.clear()
@@ -88,6 +91,7 @@ func _process(_delta):
 			var dy=int(Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
 			var motion:=Vector2(dx,dy) if stick_id==-20 else stick
 			game.move_dir=game.screen_dir(motion)
+			game.touchpad.tick(self,_delta)
 			for id in gestures:
 				var g=gestures[id]
 				g.time+=_delta
@@ -96,11 +100,18 @@ func _process(_delta):
 					game.action(0)
 					game.attack_held=true
 					auto_dir=Vector2.ZERO
-	queue_redraw()
+	# Static sheets refresh on input, panel switch or resize. World indicators
+	# and animated menus retain frame-rate updates.
+	if game.page not in ["pause","settings16","touch16","help","sheet","growth","confirm","prologue","letter"]:
+		queue_redraw()
 
 func _input(event):
+	if game.page!="":queue_redraw()
 	if size.x<size.y:return
 	if event is InputEventKey:
+		if game.page=="talents" and game.paths.renaming():
+			if event.pressed and event.keycode==KEY_ESCAPE:game.paths.cancel_rename()
+			return
 		if event.pressed and event.keycode==KEY_ESCAPE and game.menu_back():return
 		if game.page=="profiles":return
 		if game.page=="create":
@@ -130,8 +141,8 @@ func _input(event):
 				"dead":game.command("retry")
 		elif event.pressed and key==KEY_B and game.page in ["","pause","bag"]:
 			game.command("bag_back" if game.page=="bag" else "bag_open")
-		elif event.pressed and game.page=="" and key in [KEY_1,KEY_2,KEY_3]:
-			game.command({KEY_1:"mastery0",KEY_2:"mastery1",KEY_3:"belt_use"}[key])
+		elif event.pressed and game.page=="" and key in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_Z]:
+			game.command({KEY_1:"mastery0",KEY_2:"mastery1",KEY_3:"mastery2",KEY_4:"mastery3",KEY_5:"belt_use",KEY_Z:"kit_toggle"}[key])
 		elif game.page=="" and not game.in_city and KEYMAP.has(key):
 			if event.pressed:trigger(-2,KEYMAP.find(key))
 			else:lift(-2-KEYMAP.find(key))
@@ -141,7 +152,7 @@ func _input(event):
 		if event.canceled:lift(event.index,true)
 		elif event.pressed:press(event.index,event.position)
 		else:
-			if gestures.has(event.index) or sight.pointer==event.index:drag(event.index,event.position)
+			if game.page=="":drag(event.index,event.position)
 			lift(event.index)
 	elif event is InputEventScreenDrag:
 		drag(event.index,event.position)
@@ -150,7 +161,7 @@ func _input(event):
 		touch=false
 		if event.pressed:press(-1,event.position)
 		else:
-			if sight.pointer==-1:drag(-1,event.position)
+			if game.page=="":drag(-1,event.position)
 			lift(-1)
 	elif event is InputEventMouseMotion:
 		if event.device==InputEvent.DEVICE_ID_EMULATION:return
@@ -171,8 +182,11 @@ func press(id:int,pos:Vector2):
 	if game.page!=zone_page:return
 	# Floating map markers can cross a fixed button as the camera moves.
 	# Dispatch the top layer first, in the same order as it appears on screen.
-	for key in ["mastery1","mastery0","belt_use","bag_open","adventure_open"]:
+	for key in ["kit_toggle","mastery3","mastery2","mastery1","mastery0","belt_use","bag_open","adventure_open"]:
 		if zones.has(key) and zones[key].has_point(pos):
+			if key=="kit_toggle":
+				game.touchpad.begin(id)
+				return
 			if key.begins_with("mastery") and sight.begin(game,id,pos,int(key.right(1))):return
 			game.command(key)
 			return
@@ -199,14 +213,27 @@ func press(id:int,pos:Vector2):
 			rotate_start=pos.x
 		return
 	if game.page!="" or game.hp<=0 or game.hunts14.finished():return
-	for i in (0 if game.in_city or game.wild.sail() or (game.locals.active and not game.locals.hostile()) else OFFSETS.size()):
-		var hit:bool=pos.distance_to(size-OFFSETS[i])<RADII[i]+10 if touch else skill_rect(i).grow_individual(4,4,4,22).has_point(pos)
-		if hit:
-			trigger(id,i,pos)
+	# Two neighbouring buttons can share a few pixels of generous touch padding
+	# on the largest setting. Resolve by distance to the visible rim.
+	if not game.in_city and not game.wild.sail() and (not game.locals.active or game.locals.hostile()):
+		var chosen:=-1
+		var best:=10.
+		for i in OFFSETS.size():
+			if touch:
+				var gap:=pos.distance_to(action_center(i))-action_radius(i)
+				if gap<best:
+					chosen=i
+					best=gap
+			elif skill_rect(i).grow_individual(4,4,4,22).has_point(pos):
+				chosen=i
+				break
+		if chosen>=0:
+			trigger(id,chosen,pos)
 			return
 	if not touch and Rect2(size.x*.5-230,size.y-108,460,108).has_point(pos):return
 	if touch and stick_id==-20 and pos.x<minf(size.x*.42,540.) and pos.y>size.y*.4:
 		stick_id=id
+		stick_tap_until=Time.get_ticks_msec()+330
 		if game.in_city:game.town.stop()
 		if game.locals.active:game.locals.stop()
 		if game.wild.active:game.wild.stop_walk()
@@ -217,6 +244,9 @@ func press(id:int,pos:Vector2):
 	game.tap(pos)
 
 func drag(id:int,pos:Vector2):
+	if game.page=="" and game.touchpad.pointer==id:
+		game.touchpad.drag(self,id,pos)
+		return
 	if sight.pointer==id:
 		sight.drag(game,pos)
 		return
@@ -225,6 +255,7 @@ func drag(id:int,pos:Vector2):
 		rotate_start=pos.x
 	if stick_id==id:
 		var axis:=pos-stick_base
+		if axis.length_squared()>144.:stick_tap_until=0
 		if axis.length()>96.:
 			stick_base=pos-axis.normalized()*96.
 		var magnitude:=clampf((axis.length()-9.)/78.,0.,1.)
@@ -240,6 +271,9 @@ func drag(id:int,pos:Vector2):
 		if g.repeat:auto_dir=g.dir
 
 func lift(id:int,cancel:=false):
+	if game.page=="" and game.touchpad.pointer==id:
+		game.touchpad.finish(self,id,cancel)
+		return
 	if sight.pointer==id:
 		sight.finish(game,cancel)
 		return
@@ -248,6 +282,8 @@ func lift(id:int,cancel:=false):
 		stick_id=-20
 		stick=Vector2.ZERO
 		game.move_dir=Vector2.ZERO
+		if not cancel and game.page=="" and stick_tap_until>Time.get_ticks_msec():game.assist.tap(stick_base,true)
+		stick_tap_until=0
 	if held.has(id):
 		var skill:int=held[id]
 		held.erase(id)
@@ -399,6 +435,7 @@ func medallion(p:Vector2,r:float,icon:int,border:=GOLD):
 	draw_arc(p,r+5,-2.7,-.46,28,Color(IVORY,.7),1.4,true)
 
 func menu_icon(cmd:String,p:Vector2):
+	if cmd=="sound" and game.page=="" and game.touchpad.minimal:return
 	zones[cmd]=Rect2(p-Vector2(35,35),Vector2(70,70))
 	var hot:bool=zones[cmd].has_point(hover) and not touch
 	var radius:=26 if touch else 21
@@ -535,25 +572,26 @@ func modal(page:String):
 			words("Уровень %d   ·   %d опыта   ·   %d серебра"%[game.town.level(),game.town.data.xp,game.town.data.silver],c+Vector2(204,57),21,GOLD)
 			words("%s +%d     Броня +%d     Зелья %d"%[game.town.weapon(),game.town.data.weapon,game.town.data.armor,game.potions],c+Vector2(204,99),20)
 			words("Урон +%d%%    Защита +%d%%"%[roundi(game.weapon_bonus*100),roundi(game.armor_bonus*100)],c+Vector2(204,139),20,BLUE)
-			button("pause","Назад",c+Vector2(-336,223),212,false,61)
-			button("gear_open","Снаряжение",c+Vector2(-63,223),286,true,61)
-			button("talents","Умения",c+Vector2(268,223),303,false,61)
+			button("pause","Назад",c+Vector2(-366,223),175,false,61)
+			button("growth","Рост героя",c+Vector2(-145,223),228,false,61)
+			button("gear_open","Снаряжение",c+Vector2(108,223),240,true,61)
+			button("talents","Умения",c+Vector2(350,223),205,false,61)
 			var points:int=game.wild.trade.free_points()
 			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
 			words("%s    ·    %d FPS в игре    ·    %s"%[game.renderer,game.play_fps,version_label],c+Vector2(0,-123),18,BLUE)
 			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
-			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)
-			button("quality","Графика · "+["Ретро","Баланс","Высокая"][game.quality],c+Vector2(-128,84),236,false,60)
-			button("zoom","Вид · "+["Обычный","Ближе","Дальше"][game.zoom_mode],c+Vector2(128,84),236,false,60)
+			button("growth","Рост героя",c+Vector2(128,14),236,false,60)
+			button("settings16","Экран и управление",c+Vector2(-128,84),236,false,60)
+			button("zoom","Вид · "+game.display16.VIEWS[game.zoom_mode],c+Vector2(128,84),236,false,60)
 			button("sheet","Персонаж",c+Vector2(-128,154),236,false,60)
-			button("help","Управление",c+Vector2(128,154),236,false,60)
+			button("help","Как играть",c+Vector2(128,154),236,false,60)
 			button("journal" if game.in_city else "home","План города" if game.in_city else ("Отступить" if game.siege.active else ("К месту старта" if game.hunts14.active or game.expedition.active else "В город")),c+Vector2(-128,224),236,false,60)
 			button("title","В главное меню",c+Vector2(128,224),236,false,60)
 		"help":
 			var rows=[
-				"Веди стиком или коснись цели. В бою касание задаёт направление." if touch else "WASD или стрелки. Щелчком укажи цель или направление удара.",
+				"Веди стиком. Коснись врага для захвата, ещё раз для отмены." if touch else "WASD или стрелки. Щелчком выбери врага или повернись.",
 				"По стику или взгляду. Чары за 8 маны, без маны — искра." if game.build.job==1 else "Бей в сторону наклона стика или туда, куда смотришь.",
 				"Парируй перед попаданием. Защита действует только спереди.",
 				"Перекат в момент удара усилит ответный удар на 50%.",
@@ -570,8 +608,8 @@ func modal(page:String):
 				if i==6:key="Порох"
 				words(key,p+Vector2(38,0),19,GOLD,BODY,0.0)
 				words(rows[i],p+Vector2(197,0),20,IVORY,BODY,0.0)
-			words("Тяни от кнопки удара, пороха, Тени или направленного умения, чтобы прицелиться.",c+Vector2(0,163),18,GOLD)
-			words("Для отмены умения вернись к точке нажатия. Пробой усиливает следующий удар на 35%.",c+Vector2(0,186),17,IVORY)
+			words("Тяни от боевой кнопки для прицела. Возврат к точке касания отменяет умение.",c+Vector2(0,163),18,GOLD)
+			words("Коснись названия набора для смены. Удерживай для настройки четырёх умений." if touch else "Умения 1–4    ·    Зелье на поясе 5    ·    Смена набора Z",c+Vector2(0,186),17,IVORY)
 			button("pause","Назад",c+Vector2(0,227))
 		"perks":
 			var descriptions=[["Урон атак","+24%"],["Полный урон Тени","Раз в 8 секунд"],["Каждое попадание","+4,5 здоровья"]]
@@ -680,9 +718,15 @@ func desktop_skills():
 func attack_icon()->int:
 	return [0,6,7][game.build.job]
 
+func action_center(i:int)->Vector2:
+	return size-OFFSETS[i]-game.touchpad.offset()
+
+func action_radius(i:int)->float:
+	return RADII[i]*game.touchpad.scale
+
 # Use the same clearance for edge markers and button transparency on every device.
 func obscures(body:Vector2,i:int)->bool:
-	return body.distance_squared_to(size-OFFSETS[i])<pow(RADII[i]+32.,2.)
+	return body.distance_squared_to(action_center(i))<pow(action_radius(i)+32.,2.)
 
 func over_enemy(i:int)->bool:
 	for f in game.foes:
@@ -700,18 +744,19 @@ func controls():
 		if not game.in_city and not game.wild.sail() and (not game.locals.active or game.locals.hostile()):desktop_skills()
 		return
 	var p:=Vector2(159,size.y-157) if stick_id==-20 else stick_base
-	draw_circle(p,99,Color(INK,.29),true,-1,true)
-	draw_circle(p,94,Color(IVORY,.46),false,2,true)
-	for n in range(4):gem(p+Vector2.from_angle(n*PI*.5)*94,5,Color(IVORY,.76))
-	var knob:=p+stick*69
-	draw_circle(knob,39,Color(INK,.58),true,-1,true)
-	draw_circle(knob,38,Color(GOLD,.9),false,2,true)
-	gem(knob,10,Color(IVORY,.78))
-	gem(knob,6,INK)
+	if stick_id!=-20 or not game.touchpad.minimal:
+		draw_circle(p,99,Color(INK,.29),true,-1,true)
+		draw_circle(p,94,Color(IVORY,.46),false,2,true)
+		for n in range(4):gem(p+Vector2.from_angle(n*PI*.5)*94,5,Color(IVORY,.76))
+		var knob:=p+stick*69
+		draw_circle(knob,39,Color(INK,.58),true,-1,true)
+		draw_circle(knob,38,Color(GOLD,.9),false,2,true)
+		gem(knob,10,Color(IVORY,.78))
+		gem(knob,6,INK)
 	if game.in_city or game.wild.sail() or (game.locals.active and not game.locals.hostile()):return
 	for i in OFFSETS.size():
-		p=size-OFFSETS[i]
-		var r:float=RADII[i]
+		p=action_center(i)
+		var r:float=action_radius(i)
 		if held.values().has(i):r-=3
 		var t:float=game.powder_cd if i==5 else game.cooldown[i]
 		var airborne:bool=i==5 and not game.powder_mark.is_empty()
@@ -736,7 +781,10 @@ func controls():
 		if i==5:
 			medallion(p,r,8,Color("ed9b47"))
 			var caption:="В очереди" if queued else ("В полёте" if airborne else "Порох")
-			words(caption,p+Vector2(0,r+16),15,GOLD if airborne else IVORY)
+			if airborne or not game.touchpad.minimal:
+				var tag:=p+Vector2(0,r+2.)
+				draw_colored_polygon(bevel(Rect2(tag-Vector2(42,11),Vector2(84,22)),5),Color("071316e6"))
+				words(caption,tag,15,GOLD if airborne else IVORY)
 		else:medallion(p,r,attack_icon() if i==0 else i,(BLUE if i==3 else GOLD) if ready else Color("576272"))
 		if not ready:
 			draw_circle(p,r,Color(INK,.75),true,-1,true)
@@ -767,12 +815,13 @@ func battle():
 	var name_px:=mini(25,floori(3100.0/maxf(1,TITLE.get_string_size(hero_name,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x)))
 	words(hero_name,Vector2(99,38),name_px,IVORY,TITLE,0.0)
 	words("%d / %d"%[ceili(maxf(game.hp,0)),game.max_hp],Vector2(316,40),16,IVORY,BODY,1.0)
-	var y:=97
+	var y:=114
 	if game.build.job==1 or game.paths.equipped(0):
 		draw_rect(Rect2(91,83,220,10),Color("181726"))
 		grad(Rect2(91,83,220*game.mana/game.max_mana,10),Color("5279c4"),Color("91dfff"))
 		words(str(floori(game.mana)),Vector2(326,87),15,BLUE,BODY,0.0)
 		y+=16
+	game.tracker.xp(self,Vector2(91,102),220.)
 	var quest:bool=game.keeper!=null
 	if game.trail.active:game.trail.draw_task(self,y)
 	else:words("Встреча с отшельником" if quest else "Этап %d    ·    %s"%[game.stage+1,game.NAMES[game.stage]],Vector2(94,y),17,GOLD,BODY,0.0)
@@ -823,13 +872,16 @@ func in_play_area(p:Vector2)->bool:
 	if not Rect2(Vector2.ZERO,size).grow(-33.).has_point(p):return false
 	if p.y<169. and p.x<351.:return false
 	if p.y<110. and p.x>size.x-205.:return false
-	if game.trail.active and p.y<114. and absf(p.x-size.x*.5)<238.:return false
+	if game.trail.active and p.y<300. and p.x<380.:return false
 	if p.y<94. and (game.notice_time>0 or game.stage==3) and absf(p.x-size.x*.5)<296.:return false
 	if touch:
 		var pad:=Vector2(159,size.y-157) if stick_id==-20 else stick_base
 		if p.distance_to(pad)<121.:return false
 		for i in OFFSETS.size():
 			if obscures(p,i):return false
+		if p.y>size.y-460. and p.x>size.x-477. and game.paths.selected>=0:
+			for i in 4:
+				if game.paths.equipped(i) and p.distance_squared_to(game.touchpad.skill(self,i))<72.*72.:return false
 	elif p.y>size.y-135 and absf(p.x-size.x*.5)<285.:return false
 	return true
 
@@ -851,9 +903,11 @@ func foe_signals()->Array:
 		var edge_y:=center.y-(143. if axis.y<0 else 78.)
 		var depth:=minf(edge_x/maxf(.001,absf(axis.x)),edge_y/maxf(.001,absf(axis.y)))
 		var p:=center+axis*depth
-		if p.y<201. and p.x<364.:p.y=206.
-		if p.y>size.y-404.:
-			p.x=clampf(p.x,310.,size.x-457.) if touch else p.x
+		if game.trail.active and p.x<390. and p.y<309.:p.y=311.
+		elif p.y<201. and p.x<364.:p.y=206.
+		if p.y>size.y-515.:
+			if touch:p.x=clampf(p.x,310. if p.y>size.y-404. else 62.,size.x-473.)
+			elif p.y>size.y-258.:p.x=minf(p.x,size.x-461.)
 			if not touch and absf(p.x-center.x)<323.:p.y=minf(p.y,size.y-176.)
 		# Reserve independent 78-pixel slots even for a group in single file.
 		if game.trail.active and game.notice_time>0 and p.y<175. and absf(p.x-center.x)<319.:p.y=196.
@@ -867,7 +921,7 @@ func foe_signals()->Array:
 			if not conflict:break
 			var step:float=80.*ceilf((n+1)*.5)*(1 if n%2==0 else -1)
 			p=anchor+Vector2(step,0)
-			if p.x<59. or p.x>size.x-59. or (p.y>size.y-404. and (p.x<303. or p.x>size.x-445.)):
+			if p.x<59. or p.x>size.x-59. or (p.y>size.y-404. and p.x<303.) or (p.x>size.x-465. and p.y>size.y-(515. if touch else 258.)) or (game.trail.active and p.x<380. and p.y<309.):
 				p=anchor+Vector2(0,absf(step)*(-1 if anchor.y>center.y else 1))
 		marks.append({"id":f.node.get_instance_id(),"point":p,"axis":axis,
 			"metres":ceili(here.distance_to(body)),"archer":f.kind=="archer"})
@@ -882,8 +936,12 @@ func _draw():
 		medallion(size*.5-Vector2(0,163),93,5)
 		words("Поверни экран",size*.5+Vector2(0,49),90,IVORY,TITLE)
 		words("Для игры нужен горизонтальный режим",size*.5+Vector2(0,155),41,GOLD)
+	elif game.page=="touch16":game.touchpad.draw(self)
 	elif game.arena14.active or game.page=="arena14":game.arena14.draw(self)
 	elif game.page=="legends14":game.legends14.paint(self)
+	elif game.page=="tracker":game.tracker.draw(self)
+	elif game.page=="settings16":game.display16.draw(game,self)
+	elif game.page=="growth":game.town.draw_growth(self)
 	elif game.page=="atlas15":game.atlas15.draw(self)
 	elif game.page.begins_with("exp15"):game.expedition.draw(self)
 	elif game.page.begins_with("ret15"):game.retinue.draw(self)
@@ -891,6 +949,7 @@ func _draw():
 	elif game.page.begins_with("rel15"):game.relics.draw(self)
 	elif game.page.begins_with("elem15"):game.elements.draw(self)
 	elif game.page=="" and game.expedition.active:
+		game.assist.draw(self)
 		game.expedition.hud(self)
 		game.impact.hud(self)
 		return
@@ -948,6 +1007,7 @@ func _draw():
 	elif game.page=="":battle()
 	else:modal(game.page)
 	if size.x>=size.y and game.page=="" and game.hp>0 and game.has_save and not game.arena14.active:
+		game.assist.draw(self)
 		game.domain.shortcut(self)
 		game.bag.ui.shortcut(self)
 		game.bag.ui.slots(self)

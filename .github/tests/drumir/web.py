@@ -71,14 +71,20 @@ class Frame:
         area = min(self.width - 84, 1340)
         self.map_left = self.cx - area / 2
         self.begin = (self.cx + (round(area * .32) + 22) / 2, self.cy + 267)
-        self.campaign = (148, 136)
+        self.campaign = (107, 249)
+        self.tracker = (126, 161)
+        self.saga = (self.cx-504, self.cy-209)
+        self.close_tracker = (self.cx-460, self.cy+289)
         self.wild = (self.width-153, 136)
-        self.skill_book = (148, 203)
+        self.skill_book = (271, 249)
         self.first_path = (self.cx - 345, self.cy - 190)
-        self.passives = (self.cx + 447, self.cy - 303)
+        self.passives = (self.cx + 231, self.cy - 303)
+        self.kits = (self.cx + 478, self.cy - 303)
+        self.enable_first = (self.cx - 172, self.cy + 188)
+        self.enable_second = (self.cx + 440, self.cy + 188)
         self.first_trait = (self.cx + 202, self.cy - 108)
         self.close_skills = (self.cx + 523, self.cy + 302)
-        self.backpack = (148, 335)
+        self.backpack = (self.width - 625, 52)
         self.open_crafting = (self.cx - 126, self.cy - 294)
         self.make = (self.cx + 413, self.cy + 298)
         self.back_to_bag = (self.cx - 481, self.cy - 303)
@@ -129,8 +135,22 @@ class Frame:
     def city(self):
         return self.button(self.wild, 235, 16) and self.button((self.width-171, self.height-88), 240, 20)
 
+    def tracker_tab(self, index):
+        # The selected tab has a jade underline. The pin stays at lower right.
+        x = self.cx - 504 + 168 * index
+        for y in range(-183, -178):
+            colors = [self.rgb(x + dx, self.cy + y) for dx in range(-50, 51, 5)]
+            if sum(g > 155 and b > 140 and g > r + 35 for r, g, b in colors) >= 17:
+                return self.button((self.cx+427, self.cy+289), 316)
+        return False
+
+    def kit_page(self, active):
+        # Only the reserve kit has a gold activation control.
+        return (self.button(self.kits, 242) and self.button(self.enable_first, 251) == (active == 1)
+                and self.button(self.enable_second, 251) == (active == 0))
+
     def paths(self):
-        return self.button((self.cx-121, self.cy-303), 203) and self.button(self.close_skills, 154)
+        return self.button((self.cx-190, self.cy-303), 153) and self.button(self.close_skills, 154)
 
     def trait_tab(self):
         # Only a selected specialisation exposes the two new tabs.
@@ -142,7 +162,7 @@ class Frame:
         return sum(r>b and r>g and r>18 for r,g,b in colors)>20
 
     def passive_book(self):
-        return self.button(self.passives, 305) and self.button((self.cx-508,self.cy-218),184)
+        return self.button(self.passives, 222) and self.button((self.cx+4,self.cy-218),389)
 
     def trait_set(self):
         if not self.passive_book():return False
@@ -290,6 +310,12 @@ def run(url, folder, size, timeout, route):
                 touch(frame, frame.next)
             frame = wait_frame('04-city', Frame.city)
             if route == 4:
+                touch(frame, frame.tracker)
+                frame = wait_frame('city-journal', lambda f: f.tracker_tab(1))
+                touch(frame, frame.saga)
+                frame = wait_frame('saga-journal', lambda f: f.tracker_tab(0))
+                touch(frame, frame.close_tracker)
+                frame = wait_frame('after-journal', Frame.city)
                 touch(frame, frame.skill_book)
                 frame = wait_frame('04-paths', Frame.paths)
                 touch(frame, frame.first_path)
@@ -298,6 +324,10 @@ def run(url, folder, size, timeout, route):
                 frame = wait_frame('04-passive', Frame.passive_book)
                 touch(frame, frame.first_trait)
                 frame = wait_frame('04-passive-set', Frame.trait_set)
+                touch(frame, frame.kits)
+                frame = wait_frame('04-kits', lambda f: f.kit_page(0))
+                touch(frame, frame.enable_second)
+                frame = wait_frame('04-swapped', lambda f: f.kit_page(1))
                 touch(frame, frame.close_skills)
                 frame = wait_frame('04-skills-return', Frame.city)
                 touch(frame, frame.backpack)
@@ -323,7 +353,7 @@ def run(url, folder, size, timeout, route):
                 touch(frame, (frame.width-57, 51))
                 wait_frame('08-pause', Frame.pause)
                 check()
-                note('PASS WebGL 2 • hero creation, city, open world, world map, dungeon routes, return and pause')
+                note('PASS WebGL 2 • hero creation, journal, kit switch, crafting, open world, world map, dungeon routes, return and pause')
                 return
             touch(frame, frame.campaign)
             frame = wait_frame('05-map', Frame.journal)

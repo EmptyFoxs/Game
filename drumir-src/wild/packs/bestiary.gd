@@ -2,6 +2,7 @@ extends RefCounted
 
 # In chart order. Sets are encounters, not a random draw of unrelated monsters.
 # The same biome may have very different ecology on opposite shores.
+const Growth=preload("res://progression/growth.gd")
 const DENS := [
 	["Остроклык","boar",30,18,"Секачи, гнолы, мотыльки","worker","moth boar","worker scout"],
 	["Камнелом","",30,18,"Гнолы, горные барабанщики","worker worker","archer","drummer scout"],
@@ -84,8 +85,9 @@ static func outfit(g,art,f:Dictionary,role:String,region:int,zone:int,elite:bool
 		f.speed*=1.08
 	f.skin=skin
 	art.equip(f,skin,elite or boss)
-	var n:float=f.level-1.
-	f.maximum=roundi(VITALITY[role]*(1.+n*(.081+.00083*n))*(1.60 if elite else 1.))
+	var n:=Growth.rank(f.level)
+	var bulk:=Growth.warden_scale(f.level) if boss else (1.60 if elite else 1.)
+	f.maximum=roundi(VITALITY[role]*(1.+n*(.081+.00083*n))*bulk)
 	f.hp=f.maximum
 	f.mult=(1.+n*(.075+.00096*n))*(1.21 if elite else 1.)
 	f.title+=" · "+str(f.level)

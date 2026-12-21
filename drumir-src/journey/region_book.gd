@@ -80,7 +80,7 @@ func draw(h):
 	h.button("region_prev","‹",c+Vector2(-530,-275),84,false,62)
 	h.button("region_next","›",c+Vector2(530,-275),84,false,62)
 	a._fit(h,w.hub_name(i),c-Vector2(0,295),916,44,IVORY,true)
-	a._fit(h,"%s     ·     Ур. %d–%d"%[LAND[i],w.level(i),mini(40,w.level(i)+4)],c-Vector2(0,246),910,22,BRASS)
+	a._fit(h,"%s     ·     Ур. %d–%d"%[LAND[i],w.level(i),mini(100,w.level(i)+4)],c-Vector2(0,246),910,22,BRASS)
 	for j in 2:
 		var x:float=[left,right][j]
 		var color:Color=TINT if j==0 else BRASS

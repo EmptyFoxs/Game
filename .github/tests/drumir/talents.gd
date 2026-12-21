@@ -61,7 +61,7 @@ func menu():
 	g.command("talent_add1")
 	check(p.rank(1)==0,"No points on level 1")
 	for i in range(1,10):
-		g.town.data.xp=100*i
+		g.town.data.xp=g.town.Growth.threshold(i+1)
 		check(p.available()==1,"Level earned a point")
 		g.command("talent_add%d"%((i-1)/3))
 		check(p.available()==0,"Point charged")
@@ -96,7 +96,7 @@ func menu():
 	old.set_value("talents","p10",30)
 	old.set_value("talents","p11",3)
 	old.set_value("talents","p12",-2)
-	g.town.data.xp=400
+	g.town.data.xp=g.town.Growth.threshold(5)
 	p.read_save(old)
 	check(p.rank(0)==3 and p.rank(1)==1 and p.rank(2)==0,"Sanitise save")
 	g.build.job=2
@@ -120,7 +120,7 @@ func setup(id:int):
 		f.node.position=Vector3(0,0,1.3+i)
 		f.hp=500
 		f.maximum=500
-	g.town.data.xp=900
+	g.town.data.xp=g.town.Growth.threshold(10)
 	g.panel("talents")
 	g.command("talent_path%d"%(id%2))
 	for perk in 3:

@@ -198,7 +198,7 @@ func command(cmd:String)->bool:
 			g.town.go_home()
 		"trail_claim","trail_claim_home":
 			if g.page=="trail_reward" and reward:
-				g.town.data.xp+=xp_reward()
+				g.town.earn(xp_reward())
 				g.town.data.silver+=silver_reward()
 				if not skipped:solved+=1
 				index+=1
@@ -338,7 +338,7 @@ func spawn_party():
 		if role=="warden":f.title=Story.JOURNEYS[index].boss
 		var strength:=1.+.06*(index/4)+.04*mini(8,index)
 		if index>=36:
-			strength=1.+.08*(index%4)+.04*(index/4-9)+.048*(g.town.level()-1)
+			strength=1.+.08*(index%4)+.04*(index/4-9)+.048*g.town.combat_rank()
 		f.maximum=roundi(HP[role]*strength)
 		f.hp=f.maximum
 		f.active=true
@@ -489,36 +489,10 @@ func draw_task(h,y:int):
 	h.grad(Rect2(81,y-14,308,28),Color("0a1119c0"),Color("0a111900"))
 	h.words(title,Vector2(94,y),17,Color("f8dba4"),h.BODY,0.)
 	var color:Color=Color("9ce5df") if cleared else Color("f5cd91")
-	var center:=Vector2(w*.5,58)
-	var plate:=Rect2(center-Vector2(215,39),Vector2(430,78))
-	h.draw_colored_polygon(h.bevel(plate,11),Color("0a1119dc"))
-	h.rim(plate,11,color,h.BRASS)
-	var tip:String=LABEL[kind]
-	var hint:="Одолей отряд"
-	if kind=="boss":
-		if not g.foes[0].dead:
-			hint=g.foes[0].title
-			h.bar(Vector2(center.x-154,91),308,g.foes[0].hp/g.foes[0].maximum)
-	elif kind=="ambush":
-		tip="Отрази нападение" if not second_party else "Забери сундук"
-		hint="Засада   ·   %d / 2"%(2 if second_party else 1)
-	elif kind in ["lights","relic","seal"]:
-		tip+="   %d/3"%completed
-		if kind=="lights":hint="Огонь оглушает врагов"
-		if kind=="relic":hint="Осколок восполняет силы"
-	elif kind=="ward":hint="Враги возле святыни ранят тебя"
-	elif kind=="escort":hint="Держись возле фонаря"
-	elif kind=="escape":hint="Можно бежать мимо стражи"
-	elif kind=="rescue":hint="Спаси пленника и получи защиту"
-	if completed==points.size() and not cleared:hint="Осталось победить врагов"
-	if cleared:
-		h.zones["trail_go"]=plate.grow(6.)
-		hint="Коснись здесь, чтобы подойти" if not guided else "В пути   ·   Стик прервёт движение"
-	if done:
-		tip="Этап пройден"
-		hint="Путь открыт"
-	h.words("%d/6    ·    "%(step+1)+tip,center+Vector2(0,-14),21,h.IVORY)
-	h.words(hint,center+Vector2(0,14),17,color)
+	if g.tracker.collapsed():
+		g.tracker.ui.short(h,Vector2(22,190))
+	else:
+		_task_card(h,color)
 	if done or not cleared and kind not in ["escape","lights","relic","rescue"]:return
 	if not cleared and completed==points.size():return
 	var p:Vector2=g.xz(g.hero.position)
@@ -541,3 +515,39 @@ func draw_task(h,y:int):
 	if visible:h.gem(at+Vector2(0,33),8,color)
 	else:h.draw_colored_polygon(PackedVector2Array([at+dir*42,at+dir*27+across*9,at+dir*27-across*9]),color)
 	if cleared and h.in_play_area(at):h.zones["trail_pin"]=Rect2(at-Vector2.ONE*34,Vector2.ONE*68)
+
+func _task_card(h,color:Color):
+	var center:=Vector2(156,231)
+	var plate:=Rect2(22,190,270,82)
+	h.draw_colored_polygon(h.bevel(plate,11),Color("0a1119dc"))
+	h.rim(plate,11,color,h.BRASS)
+	var tip:String=LABEL[kind]
+	var hint:="Одолей отряд"
+	if kind=="boss":
+		if not g.foes[0].dead:
+			hint=g.foes[0].title
+			h.bar(Vector2(34,262),246,g.foes[0].hp/g.foes[0].maximum)
+	elif kind=="ambush":
+		tip="Отрази нападение" if not second_party else "Забери сундук"
+		hint="Засада   ·   %d / 2"%(2 if second_party else 1)
+	elif kind in ["lights","relic","seal"]:
+		tip+="   %d/3"%completed
+		if kind=="lights":hint="Огонь оглушает врагов"
+		if kind=="relic":hint="Осколок восполняет силы"
+	elif kind=="ward":hint="Враги возле святыни ранят тебя"
+	elif kind=="escort":hint="Держись возле фонаря"
+	elif kind=="escape":hint="Можно бежать мимо стражи"
+	elif kind=="rescue":hint="Спаси пленника и получи защиту"
+	if completed==points.size() and not cleared:hint="Осталось победить врагов"
+	if cleared:
+		h.zones["trail_go"]=plate
+		hint="Коснись здесь, чтобы подойти" if not guided else "В пути   ·   Стик прервёт движение"
+	if done:
+		tip="Этап пройден"
+		hint="Путь открыт"
+	g.wild.atlas._fit(h,"%d/6   ·   "%(step+1)+tip,center+Vector2(0,-15),247.,21,h.IVORY)
+	g.wild.atlas._fit(h,hint,center+Vector2(0,11),247.,17,color)
+	var tab:=Rect2(296,190,60,82)
+	g.tracker.ui.panel(h,tab)
+	g.tracker.ui._chevron(h,tab.get_center(),false)
+	h.zones["track16_fold"]=tab

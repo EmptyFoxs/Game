@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Plan or apply one offline release. No credentials, network, Git or signing.
+
+Use a clean checkout with Godot 4.8, Python 3.10+, Node 20+ and Android SDK
+build-tools on PATH. Export Web and Android from the same sources first.
+See drumir-src/README.md for the complete procedure.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SITE = ROOT / "drumir"
+SRC = ROOT / "drumir-src"
+TEST = ROOT / ".github/tests/drumir/download.mjs"
+ANDROID = ROOT / ".github/checks/drumir-android.py"
+CI = ROOT / ".github/workflows/drumir.yml"
+AVD = ROOT / ".github/workflows/drumir-emulator.yml"
+MANIFEST = SITE / "files.js"
+VERSION = r"\d+\.\d+\.\d+"
+CHUNKS = r"drumir/android/\{[\w.,-]+\}"
+UNIT = 4_500_000
+
+
+def require(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+
+def single(pattern, text):
+    matches = re.findall(pattern, text, re.MULTILINE)
+    require(len(matches) == 1, "Expected one match for " + pattern)
+    return matches[0]
+
+
+def replace(text, before, after):
+    require(text.count(before) == 1, "Expected one instance of " + before[:80])
+    return text.replace(before, after)
+
+
+def text(path):
+    return path.read_text(encoding="utf-8")
+
+
+def android_tool(name):
+    found = shutil.which(name)
+    if found:
+        return found
+    sdk = os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT")
+    if sdk:
+        candidates = list((Path(sdk) / "build-tools").glob("*/" + name))
+        if candidates:
+            return max(candidates, key=lambda p: tuple(map(int, re.findall(r"\d+", p.parent.name))))
+    raise SystemExit("Add Android SDK build-tools to PATH. Missing " + name)
+
+
+def verify_apk(apk, pck, version, code):
+    def output(program, *args):
+        return subprocess.check_output([android_tool(program), *args], text=True)
+
+    cert = single(r"certificate SHA-256 digest: ([a-f0-9]{64})", text(CI))
+    signed = output("apksigner", "verify", "--print-certs", apk)
+    require("certificate SHA-256 digest: " + cert in signed, "Signing certificate differs")
+    output("zipalign", "-c", "-P", "16", "4", apk)
+    badge = output("aapt2", "dump", "badging", apk)
+    package = "io.github.emptyfoxs.drumir"
+    require(f"name='{package}' versionCode='{code}' versionName='{version}'" in badge,
+            "APK package or version does not match the game")
+    require("arm64-v8a" in badge and "x86_64" in badge, "Missing required ABI")
+    require("android.permission.INTERNET" not in output("aapt2", "dump", "permissions", apk),
+            "This tool packages the offline game only")
+    data = pck.read_bytes()
+    require(data.startswith(b"GDPC"), "Expected an exported Godot PCK")
+    with zipfile.ZipFile(apk) as z:
+        require(z.testzip() is None, "Corrupt APK")
+        names = set(z.namelist())
+        for name in names:
+            require(not name.lower().endswith((".jks", ".p12", ".keystore", ".fb2"))
+                    and "drumir-access" not in name.lower(), "Unexpected private data")
+        scripts = [s for s in SRC.rglob("*.gd") if ".godot" not in s.parts]
+        require(scripts, "No game scripts in checkout")
+        for source in scripts:
+            name = "assets/" + source.relative_to(SRC).as_posix() + "c"
+            require(name in names and z.read(name) in data,
+                    "Missing or mismatched Android/Web script " + name)
+        print("Signature, alignment, package and", len(scripts), "compiled scripts verified")
+
+
+def file_name(group, version, i):
+    require(group in ("android", "packs") and re.fullmatch(r"\d+\.\d+(?:\.\d+)?b?", version),
+            "Malformed manifest path")
+    return f"{group}/{version}-{i:02d}"
+
+
+def paths(group, version, spec):
+    return [file_name(group, spec["reuse"].get(str(i), version), i)
+            for i in range(len(spec["parts"]))]
+
+
+def verify_parts(group, version, spec):
+    digest = hashlib.sha256()
+    total = 0
+    for filename, want in zip(paths(group, version, spec), spec["parts"]):
+        part = (SITE / filename).read_bytes()
+        require(hashlib.sha256(part).hexdigest() == want and
+                len(part) == min(UNIT, spec["bytes"] - total), "Invalid chunk " + filename)
+        digest.update(part)
+        total += len(part)
+    require(total == spec["bytes"] and digest.hexdigest() == spec["sha256"],
+            "Invalid manifest for " + group)
+
+
+def plan_parts(group, source, old, new, previous, pending):
+    digest = hashlib.sha256()
+    parts, reuse = [], {}
+    with source.open("rb") as stream:
+        while block := stream.read(UNIT):
+            i = len(parts)
+            digest.update(block)
+            sha = hashlib.sha256(block).hexdigest()
+            parts.append(sha)
+            if i < len(previous["parts"]) and previous["parts"][i] == sha:
+                reuse[str(i)] = previous["reuse"].get(str(i), old)
+                continue
+            name = SITE / file_name(group, new, i)
+            if name.exists():
+                require(name.read_bytes() == block, "Refusing to replace an existing chunk " + name.name)
+            else:
+                pending[name] = (source, i, sha, len(block))
+    require(0 < len(parts) <= 100, "Unsupported segment count")
+    print(group, digest.hexdigest(), len(parts), "chunks,", len(reuse), "reused")
+    return dict(bytes=source.stat().st_size, sha256=digest.hexdigest(), parts=parts, reuse=reuse)
+
+
+def plan(old, new, code, previous, fresh, notes):
+    changes = {}
+    download = text(TEST)
+    for group, filename in (("android", "download.js"), ("packs", "launch.js")):
+        client = text(SITE / filename)
+        for key in ("bytes", "sha256"):
+            before, after = str(previous[group][key]), str(fresh[group][key])
+            client = replace(client, before, after)
+            download = replace(download, before, after)
+        changes[SITE / filename] = client.replace(old, new)
+        a, b = paths(group, old, previous[group]), paths(group, new, fresh[group])
+        download = replace(download, f"'{a[-1]}',{len(a)}", f"'{b[-1]}',{len(b)}")
+        if group == "packs":
+            download = download.replace(a[0], b[0])
+            download = replace(download, re.escape(a[0].split("/")[1]), re.escape(b[0].split("/")[1]))
+    pattern = single(r"^    assert\.match\(path,.*$", download)
+    changes[TEST] = replace(download, pattern,
+        r"    assert.match(path,/^(packs|android)\/\d+\.\d+(?:\.\d+)?b?-\d\d$/);")
+
+    def android_chunks(version, spec):
+        return "drumir/android/{" + ",".join(
+            Path(n).name for n in paths("android", version, spec["android"])) + "}"
+
+    before, after = android_chunks(old, previous), android_chunks(new, fresh)
+    old_sum, new_sum = previous["android"]["sha256"], fresh["android"]["sha256"]
+    workflow = replace(text(CI), before, "#APK_PARTS#")
+    workflow = replace(workflow, single(r'--notes .*$', workflow), "#RELEASE_NOTES#")
+    workflow = replace(workflow, old_sum, new_sum).replace(old, new)
+    workflow = replace(workflow, "#APK_PARTS#", after)
+    workflow = replace(workflow, "#RELEASE_NOTES#", '--notes "' + notes + '"')
+    suites = single(r"^ +for suite in ([\w ]+); do$", workflow)
+    names = sorted(t.stem for t in TEST.parent.glob("*.gd") if t.stem != "duration")
+    require(set(suites.split()) <= set(names), "Missing a CI test in checkout")
+    extra = sorted(set(names) - set(suites.split()))
+    require(all(re.fullmatch(r"\w+", name) for name in extra), "Unexpected test filename")
+    changes[CI] = replace(workflow, suites, " ".join(suites.split() + extra))
+    emulator = text(AVD)
+    prior, actual = re.findall(CHUNKS, emulator)
+    require(actual == before, "Emulator workflow is out of sync")
+    emulator = replace(replace(emulator, before, after), prior, before)
+    prior_sum = single(r'echo "([a-f0-9]{64})  previous.apk"', emulator)
+    emulator = replace(emulator, old_sum + "  game.apk", new_sum + "  game.apk")
+    changes[AVD] = replace(emulator, prior_sum + "  previous.apk", old_sum + "  previous.apk")
+    smoke = text(ANDROID)
+    old_code = int(single(r'install_and_launch\("game.apk", (\d+)\)', smoke))
+    require(code > old_code, "Android version/code must increase")
+    older = single(r'Create a (' + VERSION + r') hero', smoke)
+    smoke = smoke.replace(old, new).replace(older, old)
+    smoke = re.sub(r'install_and_launch\("previous.apk", \d+\)',
+                   f'install_and_launch("previous.apk", {old_code})', smoke)
+    changes[ANDROID] = replace(smoke, f'install_and_launch("game.apk", {old_code})',
+                               f'install_and_launch("game.apk", {code})')
+    compile(changes[ANDROID], ANDROID.name, "exec")
+
+    # Preserve historical changelog sections. Editors supply the release text.
+    for page in (ROOT / "index.html", SITE / "index.html", SITE / "android.html",
+                 SITE / "legends.html", SITE / "skills.html", SITE / "balance.html"):
+        html = text(page)
+        html = html.replace("drumir-" + old + "/", "drumir-" + new + "/")
+        html = html.replace("Echo-Drumir-" + old + ".apk", "Echo-Drumir-" + new + ".apk")
+        html = re.sub(r"((?:launch|files|download)\.js\?v=)\w+",
+                      lambda m: m[1] + new.replace(".", ""), html)
+        html = html.replace(str(round(previous["android"]["bytes"] / 1e6)) + " МБ",
+                            str(round(fresh["android"]["bytes"] / 1e6)) + " МБ")
+        for label in ("Android ", "ЖИВОЙ ДРУМИР · ", "Живой Друмир · ", "Обновление ",
+                      "Что изменилось в ", "Эхо Друмира ", "Эхо Друмира · "):
+            html = html.replace(label + old, label + new)
+        html = html.replace("Установи поверх " + older, "Установи поверх " + old)
+        html = html.replace("Прогресс " + older, "Прогресс " + old)
+        changes[page] = html
+    manifest = replace(text(MANIFEST), "const drumirVersion = '" + old + "';",
+                       "const drumirVersion = '" + new + "';")
+    start, tail = manifest.split("const drumirBuild = ", 1)
+    changes[MANIFEST] = start + "const drumirBuild = " + json.dumps(fresh, indent=2) + ";\n" + tail.split(";\n", 1)[1]
+    return changes
+
+
+def apply_changes(changes, pending):
+    for dest, (source, i, digest, length) in pending.items():
+        with source.open("rb") as f:
+            f.seek(i * UNIT)
+            part = f.read(length)
+        require(hashlib.sha256(part).hexdigest() == digest, "Input changed during packaging")
+        with dest.open("xb") as f:
+            f.write(part)
+    for path, value in changes.items():
+        if value == text(path):
+            continue
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as f:
+            f.write(value)
+        os.chmod(f.name, path.stat().st_mode & 0o777)
+        os.replace(f.name, path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apk", required=True, type=Path)
+    parser.add_argument("--pck", required=True, type=Path)
+    parser.add_argument("--notes", help="One plain text line for GitHub Releases")
+    parser.add_argument("--apply", action="store_true", help="Write chunks, manifests, HTML links and CI metadata")
+    args = parser.parse_args()
+    project = text(SRC / "project.godot")
+    preset = text(SRC / "export_presets.cfg")
+    version = single(r'^config/version="(' + VERSION + ')"$', project)
+    code = int(single(r'^version/code=(\d+)$', preset))
+    require(single(r'^version/name="(' + VERSION + ')"$', preset) == version, "Version mismatch in export preset")
+    manifest = text(MANIFEST)
+    old = single(r"^const drumirVersion = '(" + VERSION + ")';$", manifest)
+    require(tuple(map(int, old.split("."))) <= tuple(map(int, version.split("."))), "Refusing a downgrade")
+    previous = json.loads(manifest.split("const drumirBuild = ", 1)[1].split(";\n", 1)[0])
+    verify_apk(args.apk, args.pck, version, code)
+    inputs = {"packs": args.pck, "android": args.apk}
+    for group in inputs:
+        verify_parts(group, old, previous[group])
+    if old == version:
+        for group, source in inputs.items():
+            require(hashlib.sha256(source.read_bytes()).hexdigest() == previous[group]["sha256"],
+                    "Existing release differs. Increase the version before replacing it.")
+        print("Release", version, "already present. All chunks and both artifacts match.")
+        return
+    notes = args.notes or "Эхо Друмира " + version + ". Установи поверх " + old + " без удаления игры."
+    require(not re.search(r'[\x00-\x1f"$\\\x60]|: | #', notes), "Use a single line of plain text in --notes")
+    pending = {}
+    fresh = {group: plan_parts(group, source, old, version, previous[group], pending)
+             for group, source in inputs.items()}
+    changes = plan(old, version, code, previous, fresh, notes)
+    print(f"{old} -> {version}, {len(pending)} new files, {sum(d[3] for d in pending.values()):,} bytes")
+    for path, value in changes.items():
+        if value != text(path):
+            print(path.relative_to(ROOT))
+    if not args.apply:
+        print("Dry run. To write the planned changes, repeat with --apply.")
+        return
+    apply_changes(changes, pending)
+    for group in inputs:
+        verify_parts(group, version, fresh[group])
+    subprocess.run(["node", "--test", TEST], check=True, cwd=ROOT)
+    print("Ready for review. Check descriptions, site size, old and new save tests before publishing.")
+
+
+if __name__ == "__main__":
+    main()

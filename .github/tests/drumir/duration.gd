@@ -49,7 +49,7 @@ func start():
 		game.town.data.armor=3
 		game.town.data.oath=1
 		game.town.data.bag=2
-		game.town.data.xp=900
+		game.town.data.xp=game.town.Growth.threshold(10)
 		if sprint:game.town.data.prayer=1
 	game.command("trail_map")
 	var t=game.trail

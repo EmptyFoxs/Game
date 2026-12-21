@@ -91,7 +91,7 @@ func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	gate_hp=gate_max
 	# Progression increases resistance, with a ceiling for low-level story
 	# protagonists. Guard strength always matters, even at matching levels.
-	_scale=1.+.037*minf(g.wild.level(i)-1.,g.town.level()+3.)
+	_scale=1.+.037*g.town.Growth.rank(mini(g.wild.level(i),g.town.level()+4))
 	return info
 func start():
 	if not active:return

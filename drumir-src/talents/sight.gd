@@ -59,12 +59,13 @@ func paint(h):
 	var g=h.game
 	var p=g.paths
 	if not p.can_fight() or not p.equipped(slot) or p.skill_id(slot)!=skill:return
-	var button:Vector2=h.size-Vector2(82+124*slot,374) if h.touch else Vector2(h.size.x*.5+280+slot*126,h.size.y-86)
+	var button:Vector2=g.touchpad.skill(h,slot)
+	var ring:float=35.*(g.touchpad.scale if h.touch else 1.)+9.
 	var hero:Vector2=g.xz(g.hero.position)
 	var red:=Color("ff997b")
 	var tint:Color=p.skill_tint(slot).lightened(.25)
 	if axis==Vector2.ZERO:
-		h.draw_circle(button,46.,red,false,3.,true)
+		h.draw_circle(button,ring,red,false,3.,true)
 		var tag:=button+Vector2.UP*67.
 		h.draw_colored_polygon(h.bevel(Rect2(tag-Vector2(48,15),Vector2(96,30)),6),Color(h.INK,.91))
 		h.words("Отмена",tag,17,red)
@@ -77,7 +78,7 @@ func paint(h):
 	else:tint=red
 	var start:Vector2=g.camera.unproject_position(g.hero.position+Vector3.UP*.16)
 	var end:Vector2=g.camera.unproject_position(g.floor_pos(to,.16))
-	h.draw_circle(button,46.,tint,false,2.5,true)
+	h.draw_circle(button,ring,tint,false,2.5,true)
 	_loop(h,hero,radius,Color(tint,.38),1.6)
 	h.draw_line(start,end,Color(h.INK,.58),4.,true)
 	h.draw_dashed_line(start,end,tint,2.,10.,true,true)

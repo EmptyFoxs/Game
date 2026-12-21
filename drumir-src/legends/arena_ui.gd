@@ -16,8 +16,14 @@ func _card(a,h,i:int,p:Vector2):
 	var r:Dictionary=a.results[i]
 	_box(h,Rect2(p,Vector2(598,447)),c)
 	_medal(h,p+Vector2(60,58),i,c)
-	_fit(h,a.kit_text(i),p.x+115,p.y+41,451,h.IVORY,h.TITLE,29,0.)
-	_fit(h,a.kit_text(i,true),p.x+115,p.y+78,451,c,h.BODY,20,0.)
+	_fit(h,a.g.paths.kit_name(i),p.x+115,p.y+22,451,h.IVORY,h.TITLE,27,0.)
+	var moves:PackedStringArray=a.kit_text(i).split("  +  ")
+	if moves.size()>2:
+		for j in 2:
+			var row:="   ·   ".join(moves.slice(2*j,2*j+2))
+			_fit(h,row,p.x+115,p.y+49+j*20,451,h.IVORY,h.BODY,16,0.)
+	else:_fit(h,a.kit_text(i),p.x+115,p.y+60,451,h.IVORY,h.BODY,18,0.)
+	_fit(h,a.kit_text(i,true),p.x+115,p.y+93,451,c,h.BODY,17,0.)
 	_bar(h,p+Vector2(36,114),526.)
 	if r.is_empty() or a.stale(i):
 		if r.is_empty():
@@ -26,7 +32,7 @@ func _card(a,h,i:int,p:Vector2):
 			if i==1:hint="Лучник уходит в тень. Ищи голубые следы, подойди ближе и зажги факел. В круге света Ловчий теряет невидимость и замирает на 1,8 секунды."
 			_paragraph(h,hint,p+Vector2(41,193),516,136)
 		else:
-			h.words("Набор изменился",p+Vector2(299,177),33,c,h.TITLE)
+			h.words("Комплект изменился",p+Vector2(299,177),33,c,h.TITLE)
 			_paragraph(h,"Пройди испытание ещё раз. Судья запишет результат с новыми умениями.",p+Vector2(43,226),510,100)
 	else:
 		var x:=p+Vector2(42,151)
@@ -39,7 +45,7 @@ func _card(a,h,i:int,p:Vector2):
 		_line(h,x+Vector2(0,196),"Раскрыто факелом",str(r.reveals),h.IVORY)
 	var ready:bool=a.g.paths.selected>=0
 	var play:bool=ready and (r.is_empty() or a.stale(i))
-	var label:String=("В бой" if r.is_empty() else "Повторить")+"  ·  "+["I","II"][i]
+	var label:String=("В бой" if r.is_empty() else "Повторить")+"  ·  "+a.g.paths.kit_name(i)
 	h.button("vet_"+str(i) if ready else "vet_choose"+str(i),label if ready else "Выбрать специализацию",p+Vector2(299,397),519,play,59)
 
 func _battle(a,h):
@@ -56,7 +62,7 @@ func _battle(a,h):
 	h.grad(Rect2(96,79,246*clampf(g.mana/g.max_mana,0.,1.),10),Color("5279c4"),Color("91dfff"))
 	h.words(str(floori(g.mana)),Vector2(349,84),17,h.BLUE,h.BODY,0.)
 	_box(h,Rect2(center-Vector2(224,38),Vector2(448,82)),h.BRASS)
-	h.words("Турнир Ветеранов    ·    "+["I","II"][a.round_id],center+Vector2(0,-11),29,h.IVORY,h.TITLE)
+	_fit(h,"Турнир    ·    "+g.paths.kit_name(),center.x,center.y-11.,422,h.IVORY,h.TITLE,29)
 	var countdown:=ceili(a.LIMIT-a.seconds)
 	h.words("%d с      ·      Враги  %d / 3      ·      Срывы  %d"%[countdown,g.alive_count(),a.broken],center+Vector2(0,22),18,RED if countdown<=10 else h.GOLD)
 	h.menu_icon("pause",Vector2(h.size.x-57,49))
@@ -97,14 +103,14 @@ func paint(a,h):
 	h.button("vet_skills","Умения",o+Vector2(1089,51),242,false,60)
 	for i in 2:_card(a,h,i,o+Vector2(i*616,125))
 	var advice:="Каждая кнопка запускает новый бой с теми же противниками."
-	if a.g.paths.selected<0:advice="Выбери специализацию и собери два набора в разделе «Умения»."
-	elif a.kit_text(0)==a.kit_text(1) and a.kit_text(0,true)==a.kit_text(1,true):advice="Наборы одинаковы. В «Умениях» поменяй приём в наборе II."
+	if a.g.paths.selected<0:advice="Выбери специализацию и собери два комплекта в разделе «Умения»."
+	elif a.kit_text(0)==a.kit_text(1) and a.kit_text(0,true)==a.kit_text(1,true):advice="Комплекты одинаковы. В «Умениях» измени один из них."
 	elif not a.results[0].is_empty() and not a.results[1].is_empty() and not a.stale(0) and not a.stale(1):
 		var one=a.results[0]
 		var two=a.results[1]
 		if one.status=="Победа" and two.status=="Победа":
 			var faster:="Ничья"
-			if absf(one.time-two.time)>.1:faster=("Набор I" if one.time<two.time else "Набор II")+" быстрее на "+("%.1f с"%absf(one.time-two.time)).replace(".",",")
+			if absf(one.time-two.time)>.1:faster=a.g.paths.kit_name(0 if one.time<two.time else 1)+" быстрее на "+("%.1f с"%absf(one.time-two.time)).replace(".",",")
 			advice=faster+"     ·     Потеря здоровья    %d и %d"%[one.lost,two.lost]
 		else:advice="Сравни потерю здоровья и нанесённый урон или повтори бой."
 	if a.mistakes!="":advice=a.mistakes

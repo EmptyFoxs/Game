@@ -40,7 +40,7 @@ const COLORS={
 	24:Color("82eaff"),25:Color("ac95ff"),26:Color("ff7153"),
 	27:Color("f0ce7d"),28:Color("ff955e"),29:Color("dc82f4")
 }
-const CHARGE=[1,3]
+const CHARGE=[1,3,5,8]
 const Arcana=preload("res://talents/arcana.gd")
 const SOUNDS=["heavy","swing","parry","crystal","rune","heavy","arrow","signal","thrust"]
 var orbit:={}
@@ -385,7 +385,7 @@ func _tick_fields(g,dt:float):
 	if not orbit.is_empty():_tick_orbit(g,dt)
 	if not mine.is_empty():_tick_mine(g,dt)
 
-# A tap retains the original priorities. A drag chooses the first victim
+# Manual drag beats target lock. A lock selects the first victim
 # of a chain or sweep, or the centre of a burst. Self and area spells and
 # Sentence (lowest health) keep their own targeting rules.
 const AIMED=[2,3,4,7,11,15,18,21,22,24,26,27]
@@ -394,7 +394,18 @@ const AIM_THRESHOLD:=.898794 # 26 degrees either side of the pointer
 func aim_targets(g,id:int,axis:Vector2)->Array:
 	var origin:Vector2=g.xz(g.hero.position)
 	var candidates:=_targets(g,origin,MOVES[id][4])
-	if axis.is_zero_approx() or id not in AIMED:return candidates
+	if id not in AIMED:return candidates
+	if axis.is_zero_approx():
+		var lock:Dictionary=g.assist.current()
+		if lock.is_empty():return candidates
+		# Never spend mana on the nearest foe when the selected one is out
+		# of range. Preserve other targets only for hops and line attacks.
+		for i in candidates.size():
+			if is_same(candidates[i],lock):
+				if id not in [2,22]:return [lock]
+				candidates.push_front(candidates.pop_at(i))
+				return candidates
+		return []
 	var dir:=axis.normalized()
 	var index:=-1
 	var score:=AIM_THRESHOLD
@@ -425,7 +436,8 @@ func use(p,slot:int,axis:=Vector2.ZERO)->bool:
 			return false
 	# An explicit choice may turn a standing hero. Never rotate the current
 	# sword arc, the block sector, a moving character or an ongoing roll.
-	if id in AIMED and not axis.is_zero_approx() and g.state=="idle":
+	var aimed:bool=id in AIMED and (not axis.is_zero_approx() or not g.assist.current().is_empty())
+	if aimed and g.state=="idle":
 		g.face=origin.direction_to(g.xz(targets[0].node.position))
 		g.aim(g.hero,g.face)
 	if g.wild.active:g.wild.stop_walk()
@@ -461,7 +473,7 @@ func use(p,slot:int,axis:=Vector2.ZERO)->bool:
 			if id==8:g.elements.frost(origin,spec[4])
 			if id==16:g.elements.ignite(origin,spec[4])
 			if id in [1,5]:g.elements.smash(origin,spec[4])
-		2:_chain(g,targets,power,tint,not axis.is_zero_approx())
+		2:_chain(g,targets,power,tint,aimed)
 		3:
 			mark=targets[0]
 			exposed=6.

@@ -38,6 +38,8 @@ func burn(p:Vector2,axis:Vector2,r:float,shape:int,t:float,_color:Color):
 func stage(mode:int)->bool:
 	var a:Dictionary=w.packs._field(SITES[mode])
 	if a.is_empty():return false
+	# Exercise coordinated attacks at the region level, outside the low-level traveller protection.
+	g.town.data.xp=g.town.Growth.threshold(w.level(a.area))
 	var first:Vector2=a.pos+Roles.offset(a,0)
 	var second:Vector2=a.pos+Roles.offset(a,1)
 	var mid:=first.lerp(second,.5)

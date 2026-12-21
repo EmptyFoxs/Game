@@ -221,7 +221,7 @@ func run():
 		var home:Vector2=defender.pack.home
 		require(den.distance_to(home)<.1,"not blocked by scenery "+str(i))
 		require(defender.hunt.zone==w.biome(i),"abilities match region "+str(i))
-		require(defender.level>=w.level(i) and defender.level<=40,"recommended level "+str(i))
+		require(defender.level>=w.level(i) and defender.level<=mini(w.level(i)+4,100),"recommended level "+str(i))
 		require(defender.active,"defender responds "+str(i))
 		g.invulnerable=0.
 		g.grace=0.

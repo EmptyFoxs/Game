@@ -55,7 +55,7 @@ func run():
 	await tap("vet_skills")
 	await tap("talent_path1")
 	await tap("talent_back")
-	g.town.data.xp=2490
+	g.town.data.xp=g.town.Growth.threshold(22)
 	g.refresh_gear()
 	g.hp=g.max_hp-39.
 	g.mana=g.max_mana-32.

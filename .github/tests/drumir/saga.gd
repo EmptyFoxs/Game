@@ -14,6 +14,7 @@ var s
 var pictures:=OS.get_environment("CAPTURE")
 
 class Expedition:
+	var touchpad=preload("res://input/touchpad.gd").new()
 	var saga=Saga.new()
 	var page:=""
 	var arena14:={"active":false}

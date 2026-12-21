@@ -16,7 +16,7 @@ func street():
 	var c:=s*.5
 	h.grad(Rect2(0,0,s.x,178),Color("09111bd1"),Color("09111b00"),true)
 	h.grad(Rect2(0,s.y-144,s.x,144),Color("03080e00"),Color("03080e99"),true)
-	var active:String=t.objective()
+	var active:String="" if g.tracker.quarter() else g.tracker.city_key(g.tracker.active())
 	if t.target!="":active=t.target
 	if t.route.size()>0:
 		var at:Vector2=g.camera.unproject_position(g.hero.position)
@@ -26,14 +26,14 @@ func street():
 			at=now
 	var in_range:String=t.nearest()
 	# Keep both UI columns clear of city labels and their padded touch areas.
-	var left:=Rect2(20,99,340 if g.bag.belt!="" else 252,283)
+	var left:=Rect2(12,10,340,278)
 	var right:=Rect2(s.x-290,99,280,340)
 	var occupied:=[]
 	h.button("world_open","Открытый мир",Vector2(s.x-153,136),250,true,59)
 	h.button("gear_open","Снаряжение",Vector2(s.x-153,203),250,false,55)
-	h.button("trail_map","Кампания",Vector2(148,136),223,false,56)
+	h.button("trail_map","Кампания",Vector2(107,249),166,false,56)
 	var spare:int=g.paths.available()
-	h.button("talents","Умения"+("  +%d"%spare if spare>0 else ""),Vector2(148,203),223,false,55)
+	h.button("talents","Умения"+("  +%d"%spare if spare>0 else ""),Vector2(271,249),146,false,55)
 	for key in t.SPOTS:
 		var pos:Vector2=t.SPOTS[key]
 		var point:Vector2=g.camera.unproject_position(g.floor_pos(pos,2.48))
@@ -65,31 +65,29 @@ func street():
 			h.words("!",box.get_center()+Vector2.UP*29,17,h.INK)
 		h.words(text,box.get_center(),18,h.HIGHLIGHT if key==active else h.IVORY)
 		h.zones["go_"+key]=box.grow_individual(4,14,4,50)
-	h.words("Ясный город",Vector2(44,45),38,h.IVORY,h.TITLE,0)
-	h.words("%s   ·   Ур. %d   ·   %d серебра"%[g.build.hero_name,t.level(),t.data.silver],Vector2(46,83),18,TEAL,h.BODY,0)
+	h.words("Ясный город",Vector2(24,33),36,h.IVORY,h.TITLE,0)
+	g.wild.atlas._fit(h,"%s   ·   %s   ·   %d серебра"%[g.build.hero_name,t.progress_title(),t.data.silver],Vector2(25,68),321.,18,TEAL,false,0.)
+	g.tracker.xp(h,Vector2(24,88),318.)
+	g.tracker.card(h,110.)
 	h.menu_icon("pause",Vector2(s.x-57,51))
 	h.menu_icon("sound",Vector2(s.x-130,51))
 	h.button("journal","Карта города",Vector2(s.x-292,52),208,false,58)
-	var task:=Rect2(c.x-192,23,384,69)
-	plate(task)
-	h.zones["guide"]=task
-	h.words("Ц Е Л Ь     /     "+t.PLACES[t.objective()].to_upper(),Vector2(c.x,42),14,h.GOLD)
-	h.words(t.mission(),Vector2(c.x,68),21,h.IVORY)
 	if g.notice_time>0:
 		var box:=Rect2(c.x-235,103,470,40)
 		h.draw_colored_polygon(h.bevel(box,12),Color("0b0f14bb"))
 		h.words(g.notice,box.get_center(),18,h.IVORY)
 	h.controls()
 	var focus:String=in_range if in_range!="" else active
-	var label:String=t.LABELS[focus]
+	var label:String=t.LABELS.get(focus,"Ясный город")
 	var btn:String="Говорить" if in_range!="" else "Подойти"
+	if focus=="":btn="В кварталы"
 	if focus=="gate":btn="К воротам" if in_range=="" else "Выйти"
 	h.words(label,Vector2(s.x-171,s.y-145),19,h.IVORY)
-	h.button("approach_"+focus,btn,Vector2(s.x-171,s.y-88),256,true,71)
+	h.button("track16_go" if focus=="" else "approach_"+focus,btn,Vector2(s.x-171,s.y-88),256,true,71)
 	if t.target!="":
 		h.words("Путь к цели   ·   Стик прервёт движение",Vector2(c.x,s.y-46),18,h.IVORY)
 	elif t.data.patrol==0:
-		h.words("Веди героя стиком или коснись цели",Vector2(c.x,s.y-46),19,h.IVORY)
+		h.words("Нажми на задание слева, чтобы открыть журнал",Vector2(c.x,s.y-46),19,h.IVORY)
 
 func overlay():
 	var g=h.game
@@ -144,7 +142,7 @@ func journal(c:Vector2,t,g):
 	h.words("С",base-Vector2(0,226),16,h.HIGHLIGHT)
 	h.draw_circle(base,23,Color("367787"))
 	h.draw_circle(base,23,TEAL,false,1.2,true)
-	var goal:String=t.objective()
+	var goal:String="" if g.tracker.quarter() else g.tracker.city_key(g.tracker.active())
 	for key in t.SPOTS:
 		var pin:Vector2=base+t.SPOTS[key]*11.5
 		h.gem(pin,8,h.HIGHLIGHT if key==goal else h.GOLD)
@@ -174,6 +172,6 @@ func journal(c:Vector2,t,g):
 		h.words(quests[i][0],at+Vector2(24,0),27,h.HIGHLIGHT,h.TITLE,0.)
 		h.words(quests[i][1],at+Vector2(24,32),19,h.IVORY,h.BODY,0.)
 	h.words("Ур. %d   ·   %d опыта   ·   %d серебра"%[t.level(),t.data.xp,t.data.silver],Vector2(x,c.y+115),19,TEAL)
-	h.button("guide","Идти к цели",Vector2(x,c.y+185),469,true,62)
+	h.button("guide" if g.tracker.pin==g.tracker.Pin.AUTO and goal==t.objective() else "track16_go","Идти к цели",Vector2(x,c.y+185),469,true,62)
 	h.button("atlas","Карта Друмира",Vector2(x-120,c.y+259),229,false,55)
 	h.button("resume","Закрыть",Vector2(x+120,c.y+259),229,false,55)

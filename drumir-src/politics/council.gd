@@ -83,7 +83,7 @@ func fresh():
 	damage=[]
 	danger=[]
 	for i in w.count():
-		guard.append(1+mini(3,w.level(i)/10))
+		guard.append(1+mini(3,w.tier(i)/10))
 		damage.append(0)
 		danger.append(2 if i in [7,18,28] else 0)
 	respect=[0,0,-1,0,0,0,0,-2,0]

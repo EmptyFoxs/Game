@@ -27,6 +27,7 @@ var loc:=Vector2(0,5)
 var marker:=0
 var waypoint=null
 var travel_target=null
+var guarded_route:=false
 var auto_interact:=""
 var track=[]
 var track_i:=0
@@ -90,6 +91,7 @@ func fresh():
 func count()->int:return data.NAMES.size()
 func center(i:int)->Vector2:return data.center(i)
 func level(i:int)->int:return data.LEVELS[i]
+func tier(i:int)->int:return preload("res://progression/growth.gd").tier(level(i))
 func biome(i:int)->int:return data.BIOMES[i]
 func region(p:Vector2)->int:return data.region(p)
 func hub_name(i:int)->String:return data.NAMES[i]
@@ -217,13 +219,13 @@ func check_area(p:Vector2):
 	if i!=last_area:
 		last_area=i
 		g.emit_event("reach",i)
-		if not sail():g.note(hub_name(i)+"   ·   Ур. %d–%d"%[level(i),mini(40,level(i)+4)],2.)
+		if not sail():g.note(hub_name(i)+"   ·   Ур. %d–%d"%[level(i),mini(100,level(i)+4)],2.)
 	if p.distance_squared_to(center(i))<15.*15.:
 		marker=i
 		if not visited(i):
 			known[i]=true
 			g.emit_event("visit",i)
-			var xp:=65+level(i)*4
+			var xp:int=g.town.Growth.discovery_reward(data.DISCOVERY_TIERS[i])
 			gain(xp,5,[])
 			g.note("Открыто   ·   %s    +%d опыта"%[hub_name(i),xp],3.)
 			g.sound.play("rune")
@@ -376,6 +378,20 @@ func action_label()->String:
 	var s:Dictionary=objs[focus]
 	if s.kind=="flotsam":return "Поднять сундук"
 	return "Собрать · "+data.LABELS[s.slot] if s.has("slot") else str(s.title)
+# Small flotsam can be swept up under the hull without cancelling the
+# route. The same claim path guards the map button and explicit approaches.
+func _salvage(s:Dictionary):
+	if not sail() or not available(s) or pos().distance_squared_to(s.pos)>DIST*DIST:return
+	depleted[s.key]=travel_time+SALVAGE_TIME
+	s.node.visible=false
+	if focus==s.key:focus=""
+	g.gear.add_pearl(s.pearls)
+	g.emit_event("salvage",region(s.pos))
+	gain(12,0,[])
+	g.sound.play("loot")
+	g.ring(s.pos,1.08,Color("66f4d8"),.66)
+	g.note("Жемчуг  +%d   ·   В сумке %d   ·   Для комплекта «Прилив»"%[s.pearls,g.gear.pearls],3.2)
+
 func use(selected:=""):
 	if harvest.active():return
 	refresh()
@@ -391,14 +407,7 @@ func use(selected:=""):
 	elif s.has("quest"):
 		tales.use(s.key)
 	elif s.kind=="flotsam":
-		if not sail():return
-		depleted[s.key]=travel_time+SALVAGE_TIME
-		g.gear.add_pearl(s.pearls)
-		g.emit_event("salvage",region(s.pos))
-		gain(12,0,[])
-		g.sound.play("loot")
-		g.ring(s.pos,1.08,Color("66f4d8"),.66)
-		g.note("Жемчуг  +%d   ·   В сумке %d   ·   Для комплекта «Прилив»"%[s.pearls,g.gear.pearls],3.2)
+		_salvage(s)
 	elif s.has("slot"):
 		harvest.begin(s)
 	elif s.kind=="city":
@@ -424,17 +433,18 @@ func use(selected:=""):
 	else:trade.open(s.kind,region(s.pos))
 	if active:refresh()
 func gain(xp:int,silver:int,loot:Array):
-	var before:int=g.town.level()
-	g.town.data.xp+=xp
+	var before:int=g.town.level()+g.town.mastery()
+	g.town.earn(xp)
 	g.town.data.silver+=silver
 	for i in mini(6,loot.size()):g.gear.materials[i]+=int(loot[i])
-	var n:int=g.town.level()-before
+	var n:int=g.town.level()+g.town.mastery()-before
 	if n>0:
 		g.refresh_gear()
 		g.hp=minf(g.max_hp,g.hp+g.max_hp*.24)
 		g.mana=g.max_mana
 		g.sound.play("rune")
-		g.note("Новый уровень   ·   %d"%g.town.level(),2.8)
+		var label:String="Мастерство   ·   Ранг %d"%g.town.mastery() if g.town.mastery()>0 else "Новый уровень   ·   %d"%g.town.level()
+		g.note(label,2.8)
 	g.save_game()
 
 # Only nearby chunks can intersect a move. A round body slides around the trunks
@@ -487,13 +497,15 @@ func approach(p:Vector2,end:Vector2,r:float)->Vector2:
 			if clear(p,p+direction*probe,r):return direction
 	return face
 func stop_walk():
+	guarded_route=false
 	travel_target=null
 	auto_interact=""
 	track.clear()
 	track_i=0
 	g.destination=null
-func navigate(goal:Vector2):
+func navigate(goal:Vector2,guarded:=false):
 	stop_walk()
+	guarded_route=guarded
 	travel_target=goal
 	last_route=pos()
 	track_age=0.
@@ -502,6 +514,14 @@ func follow(p:Vector2,dt:float):
 	if travel_target==null:return
 	if g.move_dir.length_squared()>.0001 or g.attack_held or g.state in ["attack","dodge","block"]:
 		stop_walk()
+		return
+	# Map and objective routes halt as soon as a hostile group engages.
+	# Intentional ground taps and close-range interactions keep their own
+	# destination. A hit will still interrupt either in take_hit().
+	if guarded_route and not sail() and danger():
+		stop_walk()
+		g.motion.stop()
+		g.note("Враги рядом · путь прерван",1.5)
 		return
 	var reach:=2.06 if auto_interact!="" else .56
 	if objs.has(auto_interact) and objs[auto_interact].has("slot"):reach=1.40
@@ -604,6 +624,9 @@ func tick(dt:float):
 	if since_scan<=0 or tales.revision!=live_revision:
 		live_revision=tales.revision
 		refresh()
+		if sail() and g.hp>0 and g.state=="run" and focus!="" and focus!=auto_interact:
+			var cargo:Dictionary=objs[focus]
+			if cargo.kind=="flotsam" and cargo.pearls==1 and p.distance_squared_to(cargo.pos)<=2.25:_salvage(cargo)
 	if not sail():tales.tick(dt)
 	if g.page!="":return
 	if g.hp>0:follow(p,dt)

@@ -120,7 +120,7 @@ func go():
 		return
 	before_xp=g.town.data.xp
 	g.damage_foe(pair[0],10000.,Vector2.ZERO,true)
-	ok(t.act=="judge" and g.town.data.xp>before_xp+430,"battle rewards")
+	ok(t.act=="judge" and g.town.data.xp>before_xp+145,"battle rewards")
 	await start(true)
 	step(15)
 	ok(t.act=="judge" and story_foes().is_empty(),"reload after battle")

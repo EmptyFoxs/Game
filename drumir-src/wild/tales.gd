@@ -194,15 +194,24 @@ func guardian_down(i:int):voyage.guardian_down(self,i)
 
 func target()->Variant:
 	if voyage.selected:return voyage.target(self)
+	return land_target()
+
+func land_target()->Variant:
 	if act=="home":return null
 	return point(_key())
 
 func label()->String:
 	if voyage.selected:return voyage.label()
+	return land_label()
+
+func land_label()->String:
 	return TRACKS[path] if act=="threads" else MILESTONE[act]
 
 func brief()->String:
 	if voyage.selected:return voyage.brief(self)
+	return land_brief()
+
+func land_brief()->String:
 	match act:
 		"post":return "Поговори с Радой"
 		"axle":return "Осмотри разбитый фургон"
@@ -228,6 +237,9 @@ func brief()->String:
 
 func detail()->String:
 	if voyage.selected:return voyage.detail(self)
+	return land_detail()
+
+func land_detail()->String:
 	match act:
 		"post":return "У заставы ждёт посыльная с письмом без адреса."
 		"axle":return "На фургоне у кромки леса висит такая же синяя печать."
@@ -245,15 +257,15 @@ func detail()->String:
 		"bell":return "Поговори с хранителями через бронзу. Решение навсегда."
 		_:return "Судьба города решена. У Рады можно перечитать развязку."
 
-func _stamp(clear_pin:=true):
+func _stamp(_clear_pin:=true):
 	revision+=1
-	if clear_pin:w.waypoint=null
+	# Keep the player’s independent map pin when changing journal tabs.
 	g.save_game()
 
 func _award(xp:int,silver:int,loot:Array,text:String):
 	revision+=1
-	w.waypoint=null
 	if g.page=="tale":back()
+	xp=g.town.Growth.side_reward(xp)
 	w.gain(xp,silver,loot.duplicate())
 	g.sound.play("reply")
 	g.note(text+"   ·   +%d опыта"%xp,3.8)
@@ -469,6 +481,7 @@ func command(cmd:String)->bool:
 	if here=="log" and id in ["city","sea"]:
 		if voyage.selected!=(id=="sea"):
 			voyage.selected=id=="sea"
+			if g.tracker.pin in g.tracker.LISTS[2]:g.tracker.pin=g.tracker.Pin.SEA if voyage.selected else g.tracker.Pin.LAND
 			w.stop_walk()
 			_stamp()
 			g.hud.zones.clear()

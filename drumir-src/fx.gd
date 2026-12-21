@@ -89,6 +89,8 @@ var trail := PackedVector3Array()
 var echo_id := 0
 var recent_hp := {}
 var clock := 0.0
+var idle:=false
+var reduced:=false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -134,6 +136,10 @@ func ramp(knots: Array, alpha: Array) -> Gradient:
 	return gradient
 
 func _process(dt: float) -> void:
+	var inactive:bool=game==null or game.page!="" or not is_instance_valid(game.hero)
+	if idle and inactive:return
+	idle=inactive
+	if not inactive:reduced=game.detail_quality()==0 or game.effects.size()>42
 	queue_redraw()
 	used = 0
 	ribbons.clear_surfaces()
@@ -151,13 +157,13 @@ func _process(dt: float) -> void:
 		for e in game.effects:
 			var t := clampf(1.-e.life/e.max,0.,1.)
 			if e.type == "lightning":
-				arcana.lightning(e,game.quality==0)
+				arcana.lightning(e,reduced)
 			elif e.type == "starlight":
-				arcana.starlight(e,game.quality==0)
+				arcana.starlight(e,reduced)
 			elif e.type == "hoarfrost":
-				arcana.hoarfrost(e,game.quality==0)
+				arcana.hoarfrost(e,reduced)
 			elif e.type == "technique":
-				arcana.technique(e,game.quality==0)
+				arcana.technique(e,reduced)
 			elif e.type == "steel":
 				ribbons.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,silk)
 				for pair in [e.a,e.b]:
@@ -168,9 +174,9 @@ func _process(dt: float) -> void:
 			elif e.type == "ring":
 				burn(e.p,Vector2.DOWN,e.radius*(1.-.91*pow(1.-t,2.6)),3,t,pigment(e.color))
 			if e.type=="signature" or e.type=="lightning" or e.type=="starlight" or e.type=="technique":
-				game.visual14.paint(arcana,e,game.quality==0)
-		game.visual14.status(arcana,game.quality==0)
-		game.elements.paint(arcana,game.quality==0)
+				game.visual14.paint(arcana,e,reduced)
+		game.visual14.status(arcana,reduced)
+		game.elements.paint(arcana,reduced)
 		arcana.finish()
 		if not game.powder_mark.is_empty():
 			burn(game.powder_mark.target,Vector2.DOWN,game.POWDER_RADIUS,1,game.powder_mark.time/game.POWDER_FLIGHT,Color("ffcb69"))
@@ -239,8 +245,9 @@ func stroke(p: Vector2, dir: Vector2, reach: float, side: int, t: float, tint: C
 	var fade := pow(1.-t,.74)
 	var start := -.88+sweep*.83*(1.-pow(1.-t,2))
 	ribbons.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,silk)
-	for i in 33:
-		var u := i/32.
+	var steps:=16 if reduced else 32
+	for i in steps+1:
+		var u := float(i)/steps
 		var bell := sin(u*PI)
 		var angle := (start+(u-.35)*sweep*1.46)*sense
 		if shield: angle = (u-.5)*2.73
@@ -421,7 +428,7 @@ func sparks(e: Dictionary, t: float) -> void:
 	var heat := pow(1.-t,1.38)
 	var level:float=e.get("height",1.08)
 	glow(project(p,level),46.,tint,heat*.58)
-	for i in 15:
+	for i in (8 if reduced else 15):
 		var angle := seed_angle+i*2.4
 		var speed := .38+.63*absf(sin(angle*7.4))
 		var age := minf(1.,t/speed)

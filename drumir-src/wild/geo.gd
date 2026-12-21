@@ -9,7 +9,10 @@ const NAMES=["Ясный город","Холм Гнолов","Костяная �
 const CELLS=[Vector2i(0,0),Vector2i(6,1),Vector2i(9,-2),Vector2i(2,10),Vector2i(-4,1),Vector2i(12,0),Vector2i(2,-4),Vector2i(0,6),Vector2i(14,3),Vector2i(-5,3),Vector2i(11,6),Vector2i(3,-7),Vector2i(-14,-6),Vector2i(-13,-2),Vector2i(-12,2),Vector2i(-6,-5),Vector2i(-3,-4),Vector2i(9,-6),Vector2i(9,-4),Vector2i(15,-7),Vector2i(13,10),
 	Vector2i(-9,5),Vector2i(-8,-9),Vector2i(-6,-8),Vector2i(-7,12),Vector2i(11,-10),Vector2i(-6,9),
 	Vector2i(0,-6),Vector2i(3,1),Vector2i(-16,-3),Vector2i(-15,6),Vector2i(-2,9),Vector2i(-5,6),Vector2i(9,2),Vector2i(13,-4),Vector2i(7,8)]
-const LEVELS=[1,5,9,12,2,15,18,21,24,28,32,36,19,12,7,23,17,26,29,34,38,4,9,14,19,25,32,8,11,14,24,26,28,31,34,38]
+# Travel awards use their original tiers so raising the endgame level
+# never makes the discovery XP cut pay more than the original award.
+const LEVELS=[1,5,12,21,2,17,18,24,14,35,38,42,70,27,13,33,15,57,46,81,97,4,15,32,50,65,88,9,12,23,41,48,53,55,83,92]
+const DISCOVERY_TIERS=[1,5,9,12,2,15,18,21,24,28,32,36,19,12,7,23,17,26,29,34,38,4,9,14,19,25,32,8,11,14,24,26,28,31,34,38]
 const BIOMES=[0,1,2,3,4,5,6,7,8,9,10,11,1,3,0,6,3,8,5,2,3,9,1,3,4,11,10,2,7,8,10,0,5,4,6,3]
 const COLORS=[Color("b8ad7a"),Color("c58555"),Color("968e88"),Color("bd8643"),Color("78ad60"),Color("82bc8f"),Color("9d92ad"),Color("dcac60"),Color("548a5c"),Color("5eb6ac"),Color("e0815d"),Color("c5e1fc")]
 const RESOURCES=[[1,3,0],[0,4,2],[0,2,3],[4,3,0],[1,2,3],[1,3,4],[4,2,5],[2,1,0],[2,1,5],[3,4,1],[0,4,5],[4,0,5]]
