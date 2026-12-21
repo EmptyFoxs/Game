@@ -190,7 +190,7 @@ func _attachment(p:Vector3,form:String,speed:float):
 func moving_parts(host:Node3D,material:ShaderMaterial)->Array:
 	var parts:=[]
 	for spec in moving:
-		var form=load("res://districts/procession.gd").new()
+		var form=get_script().new()
 		form.prepare(province)
 		form._movement(spec.form)
 		var unit:=MeshInstance3D.new()
@@ -210,6 +210,12 @@ static func animate(parts:Array,time:float):
 			"drum","facet","armillary":
 				turn=turn.rotated(Vector3.UP,t)
 				if m[2]=="facet":turn.origin.y=.12*sin(t*1.95)
+			"swarm","sparks","fountain","incense","geodes":
+				turn=turn.rotated(Vector3.UP,t)
+				turn.origin.y=(.112 if m[2]=="fountain" else .236)*sin(t*2.17)
+			"weathervane","watch":turn=turn.rotated(Vector3.UP,t)
+			"chime","shackle","catch","mirror","yarn","tassels":
+				turn=turn.rotated(Vector3.BACK,.244*sin(t)+.061*sin(1.631*t))
 			"weight":turn=turn.rotated(Vector3.BACK,.389*sin(t))
 			"skip":turn.origin=Vector3(sin(t)*2.36,.18*pow(sin(t),2),0)
 			_:turn=turn.rotated(Vector3.BACK,t)

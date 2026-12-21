@@ -174,8 +174,8 @@ static func next_goal(a:Dictionary)->Vector2:
 		RELAY:return a.home+side*stride*1.48+dir*alternating*.53
 	return a.home
 
-static func contact(g,f:Dictionary,dt:float,pos:Vector2,hero:Vector2,d:float):
-	if f.stun>0. or f.wind>0. or d<1.21 or d>7.66:return
+static func steer(f:Dictionary,pos:Vector2,hero:Vector2,d:float)->Vector2:
+	if f.stun>0. or f.wind>0. or d<1.21 or d>7.66:return Vector2.ZERO
 	var a:Dictionary=f.pack
 	var dir:=pos.direction_to(hero)
 	var flank:=dir.orthogonal()*(1. if a.member%2 else -1.)
@@ -201,7 +201,7 @@ static func contact(g,f:Dictionary,dt:float,pos:Vector2,hero:Vector2,d:float):
 			if d>2.4 and f.cool>.18 and sin(f.clock*4.0)>.22:shift=dir*1.03
 		RELAY:
 			if f.cool>.46:shift=flank*.91
-	if not shift.is_zero_approx():g.move_unit(f.node,shift*dt)
+	return shift
 
 # A resident guards the first room on every stratum. Alternate it with
 # members of existing hunting parties so replay patrols keep their variety.

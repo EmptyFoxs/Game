@@ -5,14 +5,14 @@ const Person=preload("res://residents/artisan.gd")
 const EXISTING=["citizen1","citizen2","merchant1","guard1","guard2"]
 const R=.362
 var walkers:=[]
-var route=preload("res://journey/navigation.gd").new()
+var traffic=preload("res://residents/traffic.gd").new()
+var route=traffic.nav
 var reserved:=PackedVector2Array()
 
 func clear():
 	walkers.clear()
 	reserved.clear()
-	route.grids.clear()
-	route.walls.clear()
+	traffic.clear()
 
 func _space(p:Vector2)->bool:
 	if not route.valid(p,R):return false
@@ -33,12 +33,12 @@ func _stop(target:Vector2,seed_value:int,first:Vector2)->Dictionary:
 		return {"stop":candidate,"path":path}
 	return {}
 
-func _route(l,uid:int)->Dictionary:
-	var job:=People.job(uid)
+func _route(l,uid:int,places:Array)->Dictionary:
+	var tasks:=[]
 	var stops:=PackedVector2Array()
 	var points:=PackedVector2Array()
 	var centers:=PackedVector2Array()
-	for key in People.ROUTES[job]:
+	for key in places:
 		var place:Vector2=l.sites[key].pos
 		var destination:=_stop(place,uid+stops.size()*8,l.data.start if stops.is_empty() else stops[-1])
 		if destination.is_empty():continue
@@ -46,12 +46,13 @@ func _route(l,uid:int)->Dictionary:
 		if not stops.is_empty():points.append_array(destination.path)
 		stops.append(stop)
 		centers.append(place)
+		tasks.append(key)
 		reserved.append(stop)
 	if stops.size()<2:return {}
 	var closing:PackedVector2Array=route.plan(stops[-1],stops[0],R)
 	if closing.is_empty():return {}
 	points.append_array(closing)
-	return {"stops":stops,"points":points,"centers":centers}
+	return {"stops":stops,"points":points,"centers":centers,"tasks":tasks}
 
 func populate(l,costume):
 	clear()
@@ -61,7 +62,9 @@ func populate(l,costume):
 		var site:Dictionary=l.sites[key]
 		if key in EXISTING:
 			reserved.append(site.pos)
-			if not site.node.has_meta("producer"):costume.fit(site.node,12+EXISTING.find(key))
+			if not site.node.has_meta("producer"):
+				costume.fit(site.node,12+EXISTING.find(key))
+				costume.insignia(site.node,l.region)
 			continue
 		# Only the residents' private routing grid contains these extra walls.
 		# The hero can still walk right up to any person or door.
@@ -69,7 +72,7 @@ func populate(l,costume):
 		route.walls.append(Rect2(site.pos-size*.5,size))
 	for i in 4:
 		var uid:int=l.region*4+i
-		var plan:=_route(l,uid)
+		var plan:=_route(l,uid,People.ROUTES[People.job(uid)])
 		if plan.is_empty():continue
 		var actor:=Person.new()
 		actor.name="Artisan%d"%i
@@ -77,41 +80,33 @@ func populate(l,costume):
 		actor.prepare(uid,costume)
 		var origin:Vector2=plan.stops[0]
 		var key:="neighbor_%d"%i
-		var look:Vector2=plan.centers[0]-origin
-		actor.position=Vector3(origin.x,0,origin.y)
-		actor.rotation.y=atan2(look.x,look.y)
 		l.sites[key]={"key":key,"node":actor,"pos":origin,"title":People.label(uid),"uid":uid}
-		plan.merge({"actor":actor,"key":key,"site":l.sites[key],"pause":.47+i*.81,"look":look,"next":0,"pace":People.PACE[People.job(uid)],"uid":uid})
+		traffic.add(plan,actor,l.sites[key],People.PACE[People.job(uid)],uid,.47+i*.81)
 		walkers.append(plan)
-	# Retain only the smoothed waypoints while this district is loaded.
+	# Street actors and artisans need the same collision and priority rules.
+	# A standalone street preview still runs its original short patrol loop.
+	for existing in l.streets._walkers.duplicate():
+		var places:=[]
+		for point in existing.stops:
+			for key in l.sites:
+				if l.sites[key].pos==point and not key in EXISTING and not key.begins_with("neighbor_"):
+					places.append(key)
+					break
+		var index:=EXISTING.find(existing.site.key)
+		var uid:int=144+l.region*5+index
+		var plan:=_route(l,uid,places)
+		if plan.is_empty():continue
+		l.streets._walkers.erase(existing)
+		traffic.add(plan,existing.actor,existing.site,existing.speed,uid,.32+index*.52)
+	for w in traffic.crowd:
+		var contact:=MeshInstance3D.new()
+		contact.name="Contact"
+		contact.mesh=l.g.shadow_mesh
+		contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		contact.position=Vector3.UP*.056
+		contact.scale=Vector3(.63,1.,.71)
+		w.actor.add_child(contact)
 	route.grids.clear()
 
 func tick(l,dt:float):
-	var hero:Vector2=l._pos()
-	for w in walkers:
-		var actor=w.actor
-		if not is_instance_valid(actor):continue
-		var p:Vector2=w.site.pos
-		var goal:Vector2=w.points[w.next]
-		var d2:=p.distance_squared_to(hero)
-		actor.distant=d2>117.
-		var greet:bool=d2<3.36 and l.clear_path(hero,p,.01)
-		actor.greeting=greet
-		var attending:bool=greet or (w.key==l.target and d2<25.)
-		var moving:bool=not attending and w.pause<=0.
-		var face:Vector2=hero-p if attending else (goal-p if moving else w.look)
-		if face.length_squared()>.001:
-			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(face.x,face.y),minf(1.,dt*6.4))
-		actor.walking(moving)
-		if not moving:
-			if not attending:w.pause-=dt
-			continue
-		p=p.move_toward(goal,w.pace*dt)
-		actor.position=Vector3(p.x,0,p.y)
-		w.site.pos=p
-		if p.is_equal_approx(goal):
-			w.next=(w.next+1)%w.points.size()
-			var index:int=w.stops.find(goal)
-			if index>=0:
-				w.look=w.centers[index]-p
-				w.pause=1.83+fmod(w.uid*1.83+index*2.27,3.8)
+	traffic.tick(l._pos(),l.target,dt)

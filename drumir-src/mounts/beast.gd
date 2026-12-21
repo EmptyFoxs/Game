@@ -24,6 +24,18 @@ var time:=0.
 var phase:=0.
 var weight:=0.
 var lean:=Vector2.ZERO
+var speed:=0.
+var balance:=0.
+var bend:=0.
+var course:=Vector2.ZERO
+var ground:Callable
+var prints
+var planted:=[false,false,false,false]
+var anchors:=PackedVector3Array([Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO])
+var reins:MultiMesh
+const WALK:=[.0,.5,.25,.75]
+const TROT:=[.0,.5,.5,1.]
+const CANTER:=[.0,.165,.49,.665]
 
 func build(parent:Node3D,kind:int,upgrade:int):
 	stag=kind==2
@@ -35,8 +47,12 @@ func build(parent:Node3D,kind:int,upgrade:int):
 	mount=Node3D.new()
 	mount.name="Stag" if stag else "Horse"
 	parent.add_child(mount)
+	if ground.is_valid():
+		prints=preload("res://mounts/prints.gd").new()
+		prints.setup(mount)
 	_barrel()
 	_bridle()
+	_leather()
 	_hair()
 	_limbs(false)
 	_limbs(true)
@@ -57,6 +73,12 @@ func _barrel():
 		var rear:=Vector3(.342*side,1.189,.346)
 		form.block(rear,Vector3(.038,.389,.405),cloth,Vector3(.14,0,0))
 		form.block(rear+Vector3(0,-.165,-.024),Vector3(.055,.032,.408),GOLD,Vector3(.14,0,0))
+		# Two contrasting hems and a raised lozenge on each saddlecloth.
+		for z in [-.155,.155]:
+			form.block(rear+Vector3(.022*side,.01,z),Vector3(.017,.326,.027),FLAX,Vector3(.14,0,0))
+		var badge:=rear+Vector3(.026*side,.012,0)
+		form.block(badge,Vector3(.02,.152,.152),GOLD,Vector3(PI*.25,0,0))
+		form.block(badge+Vector3(.012*side,0,0),Vector3(.018,.086,.086),cloth,Vector3(PI*.25,0,0))
 		var strap:=Vector3(side*.345,1.32,-.085)
 		form.rod(strap,strap+Vector3(.104*side,-.354,0),.021,.021,HIDE)
 		form.block(Vector3(side*.426,.946,-.14),Vector3(.167,.024,.125),GOLD)
@@ -100,15 +122,41 @@ func _bridle():
 		form.rod(ear,eye+Vector3(.028*side,-.057,.076),.032,.023,HIDE)
 		form.rod(eye+Vector3(.028*side,-.057,.076),bit,.023,.02,HIDE)
 		form.rod(bit,bit+Vector3(.045*side,0,0),.053,.052,GOLD,9)
-		var strap:=Vector3(.239*side,.408,-.505)
-		form.rod(bit,strap,.014,.017,HIDE)
-		form.rod(strap,Vector3(.15*side,.516,-.055),.017,.02,HIDE)
+		form.orb(eye+Vector3(.002*side,.077,.043),Vector3(.032,.017,.082),fur.darkened(.21),7,4)
 		if stag:_antler(ear,side)
 		if tier>1:
 			form.rod(ear+Vector3(0,0,-.088),Vector3(0,.872,-.671),.031,.028,GOLD)
 			form.rod(ear+Vector3(0,-.09,0),ear+Vector3(.164*side,.08,.28),.059,.008,cloth)
 	neck=form.place(body,"Bridle")
 	neck.position=Vector3(0,1.27,-.46)
+
+func _leather():
+	# One draw for both reins. They are attached to the bit on the moving
+	# head and to the hand targets on the saddle, not carried by the neck.
+	form.rod(Vector3.ZERO,Vector3.UP,.014,.014,HIDE,5)
+	reins=MultiMesh.new()
+	reins.transform_format=MultiMesh.TRANSFORM_3D
+	reins.mesh=form.finish()
+	reins.instance_count=10
+	var traces:=MultiMeshInstance3D.new()
+	traces.name="Reins"
+	traces.multimesh=reins
+	body.add_child(traces)
+
+func _tension():
+	for i in 2:
+		var side:=1. if i else -1.
+		var bit:Vector3=neck.transform*Vector3(.152*side,.497,-.88)
+		var hand:=SEAT+Vector3(.15*side,.31,-.52)
+		var slack:=.09-.047*weight+.025*side*bend
+		var at:=bit
+		for j in 5:
+			var t:=(j+1)*.2
+			var end:=bit.lerp(hand,t)+Vector3(.104*side,-slack,0)*sin(PI*t)
+			var axis:=Basis(Quaternion(Vector3.UP,at.direction_to(end)))
+			axis.y*=at.distance_to(end)
+			reins.set_instance_transform(i*5+j,Transform3D(axis,at))
+			at=end
 
 func _antler(ear:Vector3,side:float):
 	var base:=ear+Vector3(0,0,-.12)
@@ -142,6 +190,10 @@ func _limbs(rear:bool):
 	form.rod(Vector3.ZERO,Vector3.DOWN*b*.7,.066,.038,fur)
 	form.rod(Vector3.DOWN*b*.7,Vector3.DOWN*b,.039,.068,FLAX)
 	form.orb(Vector3.ZERO,Vector3(.072,.081,.084),fur,8,4)
+	if tier>1:
+		form.rod(Vector3.DOWN*b*.36,Vector3.DOWN*b*.57,.067,.063,cloth)
+		for band in [.38,.55]:
+			form.rod(Vector3.DOWN*b*band,Vector3.DOWN*b*(band+.045),.07,.07,GOLD)
 	var shin:=form.finish()
 	form.rod(Vector3(0,.027,0),Vector3(0,-.099,-.033),.065,.095,INK)
 	if tier>0:form.rod(Vector3(0,.044,0),Vector3(0,.015,0),.072,.075,GOLD)
@@ -150,41 +202,90 @@ func _limbs(rear:bool):
 		var hip:=Vector3(side*.19,1.026,.513 if rear else -.467)
 		legs.append([hip,a,b,form.place(mount,"Thigh",upper),form.place(mount,"Shin",shin),form.place(mount,"Hoof",hoof)])
 
-func motion(dt:float,distance:float,grade:=Vector2.ZERO)->Transform3D:
+# The step length grows with speed. Transitions move the four footfalls
+# continuously from a walk to diagonal pairs and then a leading foreleg.
+func motion(dt:float,distance:float,grade:=Vector2.ZERO,wet:=0.,snow:=0.)->Transform3D:
 	time+=dt
-	var stride:=3.95 if stag else 3.66
+	if prints:prints.advance(dt)
+	var facing:=Vector2(-mount.basis.z.x,-mount.basis.z.z)
+	var turn:=0.
+	var pace:=distance/dt if dt>0. else 0.
+	if dt<=0.:
+		planted.fill(false)
+		balance=0.
+		bend=0.
+		speed=0.
+		weight=0.
+	elif not course.is_zero_approx():
+		turn=clampf(course.angle_to(facing)/(dt*4.5),-1.,1.)
+	course=facing
+	var settling:=1.-exp(-dt*10.)
+	bend=lerpf(bend,turn*smoothstep(.45,4.4,pace),settling)
+	balance=lerpf(balance,clampf((pace-speed)*.38,-1.,1.),settling)
+	speed=lerpf(speed,pace,1.-exp(-dt*13.))
+	weight=move_toward(weight,smoothstep(.025,.74,pace),dt*10.)
+	var trot:=smoothstep(1.55,3.45,speed)
+	var gallop:=smoothstep(4.05,6.15,speed)
+	var stride:=lerpf(lerpf(1.31,2.34,trot),3.95 if stag else 3.66,gallop)
 	phase=fposmod(phase+distance/stride,1.)
-	weight=move_toward(weight,1. if distance>.0001 else 0.,dt*10.)
 	var beat:=sin(TAU*phase)*weight
-	body.position.y=.008*sin(time*2.7)+.043*beat
-	# Transfer the angle to the saddle and solve each leg to its own height.
-	# The filtered torso never snaps at a crest or rotates the hero collider.
+	var rise:=lerpf(.024*trot+.011,.055,gallop)
+	var pulse:=lerpf(-cos(2.*TAU*phase)*weight,beat,gallop)
 	var pitch:=clampf(atan(grade.x)*.58,-.174,.174)
 	var roll:=clampf(atan(grade.y)*.48,-.1,.1)
 	var rest:=Vector2(pitch,roll)
 	lean=lean.lerp(rest,1.-exp(-dt*11.)) if dt>0. else rest
-	body.rotation.x=.034*weight*cos(TAU*phase)+lean.x
-	body.rotation.z=lean.y
-	neck.rotation.x=.019*sin(time*2.07)-.052*beat
-	tail.rotation.x=-.26*weight-.073*beat
-	tail.rotation.y=.27*sin(time*3.1)
+	# Tilt around the ribcage, leaving the legs to support the weight and
+	# the rider to follow the saddle. Positive acceleration raises the head.
+	body.rotation.x=lean.x+.041*balance+.038*weight*cos(TAU*phase)*gallop
+	body.rotation.z=lean.y-.112*bend+.022*beat*(1.-gallop)
+	var pivot:=Vector3(0,1.08,0)
+	body.position=pivot-body.basis*pivot+Vector3(0,.008*sin(time*2.7)+rise*pulse,0.)
+	neck.rotation.x=.019*sin(time*2.07)-.058*pulse+.063*balance
+	neck.rotation.y=-.17*bend+.042*sin(time*1.31)*(1.-weight)
+	tail.rotation.x=-.34*weight-.082*beat
+	tail.rotation.y=.22*sin(time*(3.+.19*speed))+.4*bend
+	_tension()
+	var transform:=mount.transform
+	var local:=transform.affine_inverse()
 	for i in legs.size():
 		var leg=legs[i]
 		var rear:=i>=2
-		var cycle:=fposmod(phase+[.0,.165,.49,.665][i],1.)
-		var stance:=.74/stride
+		var offset:=lerpf(lerpf(WALK[i],TROT[i],trot),CANTER[i],gallop)
+		var cycle:=fposmod(phase+offset,1.)
+		var reach:=lerpf(.38,.43,trot)
+		var stance:=2.*reach/stride
 		var swing:=maxf(0.,(cycle-stance)/(1.-stance))
-		# World-locked hooves during stance. During flight the hoof arcs
-		# forward. Solve the knee (hind hock bends the opposite way).
-		var z:=cycle*stride-.37 if cycle<=stance else .37-.74*smoothstep(0.,1.,swing)
+		var z:=cycle*stride-reach if cycle<=stance else reach*(1.-2.*smoothstep(0.,1.,swing))
 		var hip:Vector3=body.transform*leg[0]
-		var foot:=Vector3(hip.x,.1+weight*sin(PI*swing)*.20,leg[0].z+z*weight)
-		foot.y+=clampf(grade.y*foot.x-grade.x*foot.z,-.236,.236)
+		var foot:=Vector3(hip.x,0.,leg[0].z+z*weight)
+		var touch:=cycle<=stance and weight>.66 and pace>.55
+		var strike:bool=touch and not planted[i]
+		# During stance a turning mount pivots over the planted hoof. Release
+		# an anchor if a blocked step or a hard reversal would twist a knee.
+		if touch and planted[i]:
+			var fixed:Vector3=local*anchors[i]
+			if Vector2(fixed.x-foot.x,fixed.z-foot.z).length_squared()<.047 and fixed.x*hip.x>0.:
+				foot.x=fixed.x
+				foot.z=fixed.z
+			else:touch=false
+		elif touch:anchors[i]=transform*foot
+		planted[i]=touch
+		var height:=grade.y*foot.x-grade.x*foot.z
+		if ground.is_valid():
+			var site:Vector3=transform*foot
+			height=ground.call(Vector2(site.x,site.z))-transform.origin.y
+		var lift:=weight*sin(PI*swing)
+		foot.y=.1+lift*lerpf(.125,.243,gallop)+clampf(height,-.29,.29)
+		if strike and prints and absf(height)<.29:
+			var surface:=Basis.from_euler(Vector3(atan(grade.x),0.,atan(grade.y)))
+			var mark:=Transform3D(surface,Vector3(foot.x,height+.023,foot.z))
+			prints.strike(transform*mark,speed,wet,snow)
 		var d:=hip.distance_to(foot)
 		var along:float=(leg[1]*leg[1]-leg[2]*leg[2]+d*d)/(2.*d)
-		var bend:=sqrt(maxf(0.,leg[1]*leg[1]-along*along))
+		var flex:=sqrt(maxf(0.,leg[1]*leg[1]-along*along))
 		var dir:=hip.direction_to(foot)
-		var knee:=hip+dir*along+Vector3(0,-dir.z,dir.y)*bend*(-1. if rear else 1.)
+		var knee:=hip+dir*along+Vector3(0,-dir.z,dir.y).normalized()*flex*(-1. if rear else 1.)
 		leg[3].transform=Transform3D(Basis(Quaternion(Vector3.DOWN,hip.direction_to(knee))),hip)
 		leg[4].transform=Transform3D(Basis(Quaternion(Vector3.DOWN,knee.direction_to(foot))),knee)
 		if d>leg[1]+leg[2]:
@@ -192,5 +293,5 @@ func motion(dt:float,distance:float,grade:=Vector2.ZERO)->Transform3D:
 			leg[3].scale.y=scale_y
 			leg[4].scale.y=scale_y
 		leg[5].position=foot
-		leg[5].rotation.x=-.22*weight*sin(PI*swing)
+		leg[5].rotation=Vector3(clampf(grade.x,-.3,.3)-.31*lift,0.,clampf(grade.y,-.22,.22))
 	return body.transform.translated_local(SEAT)

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Gait=preload("res://wild/packs/gait.gd")
+
 # Individual casts share the regular 66% contact frame, hit reactions, parry
 # and dodge. Everything persistent is owned by a living enemy, never a timer.
 const COLORS := {
@@ -93,7 +95,7 @@ static func flank(g,f,dt:float,here:Vector2,hero:Vector2):
 			point=g.xz(other.node.position).move_toward(hero,1.05)
 		else:continue
 		if here.distance_squared_to(point)>.4:
-			g.move_unit(f.node,here.direction_to(point)*dt*1.54)
+			Gait.suggest(g,f,dt,here.direction_to(point)*1.54)
 		return
 
 static func _healing_target(g,f,here:Vector2)->Vector2:
@@ -150,7 +152,7 @@ static func tick(g,f,dt:float):
 	if d<.08 or d>6.35:return
 	if not follow and (h.delay>0. or f.cool>.08):
 		if f.cool>.14 and d<3.6 and d>1.17 and h.role in ["shade","mantis"]:
-			g.move_unit(f.node,dir.orthogonal()*dt*1.8*h.side)
+			Gait.suggest(g,f,dt,dir.orthogonal()*1.8*h.side)
 		return
 	if not g.clear_path(here,hero,.15):return
 	var side:=dir.orthogonal()

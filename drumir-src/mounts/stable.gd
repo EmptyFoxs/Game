@@ -109,7 +109,7 @@ func cruising(axis:Vector2)->float:
 	speed=adjust_speed(speed)
 	var mounted:=is_mounted()
 	if not sea and not d.is_zero_approx():speed*=footing(incline(p,d),mounted)
-	if sea or mounted:
+	if (sea or mounted) and not d.is_zero_approx():
 		var corner:=smoothstep(.32,.96,heading.dot(d)) if not heading.is_zero_approx() else 1.
 		speed*=lerpf(.73,1.,corner)
 		if sea:
@@ -137,14 +137,17 @@ func tick(dt:float):
 	var here:Vector2=g.wild.pos()
 	var id:int=3+ship if g.wild.sail() else (saddle if is_mounted() else 0)
 	var distance:=previous.distance_to(here)
-	if dt==0. or id!=last_mode or distance>maxf(.65,25.*dt):
+	var reset:bool=dt==0. or id!=last_mode or distance>maxf(.65,25.*dt)
+	if reset:
 		momentum=0.
 		heading=Vector2.ZERO
 		distance=0.
 	elif g.state=="run" and distance>.0001:
 		var d:=previous.direction_to(here)
-		if not heading.is_zero_approx() and heading.dot(d)<.76:
-			momentum*=.3
+		if not heading.is_zero_approx():
+			# Integrate tight turns by angle, independent of touch sample rate.
+			var scrub:=maxf(0.,absf(heading.angle_to(d))-2.8*dt)
+			momentum*=exp(-.62*scrub)
 		heading=d
 		momentum=minf(1.,momentum+distance/(22. if id>=3 else 14.))
 	else:
@@ -165,6 +168,7 @@ func tick(dt:float):
 		steed=Beast.new()
 		model_id=id
 		model_tier=levels[id]
+		steed.ground=g.wild.scenery.elevation
 		steed.build(g.wild.root,id,model_tier)
 	steed.mount.visible=true
 	steed.mount.transform=g.hero.transform
@@ -172,8 +176,9 @@ func tick(dt:float):
 	var forward:Vector2=g.xz(-g.hero.transform.basis.z)
 	var right:Vector2=g.xz(g.hero.transform.basis.x)
 	var grade:=Vector2(incline(here,forward),incline(here,right))
-	var seat:Transform3D=steed.motion(dt,distance,grade)
-	g.hero.sit(dt,seat,true,-(steed.body.rotation.x-steed.lean.x)*20.,steed.weight)
+	var seat:Transform3D=steed.motion(0. if reset else dt,distance,grade,g.wild.climate._wet,g.wild.climate._snow)
+	var sway:float=clampf(steed.bend-(steed.body.rotation.x-steed.lean.x)*12.,-1.2,1.2)
+	g.hero.sit(dt,seat,true,sway,steed.weight)
 
 func open():
 	if g.page!="" or not g.has_save:return

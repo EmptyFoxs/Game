@@ -48,12 +48,25 @@ var arts=Arts.new()
 var sheet=Sheet.new()
 var tab:=0
 var socket:=0
+const Instincts=preload("res://talents/instincts.gd")
+const TRAITS=Instincts.DATA
+var instinct=Instincts.new()
+var traits:=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]]
+var spare_moves:=[[0,1],[0,1],[0,1],[0,1]]
+var spare_traits:=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]]
+var kit:=[0,0,0,0]
+var leaf:=0
 
 func fresh():
 	selected=-1
 	points=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]]
 	loadout=[[0,1],[0,1],[0,1],[0,1]]
+	traits=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]]
+	spare_moves=[[0,1],[0,1],[0,1],[0,1]]
+	spare_traits=[[-1,-1],[-1,-1],[-1,-1],[-1,-1]]
+	kit=[0,0,0,0]
 	tab=0
+	leaf=0
 	socket=0
 	reset_combat()
 
@@ -76,12 +89,27 @@ func read_save(cfg:ConfigFile):
 		var b:=_value(cfg,"s%d1"%branch,1)
 		if unlocked(a) and unlocked(b) and a!=b:loadout[branch]=[a,b]
 
+		var x:=_value(cfg,"r%d0"%branch,0)
+		var y:=_value(cfg,"r%d1"%branch,1)
+		if unlocked(x) and unlocked(y) and x!=y:spare_moves[branch]=[x,y]
+		kit[branch]=1 if _value(cfg,"k%d"%branch,0)==1 else 0
+		for pair in 2:
+			var dest:Array=traits[branch] if pair==0 else spare_traits[branch]
+			for j in 2:
+				var value:=_value(cfg,"t%d%d%d"%[branch,pair,j],-1)
+				if trait_slot(j) and trait_ready(value) and value not in dest:dest[j]=value
+
 func write(cfg:ConfigFile):
 	cfg.set_value("talents","branch",selected)
 	cfg.set_value("talents","job",g.build.job)
 	for branch in 4:
 		for i in 3:cfg.set_value("talents","p%d%d"%[branch,i],points[branch][i])
-		for i in 2:cfg.set_value("talents","s%d%d"%[branch,i],loadout[branch][i])
+		cfg.set_value("talents","k%d"%branch,kit[branch])
+		for i in 2:
+			cfg.set_value("talents","s%d%d"%[branch,i],loadout[branch][i])
+			cfg.set_value("talents","r%d%d"%[branch,i],spare_moves[branch][i])
+			cfg.set_value("talents","t%d0%d"%[branch,i],traits[branch][i])
+			cfg.set_value("talents","t%d1%d"%[branch,i],spare_traits[branch][i])
 
 func branch_id(branch:int)->int:
 	return g.build.job*2+branch%2+(6 if branch>=2 else 0)
@@ -108,10 +136,45 @@ func rank(i:int)->int:
 	return points[selected][i] if selected!=-1 else 0
 
 func id_for(index:int)->int:
+	if index>=7:return branch_id((selected+index-6)%4)
+	if index>=4:return 21+g.build.job*3+index-4
 	return active() if index==0 else 12+g.build.job*3+index-1
 
+func need(index:int)->int:
+	return 8 if index>=7 else Arts.NEED[index]
+
 func unlocked(index:int)->bool:
-	return index in range(4) and g.town.level()>=Arts.NEED[index]
+	return index in range(10) and g.town.level()>=need(index)
+
+func trait_id(i:int)->int:
+	return i if i<3 else i+g.build.job*3
+
+func trait_slot(slot:int)->bool:
+	return slot in range(2) and g.town.level()>=Instincts.UNLOCK[slot]
+
+func trait_ready(index:int)->bool:
+	return index in range(6) and g.town.level()>=TRAITS[trait_id(index)][3]
+
+func has_trait(id:int)->bool:
+	if selected<0:return false
+	for n in 2:
+		var choice:int=traits[selected][n]
+		if choice>=0 and trait_id(choice)==id and trait_ready(choice) and trait_slot(n):return true
+	return false
+
+func _kit(n:int):
+	if n==kit[selected]:return
+	kit[selected]=n
+	var old:Array=loadout[selected]
+	loadout[selected]=spare_moves[selected]
+	spare_moves[selected]=old
+	old=traits[selected]
+	traits[selected]=spare_traits[selected]
+	spare_traits[selected]=old
+	instinct.clear_combo()
+	_restore_delays()
+	socket=0
+	leaf=0
 
 func equipped(slot:int)->bool:
 	return selected>=0 and slot in range(2) and g.town.level()>=Arts.CHARGE[slot] and unlocked(loadout[selected][slot])
@@ -125,12 +188,12 @@ func skill_name(slot:int)->String:
 func skill_icon(slot:int)->int:
 	return Arts.MOVES[skill_id(slot)][1]
 
-func empowered_ray()->bool:
-	if arts.charge_time<=0. or active()!=STORM or not can_fight():return false
-	var slot:int=loadout[selected].find(1)
+func empowered_ray(id:=15)->bool:
+	if arts.charge_time<=0. or selected<0 or g.build.job!=1 or id not in [15,26] or not can_fight():return false
+	var slot:int=loadout[selected].find(1 if id==15 else 6)
 	if not equipped(slot) or cd[slot]>0. or g.mana<cost(slot):return false
 	var origin:Vector2=g.xz(g.hero.position)
-	var radius:float=Arts.MOVES[15][4]
+	var radius:float=Arts.MOVES[id][4]
 	for foe in g.foes:
 		if not arts.charged(foe):continue
 		var pos:Vector2=g.xz(foe.node.position)
@@ -139,17 +202,20 @@ func empowered_ray()->bool:
 
 func medallion(h,at:Vector2,radius:float,id:int,tint:Color):
 	h.medallion(at,radius,Arts.MOVES[id][1],tint)
-	if id in [STORM,15]:sheet.sigil(h,at,radius,id==STORM)
+	if id>=21:sheet.emblem(h,at,radius,id-21,Arts.COLORS[id])
+	elif id in [STORM,15]:sheet.sigil(h,at,radius,id==STORM)
 	# Match the countdown next to the enemy's health. Keep the hint dark
 	# when the charged foe has died or moved behind cover or out of range.
-	if id==15 and empowered_ray():
+	if id in [15,26] and empowered_ray(id):
 		var end:float=TAU*arts.charge_time/Arts.CHARGE_SECONDS-PI*.5
 		h.draw_arc(at,radius+5.,-PI*.5,end,42,TINT[STORM],3.5,true)
 		h.draw_circle(at+Vector2.from_angle(end)*(radius+5.),4.,h.IVORY,true,-1.,true)
 
 func skill_tint(slot:int)->Color:
 	if selected<0:return Color("918578")
-	return TINT[active()] if loadout[selected][slot]==0 else Color("ffd692")
+	var id:=skill_id(slot)
+	if id<12:return TINT[id]
+	return Arts.COLORS.get(id,Color("ffd692"))
 
 func cost(slot:int)->int:
 	return Arts.MOVES[skill_id(slot)][2]
@@ -173,6 +239,7 @@ func cast(slot:int)->bool:
 		return false
 	if not arts.use(self,slot):return false
 	ready_at[skill_id(slot)]=clock+cd[slot]
+	instinct.cast(self,slot)
 	if active()==ALCHEMY:
 		g.powder_cd=maxf(0.,g.powder_cd-1.-.3*rank(0))
 		if g.hp>0:g.hp=minf(g.max_hp,g.hp+3.*rank(2))
@@ -180,7 +247,7 @@ func cast(slot:int)->bool:
 
 func received(amount:float)->float:
 	if active()==BANNER:amount*=1.-.03*rank(0)
-	return amount*(.55 if arts.ward>0 else 1.)
+	return instinct.protect(self,amount)*(.55 if arts.ward>0 else 1.)
 
 func outgoing(f,amount:float)->float:
 	match active():
@@ -194,6 +261,7 @@ func outgoing(f,amount:float)->float:
 	return arts.outgoing(f,amount)
 
 func reset_combat():
+	instinct.reset()
 	arts.clear()
 	cd=[0.,0.]
 	clock=0.
@@ -211,6 +279,7 @@ func _restore_delays():
 
 func tick(dt:float):
 	_recover(dt)
+	instinct.tick(dt)
 	arts.tick(g,dt)
 
 func _assign(index:int):
@@ -233,21 +302,40 @@ func command(cmd:String)->bool:
 	if g.page!="talents":return true
 	var i:=cmd.right(1).to_int()
 	if cmd in ["talent_path0","talent_path1","talent_path2","talent_path3"]:
-		if selected!=i:arts.clear()
+		if selected!=i:
+			arts.clear()
+			instinct.clear_combo()
+			socket=0
+			leaf=0
 		selected=i
 		_restore_delays()
 	elif cmd=="talent_stats":tab=0
 	elif selected<0:return true
-	elif cmd=="talent_spells":
-		tab=1
+	elif cmd in ["talent_spells","talent_traits"]:
+		tab=1 if cmd=="talent_spells" else 2
+		leaf=0
 		socket=0
+	elif cmd in ["talent_kit0","talent_kit1"]:_kit(i)
+	elif cmd in ["talent_leaf0","talent_leaf1","talent_leaf2"]:
+		if tab==1 or (tab==2 and i<2):leaf=i
 	elif cmd in ["talent_slot0","talent_slot1"]:
-		if equipped(i):socket=i
-	elif cmd in ["talent_skill0","talent_skill1","talent_skill2","talent_skill3"]:
+		if (tab==1 and equipped(i)) or (tab==2 and trait_slot(i)):socket=i
+	elif cmd=="talent_remove":
+		if tab!=2 or not trait_slot(socket):return true
+		traits[selected][socket]=-1
+		instinct.clear_combo()
+	elif cmd=="talent_trait"+str(i):
+		if tab!=2 or not trait_ready(i) or not trait_slot(socket):return true
+		var arr:Array=traits[selected]
+		if arr[1-socket]==i:arr[1-socket]=arr[socket]
+		arr[socket]=i
+		instinct.clear_combo()
+	elif cmd=="talent_skill"+str(i):
 		if tab!=1 or not unlocked(i) or not equipped(socket):return true
 		_assign(i)
 	elif cmd=="talent_none":
 		selected=-1
+		instinct.clear_combo()
 		arts.clear()
 		_restore_delays()
 		tab=0
@@ -260,7 +348,7 @@ func command(cmd:String)->bool:
 			if rank(i)==0:return true
 			points[selected][i]-=1
 	else:return false
-	if not cmd in ["talent_stats","talent_spells","talent_slot0","talent_slot1"]:g.save_game()
+	if not cmd in ["talent_stats","talent_spells","talent_traits","talent_slot0","talent_slot1"] and not cmd.begins_with("talent_leaf"):g.save_game()
 	g.hud.queue_redraw()
 	return true
 
@@ -274,6 +362,7 @@ func swing_speed()->float:
 	return amount
 
 func on_parry():
+	instinct.parry(self)
 	if active()==BANNER:
 		_recover(1.+.3*rank(1))
 		g.hp=minf(g.max_hp,g.hp+3.*rank(2))
@@ -294,6 +383,7 @@ func on_parry():
 
 func blade_damage(f,chain:int,echo:bool,damage:float)->float:
 	if echo:return damage
+	damage=instinct.blade(self,f,chain,damage)
 	match active():
 		BREAKER:
 			if f.kind=="boss":damage*=1.+.06*rank(1)
@@ -318,6 +408,7 @@ func bolt_damage(damage:float,echo:bool)->float:
 	return damage*(1.+.18*rank(0)) if echo and active()==SHADE else damage
 
 func on_bolt(f,amount:float,echo:bool,weak:bool):
+	instinct.bolt(self,echo,weak)
 	if not weak and not echo:
 		if active()==FROST:
 			_recover(.1*rank(2))

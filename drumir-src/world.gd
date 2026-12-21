@@ -106,6 +106,7 @@ var domain=preload("res://domain/domain.gd").new()
 var frontier=preload("res://frontier/frontier.gd").new()
 var dangers=preload("res://dangers/events.gd").new()
 var stable=preload("res://mounts/stable.gd").new()
+var folio=preload("res://journey/folio.gd").new()
 var region_book=preload("res://journey/region_book.gd").new()
 var locals=preload("res://journey/locations.gd").new()
 var trail=preload("res://chronicle/trail.gd").new()
@@ -135,6 +136,7 @@ func tune_rendering():
 func _ready():
 	town.g=self
 	paths.g=self
+	folio.g=self
 	trail.g=self
 	trail.ai.g=self
 	gear.g=self
@@ -254,6 +256,7 @@ func menu_back()->bool:
 		wild.harvest.cancel()
 		return true
 	match page:
+		"folio":folio.back()
 		"region_book":region_book.back()
 		"adventure","keep","justice":domain.back()
 		"frontier":frontier.back()
@@ -614,6 +617,7 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	hp=max_hp
 	potions=3+town.data.bag
 	hero=make_actor("hero",town.last_position if city else [Vector2(-3.85,14.9),Vector2(0,8.0),Vector2(0,-6.96),Vector2(0,-8.4)][stage])
+	hero.ground_height=func(p:Vector2)->float:return wild.scenery.elevation(p) if wild.active and not wild.sail() else 0.
 	hero.outfit(build.race,build.job,build.dye)
 	if has_save:gear.apply()
 	face=Vector2.LEFT if city else FORWARD
@@ -662,7 +666,7 @@ func panel(name:String):
 	page=name
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	visible=hud.cover==null or name not in ["title","prologue"]
-	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book"]
+	get_tree().paused=page.begins_with("trail_") or page in ["talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
 	hud.queue_redraw()
 
 func command(cmd:String):
@@ -673,6 +677,9 @@ func command(cmd:String):
 	if wild.harvest.active() and cmd not in ["pause","sound","title"]:return
 	sound.play("ui")
 	if resolving:return
+	if page=="folio" or cmd.begins_with("folio_"):
+		folio.command(cmd)
+		return
 	if page=="region_book":
 		region_book.command(cmd)
 		return
@@ -1122,6 +1129,7 @@ func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false):
 	sound.play("crystal")
 	var close=intercept(p,hand)
 	if close!=null:
+		damage=paths.instinct.bolt_power(paths,close,damage,is_echo,weak)
 		damage_foe(close,damage,dir,heavy)
 		paths.on_bolt(close,damage,is_echo,weak)
 		if gift==2:hp=minf(max_hp,hp+4.5)
@@ -1166,6 +1174,7 @@ func update_spells(dt:float):
 		bolt.left-=travel
 		var victim=intercept(previous,bolt.p)
 		if victim!=null:
+			bolt.damage=paths.instinct.bolt_power(paths,victim,bolt.damage,bolt.echo,bolt.weak)
 			damage_foe(victim,bolt.damage,bolt.dir,bolt.heavy)
 			paths.on_bolt(victim,bolt.damage,bolt.echo,bolt.weak)
 			if gift==2:hp=minf(max_hp,hp+4.5)
@@ -1209,6 +1218,7 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 	if f.hp<=0:
 		f.dead=true
 		f.clock=0
+		paths.instinct.kill(paths)
 		frontier.kill(f)
 		if wild.active:wild.packs.kill(f)
 		elif locals.active:locals.kill(f)
@@ -1329,6 +1339,7 @@ func parry():
 func evade():
 	if not (wild.active or locals.hostile()) or state!="dodge" or phase>.54 or counter_time>0:return
 	counter_time=2.2
+	paths.instinct.dodge(paths)
 	var p:=xz(hero.position)
 	ring(p,1.42,Color("79f2e4"),.5)
 	floating.append({"p":p,"text":"Уклонение  ·  +50% к удару","life":1.1,"color":Color("88ffdc")})
@@ -1597,6 +1608,7 @@ func update_foe(f,dt:float):
 	if dist<=reach and f.cool<=0 and allowed:
 		windup(f,dir)
 		return
+	if wild.active and wild.packs.pursue(f,dt,p,h,reach,allowed):return
 	var walk:=Vector2.ZERO
 	if dist>reach*.93 or not allowed:walk=direction_to(p,h,body_radius(f.node))
 	elif archer and dist<3.1 and f.cool>.4:walk=-dir*.56
@@ -1644,6 +1656,7 @@ func update_camera(dt:float):
 		target_lens=maxf(target_lens,zoom_to*1.16)
 	lens=lerpf(lens,target_lens,1.0-exp(-dt*(4.6 if lens<target_lens else 2.1)))
 	var point:Vector3=hero.position+Vector3(0,.56,-1.18*lens)
+	if locals.active and locals.kind=="memory":point+=Vector3(0,2.51,-1.08)
 	if hud.touch and not in_city and not title and keeper==null:
 		# A constant screen-space allowance for the control cluster. Never track a foe.
 		var border:=1.-smoothstep(1.7,2.25,ratio)
@@ -1656,6 +1669,7 @@ func update_camera(dt:float):
 	else:point=camera_target
 	var offset:Vector3=away*16.0+Vector3.UP*14.0
 	if title:offset=away*7.75+Vector3.UP*4.35
+	elif locals.active and locals.kind=="memory":offset*=1.08*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
 	elif locals.active and locals.kind in ["city","estate"]:offset*=1.095*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
 	elif in_city:offset*=.80*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
 	else:offset*=.814*lens*clampf(1.49/maxf(.5,ratio),1,1.33)

@@ -4,7 +4,8 @@ const Ship=preload("res://mounts/ship.gd")
 var life=preload("res://wild/wildlife.gd").new()
 var boat:Node3D
 var ocean:MeshInstance3D
-var wake:MeshInstance3D
+var wake
+var last_pos:=Vector2.ZERO
 var mode:=false
 var style:ShaderMaterial
 var vessel
@@ -43,21 +44,15 @@ func _launch(g):
 	vessel=Ship.new()
 	vessel.build(ocean.get_parent(),hull,tier)
 	boat=vessel.boat
-	wake=MeshInstance3D.new()
-	var mark:=PlaneMesh.new()
-	mark.size=Vector2(3.2+hull*.6,5.9+hull*.8)
-	wake.mesh=mark
-	wake.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var foam:=ShaderMaterial.new()
-	foam.shader=load("res://wild/wake.gdshader")
-	wake.material_override=foam
-	boat.add_child(wake)
-	wake.position=Vector3(0,-.045,.72)
+	wake=preload("res://mounts/trail.gd").new()
+	wake.setup(boat,Ship.BEAM[hull],Ship.LENGTH[hull],style.get_shader_parameter("grain"))
+	last_pos=g.wild.pos()
 
 func update(g,pos:Vector2,sailing:bool,dt:float):
 	ocean.position=Vector3(pos.x,-.08,pos.y)
 	if sailing:
 		g.hero.position.y=0.
+		if not mode:last_pos=pos
 	if sailing!=mode or (sailing and hull!=g.stable.ship):
 		mode=sailing
 		life.sea(mode)
@@ -79,6 +74,7 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 			style.set_shader_parameter("hull_span",Vector2.ZERO)
 			if is_instance_valid(boat):
 				vessel.dock()
+				wake.erase()
 				boat.hide()
 			g.hero.pose(0.,"idle",0.)
 			g.note("Суша   ·   Судно у берега",1.3)
@@ -87,9 +83,17 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 	boat.visible=true
 	var underway:bool=g.state=="run"
 	var forward:Vector2=g.xz(-g.hero.transform.basis.z).normalized()
-	var motion:Transform3D=vessel.motion(dt,underway,pos,forward)
+	var distance:=pos.distance_to(last_pos)
+	last_pos=pos
+	if dt<=0. or distance>maxf(1.,25.*dt):
+		distance=0.
+		wake.erase()
+		vessel.dock()
+	var speed:=distance/maxf(dt,.001)
+	var storm:float=clampf(g.wild.climate._rain+.69*g.wild.climate._snow,0.,1.)
+	var motion:Transform3D=vessel.motion(dt,underway,pos,forward,storm,g.wild.travel_time,speed)
 	boat.transform=g.hero.transform*motion
 	var keel:=boat.basis.z
 	style.set_shader_parameter("keel",Vector4(pos.x,pos.y,keel.x,keel.z))
-	wake.visible=underway
+	wake.advance(dt,pos,forward,vessel.force,storm)
 	g.hero.sit(dt,motion.translated_local(Ship.SEAT),false,vessel.steering,vessel.force)

@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b171e">
+<title>Эхо Друмира 0.13.0 — 36 городов, книги и умения</title>
+<meta name="description" content="Сравни 36 областей Эха Друмира до и после обновления. Найди знакомые по книгам места, покупателя для груза и свой набор боевых умений.">
+<link rel="icon" href="index.icon.png">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--night:#0a151c;--ink:#fbefd9;--gold:#f9cc88;--pale:#c1d2d9;--faint:#a0b8c0;--aqua:#92dcc8;--line:#deb77642;--hair:#b7d6df29;--face:Georgia,"Times New Roman",serif}
+html{scroll-padding-top:20px;background:var(--night)}
+body{margin:0;font:16px/1.55 system-ui,sans-serif;color:var(--ink);background:radial-gradient(ellipse 77% 710px at 13% 275px,#1e4044,transparent),radial-gradient(ellipse 57% 680px at 103% 47%,#18333e,transparent),linear-gradient(120deg,#0b171e,#0b141d 75%,#112831)}
+nav,main,footer{width:min(92%,1240px);margin:auto}
+nav,.brand,.links,.actions,footer,.heading,.picker,.caption,.quick,.buttons,.viewer-head{display:flex;align-items:center;gap:14px}
+nav,footer,.heading,.caption,.viewer-head{justify-content:space-between}
+header{border-bottom:1px solid var(--line);background:#07121ab3}
+nav{padding:16px 0;font-size:15px}
+a,button,select,input{touch-action:manipulation}
+a{color:var(--gold);text-underline-offset:4px;text-decoration:none}
+a:hover,.links a:hover,.quick button:hover{color:#fff3da;text-decoration:underline}
+button,select{cursor:pointer;color:var(--ink);background:none;font:inherit;border:0;padding:0}
+option{background:#162c35;color:var(--ink)}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
+.brand{font:26px/1 var(--face);color:var(--ink);letter-spacing:-.03em;gap:10px}
+.brand img{border-radius:10px;border:1px solid #e0bd8659}
+.links{gap:clamp(18px,2.3vw,36px)}
+.links a{display:block;color:#d5e1e2;padding:8px 0}
+.actions{gap:10px}
+.actions a,.picker button,.buttons button,.viewer-head button{display:inline-flex;align-items:center;justify-content:center;border-radius:7px;border:1px solid #e2c48e6b;background:#162932;font-weight:600;min-height:44px;padding:8px 20px}
+.actions a:hover,.picker button:hover,.buttons button:hover,.viewer-head button:hover{background:#23414a;border-color:var(--gold);text-decoration:none}
+.actions .play{background:linear-gradient(#ffe6b1,#dca667);color:#1f180f;border-color:#ffdb9c}
+.actions .play:hover{background:#ffe3aa}
+section,footer{border-bottom:1px solid var(--line);padding:clamp(38px,4.8vw,70px) 0}
+section:first-child{padding-top:clamp(30px,3.1vw,48px)}
+.eyebrow,.tag,.source,.counter,.level{font:650 12px/1.4 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.145em;color:var(--gold)}
+.eyebrow{display:flex;gap:13px;align-items:center}
+.eyebrow:before{content:"";width:7px;height:7px;margin-left:2px;border:1px solid var(--gold);box-shadow:inset 0 0 0 2px #163139;background:var(--gold);transform:rotate(45deg)}
+h1,h2,h3{margin:10px 0 16px;font:400 clamp(35px,4vw,54px)/1.08 var(--face);letter-spacing:-.032em;text-wrap:balance}
+h1{font-size:clamp(48px,5.2vw,74px);margin:8px 0 0}
+h3{font-size:clamp(25px,2.25vw,33px);margin:6px 0 11px}
+p{margin:0;color:var(--pale);text-wrap:pretty}
+p+p{margin-top:.85em}
+strong{font-weight:600;color:var(--ink)}
+.heading{align-items:flex-end;margin-bottom:25px}
+.picker{gap:8px;padding-bottom:5px}
+.counter{margin-right:9px;letter-spacing:.06em;font-size:14px;font-variant-numeric:tabular-nums}
+.picker button,.viewer-head button{width:46px;height:46px;padding:0;color:var(--gold)}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pick{position:relative;width:clamp(264px,21vw,315px);color:var(--gold)}
+.pick svg{position:absolute;pointer-events:none;right:14px;top:calc(50% - 9px)}
+select{appearance:none;-webkit-appearance:none;font:500 17px/1.25 system-ui,sans-serif;width:100%;height:46px;border-radius:7px;border:1px solid #dbb37880;background:#152c35;padding:0 36px 0 14px;white-space:nowrap;text-overflow:ellipsis}
+.atlas,.split,.pair,.triptych{display:grid;align-items:center;gap:clamp(26px,3vw,46px);grid-template-columns:minmax(0,1.9fr) minmax(333px,1fr)}
+.atlas{align-items:start}
+figure,article{margin:0;min-width:0}
+.stage,.preview,video{display:block;position:relative;border:1px solid #edc88985;background:#10212a;overflow:hidden;border-radius:9px;aspect-ratio:16/9;width:100%;box-shadow:0 10px 32px #01070a56}
+#holder{aspect-ratio:16/9}
+.stage{--pos:38%;user-select:none;-webkit-user-select:none;isolation:isolate}
+.stage:focus-within{outline:3px solid var(--aqua);outline-offset:3px}
+.stage img,.preview img{width:100%;height:100%;display:block;object-fit:cover}
+.stage img{position:absolute;inset:0;pointer-events:none}
+.before,.after{position:absolute;inset:0}
+.before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.after{clip-path:inset(0 0 0 var(--pos))}
+.tag{position:absolute;top:14px;padding:7px 11px;border:1px solid #c9d5d759;border-radius:5px;color:white;background:#09131edf;letter-spacing:.06em;font-size:11px}
+.before .tag{left:14px}
+.after .tag{right:14px;color:var(--gold);border-color:#f6cb8188}
+.divider{position:absolute;inset-block:0;left:var(--pos);width:2px;transform:translateX(-50%);background:#fff3d2;box-shadow:0 0 5px #080e13aa}
+.grip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;color:#ffdf9c;width:46px;height:46px;border-radius:50%;background:#10212af5;border:2px solid #fff0c6;box-shadow:0 2px 10px #0008}
+#range{position:absolute;display:block;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+#range:hover+.divider .grip{background:#254854}
+.caption,figcaption{color:var(--faint);font-size:14px;margin-top:10px}
+.caption{gap:10px;margin-top:5px}
+.caption button{color:var(--gold);display:inline-flex;align-items:center;gap:6px;min-height:42px;white-space:nowrap}
+.source{color:var(--aqua);font-size:11px}
+.details{display:grid;gap:18px;font-size:15px;line-height:1.5}
+.details>div+div{padding-top:17px;border-top:1px solid var(--line)}
+.details cite{display:block;font:14px/1.45 system-ui,sans-serif;margin-top:8px;color:var(--gold)}
+.details p{margin-top:7px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 17px;margin:0}
+dt{color:var(--faint)}
+dd{margin:0}
+#buyer{display:inline;color:var(--gold);text-align:left;text-decoration:underline;text-decoration-color:#d4af6873;text-underline-offset:4px}
+#buyer:hover{color:var(--ink)}
+.quick{gap:9px 22px;flex-wrap:wrap;margin-top:22px;color:var(--faint);font-size:14px}
+.quick button{padding:6px 0;color:var(--gold);border-bottom:1px solid transparent}
+.quick button[aria-pressed=true]{color:var(--aqua);border-color:currentColor}
+.split{grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:5%}
+.pair,.triptych{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;align-items:start;margin-top:28px}
+.triptych{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.preview{cursor:zoom-in}
+.preview:hover{border-color:var(--gold)}
+.preview:after{content:"↗";position:absolute;right:10px;bottom:10px;width:34px;height:34px;display:grid;place-items:center;border-radius:5px;border:1px solid #fbdda58c;background:#08111ae0;color:var(--gold);font:21px/1 system-ui,sans-serif}
+.triptych figcaption,.pair figcaption{font-size:15px;color:var(--pale)}
+.triptych h3{margin-top:17px}
+video{object-fit:contain}
+.steps{padding:0;margin:25px 0 0;display:grid;gap:11px;list-style:none}
+.steps li{display:grid;grid-template-columns:66px 1fr;gap:12px;color:var(--pale)}
+.level{letter-spacing:.045em;font-size:14px;padding-top:3px;color:var(--aqua)}
+details{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:30px}
+summary{cursor:pointer;color:var(--gold);padding:17px 1px;font-weight:600}
+summary:hover{color:var(--ink)}
+.buttons{gap:7px;flex-wrap:wrap;margin:6px 0 15px}
+.buttons button{font-size:15px;padding:10px 16px}
+.buttons button[aria-pressed=true]{background:#e9c386;border-color:#ffdb9c;color:#1f180f}
+#catalogue{margin-top:20px;padding-bottom:24px}
+#skills .ranks{margin:0 0 23px;font-size:15px}
+#catalogue h3{margin-top:24px}
+#catalogue ul{padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:0 30px;margin:0}
+#catalogue li{border-top:1px solid var(--hair);padding:12px 0;font-size:15px}
+#catalogue strong{margin-right:12px}
+#catalogue span{color:var(--aqua);white-space:nowrap;font-size:14px}
+#catalogue p{margin-top:3px}
+footer{border-bottom:0;font-size:15px;color:var(--faint);padding:25px 0 38px;flex-wrap:wrap}
+dialog{background:#0d1d26;color:var(--ink);border:1px solid #e1b9738c;border-radius:11px;padding:0;width:min(96vw,1600px,calc(164dvh - 110px));max-width:96vw;max-height:98dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#02070aeb}
+body:has(dialog[open]){overflow:hidden}
+.viewer-head{padding:6px 8px 6px 16px}
+.viewer-head button{font-size:25px}
+#zoom{display:block;width:100%;height:auto}
+#zoom[hidden]{display:none}
+dialog .stage{border:0;border-radius:0}
+dialog .stage:focus-within{outline-offset:-3px}
+@media(max-width:1060px){
+ nav{gap:9px;font-size:14px}.links{gap:15px}.brand{font-size:23px}.actions a{padding:8px 14px}
+ .atlas{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:25px}
+ .caption{font-size:13px}.details{gap:13px}.details>div+div{padding-top:13px}
+ .quick{gap:6px 17px}.split{gap:28px}
+}
+@media(max-width:940px){
+ nav{flex-wrap:wrap;padding:11px 0 3px;gap:3px}.links{order:3;width:100%;justify-content:space-between;gap:8px}
+ .heading{align-items:start;flex-direction:column;gap:20px;margin-bottom:16px}
+ .picker{padding:0;width:100%}.pick{flex:1;min-width:0}
+ .atlas,.split{grid-template-columns:1fr;gap:20px}
+ .details{font-size:16px;grid-template-columns:1fr 1fr;gap:20px}
+ .details>div+div{padding:0;border:0}
+ .details>div:last-child{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px}
+ dl{grid-template-columns:auto 1fr auto 1fr}
+ .caption{font-size:14px}.triptych{gap:15px}.buttons button{font-size:14px}
+}
+@media(max-width:690px){
+ body{font-size:15px}.brand{font-size:21px;gap:7px}.brand img{width:32px;height:32px}
+ .actions{gap:7px}.actions a{padding:7px 11px;min-height:41px;font-size:14px}
+ .links{gap:5px;font-size:13px}.links a{padding:11px 0}
+ section:first-child{padding-top:24px}.eyebrow{font-size:11px}
+ h1{font-size:clamp(38px,10vw,52px)}h3{margin-top:7px}
+ .counter{display:none}.picker{gap:6px}.picker button{width:44px}
+ .pick select{padding:0 26px 0 11px;font-size:16px}.pick svg{right:8px}
+ .tag{font-size:10px;padding:4px 7px;top:8px}.before .tag{left:8px}.after .tag{right:8px}
+ .grip{width:38px;height:38px}.caption{font-size:13px;margin-top:2px}
+ .details,.pair,.triptych,#catalogue ul{grid-template-columns:1fr}
+ .details{font-size:15px;gap:17px}.details>div+div{padding-top:15px;border-top:1px solid var(--line)}
+ .atlas{gap:13px}dl{grid-template-columns:auto 1fr}.quick{margin-top:16px;gap:5px 15px}
+ .quick span{width:100%}.triptych{gap:26px}.buttons{gap:5px}.buttons button{padding:8px 10px}
+ .viewer-head{font-size:14px}.viewer-head button{height:40px;width:40px;min-height:40px}
+ footer{font-size:14px}
+}
+@media(max-width:400px){
+ .brand{font-size:20px}.brand img{width:28px;height:28px}.actions a{font-size:13px;padding:7px 9px}.links{font-size:12px}
+ .buttons button{font-size:13px;padding-inline:8px}.caption button{gap:4px}.caption{font-size:12px}
+}
+@media(max-width:355px){
+ .brand{font-size:18px}.brand img{display:none}.actions{gap:5px}.actions a{padding:7px 8px;font-size:12px}.links{font-size:11px}
+ .pick select{font-size:14px}.buttons button{font-size:12px;padding-inline:6px}
+}
+[hidden]{display:none!important}
+.find{display:flex;align-items:center;gap:16px;margin-top:24px;color:var(--faint);font-size:14px}
+#find{width:min(100%,390px);min-width:0;background:#142931;border:1px solid #d3ad6d91;border-radius:6px;padding:0 14px;font:16px/1.4 system-ui,sans-serif;color:var(--ink);height:46px}
+#find::placeholder{color:#b9ccce}
+#match{flex-shrink:0}
+@media(max-width:460px){.find{align-items:flex-start;flex-direction:column;gap:7px}#find{width:100%}}
+#journeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 26px;margin-top:32px}
+#journeys h3{margin:14px 0 6px}
+#journeys cite{display:block;color:var(--gold);font:14px/1.45 system-ui,sans-serif;margin-bottom:10px}
+#journeys p{font-size:15px}
+#journeys p+p{margin-top:7px}
+#journeys strong{color:var(--aqua)}
+#journeys details{margin-top:12px;border-bottom:0;font-size:14px;color:var(--pale)}
+#journeys summary{padding:11px 0}
+#journeys ol{margin:0 0 5px;padding-left:24px}
+#journeys li+li{margin-top:3px}
+@media(max-width:960px){#journeys{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#journeys{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><nav aria-label="Разделы путеводителя">
+<a class="brand" href="./"><img src="index.icon.png" width="40" height="40" alt="">Эхо Друмира</a>
+<div class="links"><a href="#towns">Города</a><a href="#arts">Умения</a><a href="#battle">Бой</a><a href="#travel">В пути</a><a href="#books">Из книг</a></div>
+<div class="actions"><a href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.13.0/Echo-Drumir-0.13.0.apk" download>Скачать APK</a><a class="play" href="./">Играть</a></div>
+</nav></header>
+<main>
+<section id="towns">
+<div class="heading">
+<div><div class="eyebrow">36 областей · Обновление 0.13.0</div><h1>Города Друмира</h1></div>
+<div class="picker">
+<span id="counter" class="counter" aria-hidden="true">01 / 36</span>
+<button id="prev" aria-label="Предыдущая область"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+<div class="pick">
+<select id="region" aria-label="Выбери одну из 36 областей"></select>
+<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>
+</div>
+<button id="next" aria-label="Следующая область"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button>
+</div>
+</div>
+<noscript>Включи JavaScript для выбора области, сравнения кадров и просмотра способностей.</noscript>
+<div class="atlas">
+<figure>
+<div id="holder">
+<div class="stage" id="stage">
+<div class="before"><img id="old" width="960" height="540" src="v13/old00.webp" alt="Ясный город до обновления"><span class="tag">До · 0.12.1</span></div>
+<div class="after"><img id="new" width="960" height="540" src="v13/town00.webp" alt="Ясный город после обновления"><span class="tag">После · 0.13.0</span></div>
+<input type="range" id="range" min="0" max="100" value="38" aria-label="Доля кадра до обновления">
+<div class="divider" aria-hidden="true"><div class="grip"><svg width="26" height="24" viewBox="0 0 26 24"><path d="m9 7-5 5 5 5m8-10 5 5-5 5"/></svg></div></div>
+</div>
+</div>
+<figcaption class="caption"><span>Сдвинь ползунок для сравнения.</span><button id="enlarge" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5m4 0h5v5M2 11v5h5m4 0h5v-5"/></svg>Увеличить</button></figcaption>
+</figure>
+<article class="details" aria-live="polite" aria-atomic="true">
+<div><div class="eyebrow" id="kicker"></div><h3 id="district"></h3><p id="feature"></p></div>
+<div><span class="source" id="origin"></span><p id="fact"></p><cite id="book"></cite></div>
+<div><dl><dt>На рынке</dt><dd id="trade"></dd><dt>Груз</dt><dd id="cargo"></dd><dt>Покупатель</dt><dd><button id="buyer"></button></dd><dt>Ресурс</dt><dd id="resource"></dd></dl></div>
+</article>
+</div>
+<div class="quick" aria-label="Быстрый выбор"><span>Знакомые места</span><button data-goto="0">Ясный город</button><button data-goto="14">Фритаун</button><button data-goto="16">Изначальный город</button><button data-goto="3">Потерянный город</button><button data-goto="2">Костяная крепость</button></div>
+</section>
+<section id="arts">
+<div class="split">
+<article>
+<div class="eyebrow">Развитие героя</div>
+<h2>Два набора умений</h2>
+<p>Открой <strong>«Умения»</strong>, выбери ветку, затем «Активные» или «Пассивные». Нажми на ячейку слева и выбери способность справа. Пассивные умения срабатывают сами.</p>
+<p>Каждая из четырёх веток хранит два набора. В первый можно поставить приёмы для боя с толпой, во второй — для поединка с главарём.</p>
+<ul class="steps"><li><span class="level">Ур. 3</span><span>Открывается вторая боевая ячейка.</span></li>
+<li><span class="level">Ур. 5</span><span>Добавляется вторая пассивная ячейка.</span></li>
+<li><span class="level">Ур. 8</span><span>Можно взять умения из других веток своего класса.</span></li></ul>
+</article>
+<figure><a class="preview" href="v13/team.webp"><img loading="lazy" width="1600" height="900" src="v13/team.webp" alt="Три героя у костра в сумерках"></a>
+<figcaption>Постановочный кадр с моделями Чернокнижника, Стража и Дуэлянта.</figcaption></figure>
+</div>
+<div class="pair">
+<figure><a class="preview" href="v13/skills.webp"><img loading="lazy" width="960" height="540" src="v13/skills.webp" alt="Окно активных умений с выбранной второй боевой ячейкой"></a><figcaption><strong>Активные.</strong> С 12-го уровня в первый набор Грозоведа поставь «Цепь молний» и «Сверхновую». Во втором замени взрыв на «Звёздный луч» для одной цели.</figcaption></figure>
+<figure><a class="preview" href="v13/passive.webp"><img loading="lazy" width="960" height="540" src="v13/passive.webp" alt="Пассивные умения Чернокнижника, Связка и Третий импульс"></a><figcaption><strong>Пассивные.</strong> Возьми «Связку» и примени два разных умения за четыре секунды. Первое восстановится на две секунды раньше.</figcaption></figure>
+</div>
+<details id="skills">
+<summary>Все умения по классам и уровням</summary>
+<div class="buttons" role="group" aria-label="Класс героя">
+<button data-job="0">Страж</button><button data-job="1">Чернокнижник</button><button data-job="2">Дуэлянт</button>
+</div>
+<p>У каждого класса 10 активных и 6 пассивных умений. Первые четыре приёма привязаны к веткам. Приём выбранной ветки доступен сразу, остальные три открываются на 8-м уровне.</p>
+<div id="catalogue" aria-live="polite"></div>
+<p class="ranks"><strong>Усиление ветки.</strong> Со 2-го по 16-й уровень каждая ветка получает по очку за уровень. Сначала предел улучшения — три ранга. На 11-м уровне доступен четвёртый ранг, на 14-м — пятый. Чтобы перераспределить очки текущей ветки, нажми «Вернуть очки».</p>
+</details>
+</section>
+
+<section id="battle">
+<div class="split">
+<article>
+<div class="eyebrow">Бой в открытом мире</div>
+<h2>Сорви парную атаку</h2>
+<p>Когда два противника останавливаются и появляется подсказка <strong>«Сорви ударом»</strong>, ударь любого из них до конца подготовки. Так можно прервать «Клещи», «Двойной залп» или «Разлом».</p>
+<p>Второй враг на миг теряет равновесие. Переведи прицел на него и бей, пока действует <strong>«Пробой»</strong>. У тебя чуть больше двух секунд, а следующий удар нанесёт <strong>на 35% больше урона</strong>.</p>
+</article>
+<figure><a class="preview" href="v13/pack.webp"><img loading="lazy" src="v13/pack.webp" alt="Две виверны готовят рывок на вулканическом берегу" width="1280" height="720"></a>
+<figcaption>Виверны берут героя в клещи. Игровой кадр без кнопок интерфейса.</figcaption></figure>
+</div>
+<div class="pair">
+<figure><a class="preview" href="v13/nova.webp"><img loading="lazy" src="v13/nova.webp" alt="Грозовед взрывает Сверхновую на мосту" width="1280" height="720"></a><figcaption><strong>Три секунды на взрыв.</strong> Пока на цели держится заряд «Цепи молний», базовый урон «Сверхновой» по ней вырастает с 58 до 82.</figcaption></figure>
+<figure><video controls playsinline preload="none" poster="v13/arts.webp" src="v13/arts.mp4" aria-label="Боевые связки Чернокнижника на мосту"></video><figcaption><strong>Связки в действии.</strong> Для демонстрации противникам дали больше здоровья. Ролик без звука.</figcaption></figure>
+</div>
+</section>
+
+<section id="travel">
+<div class="eyebrow">На улицах и за воротами</div>
+<h2>Пешком, верхом и под парусом</h2>
+<p>Пешком герой быстро останавливается, коню нужно чуть больше времени, а судно дольше всего сохраняет ход. Сменить темп можно в «Приключениях». Ролики без звука.</p>
+<div class="triptych">
+<figure><video controls playsinline preload="none" poster="v13/stroll.webp" src="v13/stroll.mp4" aria-label="Жители на заснеженной улице"></video><figcaption><h3>По городу</h3>Присмотрись к шагам прохожих и движению рук. Если сам заденешь стену под углом, герой продолжит идти вдоль неё.</figcaption></figure>
+<figure><video controls playsinline preload="none" poster="v13/horse.webp" src="v13/horse.mp4" aria-label="Всадник в песках Фронтира"></video><figcaption><h3>Через Фронтир</h3>На подъёме скакун сбрасывает скорость. Под дождём или снегом начинай поворот пораньше, копыта хуже держат дорогу.</figcaption></figure>
+<figure><video controls playsinline preload="none" poster="v13/ship.webp" src="v13/ship.mp4" aria-label="Парусное судно разворачивается в море"></video><figcaption><h3>В открытом море</h3>На крутом повороте корабль кренится и теряет скорость. Перед высадкой направь нос к берегу, чтобы замедлиться.</figcaption></figure>
+</div>
+</section>
+
+<section id="books">
+<div class="eyebrow">Играть, чтобы жить</div>
+<h2>19 мест из книг</h2>
+<p>На площади Ясного города открой <strong>«Приключения» → «Города из книг»</strong>. Выбери место и нажми «Начать прогулку». В каждом месте есть три отметки. Кнопка «К отметке» ведёт к следующей из них.
+</p><p>В цикле Дмитрия Руса одни города описаны вплоть до ворот, другие лишь упомянуты. Под каждым кадром указано, что известно из книги и какие детали появились в игре.</p>
+<div class="find">
+<input type="search" id="find" aria-label="Найти место по названию или книге" placeholder="Название места или книги">
+<span id="match" role="status"></span>
+</div>
+<div id="journeys"></div>
+</section>
+</main>
+<footer><span>Эхо Друмира · 0.13.0</span><a href="lands.html">Земли и подземелья</a><a href="android.html">Запасная ссылка на APK</a><a href="#towns">К атласу ↑</a></footer>
+
+<dialog id="viewer" aria-labelledby="title">
+<div class="viewer-head"><span id="title"></span><form method="dialog"><button aria-label="Закрыть" autofocus>×</button></form></div>
+<img id="zoom" alt="" hidden>
+</dialog>
+<script>
+'use strict';
+// Порядок областей и адреса покупателей совпадают с wild/deposits.gd и market/shops.gd.
+const towns=[
+  {"area":"Ясный город","place":"Квартал Художников","feature":"Найди портрет под полосатыми зонтами. Цветные полосы на камне расходятся веером от мольберта.","trade":"Красочница Мирра","parcel":"Краски рассвета","buyer":4,"resource":"Светлая берёза","kind":"город","book":"«Срыв», гл. 3, 6","fact":"Столица светлых эльфов. За надвратной башней лежит скромный нижний город. Над центром видны голубые шпили, огонь магического маяка и переливы защитных пологов."},
+  {"area":"Холм Гнолов","place":"Застава Следопытов","feature":"Следы ведут между двумя деревянными помостами. Дуги на земле отмечают рубежи для лучников.","trade":"Следопыт Гарт","parcel":"Зуб гнола","buyer":28,"resource":"Бурый железняк","kind":"подземелье","book":"«Срыв», гл. 4, 8","fact":"От опушки тропы бегут по невысоким холмам к пещере. Вход прикрыт частоколом с грязными флагами. Позади ограды тянется ряд клеток."},
+  {"area":"Костяная крепость","place":"Двор Белых копий","feature":"Разгляди рёбра у ворот. Из разлома под ними расходятся длинные костяные лучи.","trade":"Резчик кости Кост","parcel":"Белые наконечники","buyer":1,"resource":"Шкура костерога","kind":"крепость","book":"«Клан», гл. 9","fact":"В теснине у Долины Страха поперёк прохода сложена стена из семиметровых позвонков дракона. Башни собраны из рёбер, а воротами служит двадцатиметровый череп с клыками."},
+  {"area":"Потерянный город","place":"Разбитый форум","feature":"Справа обрушился акведук. Сквозь пустоты в шахматном узоре мостовой пробивается трава.","trade":"Реставратор Фрея","parcel":"Осколки фрески","buyer":7,"resource":"Солнечный кварц","kind":"руины города","book":"«Долг», гл. 18","fact":"В развалинах города ещё стоит купол Заброшенного Храма с единственным шпилем. От статуй остались груды камня, на уцелевших стенах тускнеет позолота."},
+  {"area":"Зелёный лес","place":"Посёлок Семь лип","feature":"Между плетёными ульями выложены соты из липовых спилов.","trade":"Травница Липа","parcel":"Семь побегов","buyer":9,"resource":"Медовая липа","kind":"местность","book":"«Срыв», гл. 19","fact":"Мирные звери обитают в лесу, подступающем к городу с двух сторон. Дальше на пути героев лежат Густой, Дремучий и Дикий леса."},
+  {"area":"Лесной замок","place":"Ветвистый двор","feature":"Меловой овал на красной земле очерчивает арену. У щитов висит турнирный гонг.","trade":"Садовник Эрлан","parcel":"Лоза дозорных","buyer":8,"resource":"Башенная ель","kind":"замок","book":"«Срыв», гл. 28","fact":"На залитом солнцем дворе замка есть тренировочная арена. Сюда ведёт лестница из подвала, где под багровым кристаллом стоят клети."},
+  {"area":"Мрачная долина","place":"Сумеречный посад","feature":"У моста над тёмной водой заострённые колья частокола чередуются с высокими столбами.","trade":"Фитильщик Вельт","parcel":"Туманная лампа","buyer":11,"resource":"Туманный огонь","kind":"местность","book":"«Срыв», гл. 18","fact":"Тёмный клан «Отцы» перекрыл проход в долину. В новостях высказывают догадку, что за оцеплением нашли новое подземелье."},
+  {"area":"Фронтир","place":"Перекрёсток караванов","feature":"На караванной стоянке по обе стороны дороги расстелены красный и синий ковры.","trade":"Шорница Тирса","parcel":"Упряжь каравана","buyer":32,"resource":"Песчаник","kind":"местность","book":"«Клан», гл. 9 и «Долг», гл. 13","fact":"Здесь проходит граница освоенных земель. Одна из точек переноса стоит на жаркой продуваемой возвышенности, внизу холм огибает древняя дорога. Встречаются пески."},
+  {"area":"Дикий лес","place":"Деревня Медвежий лог","feature":"Между опорами круглой пилы тянется след от брёвен. По сторонам лежат свежие спилы.","trade":"Зверолов Седой","parcel":"Медвежий пояс","buyer":10,"resource":"Смолистая сосна","kind":"местность","book":"«Срыв», гл. 19","fact":"Дикий лес отделён от Дремучего просекой. У неё разбивают лагерь, ставят костёр и выманивают зверей с обеих сторон."},
+  {"area":"Соляные топи","place":"Соляная пристань","feature":"Колесо поднимает рассол. Мостки делят бассейны с белыми краями на четыре группы.","trade":"Солеварка Мела","parcel":"Прибрежная соль","buyer":21,"resource":"Солончаковый лён","kind":"вымысел","book":"Игровая область","fact":"В доступных текстах название «Соляные топи» не найдено. Солёные протоки и поселение солеваров придуманы для игры."},
+  {"area":"Терракотовый каньон","place":"Красные уступы","feature":"Между печными трубами сушат глину. К мастерской ведут ступени из красного камня.","trade":"Гончар Хорст","parcel":"Глиняные капсулы","buyer":20,"resource":"Красный железняк","kind":"местность","book":"«Исход», гл. 3","fact":"В каньоне пробуждается сорокатысячное войско големов. В нём есть собственные офицеры и силы поддержки."},
+  {"area":"Крепость Серебро","place":"Северный редут","feature":"Волчьи следы петляют по голубому льду среди трещин.","trade":"Меховщица Эйна","parcel":"Северный полог","buyer":25,"resource":"Серебряная жила","kind":"крепость","book":"«Клан», гл. 13","fact":"Цитадель «Серебро» охраняет подход к одноимённым рудникам. Выданные шпионом коды портала позволили захватить укрепление за одну ночь."},
+  {"area":"Рудники Эльдорадо","place":"Артель старателей","feature":"На круглом помосте разворачивают вагонетки. От него в три стороны разбегаются рельсы.","trade":"Пробирщик Брун","parcel":"Золотой шлих","buyer":22,"resource":"Золотая жила","kind":"рудники","book":"«Битва», гл. 9","fact":"Через теснину попадают в горную долину, рассечённую ручьями. Между отвалами породы видны лазы старателей и крупные шахты с подземными галереями."},
+  {"area":"Пещеры Арха","place":"Стоянка у разлома","feature":"Узкий настил пересекает разлом. Вдоль трещины светятся голубые кристаллы.","trade":"Гранильщик Таль","parcel":"Синие грани","buyer":29,"resource":"Синий хрусталь","kind":"подземелье","book":"«Битва», гл. 9","fact":"В Княжестве Литовском гномы запечатали выход из пещер массивными каменными блоками. В кладку вложили камень Силы и нанесли защитные руны."},
+  {"area":"Фритаун","place":"Двор Райна Мудрого","feature":"Между фонтанами в виде раковин по синей дорожке раскинуло лучи золотое солнце.","trade":"Лоцман Вик","parcel":"Узлы шкипера","buyer":30,"resource":"Корабельная сосна","kind":"город","book":"«Битва», гл. 11, 19 и «Война», гл. 11","fact":"Светлая столица западного региона. У Райна Мудрого и губернатора свои резиденции. Есть квартал гильдий, мощёная площадь и храм с готическими сводами."},
+  {"area":"Тёмные земли","place":"Двор ночных кланов","feature":"На чёрных соснах висят печати кланов. В каменный круг вплавлены лиловые огни.","trade":"Печатник Шаэль","parcel":"Ночная печать","buyer":16,"resource":"Чёрное пламя","kind":"местность","book":"«Клан», гл. 2","fact":"Герой получает разрешение переместиться в Тёмные земли и отправляется в Изначальный город, столицу дроу."},
+  {"area":"Изначальный город","place":"Площадь Изначальных","feature":"Три орбиты пересекают площадь. В центре стоит астролябия в латунном кольце.","trade":"Звездочёт Астор","parcel":"Небесный свод","buyer":27,"resource":"Звёздный камень","kind":"город","book":"«Клан», гл. 2 и «Долг», гл. 14","fact":"Готическая столица дроу с дворцовыми шпилями на холме. В центре главной площади лежит портальная плита. На фасадах лавок и банков красуются затейливые вывески."},
+  {"area":"Долина Страха","place":"Приют у перевала","feature":"Из развалин поднимаются два крыла. По тропе к ним рассыпаны большие белые перья.","trade":"Проводник Клён","parcel":"Тихая поступь","buyer":18,"resource":"Шкура сумрака","kind":"местность","book":"«Срыв», гл. 22 и «Клан», гл. 10","fact":"Среди скал и старых дорог стоит заброшенный замок с тремя линиями обороны. Наружная стена образует восьмиугольник с круглыми башнями. На северной башне гнездо."},
+  {"area":"Первохрам","place":"Двор паломников","feature":"К алтарю по чёрным плитам тянется багровая дорожка с золотистыми ромбами по краям.","trade":"Ладанщица Тея","parcel":"Дым Первохрама","buyer":2,"resource":"Свет святилища","kind":"храм-крепость","book":"«Клан», гл. 10, 13","fact":"В центре Супер-Новы за тремя поясами стен стоит храм с готическими шпилями и восемью крыльями. По периметру внешнего восьмиугольника через каждые 50 метров стоят круглые башни."},
+  {"area":"Мёртвые земли","place":"Последний караул","feature":"Вдоль трещины в камне лежат две цепи. Железные звенья перемежаются бронзовыми.","trade":"Костоправ Грим","parcel":"Запас караула","buyer":17,"resource":"Прах забвения","kind":"местность","book":"«Клан», гл. 10 и «Срыв», гл. 22","fact":"Через прежние Алые холмы лежит дорога в Долину Страха. Среди останков металлических гигантов и драконьей чешуи бродят мертвецы."},
+  {"area":"Склеп Хроноса","place":"Площадь песочных часов","feature":"Обойди шестерни по краю площади. В камне выложен циферблат из шестидесяти делений.","trade":"Часовщик Тик","parcel":"Песок Хроноса","buyer":35,"resource":"Песок времени","kind":"подземелье","book":"«Инферно», гл. 15–16 и «Исход», гл. 2","fact":"За тяжёлыми дверями под донжоном в хрустальном саркофаге спит Хронос. Чем чаще бьётся сердце титана, тем быстрее течёт время внутри каменного склепа."},
+  {"area":"Пенный причал","place":"Рыбацкая слобода","feature":"На пяти мостках рыбаки развешивают сети с поплавками и складывают улов в корзины.","trade":"Вязальщица сетей Лив","parcel":"Приливные сети","buyer":14,"resource":"Парусный лён","kind":"вымысел","book":"Игровая область","fact":"Название «Пенный причал» в книгах не найдено. В рыбацкой слободе у сигнального огня сушатся сети, у берега стоит баржа."},
+  {"area":"Медная бухта","place":"Верфи медников","feature":"Большие шестерни утоплены в пол верфи. За лопастями изгибаются медные трубы.","trade":"Медник Крам","parcel":"Медный храповик","buyer":23,"resource":"Медная жила","kind":"вымысел","book":"Игровая область","fact":"Название «Медная бухта» в книгах не найдено. Медники держат кузницу прямо у верфи. Рядом с баржей стоит подъёмный кран."},
+  {"area":"Остров стекла","place":"Галерея призм","feature":"Над лучами синей напольной звезды висят треугольные рамы призм.","trade":"Стеклодув Люмен","parcel":"Двойная призма","buyer":15,"resource":"Морская призма","kind":"вымысел","book":"Игровая область","fact":"Название «Остров стекла» в книгах не найдено. В галерее призм под открытым небом среди жеод стоит павильон."},
+  {"area":"Сад прилива","place":"Лотосовый берег","feature":"Светлые камни ведут к мостку по пруду с розовыми лотосами.","trade":"Аптекарка Рута","parcel":"Сердце лотоса","buyer":26,"resource":"Лотосовый лён","kind":"вымысел","book":"Игровая область","fact":"Название «Сад прилива» в книгах не найдено. На Лотосовом берегу между деревьями стоят павильон и храм."},
+  {"area":"Белый дозор","place":"Дозорная стена","feature":"У мостков плывут обломки льда. По звоннице можно узнать дозор ещё с моря.","trade":"Звонарь Хельм","parcel":"Язык колокола","buyer":34,"resource":"Белый мех","kind":"вымысел","book":"Игровая область","fact":"Название «Белый дозор» в книгах не найдено. На ледяном берегу кораблям указывают путь сигнальный огонь и колокол у бастиона."},
+  {"area":"Чёрный мыс","place":"Угольная гавань","feature":"Путь к печам идёт над раскалёнными колосниками. В воздухе кружат искры.","trade":"Углежог Агни","parcel":"Пепельная жаровня","buyer":0,"resource":"Вулканический шлак","kind":"вымысел","book":"Игровая область","fact":"Название «Чёрный мыс» в книгах не найдено. В Угольной гавани пепел оседает на развалинах у причала. По соседству работает кузница."},
+  {"area":"Серый Бастион","place":"Тюремная слобода","feature":"Четыре решётки смыкаются вокруг двора. Над одной из них висят кандалы.","trade":"Замочник Крюк","parcel":"Связка отмычек","buyer":6,"resource":"Магнетит","kind":"тюрьма","book":"«Срыв», гл. 13","fact":"От плиты телепорта мимо светящейся арки по каменным коридорам ведёт путь к стальной двери. За ней тянутся ряды решёток. Проход сторожит адская гончая на цепи."},
+  {"area":"Замок Котов","place":"Кошачий двор","feature":"Пройди по следам лап. Над дорожкой на нитке качается клубок пряжи.","trade":"Игрушечник Мурр","parcel":"Кошачьи бубенцы","buyer":33,"resource":"Рысья шкура","kind":"замок","book":"«Срыв», гл. 28 и «Клан», гл. 5","fact":"Замок клана Лесных Котов и Лесной замок — одно место. Во дворе находится арена, в подземелье — камеры, цепи и кроваво-красный кристалл."},
+  {"area":"Каменный лес","place":"Воротная роща","feature":"Центр двора похож на срез окаменевшего дерева. Кольца прорезает жила кристаллов.","trade":"Каменотёс Ард","parcel":"Каменная кора","buyer":12,"resource":"Кремнистый сланец","kind":"местность","book":"«Долг», гл. 3","fact":"В Каменный лес наёмники отправляются на неделю за материалами для редких артефактов. План поселения и облик деревьев в этом эпизоде не описаны."},
+  {"area":"Цитадель Асмодея","place":"Врата Инферно","feature":"Из-под девяти чёрных плит пробивается жар. По краям врат натянуты красные полотнища.","trade":"Оружейник Горн","parcel":"Горнило Инферно","buyer":13,"resource":"Жар Инферно","kind":"крепость","book":"«Инферно», гл. 7, 9","fact":"В Инферно над Малой Цитаделью Асмодея поднимаются шпили. На площади багровеет портал. Поблизости находятся торговые лавки, арсенал и лаборатория алхимиков."},
+  {"area":"Южный замок","place":"Двор Ветеранов","feature":"По обе стороны длинной красной дорожки лежат два охристых ковра. Слева над ними виден флюгер.","trade":"Интендант Вальд","parcel":"Ветеранская сумка","buyer":3,"resource":"Строевой дуб","kind":"замок","book":"«Клан», гл. 15","fact":"На седьмой башне Южного замка стоит баллиста. Её обслуживает расчёт из НПС. Остальные укрепления в эпизоде не описаны."},
+  {"area":"Крепость Йаванны","place":"Чертог Йаванны","feature":"В зелёной воде раскрылся огромный цветок. В каждом из тринадцати лепестков светлая прожилка.","trade":"Хранительница рощи Мейра","parcel":"Семена Йаванны","buyer":24,"resource":"Серебристый ясень","kind":"крепость","book":"«Война», гл. 5 и «Исход», гл. 14","fact":"Поперёк каньона Ауле возвёл гладкую стену из зачарованного базальта высотой около пятидесяти метров. Башни выступают над рвом с шипами. Над парапетами устроены навесы."},
+  {"area":"Нефритовый Столб","place":"Нефритовый двор","feature":"На тёмно-зелёных террасах по сторонам от лестницы золотятся ромбы.","trade":"Нефритчик Чэн","parcel":"Зелёный нефрит","buyer":5,"resource":"Нефрит","kind":"крепость","book":"«Битва», гл. 16","fact":"В сводке об осаде Нефритового Столба назван японский клан «Шо». О форме башен и материале стен в донесении не говорится."},
+  {"area":"Цитадель Стоединого","place":"Граница Хаоса","feature":"Фиолетовые лучи расходятся из центра площади и делят тёмные каменные кольца на шесть частей.","trade":"Барабанщик Раг","parcel":"Барабан заставы","buyer":19,"resource":"Искра Хаоса","kind":"крепость","book":"«Путь молодого бога», гл. 6–7","fact":"Цитадель на скальном выступе защищают гранитные надолбы и рвы с водой кислотного цвета. За аллеей зверобогов видны фиолетовые ворота с розовыми заклёпками."},
+  {"area":"Город Тысячи Статуй","place":"Аллея изваяний","feature":"Вдоль аллеи тянется двойной узор из красных ромбов. В центре белой площадки сияет восьмилучевая звезда.","trade":"Ваятель Зено","parcel":"Лицо ветерана","buyer":31,"resource":"Белый кварц","kind":"город","book":"«Долг», гл. 6","fact":"Город Тысячи Статуй упоминают в шутке о том, как местные троллихи смотрели бы на Умку. Расположение статуй, площади и улицы в этом эпизоде не описаны."}
+];
+const classes=[
+  {"job":"Страж","moves":[["Отражение","Бастион","Невредимость на 1,4 с. Блок снова готов."],["Разлом","Крушитель","55 урона вокруг. Оглушение на 1,4 с."],["Клятва","Воевода","Восстанови 24% здоровья за 6 с."],["Казнь","Охотник","60 урона. Вдвое больше ниже 40% здоровья цели."],["Живая броня","Ур. 1","Получай на 45% меньше урона в течение 5 с."],["Таран","Ур. 3","40 урона. Отбрасывает и оглушает на 1,1 с. Блок готов."],["Стяжка","Ур. 5","Притяни обычных врагов. Всем по 30 урона."],["Серп стали","Ур. 7","До 3 целей в ряд по 45 урона. Оглушённым — по 68."],["Боевой клич","Ур. 9","Удары быстрее на 30% и сильнее на 20% на 6 с."],["Последний рубеж","Ур. 12","−45% урона на 4 с. Если здоровья меньше 50%, верни 20%."]],"instincts":[["Живучесть","Ур. 1","Победа возвращает 7% здоровья. Не чаще раза в 6 секунд."],["Щит рассвета","Ур. 1","Удачное парирование возвращает 10 маны и сокращает откат переката на 1 с."],["Несгибаемость","Ур. 2","При здоровье ниже 35% входящий урон снижается на 20%."],["Кузнечный ритм","Ур. 3","Третий удар меча сокращает откат обоих умений на 0,8 с. Один раз за взмах."],["Связка","Ур. 4","Примени разные умения за 4 с. Первое восстановится на 2 с быстрее."],["Слом строя","Ур. 7","Меч наносит на 22% больше урона врагу во время замаха или подготовки выстрела."]]},
+  {"job":"Чернокнижник","moves":[["Цепь молний","Грозовед","До 3 целей по 52 урона. Даёт заряд на 3 с."],["Печать Тени","Теневик","+40% урона по цели на 6 с. Тень готова."],["Ледостав","Криомант","28 урона по кругу. Заморозка на 2,4 с."],["Перелив","Чародей","Верни 40% маны. +30% урона на 5 с."],["Звёздный луч","Ур. 1","64 урона по одной цели. По цели с зарядом — 80."],["Ледяное копьё","Ур. 3","45 урона. Заморозка на 1,4 с, по оглушённым — на 2,4 с."],["Пепел","Ур. 5","Огненный круг наносит 72 урона всем рядом."],["Орбита","Ур. 7","Три сферы по 26 урона. Ищут цель в 6 м в течение 6 с."],["Двойник","Ур. 9","Тень готова. Невредимость на 2 с."],["Сверхновая","Ур. 12","Взрыв в радиусе 2,6 м. 58 урона, с зарядом молнии — 82."]],"instincts":[["Живучесть","Ур. 1","Победа возвращает 7% здоровья. Не чаще раза в 6 секунд."],["Третий импульс","Ур. 1","Третье попадание заряженным посохом возвращает 12 маны."],["Несгибаемость","Ур. 2","При здоровье ниже 35% входящий урон снижается на 20%."],["Проводник Тени","Ур. 3","Попадание Тени посохом ускоряет откат обоих умений на 1 с. Раз в 1,5 с."],["Связка","Ур. 4","Примени разные умения за 4 с. Первое восстановится на 2 с быстрее."],["Зимнее эхо","Ур. 7","Заряд посоха бьёт оглушённую цель на 30% сильнее. Работает и с заморозкой."]]},
+  {"job":"Дуэлянт","moves":[["Укус","Алый клинок","48 урона. Верни 15% от запаса здоровья."],["Картечь","Подрывник","37 урона по кругу. Порох снова готов."],["Финт","Фехтовальщик","Перекат готов. Следующий удар за 2,2 с сильнее на 50%."],["Ядовитая игла","Алхимик","Пять порций яда по 18 урона за 5 с."],["Выпад","Ур. 1","52 урона. По оглушённой цели на 50% больше."],["Крюк","Ур. 3","32 урона и притяжение. Следующий удар за 2,4 с сильнее на 50%."],["Дымовая завеса","Ур. 5","Невредимость на 1,8 с. Откат пороха −4 с."],["Пороховая мина","Ур. 7","Мина на 5 с. Взрыв при сближении, 58 урона и оглушение на 1,2 с."],["Веер клинков","Ур. 9","По 47 урона всем рядом. Лечение по 4 за цель."],["Приговор","Ур. 12","Удар по цели с наименьшей долей здоровья. 72 урона, с ядом — 105."]],"instincts":[["Живучесть","Ур. 1","Победа возвращает 7% здоровья. Не чаще раза в 6 секунд."],["Ускользание","Ур. 1","Уклонение от удара во время переката возвращает 8 маны и ускоряет порох на 2 с."],["Несгибаемость","Ур. 2","При здоровье ниже 35% входящий урон снижается на 20%."],["Дуэль","Ур. 3","Третье попадание клинком по одной цели за 4 с наносит на 40% больше урона."],["Связка","Ур. 4","Примени разные умения за 4 с. Первое восстановится на 2 с быстрее."],["Едкая смесь","Ур. 7","Клинок наносит на 25% больше урона отравленной цели."]]}
+];
+const journeys=[
+  {"id":0,"name":"Хумас","source":"«Клан», гл. 13","fact":"За сутки в пригородах человеческого Хумаса налётчики захватили и разрушили четыре замка и десяток особняков.","design":"Четыре сторожевые башни вокруг господского дома напоминают о четырёх потерянных замках. Предместье показано в дни восстановления.","poi":["Дом четырёх башен","Двор каменщиков","Садовая калитка"]},
+  {"id":1,"name":"Вольный город Реконструкторов","source":"«Инферно», гл. 17 и «Битва», гл. 13","fact":"На главной площади герольд зовёт бойцов к стенам Первохрама. Для похода горожанам заранее передали свитки портала к Дальнему посту.","design":"Помост герольда с трубами и колоколом стал центром сбора дружин. По сторонам раздают свитки и чинят снаряжение.","poi":["Помост герольда","Стол писца","Ряд щитников"]},
+  {"id":2,"name":"Восточный замок Ветеранов","source":"«Срыв», гл. 23","fact":"В Зоне Рассвета гостей встречает караул в портальном зале с бойницами по всему периметру. В замке есть арсенал, а бои турнира идут сразу на двух аренах.","design":"Круг прибытия окружён бойницами. Рядом оставлен открытый край арены, чтобы с порога были видны и караул, и турнир.","poi":["Портальный зал","Арсенал Ветеранов","Гостевая арена"]},
+  {"id":3,"name":"Крепость Ненависти","source":"«Срыв», гл. 17","fact":"На стенах замка стоят тройки человекоподобных чудовищ. Обычно один воин с двумя щитами прикрывает двух арбалетчиков.","design":"У частокола высечен клыкастый страж. По обе стороны от его лица устроены позиции стрелков, как в боевой тройке крепости.","poi":["Клыкастый страж","Левая бойница","Правая бойница"]},
+  {"id":4,"name":"Шуйфонг-7","source":"«Долг», гл. 8","fact":"В дальнем углу замка арена, портальная плита и кладбище составляют единый комплекс. При штурме из подвалов выводят прятавшихся там ремесленников.","design":"Семь фонарей на пагоде отмечают номер замка. Решётки у основания позволяют заглянуть в подвальные мастерские.","poi":["Пагода семи огней","Решётки подвалов","Портальная плита"]},
+  {"id":5,"name":"Форт Алый","source":"«Долг», гл. 11","fact":"Пластуны клана «ХэйСэй» захватили форт в сердце земель альянса «Гун». Укрепление тут же выставили на трёхчасовой аукцион.","design":"Под алыми штандартами стоит аукционный молоток. С одной стороны принимают ставки за форт, с другой уже готовят смену знамён.","poi":["Аукционный помост","Стол залогов","Знамённая башня"]},
+  {"id":6,"name":"Крепость Слепого Короля","source":"«Долг», гл. 18","fact":"Стороны договорились обменять пленных через двенадцать часов на нейтральной территории. Местом встречи выбрали Крепость Слепого Короля.","design":"Под короной незрячего короля уравновешены две чаши весов. Два караула по сторонам следят за обменом.","poi":["Весы короля","Двор провожатых","Двор встречающих"]},
+  {"id":7,"name":"Проклятый Замок","source":"«Долг», гл. 14 и «Инферно», гл. 6","fact":"В Яслях Изначального города кольцо заброшенного королевского сада окружает Дворец Проклятой Принцессы. Среди зомби остались бывшие слуги, садовники и стража.","design":"Витраж дворца виден сквозь одичавшие ветви. Садовая дорожка ведёт мимо старой караулки и забытых клумб.","poi":["Витраж принцессы","Королевский сад","Старая караулка"]},
+  {"id":8,"name":"Рязань-мраморная","source":"«Битва», гл. 12–13","fact":"Защитники цитадели поднимают флаги и опускают мост для контратаки. При осаде их прикрывают вложенные купола и дальнобойные метательные машины.","design":"У мраморного моста стоят две баллисты. Дуги куполов повторяют его изгиб и показывают, как один рубеж укрывает другой.","poi":["Подъёмный мост","Левая баллиста","Правая баллиста"]},
+  {"id":9,"name":"Вильный Град Станислав","source":"«Битва», гл. 13","fact":"В столице Ивано-Франковского Вольного Княжества вдоль длинной торговой улицы звенят дверные колокольчики. В лавке со стеллажами работает алхимик с обожжёнными руками.","design":"Лавка алхимика с колокольчиками стоит в центре торгового ряда. В боковых мастерских для неё делают склянки и звонки.","poi":["Лавка алхимика","Стекольный ряд","Мастерская звонков"]},
+  {"id":10,"name":"Город Бесконечных Возможностей","source":"«Дорога домой», гл. 10","fact":"Из пустыни видны лесополоса и иллюзорный фонтан в триста метров высотой. Здесь есть Рынок Слёз. За спасение через портал с красной руной выставляют непомерный счёт.","design":"Радужный фонтан виден издалека. С одной стороны ждут торговцы Рынка Слёз, с другой сияет красная руна на полосатом столбе.","poi":["Призрачный фонтан","Рынок Слёз","Маяк спасения"]},
+  {"id":11,"name":"Фиолетовая Цитадель","source":"«Путь молодого бога», гл. 12, 14","fact":"На 81-м уровне среди руин города богов уцелел купол цитадели. У ворот сверкают мифрил и адамант. Старое приветствие по-прежнему называет уровень восьмидесятым.","design":"Под куполом сияют створки ворот. Два скрещённых меча напоминают о дуэлях, а рядом оставлено место для свадеб.","poi":["Врата цитадели","Дуэльная площадка","Брачный зал"]},
+  {"id":12,"name":"Алхимический Городок","source":"«Битва», гл. 16","fact":"В донесении о прорыве обороны Алхимического Городка упомянуты боевые слоны индийского клана. Устройство самого городка в этом эпизоде не описано.","design":"Слон с перегонным аппаратом на спине напоминает и о ремесле горожан, и о памятной осаде.","poi":["Слон алхимиков","Перегонный двор","Пролом в ограде"]},
+  {"id":13,"name":"Светлый город","source":"«Срыв», гл. 6, 18 и «Долг», гл. 5","fact":"В «Долге» оружейник Гунар живёт в Светлом городе. В «Срыве» его лавка с изображениями оружия и Камней Душ находится в Ясном. Возможно, речь об одном городе.","design":"Под этим названием показан оружейный квартал вокруг лавки Гунара. Светящийся меч служит её вывеской.","poi":["Оружейная Гунара","Камни Душ","Точильный двор"]},
+  {"id":14,"name":"Солнечный город","source":"«Путь молодого бога», гл. 1","fact":"Один из бойцов рассказывает, что его жена застряла в Солнечном городе, а её клан уже две недели сражается в окружении. План города и его расположение не названы.","design":"Таран перед щитом с лучами солнца обозначает осаду. Окрестные дворы отданы защитникам и связным.","poi":["Солнечный щит","Двор связных","Осадный стан"]},
+  {"id":15,"name":"Вечный Город","source":"«Путь молодого бога», гл. 4","fact":"Счастливчик Мимин клянётся девяноста девятью игорными домами Вечного Города, что ещё никогда не проигрывал девять раз подряд.","design":"Один игорный дом с костями и колесом удачи представляет весь квартал, знакомый по рассказу азартного божка.","poi":["Дом девяти костей","Стол должников","Колесо удачи"]},
+  {"id":16,"name":"Небесный Город","source":"«Война», гл. 14","fact":"На Седьмом Небе у затопляемого острова с аркой звучит предупреждение о тенях кошмаров, способных разбудить Небесный Город. Сам город в сцене не показан.","design":"Парящие острова и тени под ними передают хрупкость сна небожителей. Арка напоминает о проходе с Фронтира.","poi":["Парящие острова","Арка Седьмого Неба","Теневой берег"]},
+  {"id":17,"name":"Квартал дроу","source":"«Клан», гл. 7","fact":"На главной площади Изначального города среди банков стоит Ювелирный Дом Трора. В городе дроу посетителя лавки встречает юный гном.","design":"Торговая часть Изначального выделена в отдельный квартал. Над лавкой Трора устроился паук из драгоценных камней.","poi":["Ювелирный Дом Трора","Банковский ряд","Стол огранщика"]},
+  {"id":18,"name":"Подгорная столица","source":"«Клан», гл. 7","fact":"В разговоре с ювелиром герой называет столицу Подгорного Королевства обителью лучших мастеров. Имя столицы и облик её улиц в сцене не приводятся.","design":"Над воротами размещена кузница с водяным приводом. Огромная шестерня показывает, как поток из горы приводит в движение молот.","poi":["Надвратная кузница","Колодец привода","Палата мастеров"]}
+];
+const get=id=>document.getElementById(id);
+const put=(id,content)=>{get(id).textContent=content};
+const pad=n=>String(n).padStart(2,'0');
+const list=get('region'), stage=get('stage'), range=get('range'), viewer=get('viewer');
+const shortcuts=Array.from(document.querySelectorAll('[data-goto]'));
+for(const [i,t] of towns.entries())list.add(new Option(t.area,i));
+let current=0;
+function moveSlider(){
+  stage.style.setProperty('--pos',range.value+'%');
+  range.setAttribute('aria-valuetext',range.value+'% до, '+(100-range.value)+'% после');
+}
+range.addEventListener('input',moveSlider);
+moveSlider();
+
+function showTown(index,jump=false){
+  current=(index+towns.length)%towns.length;
+  const t=towns[current], destination=towns[t.buyer], gameOnly=t.kind==='вымысел';
+  list.value=String(current);
+  if(location.protocol.startsWith('http')){
+    const url=new URL(location.href);
+    if(jump)url.hash='towns';
+    if(current)url.searchParams.set('town',current);
+    else url.searchParams.delete('town');
+    if(url.href!==location.href)history.replaceState(null,'',url);
+  }
+  put('counter',pad(current+1)+' / '+towns.length);
+  for(const [key,prefix,period] of [['old','old','до'],['new','town','после']]){
+    const picture=get(key);
+    picture.alt=t.area+' '+period+' обновления';
+    picture.src='v13/'+prefix+pad(current)+'.webp';
+  }
+  put('kicker','В игре · '+t.area);
+  put('district',t.place);
+  put('feature',t.feature);
+  put('origin',gameOnly?'Придумано для игры':'В книгах · '+t.kind);
+  put('fact',t.fact);
+  get('book').hidden=gameOnly;
+  put('book',gameOnly?'':t.book);
+  put('trade',t.trade);
+  put('cargo','«'+t.parcel+'»');
+  put('buyer',destination.trade+' · '+destination.area+' →');
+  put('resource',t.resource);
+  for(const b of shortcuts)b.setAttribute('aria-pressed',Number(b.dataset.goto)===current);
+  if(jump){
+    get('towns').scrollIntoView({block:'start'});
+    list.focus({preventScroll:true});
+  }
+}
+get('prev').onclick=()=>showTown(current-1);
+get('next').onclick=()=>showTown(current+1);
+list.onchange=()=>showTown(Number(list.value));
+get('buyer').onclick=()=>showTown(towns[current].buyer,true);
+for(const b of shortcuts)b.onclick=()=>showTown(Number(b.dataset.goto),true);
+const initial=Number(new URL(location.href).searchParams.get('town'));
+showTown(Number.isInteger(initial)&&initial>=0&&initial<towns.length?initial:0);
+
+get('enlarge').onclick=()=>{
+  put('title',towns[current].area+' · '+towns[current].place);
+  viewer.append(stage);
+  viewer.showModal();
+  range.focus({preventScroll:true});
+};
+viewer.addEventListener('close',()=>{
+  if(viewer.contains(stage))get('holder').append(stage);
+  get('zoom').hidden=true;
+  get('zoom').removeAttribute('src');
+});
+viewer.addEventListener('click',e=>{
+  if(e.target!==viewer)return;
+  const r=viewer.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)viewer.close();
+});
+document.addEventListener('click',e=>{
+  const link=e.target.closest('.preview');
+  if(!link||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||typeof viewer.showModal!=='function')return;
+  e.preventDefault();
+  const shot=link.querySelector('img');
+  put('title',shot.alt);
+  const image=get('zoom');
+  image.src=link.href;
+  image.alt=shot.alt;
+  image.hidden=false;
+  viewer.showModal();
+});
+function node(tag,text){
+  const el=document.createElement(tag);
+  if(text!==undefined)el.textContent=text;
+  return el;
+}
+const jobs=document.querySelectorAll('[data-job]');
+function showClass(id){
+  const c=classes[id], root=get('catalogue');
+  for(const b of jobs)b.setAttribute('aria-pressed',Number(b.dataset.job)===id);
+  root.replaceChildren();
+  for(const [label,abilities] of [['Активные',c.moves],['Пассивные',c.instincts]]){
+    const list=node('ul');
+    for(const [title,req,description] of abilities){
+      const li=node('li');
+      li.append(node('strong',title),node('span',req),node('p',description));
+      list.append(li);
+    }
+    root.append(node('h3',label+' · '+c.job),list);
+  }
+}
+for(const b of jobs)b.onclick=()=>showClass(Number(b.dataset.job));
+showClass(1);
+
+for(const location of journeys){
+  const card=node('article'), link=node('a'), img=node('img');
+  link.className='preview';
+  link.href='v13/journey'+pad(location.id)+'.webp';
+  img.loading='lazy';
+  img.src=link.href;
+  img.alt=location.name;
+  img.width=960;img.height=540;
+  img.addEventListener('error',()=>{link.hidden=true});
+  link.append(img);
+  const source=node('cite',location.source);
+  const design=node('p');
+  design.append(node('strong','В игре'),document.createTextNode(' · '+location.design));
+  const points=node('details'), labels=node('ol');
+  for(const name of location.poi)labels.append(node('li',name));
+  points.append(node('summary','Отметки на прогулке'),labels);
+  card.append(link,node('h3',location.name),source,node('p',location.fact),design,points);
+  get('journeys').append(card);
+}
+function plain(text){
+  return text.toLocaleLowerCase('ru').replaceAll('ё','е').replace(/[^а-я0-9]+/g,' ').trim();
+}
+const keys=journeys.map(x=>plain([x.name,x.source,...x.poi].join(' ')));
+function filterGallery(){
+  const terms=plain(get('find').value).split(' ');
+  let hits=0;
+  for(const [i,card] of Array.from(get('journeys').children).entries()){
+    card.hidden=!terms.every(word=>keys[i].includes(word));
+    if(!card.hidden)hits++;
+  }
+  put('match',hits===0?'Совпадений нет':hits+' из '+journeys.length);
+}
+get('find').addEventListener('input',filterGallery);
+filterGallery();
+</script>
+</body>
+</html>

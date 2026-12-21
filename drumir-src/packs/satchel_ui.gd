@@ -132,7 +132,7 @@ func draw(b,h):
 	_fit(h,"%d серебра"%g.town.data.silver,p.x+292,p.y+54,160,h.GOLD,h.BODY,19)
 	h.button("bag_craft","Ремесло",p+Vector2(484,51),194,true,57)
 	h.button("bag_equip","Снаряжение",p+Vector2(696,51),200,false,57)
-	h.button("bag_paths","Ветки класса",p+Vector2(905,51),193,false,57)
+	h.button("bag_paths","Умения",p+Vector2(905,51),193,false,57)
 	h.button("bag_back","Назад",p+Vector2(1109,51),167,false,57)
 	var area:=Rect2(p+Vector2(737,101),Vector2(458,509))
 	_plate(h,area,SLATE,Color("736246"))

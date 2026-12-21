@@ -33,11 +33,16 @@ func hud(l,h):
 	atlas._stats(h,l.region)
 	h.menu_icon("pause",Vector2(s.x-57,51))
 	h.menu_icon("sound",Vector2(s.x-130,51))
-	h.button("guide_open","План этажа" if l.hostile() else "Путеводитель",Vector2(s.x-131,139),212,false,56)
-	var saga:String=g.saga.short_goal()
-	_tag(h,"saga_open",saga if saga!="" else "Книжная сага",Vector2(168,195),290,JADE)
-	var order:String=g.life.brief()
-	_tag(h,"order_open",order if order!="" else "Путевой журнал",Vector2(168,244),290,GOLD)
+	if l.kind=="memory":
+		h.button("folio_open","Города из книг",Vector2(s.x-156,139),265,false,56)
+		h.button("folio_exit","Обратно",Vector2(134,169),210,false,54)
+		h.button("folio_next","К отметке" if g.folio.count_at(l.level)<3 else "Дальше",Vector2(134,238),210,true,54)
+	else:
+		h.button("guide_open","План этажа" if l.hostile() else "Путеводитель",Vector2(s.x-131,139),212,false,56)
+		var saga:String=g.saga.short_goal()
+		_tag(h,"saga_open",saga if saga!="" else "Книжная сага",Vector2(168,195),290,JADE)
+		var order:String=g.life.brief()
+		_tag(h,"order_open",order if order!="" else "Путевой журнал",Vector2(168,244),290,GOLD)
 	var heading:String=l.data.title
 	var nearby:Dictionary={}
 	for f in g.foes:
@@ -49,6 +54,7 @@ func hud(l,h):
 	atlas._fit(h,heading,Vector2(mid,45),441,30,h.IVORY,true)
 	if nearby.is_empty():
 		var subheading:String=l.vault_goal() if l.vault else (l.hollows.name_of(l.region) if l.hostile() else l.w.hub_name(l.region))
+		if l.kind=="memory":subheading="Книжная прогулка  ·  осмотрено %d из 3"%g.folio.count_at(l.level)
 		if l.data.get("mode",0):subheading=l.Plan.MODES[l.data.mode]+"  ·  "+subheading
 		atlas._fit(h,subheading,Vector2(mid,73),430,17,GOLD)
 	else:h.bar(Vector2(mid-169,68),338,float(nearby.hp)/nearby.maximum)

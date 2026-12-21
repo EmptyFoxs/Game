@@ -1,10 +1,4 @@
-extends "res://districts/architecture.gd"
-
-# Indoor rooms and the streamed settlements use the same construction
-# vocabulary, but only a walled district calls these large-scale builders.
-func _square():
-	roadside=false
-	super._square()
+extends "res://districts/courts.gd"
 
 # Each ten metre segment sits within the existing boundary. Its buttress
 # is on the far side so even the narrow streets retain their full width.

@@ -12,7 +12,7 @@ func build(region:int,roads:Dictionary)->ArrayMesh:
 	accent=Color(profile[3])
 	rng.seed=17758+region*153
 	for i in 106:
-		var r:=rng.randf_range(5.16,6.261) if i<32 else rng.randf_range(8.053,19.293)
+		var r:=rng.randf_range(6.831,10.731) if i<24 else rng.randf_range(9.053,19.293)
 		var a:=i*2.39996323
 		var p:=Vector2(sin(a),cos(a))*r
 		if not _open(p,roads):continue
@@ -27,7 +27,7 @@ func build(region:int,roads:Dictionary)->ArrayMesh:
 				if absf(p.length()-6.17)>2.4:continue
 			elif absf(p.x)>4.26:continue
 		if i<32 and absf(p.x)<1.569:continue
-		var old:=start(Vector3(p.x,0,p.y),-a)
+		var old:=start(Vector3(p.x,0,p.y),-a+rng.randf_range(-.91,.88),rng.randf_range(.653,1.159))
 		if region==15:
 			_nightcaps(i)
 			frame=old

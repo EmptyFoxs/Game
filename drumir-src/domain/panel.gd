@@ -83,7 +83,7 @@ func _adventure(d,h,o:Vector2):
 		h.words("›",p+Vector2(253,-3),43,c)
 	if d.msg=="":
 		h.button("region_open","Подземелья",o+Vector2(178,630),348,true,62)
-		_fit(h,"Большой зал, спуски, звери и ресурсы области",o.x+381,o.y+630,585,PALE,h.BODY,21,0.)
+		h.button("folio_open","Города из книг",o+Vector2(672,630),551,false,62)
 
 func _keep(d,h,o:Vector2):
 	var owned:bool=d.home>=0

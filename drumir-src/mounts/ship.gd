@@ -25,6 +25,11 @@ var roll:=0.
 var steering:=0.
 var heel:=0.
 var course:=Vector2.ZERO
+var trim:=0.
+var way:=0.
+var canvas:ShaderMaterial
+const SWELL:=Vector2(.57,.82)
+const CHOP:=Vector2(.82,-.57)
 var form=Form.new()
 
 func _at(s:float,side:float,e:float)->Vector3:
@@ -57,6 +62,9 @@ func _hull():
 			var axis1:=Vector3(0,p1.y,p1.z)
 			var axis2:=Vector3(0,p2.y,p2.z)
 			form.quad(axis1,p1,p2,axis2,Color("946445") if i%2 else Color("ad8058"),Vector3.UP)
+			if i%2==0 and i>1 and i<17:
+				var head:=p1.lerp(axis1,.18)
+				form.rod(head,head+Vector3.UP*.024,.022,.018,BRASS,5)
 			# Keel and bottom strakes are visible in the dry dock preview.
 			form.quad(_at(a,side,0.),_at(b,side,0.),Vector3(0,-.265,b*len),Vector3(0,-.265,a*len),LEATHER,Vector3.DOWN)
 		for side2 in [-1,1]:
@@ -72,6 +80,9 @@ func _hull():
 					form.rod(f,a,.145,.145,LEATHER,10)
 					form.rod(a,a+Vector3.RIGHT*.025*side,.135,.135,tint if i%2 else LINEN,10)
 					form.rod(a,a+Vector3.RIGHT*.06*side,.065,.044,GOLD,10)
+					for j in [-1,1]:
+						var boss:=a+Vector3(side*.024,.092*j,0)
+						form.rod(boss,boss+Vector3.RIGHT*.022*side,.018,.014,GOLD,5)
 	for step in [-1.,1.]:
 		form.block(Vector3(0,.39,.27+step*.09),Vector3(x*1.76,.11,.185),Color("7d4931"))
 	form.block(Vector3(0,.46,.27),Vector3(.58,.095,.34),tint)
@@ -109,16 +120,26 @@ func _hull():
 		var top:=up-Vector3.UP*.38
 		var spar:=Vector3(.70+.08*hull,0,-.31)
 		form.rod(top-spar*1.09,top+spar*1.09,.034,.034,BRASS)
-		for j in 7:
-			var a:float=j/3.5-1.
-			var b:float=(j+1)/3.5-1.
+		var sail:=Form.new()
+		var drop:=1.12+hull*.16
+		# Cut the canvas into stripe panels with a contrasting woven hem.
+		for j in 9:
+			var a:float=j/4.5-1.
+			var b:float=(j+1)/4.5-1.
 			var tint2:Color=tint if j%2==0 else LINEN
-			for i in 7:
-				var s1:=float(i)/7.
-				var s2:=float(i+1)/7.
-				var p:=top+Vector3(0,-s1*(1.12+hull*.16),-.29*sin(s1*PI))
-				var q:=top+Vector3(0,-s2*(1.12+hull*.16),-.29*sin(s2*PI))
-				form.quad(p+spar*a*(1.+s1*.20),q+spar*a*(1.+s2*.20),q+spar*b*(1.+s2*.20),p+spar*b*(1.+s1*.20),tint2,Vector3.FORWARD)
+			for i in 12:
+				var s1:=i/12.
+				var s2:=(i+1)/12.
+				var p:=top+Vector3(0,-s1*drop,-.17*sin(s1*PI))
+				var q:=top+Vector3(0,-s2*drop,-.17*sin(s2*PI))
+				var dye:=GOLD if i==11 or i==0 else tint2
+				sail.quad(p+spar*a*(1.+s1*.20),q+spar*a*(1.+s2*.20),q+spar*b*(1.+s2*.20),p+spar*b*(1.+s1*.20),dye,Vector3.FORWARD)
+		var fabric:=sail.place(boat,"Canvas")
+		canvas=ShaderMaterial.new()
+		canvas.shader=preload("res://mounts/canvas.gdshader")
+		canvas.set_shader_parameter("yard",top.y)
+		canvas.set_shader_parameter("drop",drop)
+		fabric.material_override=canvas
 		flags.append(up)
 	if rank>=2:
 		for side in [-1,1]:
@@ -150,7 +171,8 @@ func build(parent:Node3D,kind:int,tier:int):
 	helm.position=Vector3(0,.855,-.23)
 	if hull>0:
 		var p:Vector3=flags[0]
-		form.tri(Vector3.ZERO,Vector3(0,-.22,0),Vector3(.13,-.11,.56),GOLD)
+		form.tri(Vector3.ZERO,Vector3(0,-.22,0),Vector3(.13,-.11,.69),GOLD)
+		form.tri(Vector3(.016,-.022,.005),Vector3(.018,-.198,.005),Vector3(.115,-.11,.53),FLEET[hull])
 		var f:MeshInstance3D=form.place(boat,"Pennant")
 		f.position=p
 		flags=[f]
@@ -168,39 +190,60 @@ func dock():
 	steering=0.
 	heel=0.
 	force=0.
+	way=0.
+	trim=0.
 
-func motion(dt:float,running:bool,pos:=Vector2.ZERO,forward:=Vector2.UP)->Transform3D:
-	time+=dt
-	force=move_toward(force,1. if running else 0.,dt*3.)
-	sweep+=dt*4.82*force
+# Two travelling wave trains and the short wind chop riding on top. Sample
+# both ends of each axis so a short crest lifts one side of a dinghy while
+# a long keel spans the same wave. The sea clock continues between trips.
+func _level(at:Vector2,storm:float)->float:
+	var a:=at.dot(SWELL)
+	var b:=at.dot(CHOP)
+	var swell:=.058*sin(a*.52+1.83*time)
+	var ripple:=.021*sin(b*1.12-2.71*time+.32*sin(a*.2))
+	var crest:=.011*sin(a*1.37-b*.66+3.63*time)
+	return swell*(1.+.34*storm)+(ripple+crest)*(.72+.91*storm)
+
+func motion(dt:float,running:bool,pos:=Vector2.ZERO,forward:=Vector2.UP,storm:=0.,clock:=-1.,speed:=-1.)->Transform3D:
+	time=clock if clock>=0. else time+dt
+	var pace:=maxf(0.,speed) if speed>=0. else (7.2 if running else 0.)
+	var power:=smoothstep(.25,5.5,pace)
+	force=move_toward(force,power,dt*(3.7 if force<power else 5.4))
+	var accel:=clampf((pace-way)*.3,-1.,1.)
+	way=lerpf(way,pace,1.-exp(-dt*8.))
+	trim=lerpf(trim,accel,1.-exp(-dt*7.))
+	sweep=fposmod(sweep+dt*(2.9+.25*way)*force,TAU)
 	var helm_input:=0.
 	if dt<=0. or course.is_zero_approx():
 		steering=0.
 		heel=0.
+		trim=0.
 	elif running:
-		# Read the actual heading rather than the stick, so route following
-		# and blocked turns get the same physical response as manual input.
 		helm_input=clampf(-course.angle_to(forward)/(dt*2.55),-1.,1.)
 	course=forward
 	steering=lerpf(steering,helm_input,1.-exp(-dt*11.))
-	var bank:float=BANK[hull]
-	heel=lerpf(heel,-steering*bank*force,1.-exp(-dt*6.7))
-	# Two crossing swells are anchored in sea coordinates. Long hulls are less
-	# sensitive to chop. Their translation stays entirely in the navigation code.
-	var swell:=Vector2(.57,.82)
-	var across:=swell.orthogonal()
-	var wave:=time*1.83+pos.dot(swell)*.45
-	var chop:=time*2.7+pos.dot(across)*.71
-	var response:=1.-.13*hull
-	var heave:float=response*(.025*sin(wave)+.009*sin(chop))
-	var slope:=swell*(.025*cos(wave))+across*(.013*cos(chop))
-	var pitch:float=slope.dot(forward)*response+.011*force
-	roll=slope.dot(forward.orthogonal())*response+heel
-	var rocking:=Basis.from_euler(Vector3(pitch,0,roll))
+	heel=lerpf(heel,-steering*BANK[hull]*force,1.-exp(-dt*6.7))
+	var reach:float=LENGTH[hull]*.8
+	var width:float=BEAM[hull]*.94
+	var bow:=_level(pos+forward*reach,storm)
+	var stern:=_level(pos-forward*reach,storm)
+	var right:=forward.orthogonal()
+	var starboard:=_level(pos+right*width,storm)
+	var port:=_level(pos-right*width,storm)
+	var heave:float=(bow+stern+starboard+port)*.25
+	var pitch:=atan2(bow-stern,2.*reach)+.014*force+.029*trim
+	roll=atan2(starboard-port,2.*width)*(.88-.08*hull)+heel
 	helm.rotation.z=.28*steering
 	for i in sweeps.size():
 		var side:=1. if i else -1.
-		var pull:=1.+.27*side*steering
-		sweeps[i].rotation=Vector3(.48*(1.-force),side*(1.07*(1.-force)+.65*force*pull*cos(sweep)),-side*(.035+force*(.40+.25*sin(sweep))))
-	for f in flags:f.rotation.y=.28*sin(time*4.)-.13*steering
-	return Transform3D(rocking,Vector3.UP*heave)
+		var pull:=1.+.28*side*steering
+		# The submerged blade sweeps aft, then feathers and clears the
+		# surface for its return. The outside oar takes the longer stroke.
+		var dip:=smoothstep(-.22,.57,sin(sweep))
+		var depth:float=.16+(.46+.041*hull)*dip
+		sweeps[i].rotation=Vector3(.97*(1.-dip*force),side*(1.07*(1.-force)+.69*force*pull*cos(sweep)),-side*lerpf(.035,depth,force))
+	for f in flags:f.rotation.y=(.25+.17*storm)*sin(time*4.)-.19*steering
+	if canvas:
+		canvas.set_shader_parameter("wind",.7*force+.3*storm)
+		canvas.set_shader_parameter("helm",steering)
+	return Transform3D(Basis.from_euler(Vector3(pitch,0,roll)),Vector3.UP*heave)

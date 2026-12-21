@@ -26,6 +26,29 @@ var _walk := false
 var _basket := false
 var _phase := .25
 var _height := 1.0
+var greeting:=false
+var distant:=false
+var stride:=STRIDE
+var glance:=0.
+var exchange:=false
+var station:=""
+var _last_yaw:=0.
+var _bank:=0.
+var _advance:=0.
+var _gaze:=0.
+var _welcome:=0.
+var _nod:=0.
+var _work:=0.
+var _task:=""
+var _slow:=0.
+var _anchors:=[Vector2.ZERO,Vector2.ZERO]
+var _planted:=[false,false]
+
+func attend(angle:float,visitor:bool,peer:bool,task:String):
+    glance=clampf(angle,-.63,.63)
+    greeting=visitor
+    exchange=peer
+    station=task
 
 func setup(key: String) -> void:
     role=key if CAST.has(key) else "citizen"
@@ -58,49 +81,127 @@ func walking(value: bool) -> void:
 
 func _process(dt: float) -> void:
     if not _rig or not is_visible_in_tree():return
-    var distance := position.distance_to(_last)/_height
+    if distant:
+        _slow+=dt
+        if _slow<.064:return
+        dt=_slow
+        _slow=0.
+    var displacement:=position-_last
+    var distance:=displacement.length()/(_height*scale.z)
+    var turn:=angle_difference(_last_yaw,rotation.y)
+    _last_yaw=rotation.y
     _last=position
-    if _first:
-        distance=0
+    if _first or distance>.7:
+        distance=0.
+        turn=0.
+        _planted.fill(false)
         _first=false
     _time+=dt
-    if _walk and distance<.7:
-        _phase=fposmod(_phase+distance/STRIDE,1.)
-    _gait=move_toward(_gait,1. if _walk else 0.,dt*6.7)
+    var travel:=distance if _walk else 0.
+    # Walk backwards when yielding to the player. On a pivot the soles
+    # lift with the turn but the swing must not extend along the street.
+    var pivot:=absf(turn)*.17
+    var advance:=displacement.normalized().dot(transform.basis.z.normalized()) if travel>0. else 0.
+    _advance=move_toward(_advance,advance,dt*10.)
+    var pace:=maxf(travel,pivot)/maxf(dt,.001)
+    _phase=fposmod(_phase+maxf(travel,pivot)/stride,1.)
+    _gait=move_toward(_gait,smoothstep(.015,.61,pace),dt*6.5)
+    _bank=lerpf(_bank,clampf(turn/maxf(.001,dt),-4.,4.)*minf(1.,pace)*.027,1.-exp(-dt*7.))
+    _gaze=move_toward(_gaze,glance,dt*3.2)
+    _welcome=move_toward(_welcome,float(greeting),dt*3.5)
+    _nod=move_toward(_nod,float(exchange),dt*3.7)
+    if not station.is_empty():_task=station
+    _work=move_toward(_work,float(not station.is_empty() and not greeting),dt*2.5)
     _pose()
+    _react()
+
+func _add(index:int,x:float,y:=0.,z:=0.):
+    var bone:=_bones[index]
+    var pose:=_rig.get_bone_pose_rotation(bone)
+    _rig.set_bone_pose_rotation(bone,pose*Quaternion.from_euler(Vector3(x,y,z)))
+
+func _react():
+    # Only the free hand can gesture. The herald and priest carry objects.
+    var nod:=sin(PI*_nod)*.17+_welcome*sin(_time*3.7)*.048
+    _add(2,nod,_gaze,_bank*.55)
+    _add(1,.05*_welcome,_gaze*.29,-_bank)
+    if role=="citizen" and not _basket:
+        var wave:=sin(PI*_welcome)*.84
+        _add(5,-wave,0.,.41*wave)
+        _add(6,-wave*.91,0.,-.38*wave)
+    if _work<=0.:return
+    var pulse:=_work*(.5+.5*sin(2.74*_time))
+    match _task:
+        "forge","smith","dungeon":
+            _add(1,.15*pulse)
+            _add(2,.2*pulse,-.23*_work)
+            if role!="herald":_add(4,-.46*(_work-pulse))
+        "board","market","merchant","herald","inn":
+            _add(2,.2*pulse,.21*(_work-2.*pulse))
+            _add(1,.08*_work,.11*pulse)
+        "temple","priest","gravekeeper":
+            _add(1,.19*pulse)
+            _add(2,.2*_work)
+        _:
+            _add(2,-.08*pulse,.33*_work*sin(_time*1.6))
 
 func _rot(index: int, x: float, y:=0., z:=0.) -> void:
     _rig.set_bone_pose_rotation(_bones[index],Quaternion.from_euler(Vector3(x,y,z)))
 
-func _leg(base: int, phase: float, y: float) -> void:
-    var along:=.25-phase
-    var lift:=0.
-    if phase>=.5:
-        var t:=(phase-.5)*2.
-        along+=smoothstep(0.,1.,t)
-        lift=sin(t*PI)
-    var z:=STRIDE*along*_gait
-    var h:=y-.098-.12*lift*_gait
-    var length:=clampf(sqrt(z*z+h*h),.03,.8519)
+# Store the heel in street coordinates at touchdown. Undo the current
+# heading and model scale to keep it planted while the hips shift and turn.
+func _ankle(side:int,phase:float,sway:float)->Vector3:
+    var hip:=.111 if side else -.111
+    var t:=maxf(0.,phase*2.-1.)
+    var along:=(.25-phase+smoothstep(0.,1.,t))*stride*_gait*_advance
+    var lift:=sin(t*PI)*(.117+.022*cos(t*PI))*_gait
+    var root:=Vector2(position.x,position.z)
+    var lateral:=-sway
+    if phase<.5 and _gait>.68:
+        var size:=Vector2(scale.x,scale.z)*_height
+        if not _planted[side]:
+            _anchors[side]=root+(Vector2(hip,along)*size).rotated(-rotation.y)
+        _planted[side]=true
+        var foot:Vector2=(_anchors[side]-root).rotated(rotation.y)/size
+        var weight:=smoothstep(.68,.98,_gait)*(1.-smoothstep(.44,.5,phase))
+        lateral+=clampf(foot.x-hip,-.10,.10)*weight
+        along=lerpf(along,clampf(foot.y,-.33,.33),weight)
+    else:_planted[side]=false
+    return Vector3(lateral,lift,along)
+
+func _reach(foot:Vector3)->float:
+    return .098+foot.y+sqrt(.8518*.8518-foot.x*foot.x-foot.z*foot.z)
+
+func _leg(base:int,foot:Vector3,y:float):
+    var h:=y-.098-foot.y
+    var plane:=sqrt(h*h+foot.x*foot.x)
+    var roll:=atan2(foot.x,h)
+    var length:=clampf(sqrt(foot.z*foot.z+plane*plane),.03,.8519)
     var a:=acos(clampf((.4285*.4285+length*length-.4235*.4235)/(.857*length),-1.,1.))
     var b:=acos(clampf((.4235*.4235+length*length-.4285*.4285)/(.847*length),-1.,1.))
-    var thigh:=-atan2(z,h)-a+.047
+    var thigh:=-atan2(foot.z,plane)-a+.047
     var shin:=a+b-.094
-    _rot(base,thigh)
+    var tilt:=Quaternion(Vector3.BACK,roll)
+    var toe:=foot.y*clampf(1.48-foot.z*7.,-.58,3.3)
+    _rig.set_bone_pose_rotation(_bones[base],tilt*Quaternion(Vector3.RIGHT,thigh))
     _rot(base+1,shin)
-    _rot(base+2,-thigh-shin+.24*lift*_gait)
+    _rig.set_bone_pose_rotation(_bones[base+2],Quaternion(Vector3.RIGHT,-thigh-shin)*tilt.inverse()*Quaternion(Vector3.RIGHT,toe))
 
 func _pose() -> void:
     var t:=_time
     var breath:=sin(2.35*t)
     var second:=sin(1.38*t)
-    var swing:=cos(_phase*TAU)*_gait
+    var swing:=cos(_phase*TAU)*_gait*_advance
     var lean:=sin(_phase*TAU)*_gait
     var gesture:=smoothstep(.48,1.,sin(t*1.1))*(1.-_gait)
     var y:=.947-.003*breath*breath-_gait*(.018+.046*pow(cos(_phase*TAU),2.))
-    _rig.set_bone_pose_position(_bones[0],Vector3(-.022*lean,y,0.))
-    _leg(7,_phase,y)
-    _leg(10,fposmod(_phase+.5,1.),y)
+    var sway:=-.022*lean
+    var right:=_ankle(0,_phase,sway)
+    var left:=_ankle(1,fposmod(_phase+.5,1.),sway)
+    y=minf(y,minf(_reach(right),_reach(left)))
+    _rig.set_bone_pose_position(_bones[0],Vector3(sway,y,0.))
+    _leg(7,right,y)
+    _leg(10,left,y)
     _rot(1,.018*breath+.053*_gait,-.072*swing+.024*second,-.031*lean)
     var pitch:=.03*breath
     var yaw:=.21*sin(.87*t)*(.52+.48*cos(.53*t))

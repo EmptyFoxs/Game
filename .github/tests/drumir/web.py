@@ -73,6 +73,11 @@ class Frame:
         self.begin = (self.cx + (round(area * .32) + 22) / 2, self.cy + 267)
         self.campaign = (148, 136)
         self.wild = (self.width-153, 136)
+        self.skill_book = (148, 203)
+        self.first_path = (self.cx - 345, self.cy - 190)
+        self.passives = (self.cx + 447, self.cy - 303)
+        self.first_trait = (self.cx + 202, self.cy - 108)
+        self.close_skills = (self.cx + 523, self.cy + 302)
         self.backpack = (148, 335)
         self.open_crafting = (self.cx - 126, self.cy - 294)
         self.make = (self.cx + 413, self.cy + 298)
@@ -123,6 +128,26 @@ class Frame:
 
     def city(self):
         return self.button(self.wild, 235, 16) and self.button((self.width-171, self.height-88), 240, 20)
+
+    def paths(self):
+        return self.button((self.cx-121, self.cy-303), 203) and self.button(self.close_skills, 154)
+
+    def trait_tab(self):
+        # Only a selected specialisation exposes the two new tabs.
+        return self.paths() and self.bronze_tab(self.passives)
+
+    def bronze_tab(self, point):
+        x, y = point
+        colors = [self.rgb(x+i, y+d) for i in range(-72, 73, 8) for d in (-18, 18)]
+        return sum(r>b and r>g and r>18 for r,g,b in colors)>20
+
+    def passive_book(self):
+        return self.button(self.passives, 305) and self.button((self.cx-508,self.cy-218),184)
+
+    def trait_set(self):
+        if not self.passive_book():return False
+        # The unequip button appears only once the first passive is bound.
+        return self.bronze_tab((self.cx+315,self.cy+302))
 
     def roam(self):
         health = [self.rgb(x, 65) for x in range(117, 287, 6)]
@@ -265,6 +290,16 @@ def run(url, folder, size, timeout, route):
                 touch(frame, frame.next)
             frame = wait_frame('04-city', Frame.city)
             if route == 4:
+                touch(frame, frame.skill_book)
+                frame = wait_frame('04-paths', Frame.paths)
+                touch(frame, frame.first_path)
+                frame = wait_frame('04-selected', Frame.trait_tab)
+                touch(frame, frame.passives)
+                frame = wait_frame('04-passive', Frame.passive_book)
+                touch(frame, frame.first_trait)
+                frame = wait_frame('04-passive-set', Frame.trait_set)
+                touch(frame, frame.close_skills)
+                frame = wait_frame('04-skills-return', Frame.city)
                 touch(frame, frame.backpack)
                 frame = wait_frame('bag', Frame.bag_open)
                 touch(frame, frame.open_crafting)

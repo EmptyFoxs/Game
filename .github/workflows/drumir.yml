@@ -37,14 +37,14 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Проверить установочный файл и подпись версии 0.12.1
+      - name: Проверить установочный файл и подпись версии 0.13.0
         if: steps.changed.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/Echo-Drumir-0.12.1.apk"
-          cat drumir/android/{0.12.1-00,0.9-01,0.9-02,0.9-03,0.9-04,0.12.1-05,0.9-06,0.9-07,0.9-08,0.9-09,0.9-10,0.12.1-11,0.12.1-12,0.12.1-13,0.12.1-14,0.12.1-15,0.12.1-16,0.12.1-17,0.12.1-18,0.12.1-19,0.12.1-20,0.12.1-21,0.12.1-22,0.12.1-23,0.12.1-24} > "$apk"
-          echo "3d880dd5bd0fa792b4447fa47b73550cf47feffc0703ec2388ea7397384d4a8a  $apk" | sha256sum --check
+          apk="$RUNNER_TEMP/Echo-Drumir-0.13.0.apk"
+          cat drumir/android/{0.13.0-00,0.9-01,0.9-02,0.9-03,0.9-04,0.13.0-05,0.9-06,0.9-07,0.9-08,0.9-09,0.9-10,0.13.0-11,0.13.0-12,0.13.0-13,0.13.0-14,0.13.0-15,0.13.0-16,0.13.0-17,0.13.0-18,0.13.0-19,0.13.0-20,0.13.0-21,0.13.0-22,0.13.0-23,0.13.0-24} > "$apk"
+          echo "d6453434f3ed5f521ebb3d31bddd265acbd27610f57e433d5c873b87f570927a  $apk" | sha256sum --check
           signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/certs.log"
           grep -F 'certificate SHA-256 digest: df95c505f01c9e60a2b288f8f47d4b7f90b38dd0691e3c088c2854e00a95b734' "$RUNNER_TEMP/certs.log"
@@ -55,16 +55,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=drumir-0.12.1
-          apk="$RUNNER_TEMP/Echo-Drumir-0.12.1.apk"
+          tag=drumir-0.13.0
+          apk="$RUNNER_TEMP/Echo-Drumir-0.13.0.apk"
           if git show-ref --verify --quiet "refs/tags/$tag"; then
-            gh release download "$tag" --pattern "Echo-Drumir-0.12.1.apk" --dir "$RUNNER_TEMP/existing"
-            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.12.1.apk"
+            gh release download "$tag" --pattern "Echo-Drumir-0.13.0.apk" --dir "$RUNNER_TEMP/existing"
+            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.13.0.apk"
             exit 0
           fi
           gh release create "$tag" "$apk" --target "$GITHUB_SHA" --prerelease \
-            --title "Эхо Друмира · Android 0.12.1" \
-            --notes "Новый мир с 36 профилями рельефа, региональной фауной и добычей, изменёнными городами и 36 большими одноэтажными подземельями. На площади откройте «Приключения» → «Подземелья». Установите поверх 0.12.0 без удаления. По умолчанию игра начинается с нуля. Чтобы вернуть прежних героев после создания первого персонажа, откройте главное меню → «Герои» → «Архив». Игровые кадры и подсказки — https://emptyfoxs.github.io/Game/drumir/lands.html"
+            --title "Эхо Друмира · Android 0.13.0" \
+            --notes "У каждого класса 10 активных и 6 пассивных способностей. Выберите ветку в меню «Умения» и соберите два набора. Раздел «Приключения» → «Города из книг» открывает 19 прогулок с 57 отметками и записи о 36 областях. Изменены площади, походка, езда верхом и корабли. Враги умеют атаковать в паре. Установите поверх 0.12.1 без удаления игры, чтобы сохранить героя. Галерея и видео — https://emptyfoxs.github.io/Game/drumir/skills.html"
 
   build:
     if: github.ref == 'refs/heads/main'
@@ -129,7 +129,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          for suite in newareas beasts talents roam story packs play save portrait salvage climate pearls beacons routes profiles saga life districts delves mounts journey arsenal trail_save riddles portraits politics sieges journeys_books architecture bestiary residents crafting mastery nature motion satchel domain market frontier dangers species spellcraft quarters deposits fauna harvest regions topography traction vaults scenery catacombs skyline; do
+          for suite in alliance architecture arsenal arts beacons beasts bestiary catacombs climate courts crafting dangers delves deposits districts domain fauna folio frontier harvest journey journeys_books life loadouts manuscript market mastery motion mounts nature newareas packs pearls pedestrians play politics portrait portraits profiles quarters regalia regions residents riddles rides roam routes saga salvage satchel save scenery sieges skyline species spellcraft story talents topography traction trail_save vaults; do
             timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
               --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -Eq 'ERROR:|^ERROR|FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi

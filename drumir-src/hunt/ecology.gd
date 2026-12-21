@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Gait=preload("res://wild/packs/gait.gd")
+
 # Resident creatures share the encounter's windup clock. No timers survive a
 # zone change. Locked marks, a charge path and the contact point use metres.
 const Signs=preload("res://hunt/signals.gd")
@@ -323,6 +325,6 @@ static func tick(g,f,dt:float):
 		_start(g,f,h,here,hero)
 	elif here.distance_to(hero)<3.55 and f.cool>.29:
 		if h.role in ["lantern","owl","moth"]:
-			g.move_unit(f.node,hero.direction_to(here)*dt*2.39)
+			Gait.suggest(g,f,dt,hero.direction_to(here)*2.39)
 		elif h.role=="lynx":
-			g.move_unit(f.node,hero.direction_to(here).orthogonal()*dt*1.35*h.side)
+			Gait.suggest(g,f,dt,hero.direction_to(here).orthogonal()*1.35*h.side)

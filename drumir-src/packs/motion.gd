@@ -15,28 +15,62 @@ func reset():
 	stop()
 	recoil=Vector2.ZERO
 
+# Rates are seconds per change of one cruising speed. Sideways grip and
+# reverse braking are independent of forward thrust. The exact integrals
+# include the remaining part of a frame after the desired speed is reached.
+const DRIVE:=[.074,.185,.225]
+const STOP:=[.045,.065,.094]
+const SIDE:=[.054,.117,.169]
+
+func _axis(v:float,target:float,rate:float,dt:float)->Vector2:
+	var end:=move_toward(v,target,dt*rate)
+	var t:=minf(dt,absf(target-v)/rate)
+	return Vector2(end,end*dt+(v-end)*.5*t)
+
 func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 	if not manual:
 		stop()
 		return axis.limit_length(1.)*speed*dt
 	var surface:=2 if g.wild.sail() else (1 if g.stable.is_mounted() else 0)
-	if mode!=surface:
-		mode=surface
-		velocity=Vector2.ZERO
 	var target:=axis.limit_length(1.)*speed
-	var change:=target-velocity
-	var ramp:float=[.074,.185,.225][surface]
-	if target.length_squared()<.001:ramp=[.045,.065,.094][surface]
-	elif target.dot(velocity)<0.:ramp*=.73
-	var seconds:=change.length()*ramp/maxf(speed,.1)
-	var end:=velocity.move_toward(target,dt*speed/ramp)
-	var delta:Vector2=end*dt+(velocity-end)*.5*minf(dt,seconds)
-	velocity=end
-	return delta
+	if mode!=surface:
+		# At a bank carry only the component pointed along the new course.
+		# Combat, menus and automatic travel still start from rest.
+		if mode>=0 and (mode==2 or surface==2) and not target.is_zero_approx():
+			var ahead:=target.normalized()
+			velocity=ahead*clampf(velocity.dot(ahead),0.,target.length())
+		else:velocity=Vector2.ZERO
+		mode=surface
+	var reference:=maxf(speed,.1)
+	var traction:=1.
+	if surface==1:
+		# Wet ground softens sharp course corrections, never forward speed.
+		traction-=.13*clampf(g.wild.climate._wet+.6*g.wild.climate._snow,0.,1.)
+	var brake:float=reference*traction/STOP[surface]
+	if target.length_squared()<.000001:
+		var coasting:=_axis(velocity.length(),0.,brake,dt)
+		var facing:=velocity.normalized()
+		velocity=facing*coasting.x
+		return facing*coasting.y
+	var forward:=target.normalized()
+	var right:=forward.orthogonal()
+	var side:=_axis(velocity.dot(right),0.,reference*traction/SIDE[surface],dt)
+	var along:=velocity.dot(forward)
+	# A reversal has two phases. Stop before pushing off in the other
+	# direction, without wasting the rest of the tick or sliding sideways.
+	var t:=minf(dt,maxf(0.,-along)/brake)
+	var back:=_axis(along,0.,brake,t)
+	var rate:float=brake if back.x>target.length() else reference/DRIVE[surface]
+	var thrust:=_axis(back.x,target.length(),rate,dt-t)
+	velocity=forward*thrust.x+right*side.x
+	return forward*(back.y+thrust.y)+right*side.y
 
 func steer(requested:Vector2,actual:Vector2):
 	# A wall removes the component into its surface, leaving tangent speed.
 	if requested.length_squared()<.000001:return
+	if actual.length_squared()<.00000001:
+		velocity=Vector2.ZERO
+		return
 	var loss:=requested-actual
 	if loss.length_squared()>.000001 and velocity.dot(loss)>0.:
 		velocity=velocity.slide(loss.normalized())

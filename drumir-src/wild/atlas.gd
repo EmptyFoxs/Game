@@ -497,7 +497,7 @@ func draw(h):
 	h.button("chart_quest","К заданию",Vector2(x,y),bw,false,62)
 	x+=bw+12
 	if w.waypoint!=null:h.button("chart_unset","Снять метку",Vector2(x,y),bw,false,62)
-	else:h.button("talents","Ветки класса",Vector2(x,y),bw,false,62)
+	else:h.button("talents","Умения",Vector2(x,y),bw,false,62)
 	x+=bw*.5+12+49.
 	h.button("chart_zoom","× %d"%ZOOMS[(_magnify+1)%ZOOMS.size()],Vector2(x,y),98,false,62)
 	x+=49+12+36.
@@ -656,6 +656,7 @@ func _stats(h,area:int):
 	var mark:=Rect2(23,87,68,31)
 	_badge(h,mark)
 	h.words("Ур. %d"%level,mark.get_center(),16,AMBER)
+	if g.locals.active and g.locals.kind=="memory":return
 	var name:String=w.hub_name(area)
 	var lo:int=w.level(area)
 	var tag:="%d–%d"%[lo,mini(lo+4,40)]

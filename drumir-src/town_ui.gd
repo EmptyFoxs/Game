@@ -33,7 +33,7 @@ func street():
 	h.button("gear_open","Снаряжение",Vector2(s.x-153,203),250,false,55)
 	h.button("trail_map","Кампания",Vector2(148,136),223,false,56)
 	var spare:int=g.paths.available()
-	h.button("talents","Ветки класса"+("  +%d"%spare if spare>0 else ""),Vector2(148,203),223,false,55)
+	h.button("talents","Умения"+("  +%d"%spare if spare>0 else ""),Vector2(148,203),223,false,55)
 	for key in t.SPOTS:
 		var pos:Vector2=t.SPOTS[key]
 		var point:Vector2=g.camera.unproject_position(g.floor_pos(pos,2.48))

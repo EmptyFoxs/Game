@@ -109,6 +109,12 @@ func muzzle(deer:bool) -> void:
 	shaft(base+Vector3(0,.007,-.048),base+Vector3(0,-.138,-.452),.187,.096 if deer else .14,hide,.23)
 	oval(base+Vector3(0,-.136,-.436),Vector3(.118 if deer else .151,.113,.074),MANE if deer else WINE,.26)
 	for s in [-1.,1.]:
+		for j in 3:
+			var hair:=base+Vector3(s*.159,.113-.079*j,-.062)
+			fang(hair,hair+Vector3(.091*s,-.091,.163),.083,PALE if deer else BARK,.0,.51)
+			if not deer:
+				var bristle:=Vector3(s*(.021+.032*j),.133,-.072+.018*j)
+				fang(bristle,bristle+Vector3(s*.031,.169,.162),.045,MANE,.0,.64)
 		var eye:=base+Vector3(s*.172,.018,-.133)
 		oval(eye,Vector3(.058,.048,.045),MANE)
 		oval(eye+Vector3(s*.025,.005,-.032),Vector3(.041,.032,.029),LEAF if deer else IRIS,.2,.97)

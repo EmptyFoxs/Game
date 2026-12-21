@@ -96,6 +96,10 @@ func _body():
 				var b:=a.rotated(Vector3.UP.rotated(Vector3.RIGHT,-.4),PI/10.)
 				shaft(a*.404+Vector3(0,-.21,-.34),b*.454+Vector3(0,.18,-.51),.028,.031,GOLD,.46,.08,5)
 			for s in PAIR:
+				for i in 5:
+					var bolt:=Vector3(.245*s,.352+.059*i,-.079)
+					oval(bolt,Vector3.ONE*.024,BRASS,.48,.0,5)
+				shaft(Vector3(.066*s,.648,-.273),Vector3(.22*s,.667,-.213),.023,.042,GOLD,.61,.0,6)
 				oval(Vector3(s*.114,.576,-.303),Vector3(.067,.055,.046),GLOW,.31,.86,6)
 				oval(Vector3(s*.39,.334,.022),Vector3(.173,.194,.215),BRASS,.71)
 		"moth":
@@ -103,6 +107,9 @@ func _body():
 			oval(Vector3(0,.057,-.178),Vector3(.23,.245,.256),IVORY,.39)
 			oval(Vector3(0,.089,-.374),Vector3(.211,.168,.183),INK,.31)
 			for s in PAIR:
+				for j in 5:
+					var root:=Vector3(.165*s,.103,-.291).lerp(Vector3(.115*s,.031,.024),.19*j)
+					fang(root,root+Vector3(s*.128,.149,.144),.088,CREAM if j%2 else IVORY,.02,.27)
 				_eye(Vector3(.114*s,.12,-.47),.092,SALT)
 				var p:=Vector3(.15*s,.212,-.361)
 				var q:=p+Vector3(.225*s,.316,-.21)
@@ -171,6 +178,11 @@ func _head():
 			oval(Vector3(0,-.057,-.193),Vector3(.149,.096,.132),IVORY,.26)
 			oval(Vector3(0,-.017,-.303),Vector3(.068,.04,.037),MANE,.65)
 			for s in PAIR:
+				for j in 3:
+					var cheek:=Vector3(.103*s,-.049-.025*j,-.256)
+					fang(cheek,cheek+Vector3(.267*s,.061-.071*j,-.037),.009,IVORY,.0,.35,4)
+					var brow:=Vector3(.063*s,.108+.028*j,-.159+.029*j)
+					shaft(brow,brow+Vector3(.084*s,.03,.062),.016,.025,MANE,.44,.0,5)
 				var ear:=Vector3(.224*s,.329,.036)
 				fang(Vector3(.114*s,.122,0),ear,.112,MANE,.0,.47)
 				fang(Vector3(.12*s,.13,-.048),ear+Vector3.FORWARD*.035,.084,HIDE,.0,.36)
@@ -191,6 +203,13 @@ func _head():
 				shaft(p,q,.144,.103,IVORY,.46)
 				shaft(q,r,.111,.066,IVORY,.46)
 				fang(r,Vector3(.688*s,.49,-.428),.075,SALT,.44)
+				for j in 3:
+					var x:=.36+.204*j
+					shaft(p.lerp(q,x),p.lerp(q,x+.126),.15-.011*j,.142-.011*j,BRASS if j==1 else COAL,.67,.0,7)
+					var tuft:=Vector3(.32*s,.08-.093*j,-.146)
+					fang(tuft,tuft+Vector3(.128*s,-.216,-.068),.114,MANE if j!=1 else HIDE)
+				shaft(Vector3(.087*s,.158,-.327),Vector3(.311*s,.21,-.163),.066,.102,STORM,.68)
+				fang(Vector3(.21*s,-.17,-.213),Vector3(.22*s,-.476,-.311),.088,COAL)
 				fang(Vector3(.139*s,-.24,-.051),Vector3(.144*s,-.641,-.118),.158,MANE)
 			for i in 3:
 				var p:=Vector3((i-1)*.135,.226,-.104)
@@ -220,6 +239,11 @@ func _head():
 		"owl":
 			oval(Vector3.ZERO,Vector3(.405,.31,.288),STORM,.37)
 			for s in PAIR:
+				for i in 4:
+					var feather:=Vector3((.22+.035*i)*s,.192-.065*i,-.142)
+					fang(feather,feather+Vector3(.106*s,-.101,.074),.067,CREAM if i%2 else STORM,.0,.42)
+					var down:=Vector3(s*(.072+.048*i),-.119,-.226+.017*i)
+					fang(down,down+Vector3(.051*s,-.202,.046),.068,IVORY if i%2 else CREAM)
 				oval(Vector3(.161*s,.014,-.149),Vector3(.2,.235,.166),IVORY,.36)
 				fang(Vector3(.186*s,.16,.021),Vector3(.474*s,.504,.099),.123,NAVY)
 				_eye(Vector3(.141*s,.053,-.259),.122,GOLD)

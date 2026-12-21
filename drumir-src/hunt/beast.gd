@@ -28,6 +28,16 @@ var _glint:StandardMaterial3D
 var _surfaces:Array[Node]=[]
 var _leap:=0.
 
+# Bound only on a streamed field actor. Dungeons and the campaign still
+# use the plane that their gameplay and authored attack poses expect.
+var ground:Callable
+var grade:=Vector2.ZERO
+var inertia:=Vector2.ZERO
+var hover:=false
+var _lean:=Vector2.ZERO
+var _stride_axis:=Vector3.BACK
+var _slope:=Vector2.ZERO
+
 func setup(species:String,boss:bool,glint:StandardMaterial3D):
 	_species=species
 	_boss=boss
@@ -92,7 +102,7 @@ func setup(species:String,boss:bool,glint:StandardMaterial3D):
 	update(0.,"idle",0.)
 
 func _leg(a:Vector3,b:Vector3,pole:Vector3,length:float,phase:float,upper:Node3D,lower:Node3D,paw:Node3D=null):
-	_legs.append([a,b,pole,length,phase,upper,lower,paw])
+	_legs.append([a,b,pole,length,phase,upper,lower,paw,Vector3.INF])
 
 func blade()->PackedVector3Array:
 	return PackedVector3Array([_strike.global_transform*_base,_strike.global_transform*_end])
@@ -117,9 +127,35 @@ func _joint(upper:Node3D,lower:Node3D,shoulder:Vector3,tip:Vector3,pole:Vector3,
 	_span(upper,shoulder,elbow)
 	_span(lower,elbow,tip)
 
+# A grounded paw remains at one world-space point through stance. A pivot
+# or impact releases the anchor rather than stretching the limb. Vertical
+# contact uses the same triangle sample as the terrain and combat marks.
+func _plant(leg:Array,foot:Vector3,planted:bool)->Vector3:
+	var at:=global_transform*foot
+	var last:Vector3=leg[8]
+	if planted and last.is_finite() and Vector2(last.x-at.x,last.z-at.z).length_squared()<.048:
+		at.x=last.x
+		at.z=last.z
+	else:
+		leg[8]=at if planted else Vector3.INF
+	at.y+=float(ground.call(Vector2(at.x,at.z)))-global_position.y
+	return to_local(at)
+
 func update(dt:float,state:String,phase:float):
 	var pos:Vector3=get_parent().position
 	var distance:=pos.distance_to(_last)/scale.x
+	var on_map:=ground.is_valid()
+	if on_map:
+		var inv:Basis=get_parent().basis.transposed()
+		var delta:Vector3=inv*(_last-pos)
+		delta.y=0.
+		if delta.length_squared()>.0000001:
+			_stride_axis=delta.normalized()
+		var tilt:=inv*Vector3(grade.x,0,grade.y)
+		var target:=Vector2(-atan(tilt.z),atan(tilt.x))*(.18 if hover else .74)
+		_slope=_slope.lerp(target,1.-exp(-dt*14.))
+		_lean=_lean.lerp(inertia,1.-exp(-dt*10.))
+		inertia*=exp(-dt*15.)
 	_last=pos
 	_clock+=dt
 	var moving:=state=="run"
@@ -143,6 +179,9 @@ func update(dt:float,state:String,phase:float):
 	var recoil:=_hurt*.7
 	var pitch:=wind*.188-strike*.243+sway*.025+recoil
 	var roll:=.058*_motion*walk+fall*1.21
+	if on_map:
+		pitch+=(_slope.x+_lean.x)*(1.-fall)
+		roll+=(_slope.y+_lean.y)*(1.-fall)
 	var fwd:=strike*.234-wind*.103-recoil
 	var twist:=.34*wind+(.41-.99*sweep)*strike
 	if _species=="marsh":pitch*=.46
@@ -158,13 +197,15 @@ func update(dt:float,state:String,phase:float):
 		# While the foot is down its backward speed cancels forward motion.
 		var z:=step-.28 if step<.56 else .28-.56*smoothstep(.56,1.,step)
 		var lift:float=sin((step-.56)/.44*PI) if step>.56 else 0.
-		var foot:Vector3=leg[1]+Vector3(0,lift*(.143 if _species!="marsh" else .092),z*_stride)*_motion
+		var rise:=lift*(.143 if _species!="marsh" else .092)
+		var foot:Vector3=leg[1]+(Vector3.UP*rise+_stride_axis*z*_stride)*_motion
 		if _species=="frost" and foot.z<.0:foot+=Vector3(0,.139,-.289)*strike
 		var hip:Vector3=_trunk.transform*leg[0]
 		foot=foot.lerp(Vector3(foot.x*.5,hip.y*.29+.08,foot.z*.77+.186),fall)
+		if on_map and fall<.01:foot=_plant(leg,foot,moving and step<.56 and _motion>.65)
 		if leg[7]!=null:
 			leg[7].position=foot
-			leg[7].rotation=Vector3(-.44*lift*_motion,-.42*foot.x,fall)
+			leg[7].rotation=Vector3(-.44*lift*_motion+_slope.x,-.42*foot.x,fall+_slope.y)
 		_joint(leg[5],leg[6],hip,foot,leg[2],leg[3])
 	if _exotic!=null:
 		_exotic.animate(self,wind,strike,sweep,walk,fall)

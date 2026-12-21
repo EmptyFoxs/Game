@@ -86,8 +86,8 @@ func _skills(p,h,top:Vector2):
 		h.words("Выбери свой путь",top+Vector2(332,211),42,h.IVORY,h.TITLE)
 		h.words("Коснись одной из четырёх веток слева.",top+Vector2(332,275),22,h.GOLD)
 		h.words("Первое боевое умение доступно сразу.",top+Vector2(332,319),21,h.IVORY)
-		h.words("Каждая ветка помнит твои улучшения.",top+Vector2(332,357),21,DIM)
-		h.words("Переключаться можно бесплатно.",top+Vector2(332,394),21,DIM)
+		h.words("Вкладки умений появятся сверху.",top+Vector2(332,357),21,DIM)
+		h.words("Менять ветки и ячейки можно бесплатно.",top+Vector2(332,394),21,DIM)
 		return
 	h.words("Развитие",top+Vector2(32,43),34,h.IVORY,h.TITLE,0)
 	h.words("Свободно очков   %d / %d"%[p.available(),p.budget()],top+Vector2(630,43),21,tint,h.BODY,1.)
@@ -115,51 +115,182 @@ func _skills(p,h,top:Vector2):
 			_text(h,p.skill_name(s),at+Vector2(35,0),18,h.IVORY,h.BODY,193,0.)
 		else:h.words("Ур. 3",at+Vector2(58,0),20,DIM)
 
-func _loadout(p,h,top:Vector2):
-	var tint:Color=p.TINT[p.active()]
-	for slot in 2:
-		var at:=top+Vector2(0,slot*130)
-		var rect:=Rect2(at,Vector2(513,118))
-		var ready:bool=p.equipped(slot)
-		var chosen:bool=p.socket==slot
-		_panel(h,rect,tint,chosen)
-		h.words("Ячейка "+str(slot+1),at+Vector2(111,35),19,tint if chosen else DIM,h.BODY,0.)
-		if ready:
-			h.zones["talent_slot"+str(slot)]=rect
-			p.medallion(h,at+Vector2(55,59),34,p.skill_id(slot),p.skill_tint(slot))
-			_text(h,p.skill_name(slot),at+Vector2(111,76),33,h.IVORY,h.TITLE,358,0.)
-			if chosen:h.gem(at+Vector2(472,58),10,tint)
+# New techniques use the same glyph on the book and on the two combat keys.
+func emblem(h,at:Vector2,r:float,n:int,tint:Color):
+	h.draw_circle(at,r,Color("0a1220"),true,-1.,true)
+	for i in 7:h.draw_circle(at,r*(.98-.12*i),Color(tint,.06),true,-1.,true)
+	h.draw_arc(at,r*.78,0.,TAU,38,Color(tint,.34),1.,true)
+	var ink:=tint.lightened(.47)
+	if n==4 or n==5 or n==7:
+		h.draw_circle(at,r*.24,tint)
+		h.draw_circle(at-r*Vector2(.05,.08),r*.12,ink)
+		if n==4:
+			for i in 3:
+				var a:=i*TAU/3.-PI/2
+				h.draw_arc(at,r*.61,a+.25,a+1.64,14,tint,r*.07,true)
+				h.draw_circle(at+Vector2.from_angle(a)*r*.61,r*.14,ink)
 		else:
-			h.gem(at+Vector2(55,59),15,h.BRASS)
-			h.words("Откроется на 3 уровне",at+Vector2(111,76),21,DIM,h.BODY,0.)
-	_panel(h,Rect2(top+Vector2(0,260),Vector2(513,233)),tint)
-	h.words("Усиление умений",top+Vector2(256,300),30,h.IVORY,h.TITLE)
-	h.words("Урон ×%.2f    ·    Откат −%d%%"%[p.power(),roundi(100.*(1.-p.recovery()))],top+Vector2(256,348),23,tint)
-	h.words("Каждый уровень даёт 1% к урону умений.",top+Vector2(256,391),19,h.IVORY)
-	h.words("Каждые 10 уровней сокращают откат на 5%.",top+Vector2(256,423),19,h.IVORY)
-	if p.active()==p.STORM:
-		h.words("Луч выбирает цель с зарядом и бьёт на 25% сильнее.",top+Vector2(256,460),17,tint)
-	else:h.words("Оглушение не действует на главарей.",top+Vector2(256,460),17,DIM)
-	for n in 4:
-		var id:int=p.id_for(n)
-		var data:Array=p.Arts.MOVES[id]
-		var at:=top+Vector2(537,n*126)
-		var rect:=Rect2(at,Vector2(663,115))
-		var placed:int=p.loadout[p.selected].find(n)
-		var chosen:bool=placed==p.socket
-		var available:bool=p.unlocked(n)
-		var color:Color=tint if n==0 else h.GOLD
+			for i in 8:
+				var dir:=Vector2.from_angle(i*PI/4.)
+				var center:=at+dir*r*.34
+				var wing:=dir.orthogonal()*r*.11
+				h.draw_colored_polygon(PackedVector2Array([center+wing,at+dir*r*(.9 if i%2==0 else .64),center-wing]),ink)
+			if n==7:h.draw_circle(at,r*.54,Color("48261b"),false,r*.21,true)
+		return
+	var shape:Array=[
+		[[-.73,-.32],[-.26,-.32],[-.26,-.7],[.8,0],[-.26,.7],[-.26,.32],[-.73,.32],[-.43,0]],
+		[[.18,-.81],[-.19,-.44],[-.31,-.08],[-.16,.28],[.11,.5],[.62,.5],[.08,.77],[-.46,.6],[-.71,.14],[-.6,-.44]],
+		[[0,-.8],[.67,-.49],[.54,.22],[0,.84],[-.54,.22],[-.67,-.49]],
+		[[.66,-.72],[.29,.25],[-.41,.42],[-.22,-.28]],
+		[],[],
+		[[.32,-.82],[.6,.21],[.34,.63],[-.08,.77],[-.58,.48],[-.63,-.19],[-.21,.09],[-.4,.14],[-.21,.43],[.12,.45],[.32,.19],[.14,-.66]],
+		[],
+		[[-.25,-.66],[.31,-.66],[.64,-.21],[.23,.58],[0,.82],[-.29,.5],[-.6,-.22]]][n]
+	var pts:=PackedVector2Array()
+	for v in shape:pts.append(at+Vector2(v[0],v[1])*r)
+	h.draw_colored_polygon(pts,tint)
+	pts.append(pts[0])
+	h.draw_polyline(pts,ink,r*.05,true)
+	if n in [2,8]:
+		h.gem(at,r*.48,Color("461c31"))
+		h.gem(at,r*.28,ink)
+	if n in [1,3]:
+		var d:=Vector2(.68,-.73)*r
+		h.draw_line(at-d*.9,at+d*.76,ink,r*.083,true)
+
+func _trait_icon(p,h,id:int,pos:Vector2,r:float):
+	var data:Array=p.TRAITS[id]
+	var color:=Color(data[5])
+	h.medallion(pos,r,data[4],color)
+	h.draw_circle(pos,r,Color("101822"),true,-1.,true)
+	for k in 5:h.draw_circle(pos,r*(.92-.13*k),Color(color,.066),true,-1.,true)
+	var white:=color.lightened(.62)
+	var pen:=r*.095
+	match id:
+		0:
+			for i in 4:
+				var d:=Vector2.from_angle(i*PI*.5)
+				h.draw_line(pos,pos+r*.53*d,color,r*.28,true)
+			h.gem(pos,r*.22,white)
+		1,3:
+			var points:=PackedVector2Array([pos+r*Vector2(0,-.68),pos+r*Vector2(.52,-.4),pos+r*Vector2(.43,.28),pos+r*Vector2(0,.67),pos+r*Vector2(-.43,.28),pos+r*Vector2(-.52,-.4),pos+r*Vector2(0,-.68)])
+			h.draw_polyline(points,color,pen,true)
+			if id==1:h.gem(pos,r*.27,white)
+			else:h.draw_arc(pos,r*.24,0,TAU,20,white,pen,true)
+		2:
+			for side in [-1.,1.]:
+				var at:Vector2=pos+Vector2(.24,-.2)*r*side
+				h.draw_circle(at,r*.35,color if side==1. else white,false,pen*1.27,true)
+		4,10:
+			for k in 3:
+				var d:=Vector2(.32*(k-1),0)
+				h.draw_line(pos+(d+Vector2(-.21,.45))*r,pos+(d+Vector2(.21,-.45))*r,color if k<2 else white,pen,true)
+			if id==4:h.draw_line(pos-Vector2(r*.56,0),pos+Vector2(r*.56,0),white,pen,true)
+		5:
+			for side in [-1.,1.]:
+				var d:=Vector2(.47*side,.47)*r
+				h.draw_line(pos-d,pos+d,color,pen,true)
+				h.draw_line(pos+d*.45+d.orthogonal()*.27,pos+d*.45-d.orthogonal()*.27,white,pen,true)
+		6:
+			for k in 3:
+				var center:=pos+Vector2.from_angle(TAU*k/3.-PI*.5)*r*.39
+				h.draw_circle(center,r*.19,color)
+				h.draw_circle(center-Vector2(.04,.04)*r,r*.09,white)
+		7:
+			for k in 2:h.draw_arc(pos-Vector2(.4,.0)*r*k,r*.48,-1.94,1.94,22,white if k else color,pen,true)
+		8:
+			for k in 6:
+				var d:=Vector2.from_angle(TAU*k/6.)*r
+				h.draw_line(pos,pos+d*.64,color,pen,true)
+				for side in [-1.,1.]:h.draw_line(pos+d*.29,pos+d*.48+d.orthogonal()*.18,white,pen*.62,true)
+		9:
+			for k in 2:
+				var u:=pos-Vector2(.44*k-.38,0)*r
+				h.draw_polyline(PackedVector2Array([u+Vector2(-.2,-.41)*r,u+Vector2(.12,0)*r,u+Vector2(-.2,.41)*r]),white if k else color,pen,true)
+		11:
+			h.draw_circle(pos+Vector2(0,r*.18),r*.39,color)
+			h.draw_line(pos,pos-Vector2(0,.52)*r,color,r*.32,true)
+			h.draw_line(pos+Vector2(-.25,-.52)*r,pos+Vector2(.25,-.52)*r,white,pen,true)
+			h.draw_circle(pos+Vector2(.12,.04)*r,r*.11,white)
+	for side in [-1.,1.]:h.gem(pos+Vector2(0,r*side),r*.22,color)
+
+func _slot(p,h,at:Vector2,slot:int,passive:bool):
+	var rect:=Rect2(at,Vector2(384,115))
+	var ready:bool=p.trait_slot(slot) if passive else p.equipped(slot)
+	var chosen:bool=p.socket==slot
+	var color:Color=Color("a7edce") if passive else p.TINT[p.active()]
+	_panel(h,rect,color,chosen)
+	if ready:h.zones["talent_slot"+str(slot)]=rect
+	var pos:=at+Vector2(54,57)
+	var label:="Свободно" if ready else "С уровня %d"%(5 if passive else 3)
+	var kind:="Пассивная" if passive else "Боевая"
+	if ready and passive and p.traits[p.selected][slot]>=0:
+		var id:int=p.trait_id(p.traits[p.selected][slot])
+		label=p.TRAITS[id][0]
+		_trait_icon(p,h,id,pos,32)
+	elif ready and not passive:
+		label=p.skill_name(slot)
+		p.medallion(h,pos,32,p.skill_id(slot),p.skill_tint(slot))
+	else:
+		h.draw_circle(pos,32,Color(h.IVORY,.24),false,1.7,true)
+		h.gem(pos,12,color if ready else h.BRASS)
+	h.words("%s  ·  %d"%[kind,slot+1],at+Vector2(105,33),19,color if chosen else DIM,h.BODY,0.)
+	_text(h,label,at+Vector2(105,74),30,h.IVORY if ready else DIM,h.TITLE,256,0.)
+	if chosen:h.gem(at+Vector2(352,32),9,color)
+
+func _loadout(p,h,top:Vector2):
+	var passive:bool=p.tab==2
+	var tint:Color=Color("a7edce") if passive else p.TINT[p.active()]
+	for k in 2:
+		h.button("talent_kit"+str(k),"Набор I" if k==0 else "Набор II",top+Vector2(92+k*200,30),184,p.kit[p.selected]==k,61)
+		_slot(p,h,top+Vector2(0,82+k*128),k,passive)
+	_panel(h,Rect2(top+Vector2(0,342),Vector2(384,151)),tint)
+	var center:=top+Vector2(192,378)
+	_text(h,p.title(),center,28,tint,h.TITLE,350)
+	if passive:
+		h.words("Срабатывают автоматически",center+Vector2(0,42),19,h.IVORY)
+		h.words("Вторая ячейка с 5 уровня",center+Vector2(0,77),18,DIM)
+	else:
+		h.words(("Урон ×%.2f    ·    Откат −%d%%"%[p.power(),roundi(100.*(1.-p.recovery()))]).replace(".",","),center+Vector2(0,42),20,h.IVORY)
+		h.words("Вторая ячейка с 3 уровня",center+Vector2(0,77),18,DIM)
+	var tabs:=["Общие",p.g.build.JOBS[p.g.build.job]] if passive else ["Основные","Классовые","Другие ветки"]
+	var w:=806./tabs.size()
+	for n in tabs.size():
+		h.button("talent_leaf"+str(n),tabs[n],top+Vector2(402+(n+.5)*w,30),w-14,p.leaf==n,61)
+	var choices:Array=[[0,1,2],[3,4,5]][p.leaf] if passive else [[0,1,2,3],[4,5,6],[7,8,9]][p.leaf]
+	var step:=424./choices.size()
+	for j in choices.size():
+		var n:int=choices[j]
+		var id:int=p.trait_id(n) if passive else p.id_for(n)
+		var data:Array=p.TRAITS[id] if passive else p.Arts.MOVES[id]
+		var at:=top+Vector2(409,81+j*step)
+		var rect:=Rect2(at,Vector2(791,step-12))
+		var placed:int=p.traits[p.selected].find(n) if passive else p.loadout[p.selected].find(n)
+		var available:bool=p.trait_ready(n) if passive else p.unlocked(n)
+		var color:Color=Color(data[5]) if passive else (p.TINT[id] if id<12 else p.Arts.COLORS.get(id,h.GOLD))
 		if not available:color=DIM
-		_panel(h,rect,color,chosen)
-		if available:h.zones["talent_skill"+str(n)]=rect
-		p.medallion(h,at+Vector2(51,57),31,id,color)
-		_text(h,data[0],at+Vector2(103,28),29,color,h.TITLE,342,0.)
-		var status:="На ур. "+str(p.Arts.NEED[n]) if not available else "Поставить"
-		if placed>=0 and p.equipped(placed):status="В ячейке "+str(placed+1)
-		h.words(status,at+Vector2(636,28),18,color,h.BODY,1.)
-		_text(h,data[5],at+Vector2(103,61),19,h.IVORY if available else DIM,h.BODY,534,0.)
-		var range_text:="    ·    %s м"%str(data[4]) if data[4]>0. else ""
-		h.words("%d маны    ·    %.1f с%s"%[data[2],data[3]*p.recovery(),range_text],at+Vector2(103,89),17,DIM,h.BODY,0.)
+		_panel(h,rect,color,placed==p.socket)
+		if available:h.zones[("talent_trait" if passive else "talent_skill")+str(n)]=rect
+		var pos:=at+Vector2(55,rect.size.y*.5)
+		if passive:_trait_icon(p,h,id,pos,31)
+		else:p.medallion(h,pos,31,id,color)
+		var title:=pos+Vector2(49,-31 if step>120 else -22)
+		_text(h,data[0],title,29,color,h.TITLE,332,0.)
+		var need:int=data[3] if passive else p.need(n)
+		var status:="С уровня "+str(need) if not available else "Выбрать"
+		if placed>=0 and (passive or p.equipped(placed)):status="Ячейка "+str(placed+1)
+		h.words(status,Vector2(at.x+763,title.y),19,color,h.BODY,1.)
+		if passive:
+			for line in 2:
+				_text(h,data[line+1],title+Vector2(0,37+26*line),21,h.IVORY if available else DIM,h.BODY,658,0.)
+		else:
+			var label:=("%d маны   ·   %.1f с"%[data[2],data[3]*p.recovery()]).replace(".",",")
+			_text(h,label,title+Vector2(413,0),17,DIM,h.BODY,186)
+			_text(h,data[5],title+Vector2(0,38),20 if step>120 else 19,h.IVORY if available else DIM,h.BODY,664,0.)
+			if step>120:
+				var hint:String="От героя" if data[4]<=0 else "Дальность до %s м"%str(data[4]).trim_suffix(".0").replace(".",",")
+				if n>=7:hint=p.NAMES[id]+"   ·   "+hint
+				h.words(hint,title+Vector2(0,68),17,color,h.BODY,0.)
 
 func draw(p,h):
 	var size:Vector2=h.size
@@ -170,23 +301,27 @@ func draw(p,h):
 	h.draw_texture_rect_region(p.MAP,screen,Rect2((tex-crop)*.5,crop))
 	h.draw_rect(screen,Color("070f18da"))
 	h.draw_texture_rect(h.vignette,screen,false)
-	var spells:bool=p.tab==1 and p.selected>=0
 	var top:=c-Vector2(600,248)
-	h.words("Путь героя",c+Vector2(-600,-304),44,h.IVORY,h.TITLE,0)
-	h.words("%s   ·   Ур. %d"%[p.g.build.JOBS[p.g.build.job],p.g.town.level()],c+Vector2(-353,-301),21,h.GOLD,h.BODY,0)
-	h.button("talent_stats","Ветки",c+Vector2(159,-303),202,not spells,61)
-	if p.selected>=0:h.button("talent_spells","Боевые умения",c+Vector2(439,-303),321,spells,61)
-	var tip:="Очки открываются со 2 уровня. Бонус указан за ранг."
-	if spells:
+	var label:String=p.g.build.JOBS[p.g.build.job]
+	h.words(label,c+Vector2(-600,-305),38,h.IVORY,h.TITLE,0)
+	h.words("Ур. %d"%p.g.town.level(),c+Vector2(-266,-302),22,h.GOLD,h.BODY,1)
+	h.button("talent_stats","Ветки",c+Vector2(-121,-303),203,p.tab==0,61)
+	if p.selected>=0:
+		h.button("talent_spells","Активные",c+Vector2(135,-303),274,p.tab==1,61)
+		h.button("talent_traits","Пассивные",c+Vector2(447,-303),305,p.tab==2,61)
+	var tip:="Выбери ветку, чтобы настроить активные и пассивные умения."
+	if p.tab>0 and p.selected>=0:
 		_loadout(p,h,top)
-		tip="Выбери ячейку слева, затем коснись нужного умения справа."
+		tip="Сначала выбери ячейку слева, затем умение справа. Наборы сохраняются отдельно."
+		if p.tab==2 and p.traits[p.selected][p.socket]>=0:
+			h.button("talent_remove","Снять",c+Vector2(315,302),203,false,62)
+			tip="Коснись другой способности справа, чтобы заменить выбранную."
 	else:
 		_paths(p,h,top)
 		_skills(p,h,top+Vector2(537,0))
 		if p.selected>=0:
 			h.button("talent_none","Без пути",c+Vector2(122,302),153,false,62)
 			h.button("talent_reset","Вернуть очки",c+Vector2(322,302),204,false,62)
-			if p.budget()>=9:tip="На 11 и 14 уровнях открываются новые ранги."
-			elif p.budget()>0:tip="Бонус указан за ранг. Каждая ветка хранит свои очки."
-	_text(h,tip,c+Vector2(-599,302),19,h.IVORY,h.BODY,978 if spells else 620,0.)
+			tip="У каждой ветки свои очки, умения и два набора."
+	_text(h,tip,c+Vector2(-599,302),19,h.IVORY,h.BODY,810 if p.tab else 626,0.)
 	h.button("talent_back","Назад",c+Vector2(523,302),154,true,62)

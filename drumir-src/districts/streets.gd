@@ -4,8 +4,8 @@ extends RefCounted
 # map only. The caller owns its root, and may discard it on every transition.
 const Wards = preload("res://districts/wards.gd")
 const Plans=preload("res://districts/plans.gd")
-const Parade=preload("res://districts/procession.gd")
-const Front = preload("res://districts/skyline.gd")
+const Parade=preload("res://districts/festival.gd")
+const Front = preload("res://districts/manuscript.gd")
 const Stall=preload("res://districts/trade_stalls.gd")
 const Patterns = preload("res://districts/patterns.gd")
 const Chronicle = preload("res://districts/chronicle.gd")
@@ -201,6 +201,15 @@ func _avenue(region:int,plan:Array):
 	arc.set_meta("ensemble",plan[0])
 	_parent.add_child(arc)
 	_motion=atelier.moving_parts(arc,_material._material)
+	if region in Front.SQUARES:
+		_piece("monuments",Vector2.ZERO,plan[2]).name="Monuments"
+	if region in [0,16]:
+		var wards:=_piece("wards",Vector2.ZERO,plan[2])
+		wards.name="SkyWards" if region==0 else "PortalPulse"
+		wards.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var glass:=ShaderMaterial.new()
+		glass.shader=preload("res://districts/sky_wards.gdshader")
+		wards.material_override=glass
 	for side in [-1.,1.]:
 		var foot:=anchor+Vector2(side*plan[3],0.).rotated(-arc.rotation.y)
 		_wall(foot,Vector2(1.97,1.97))
@@ -215,7 +224,16 @@ func city(root:Node3D,region:int)->Dictionary:
 	_map.region=region
 	_perimeter(region)
 	_kind="city"
-	_piece("square",Vector2.ZERO,plan[2],.83+.043*(region%5)).name="Piazza"
+	var plaza:=_piece("square",Vector2.ZERO,plan[2])
+	plaza.name="Piazza"
+	var surface:=ShaderMaterial.new()
+	surface.shader=preload("res://districts/forecourt.gdshader")
+	surface.set_shader_parameter("masonry",Places.STONE)
+	surface.set_shader_parameter("timber",Places.TIMBER)
+	surface.set_shader_parameter("relief",Places.RELIEF)
+	surface.set_shader_parameter("district",region)
+	surface.set_shader_parameter("socket",Vector3(plan[3],.6,0))
+	plaza.material_override=surface
 	Patterns.air(root,region)
 	var sight:=_piece("relic",Vector2.ZERO,.518)
 	sight.name="Landmark"

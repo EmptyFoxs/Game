@@ -159,6 +159,9 @@ func body():
 			oval(Vector3(0,.1,.36),Vector3(.49,.46,.61),INK,.4)
 			oval(Vector3(0,0,-.25),Vector3(.36,.31,.37),CHITIN,.6)
 			for s in [-1.,1.]:
+				for j in 4:
+					var joint:=Vector3(s*.25,.37-.037*absf(j-1.5),-.022+.189*j)
+					fang(joint,joint+Vector3(s*.18,.088,.179),.086,CHITIN,.1)
 				oval(Vector3(.126*s,.051,-.585),Vector3.ONE*.083,SILK,.23,.84)
 				for i in 3:
 					oval(Vector3(.23*s,.09+i*.055,-.49+i*.084),Vector3.ONE*.047,IRIS,.6,.7,6)
@@ -171,6 +174,11 @@ func body():
 			shaft(Vector3.ZERO,Vector3(0,.62,-.52),.18,.12,LEAF)
 			oval(Vector3(0,.63,-.52),Vector3(.275,.18,.18),LIME,.76)
 			for s in [-1.,1.]:
+				for i in 3:
+					var eye:=Vector3(.216*s,.659+.044*i,-.69)
+					oval(eye,Vector3(.079,.014,.027),JADE,.6,.18,5)
+					var p:=Vector3(s*.076,.52-.048*i,-.571+.012*i)
+					fang(p,p+Vector3(s*.092,-.077,.042),.044,LEAF,.07)
 				fang(Vector3(.13*s,.17,.11),Vector3(.29*s,.71,1.08),.19,LEAF)
 				oval(Vector3(.21*s,.67,-.59),Vector3(.112,.13,.106),INK,.41)
 				oval(Vector3(.22*s,.68,-.68),Vector3(.059,.071,.04),IRIS,.4,.77,6)
@@ -182,6 +190,11 @@ func body():
 				var v:=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/7.)
 				shaft(v*.24-Vector3.UP*.31,v*.34+Vector3.UP*.59,.1,.125,Color("9b6036"),.93)
 			for s in [-1.,1.]:
+				for i in 4:
+					var knot:=Vector3(.29*s,.415-.161*i,-.314)
+					var tip:=knot+Vector3(.079*s,-.165,.054)
+					shaft(knot,tip,.036,.019,COPPER,.87,.05,5)
+					fang(tip,tip+Vector3(.12*s,.074,.008),.049,JADE)
 				oval(Vector3(.146*s,.32,-.378),Vector3(.092,.06,.062),IRIS,.14,.95,6)
 				shaft(Vector3(0,.36,-.45),Vector3(.32*s,.51,-.39),.057,.114,WOOD)
 				fang(Vector3(.23*s,.12,-.36),Vector3(.12*s,-.39,-.44),.13,LEAF)
@@ -213,6 +226,11 @@ func wing_blade(s:float):
 		var b:Vector3=ribs[i+1]
 		var notch:=a.lerp(b,.5).lerp(wrist,.17)
 		fang(wrist,a,.057,COPPER,.04)
+		for edge in [a,b]:
+			var bone:Vector3=wrist.lerp(notch,.5)
+			var fork:Vector3=edge.lerp(wrist,.18)
+			fang(bone,fork,.018,BLOOD,.13,.54,5)
+		shaft(wrist.lerp(a,.52),wrist.lerp(notch,.52),.015,.012,GOLD,.44,.26,5)
 		var col:=Color("f45427").srgb_to_linear()
 		col.a=.64
 		for edge in [a,b]:
@@ -226,6 +244,27 @@ func drake_tail():
 	for i in 3:fang(Vector3(0,.08,.2*i),Vector3(0,.26,.2*i+.14),.061,GOLD,.23)
 
 func horns():
+	# Overlapping brow plates, slit pupils and two rows of cheek scales
+	# move with the articulated jaw and head, in the original cached mesh.
+	for s in [-1.,1.]:
+		for j in 3:
+			var base:=Vector3(s*(.132+.027*j),.084-.079*j,.03+.039*j)
+			fang(base,base+Vector3(.18*s,.16-.077*j,.257),.079,COPPER if j%2 else BLOOD)
+		var brow:=Vector3(.105*s,.132,-.259)
+		shaft(brow,Vector3(.224*s,.214,-.077),.045,.079,COPPER,.78,.09,6)
+		oval(Vector3(.18*s,.081,-.299),Vector3(.011,.038,.013),INK,.32,.0,5)
+		oval(Vector3(.082*s,.053,-.469),Vector3(.049,.028,.053),INK,.59,.0,6)
+		oval(Vector3(.087*s,.076,-.473),Vector3(.026,.019,.031),FIRE,.52,.71,5)
+		for i in 3:
+			var tooth:=Vector3(.143*s,-.109,-.306+.063*i)
+			fang(tooth,tooth+Vector3(.012*s,-.097,.017),.025,BONE)
+			var axis:=Vector3(.23*s,.41,.37)
+			var ring:=Vector3(.14*s,.11,-.04)+axis*(.19+.18*i)
+			shaft(ring,ring+axis*.061,.123-.021*i,.117-.021*i,GOLD,.81,.08,6)
+		# Fire glimmers through the margins of the scales.
+		for i in 3:
+			var p:=Vector3(.051*s,.187-i*.048,-.176-i*.062)
+			fang(p,p+Vector3(.0,.071,.14),.045,FIRE,.32)
 	oval(Vector3.ZERO,Vector3(.251,.244,.348),BLOOD,.7)
 	oval(Vector3(0,-.04,-.29),Vector3(.196,.13,.26),COPPER,.76)
 	for s in [-1.,1.]:

@@ -15,5 +15,9 @@ void fragment() {
     ALBEDO = COLOR.rgb * tooth * .97;
     METALLIC = 0.14;
     ROUGHNESS = 0.61 + 0.115 * bands - 0.20 * heat;
-    EMISSION = COLOR.rgb * heat * (.79 + heat*1.62);
+    // A restrained edge light keeps dark fur and scales legible against
+    // foliage. Use the existing material pass even on mobile.
+    float grazing = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+    vec3 rim = vec3(.044,.058,.078) * grazing * grazing * (1.0 - heat);
+    EMISSION = COLOR.rgb * heat * (.79 + heat*1.62) + rim;
 }

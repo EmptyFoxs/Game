@@ -156,6 +156,8 @@ func _process(dt: float) -> void:
 				arcana.starlight(e,game.quality==0)
 			elif e.type == "hoarfrost":
 				arcana.hoarfrost(e,game.quality==0)
+			elif e.type == "technique":
+				arcana.technique(e,game.quality==0)
 			elif e.type == "steel":
 				ribbons.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,silk)
 				for pair in [e.a,e.b]:

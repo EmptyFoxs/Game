@@ -241,6 +241,11 @@ func muzzle(big:bool):
 		for j in 3:
 			var p:=Vector3(.157*s,.044-.054*j,-.063)
 			fang(p,p+Vector3(.164*s,-.039-.049*j,.127),.071,FROST,0.,.32)
+		for i in 3:
+			var root:=Vector3(.113*s,-.067-.023*i,-.287+.041*i)
+			fang(root,root+Vector3(.118*s,.012-.033*i,-.041),.012,TOOTH,.0,.44,4)
+			var tuft:=Vector3(.113*s,.118-.031*i,.07+.045*i)
+			fang(tuft,tuft+Vector3(s*.152,.061,.115),.074,FUR if i%2 else DOWN,.0,.46)
 		var eye:=Vector3(.126*s,.042,-.16)
 		oval(eye,Vector3(.054,.05,.048),NIGHT,.18)
 		oval(eye+Vector3(.011*s,.008,-.019),Vector3(.045,.025,.042),ICE,.15,.96)

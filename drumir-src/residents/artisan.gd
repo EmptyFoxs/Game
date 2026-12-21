@@ -2,11 +2,8 @@ extends "res://folk/npc.gd"
 
 const People=preload("res://residents/people.gd")
 var job:=-1
-var greeting:=false
 var available:=true
 var _gesture:=0.
-var _slow:=0.
-var distant:=false
 
 func prepare(uid:int,costume,portrait:=false):
 	job=People.job(uid)
@@ -30,6 +27,7 @@ func prepare(uid:int,costume,portrait:=false):
 	var width:=.94+.033*(uid%5)
 	scale=Vector3(width,.955+.022*(uid%4),width)
 	costume.fit(self,job)
+	costume.insignia(self,uid/4)
 	if portrait:
 		greeting=true
 		_gesture=.5
@@ -37,11 +35,6 @@ func prepare(uid:int,costume,portrait:=false):
 	_pose()
 
 func _process(dt:float):
-	if distant:
-		_slow+=dt
-		if _slow<.15:return
-		dt=_slow
-		_slow=0.
 	_gesture=move_toward(_gesture,1. if greeting else 0.,dt*3.)
 	super._process(dt)
 

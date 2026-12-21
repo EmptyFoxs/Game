@@ -151,37 +151,10 @@ func setup_streets():
 		for x in grid.region.size.x:
 			var id:=Vector2i(x,y)
 			grid.set_point_solid(id,not can_stand(grid.get_point_position(id),.42))
-	for pair in [["guard","herald"],["merchant","smith"],["gravekeeper","priest"],["herald","merchant"]]:
-		var path:=path_between(SPOTS[pair[0]],SPOTS[pair[1]])
-		if path.size()<2:continue
-		var walker=spawn_npc("citizen",path[0])
-		walkers.append({"node":walker,"points":path,"i":1,"wait":walkers.size()*.8,"speed":1.02+.12*walkers.size()})
+	preload("res://residents/square.gd").populate(self)
 
 func tick_citizens(dt:float,p:Vector2):
-	for key in npcs:
-		var d:Vector2=p-SPOTS[key]
-		if d.length()<3.2:npcs[key].rotation.y=lerp_angle(npcs[key].rotation.y,atan2(d.x,d.y),dt*6)
-	for w in walkers:
-		var unit=w.node
-		var at:Vector2=g.xz(unit.position)
-		w.wait-=dt
-		if w.wait>0:continue
-		var next:Vector2=w.points[w.i]
-		var vec:=at.direction_to(next)
-		var walk:=at.move_toward(next,dt*w.speed)
-		if walk.distance_to(p)<.77 and at.distance_to(p)>walk.distance_to(p):
-			unit.walking(false)
-			continue
-		unit.walking(true)
-		unit.position=g.floor_pos(walk)
-		unit.rotation.y=lerp_angle(unit.rotation.y,atan2(vec.x,vec.y),dt*9)
-		if walk.distance_squared_to(next)<.0001:
-			w.i+=1
-			if w.i>=w.points.size():
-				w.points.reverse()
-				w.i=1
-				w.wait=2.6
-				unit.walking(false)
+	preload("res://residents/square.gd").tick(self,p,dt)
 
 func node_at(p:Vector2,from_player:bool)->Vector2i:
 	var cell:=Vector2i(((p-BASE)*SCALE).round())

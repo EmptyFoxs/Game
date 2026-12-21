@@ -143,3 +143,93 @@ func _tool(k:int):
 			_rod(p-Vector3.UP*42,p+Vector3.UP*92,42,87,BRASS)
 			_rod(p+Vector3.UP*98,p+Vector3.UP*179,73,109,mid)
 			_rod(p+Vector3.UP*179,p+Vector3.UP*312,109,4,mid.lightened(.28))
+
+const Traditions=preload("res://districts/patterns.gd")
+# Cut and ornament follow the home market, independent of profession. One
+# shared joint mesh for all locals in a city, including dialogue portraits.
+func insignia(actor,city:int):
+	var key:="Insignia"+str(city)
+	if not cache.has(key):
+		var house:Array=Traditions.STYLES[city]
+		gem=Color(house[3])
+		mid=gem.darkened(.23)
+		shade=gem.darkened(.55)
+		light=PALE if house[0] in ["prism","spire","stave","gaol"] else BRASS
+		_collar(house[0],house[1],city)
+		var mesh:=_finish()
+		var cloth:StandardMaterial3D=mesh.surface_get_material(0)
+		cloth.metallic=.21
+		cloth.roughness=.71
+		cache[key]=mesh
+	var pin:=BoneAttachment3D.new()
+	pin.name="CivicDress"
+	pin.set_meta("city",city)
+	actor._rig.add_child(pin)
+	pin.bone_name="body"
+	var item:=MeshInstance3D.new()
+	item.mesh=cache[key]
+	item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pin.add_child(item)
+
+func _collar(house:String,emblem:String,city:int):
+	var brooch:=Vector3(0,376,202)
+	var edge:=light.darkened(.06)
+	var side:=1 if city%2 else -1
+	for s in [-1,1]:
+		# Folded neckline. Its underside continues over the shoulder.
+		var n:=Vector3(97*s,506,93)
+		var t:=Vector3(163*s,458,134)
+		var arm:=Vector3(239*s,413,129)
+		_quad(n,t,brooch,Vector3(0,454,157),mid)
+		_quad(t,arm,brooch+Vector3.DOWN*35,brooch,shade)
+		_quad(n,Vector3(111*s,497,-89),Vector3(234*s,430,-119),arm,mid.darkened(.24))
+		_rod(t,brooch,6,11,edge,4)
+	match house:
+		"grove","garden","pagoda":
+			# Lotus petals, bright leaves or an ornamental flower ruff.
+			for s in [-1,1]:
+				for i in 4:
+					var root:=Vector3(s*(61+32*i),429+i*7,171-i*9)
+					var tip:=Vector3(s*(102+i*65),267+i*48,215-i*31)
+					_leaf(root,tip,37+i*2,Vector3.BACK,gem.darkened(i*.115))
+					_rod(root,tip.lerp(root,.17),4,2,LINEN,4)
+			if emblem in ["lotus","iris"]:
+				for s in [-1,1]:_leaf(brooch,brooch+Vector3(71*s,72,12),25,Vector3.BACK,LINEN)
+		"lodge","stave","camp","bone":
+			for s in [-1,1]:
+				for j in 6:
+					var p:=Vector3(s*(69+35*j),394+34*sin(j*.67),184-12*j)
+					var fur:=LINEN.darkened(.1*(j%4)) if emblem!="flake" else PALE.darkened(.05*(j%3))
+					_rod(p,p+Vector3(s*26,-97-(j%2)*44,24),47,5,fur,5)
+					_rod(p,p+Vector3.UP*61,47,9,fur.lightened(.28),5)
+		"pier","court","caravan","terrace":
+			# Fringed kerchief, crossed at one shoulder.
+			var knot:=Vector3(side*123,383,194)
+			for j in 2:
+				var a:=knot+Vector3((j-.5)*71,0,0)
+				var b:=a+Vector3(side*(57-j*98),-158-j*55,-4+j*21)
+				_quad(a+Vector3.LEFT*42,a+Vector3.RIGHT*42,b+Vector3.RIGHT*35,b+Vector3.LEFT*35,gem.darkened(.24*j))
+				_rod(b-Vector3.RIGHT*35,b+Vector3.RIGHT*35,7,7,light,4)
+				for i in 5:
+					var p:=b+Vector3((i-2)*15,0,1)
+					_rod(p,p+Vector3.DOWN*39,4,6,LINEN,4)
+			_jewel(knot,56,48)
+		"prism","spire","infernal":
+			for s in [-1,1]:
+				for j in 3:
+					var p:=Vector3(s*(129+j*31),392,147-22*j)
+					_rod(p,p+Vector3((80+j*16)*s,146-27*j,-51),37,2,mid.lightened(.14*j),4)
+					_jewel(p,32,62-j*12)
+		"foundry","gaol":
+			for s in [-1,1]:
+				for j in 3:
+					var p:=Vector3(s*(169+32*j),441-j*15,102-j*28)
+					_rod(p,p+Vector3.DOWN*(92-j*14),58,65,IRON.lerp(mid,.22*j),6)
+					_rod(p,p+Vector3.DOWN*13,61,62,light,6)
+					_jewel(p+Vector3(0,-34,58),14,18)
+		_:
+			for s in [-1,1]:
+				for i in 2:
+					_arc(Vector3(s*198,453,107),Vector3(s*162,272-i*81,199),Vector3(0,346-i*52,202),9,8,light,5)
+			_jewel(Vector3(0,272,204),41,63)
+	_jewel(brooch,48,61)

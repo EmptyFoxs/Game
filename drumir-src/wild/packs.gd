@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Alliance=preload("res://wild/packs/alliance.gd")
+const Gait=preload("res://wild/packs/gait.gd")
 const Ranges=preload("res://wild/packs/ranges.gd")
 const Book=preload("res://wild/packs/bestiary.gd")
 const GROUP_STEP:=24.
@@ -196,6 +198,7 @@ func _spawn(a:Dictionary,j:int,key:String)->bool:
 		"phase":float(n%360)*PI/180.,"wait":float(n%6)*.52,"goal":spawn,"pose_dt":0.}
 	if a.has("habit"):
 		Ranges.assign(f,a,j)
+		Gait.bind(g,f)
 		if f.pack.native:breeds.dress(f)
 		g.aim(f.node,a.dir)
 	else:g.aim(f.node,Vector2.from_angle(f.pack.phase))
@@ -275,6 +278,15 @@ func _walk(f:Dictionary,p:Vector2,dt:float,distance:float):
 			a.goal=q
 		a.wait=4.2+sin(a.phase)*1.3
 	if f.hp<f.maximum:f.hp=minf(f.maximum,f.hp+delta*f.maximum*.085)
+	if a.has("velocity"):
+		var pace:float=3.2 if a.returning else a.pace
+		var dist:float=p.distance_to(a.goal)
+		var wish:=Vector2.ZERO
+		if dist>.18:
+			var dir:Vector2=g.direction_to(p,a.goal,g.body_radius(f.node))
+			wish=dir*minf(pace,dist/maxf(.15,delta))
+		Gait.move(g,f,p,wish,Vector2.ZERO,pace,delta)
+		return
 	if p.distance_to(a.goal)>.18:
 		var dir:Vector2=g.direction_to(p,a.goal,g.body_radius(f.node))
 		var pace:float=3.2 if a.returning else a.get("pace",.84)
@@ -282,6 +294,11 @@ func _walk(f:Dictionary,p:Vector2,dt:float,distance:float):
 		g.aim(f.node,dir)
 		f.node.pose(delta,"run",0.)
 	else:f.node.pose(delta,"idle",0.)
+
+func pursue(f:Dictionary,dt:float,p:Vector2,hero:Vector2,reach:float,clear:bool)->bool:
+	if not f.has("pack") or not f.pack.has("velocity"):return false
+	Gait.pursue(g,f,dt,p,hero,reach,clear)
+	return true
 
 func engage(f:Dictionary,dt:float)->bool:
 	if not f.has("pack"):return true
@@ -319,6 +336,7 @@ func engage(f:Dictionary,dt:float)->bool:
 		if _safe or a.lost>2. or over:
 			f.active=false
 			a.returning=true
+			if a.has("velocity"):Alliance.withdraw(g,f)
 			a.noticed=false
 			f.wind=0.
 			f.stun=0.
@@ -333,10 +351,16 @@ func engage(f:Dictionary,dt:float)->bool:
 				a.pose_dt=0.
 				for friend in g.foes:
 					if not friend.dead and friend.has("pack") and friend.pack.group==a.group and not friend.pack.returning:friend.active=true
-			if a.has("habit"):Ranges.contact(g,f,dt,pos,hero,d)
+			if a.has("velocity"):
+				a.sidestep=Vector2.ZERO
+				a.hesitate=maxf(.0,a.hesitate-dt)
+				if Alliance.tick(g,f,hero,dt):return false
+				if f.stun>0. or f.wind>0.:
+					Gait.stop(a)
+					Gait.sense(g,f,pos)
 			# A stag backs away after a sweep to get room for a
 			# second, telegraphed charge. It cannot move during a stun.
-			if a.role=="stag" and f.wind<=0. and f.stun<=0. and f.cool>.4 and d<2.2:
+			if not a.has("velocity") and a.role=="stag" and f.wind<=0. and f.stun<=0. and f.cool>.4 and d<2.2:
 				var retreat:=hero.direction_to(pos)*dt*2.67
 				if g.clear_path(pos,pos+retreat,.36):g.move_unit(f.node,retreat)
 			if boss:
@@ -364,6 +388,7 @@ func kill(f:Dictionary):
 		if _expiry.has(a.key):return
 		var cooldown:=360. if boss else (205. if a.elite else 128.)
 		_expiry[a.key]={"until":w.travel_time+cooldown,"pos":a.home}
+	if a.has("velocity"):Alliance.fallen(g,f)
 	var loot:=[0,0,0,0,0,0]
 	var primary:int=Book.DROPS[a.role]
 	loot[primary]=2 if a.elite or boss or a.get("guest",false) else 1

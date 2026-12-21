@@ -73,9 +73,9 @@ func read_save(cfg):
 	if not cfg.has_section("district"):return
 	region=clampi(cfg.get_value("district","region",0),0,w.count()-1)
 	kind=cfg.get_value("district","kind","city")
-	if kind not in ROOMS+["city","dungeon","estate"]:kind="city"
+	if kind not in ROOMS+["city","dungeon","estate","memory"]:kind="city"
 	vault=kind=="dungeon" and cfg.get_value("district","vault",0)==1
-	level=clampi(cfg.get_value("district","floor",0),0,5)
+	level=clampi(cfg.get_value("district","floor",0),0,g.folio.Book.WALKS.size()-1 if kind=="memory" else 5)
 	origin="town" if region==0 and cfg.get_value("district","origin","")=="town" else "world"
 	under_city=cfg.get_value("district","urban",true)
 	saved=cfg.get_value("district","active",false)
@@ -178,7 +178,7 @@ func _locked(key:String)->bool:
 	return false
 
 func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false):
-	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon","siege","estate"]:return
+	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon","siege","estate","memory"]:return
 	if place=="estate" and g.domain.home!=i:place="city"
 	if not resume:
 		if not active or i!=region:origin="town" if g.in_city and i==0 else "world"
@@ -199,7 +199,11 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	root=Node3D.new()
 	root.name="District"
 	g.add_child(root)
-	if place=="siege":
+	if place=="memory":
+		level=clampi(floor_id,0,g.folio.Book.WALKS.size()-1)
+		streets=load("res://districts/itinerary.gd").new()
+		data=streets.build_memory(root,level)
+	elif place=="siege":
 		level=int(floor_id==1)
 		data=g.siege.build(root,i,level==1)
 	elif place=="estate":
@@ -251,7 +255,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		g.note(data.title,2.4)
 		if hostile():g.emit_event("dungeon",i,str(level))
 		elif place=="city":g.emit_event("city",i)
-		elif place=="estate":g.note(data.title)
+		elif place in ["estate","memory"]:g.note(data.title)
 		else:
 			g.emit_event("room",i,place)
 			g.emit_event("interior",i,place)
@@ -450,6 +454,9 @@ func tick(dt:float):
 func use(key:String):
 	if not near(key) or not usable(key) or g.page!="":return
 	stop()
+	if kind=="memory":
+		g.folio.interact(key)
+		return
 	if kind=="estate":
 		if key=="exit":enter(region,"city",0,"castle")
 		else:g.domain.use(key)

@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Alliance=preload("res://wild/packs/alliance.gd")
+const Gait=preload("res://wild/packs/gait.gd")
+
 # The existing encounter owns movement bounds, the animation clock, interruption,
 # the weapon sweep, block and dodge. An enemy never leaves its wave to use a skill.
 const Crests = preload("res://hunt/crests.gd")
@@ -70,6 +73,9 @@ func footing()->float:
 	return Tactics.footing(g)
 
 func hit(f, amount: float) -> float:
+	if amount>0. and f.has("pack") and f.pack.has("link"):
+		var link:Dictionary=f.pack.link
+		if link.time<link.warning:Alliance.release(g,link,f.pack.key)
 	if f.has("hunt"):amount=Ecology.defense(g,f,amount)
 	if f.has("hunt") and f.hunt.role=="prism":
 		var forward:Vector3=-f.node.transform.basis.z
@@ -87,6 +93,9 @@ func _fork(f) -> bool:
 	return f.style=="shot" and f.hunt.role=="archer" and f.attack%3==2
 
 func warn(fx, f) -> void:
+	if f.has("pack") and f.pack.has("link"):
+		Alliance.Signs.draw(fx,f)
+		return
 	if Ecology.COLORS.has(f.hunt.role):
 		Ecology.warn(fx,f)
 		return
@@ -159,7 +168,7 @@ func tick(f, dt: float) -> void:
 	# Split a pair of scouts to either flank. Arrows retain their locked direction.
 	if f.cool>.32 and d>1.25 and d<4.2 and g.clear_path(here,hero,.16):
 		var lateral := 1.65 if h.role=="scout" else .85
-		g.move_unit(f.node,dir.orthogonal()*h.side*lateral*dt)
+		Gait.suggest(g,f,dt,dir.orthogonal()*h.side*lateral)
 
 func _cast(f, here: Vector2, hero: Vector2, dir: Vector2) -> void:
 	var h: Dictionary = f.hunt

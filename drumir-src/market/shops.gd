@@ -105,7 +105,9 @@ static func dress(actor,i:int):
 	var breadth:=.93+.046*(i%5)
 	actor.scale=Vector3(breadth,1.+.027*(i%4),breadth)
 	actor.set_meta("producer",i)
-	Costume.new().fit(actor,LIST[i][3])
+	var costume:=Costume.new()
+	costume.fit(actor,LIST[i][3])
+	costume.insignia(actor,i)
 
 # Arrival response by origin, read by the buyer at the next stop.
 const RECEIPTS=[

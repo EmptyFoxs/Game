@@ -64,7 +64,8 @@ func _info(l)->Array:
 	if l.subject==1:
 		var stops:=[]
 		for key in People.ROUTES[job]:stops.append(People.STOP[key])
-		return ["Чем занимаешься?",row[0],["Где встретить меня","     ·     ".join(stops)]]
+		var memory:String=preload("res://residents/voices.gd").MEMORIES[owner][id%4]
+		return ["Чем занимаешься?",row[0]+" "+memory,["Где встретить меня","     ·     ".join(stops)]]
 	if l.subject==2:
 		return [city[0],l.g.politics.rumor(owner),["У ворот   ·   "+l.g.politics.clan(l.g.politics.owner(owner)),"Местная история   ·   "+Tales.PLACES[owner][0]]]
 	if l.ask:return ["Отложить просьбу?","Прогресс по текущей просьбе пропадёт. Мы сможем начать заново, когда ты вернёшься.",[l.task_name(id),l.location(id)]]

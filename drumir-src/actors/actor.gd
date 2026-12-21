@@ -1,5 +1,6 @@
 extends Node3D
 
+const Regalia=preload("res://actors/insignia.gd")
 const MODELS := {
 	"mage": preload("res://actors/mage.glb"),
 	"duelist": preload("res://actors/duelist.glb"),
@@ -47,11 +48,22 @@ var _spine: int
 var _chest: int
 var _left_arm := PackedInt32Array()
 var _right_arm := PackedInt32Array()
+var ground_height: Callable
 var _legs: Array[PackedInt32Array] = []
 var _thigh: float
 var _shin: float
 var _last_pos := Vector3.ZERO
 var _stride_phase := .87
+var _speed:=0.
+var _pitch:=0.
+var _turn:=0.
+var _stop:=0.
+var _slope:=Vector2.ZERO
+var _last_yaw:=0.
+var _arm_l: int
+var _arm_r: int
+var _cloth_lag:=0.
+var _hit_side:=1.
 var _taking_step := false
 var _gait_weight := 0.0
 var _stride := 1.16
@@ -77,6 +89,38 @@ var _shield := -1
 var _helmet_shape := Vector3.ONE
 var _seated := false
 var _regular_model := Transform3D.IDENTITY
+var _detail: MeshInstance3D
+var _metalwork: ShaderMaterial
+var _palette:=PackedColorArray()
+var _race:=-1
+
+func _dress(race:int)->void:
+	if not is_instance_valid(_detail):
+		var source:=_parts[0]
+		_detail=MeshInstance3D.new()
+		_detail.name="Regalia"
+		_detail.skin=source.skin
+		_detail.skeleton=source.skeleton
+		_detail.transform=source.transform
+		_metalwork=ShaderMaterial.new()
+		_metalwork.shader=Regalia.FINISH
+		_detail.material_override=_metalwork
+		_metalwork.set_shader_parameter("stone", Color("ff7d29") if _kind=="boss" else Color("74d4fa"))
+		source.get_parent().add_child(_detail)
+		_parts.append(_detail)
+		_palette.clear()
+		_race=-1
+	if _race!=race:
+		_race=race
+		_detail.mesh=Regalia.design(_parts[0],_loadout,race)
+
+func _enamel()->void:
+	# The workshop may change these colours after outfit() returns. Only
+	# update shader uniforms on a real change, including a fitting preview.
+	if _palette.size()==4 and _palette[0]==_garb.Inlay.albedo_color and _palette[1]==_garb.Plate.albedo_color and _palette[2]==_garb.Cloth.albedo_color and _palette[3]==_rune.emission:return
+	_palette=PackedColorArray([_garb.Inlay.albedo_color,_garb.Plate.albedo_color,_garb.Cloth.albedo_color,_rune.emission])
+	for i in 4:_metalwork.set_shader_parameter(["gilt","steel","cloth","stone"][i],_palette[i])
+
 
 func change_species(species:String, boss:bool):
 	# A creature replaces the humanoid rig, retaining its world transform,
@@ -87,6 +131,8 @@ func change_species(species:String, boss:bool):
 		_anim=null
 		_rig=null
 		_parts.clear()
+		_detail=null
+		_metalwork=null
 	if is_instance_valid(creature):creature.free()
 	creature=preload("res://hunt/beast.gd").new()
 	add_child(creature)
@@ -105,16 +151,27 @@ func setup(kind: String) -> void:
 		# Character creation can switch jobs or recolour live without losing
 		# the camera, contact shadow, world light or the actor node.
 		_model.free()
-		_parts.clear()
-		_garb.clear()
-		_legs.clear()
-		_left_arm.clear()
-		_right_arm.clear()
-		_job = -1
-		_rune = null
-		_clip = ""
-		_offhand = false
-		_stave_light = null
+	_parts.clear()
+	_garb.clear()
+	_legs.clear()
+	_left_arm.clear()
+	_right_arm.clear()
+	_job = -1
+	_rune = null
+	_clip = ""
+	_offhand = false
+	_stave_light = null
+	_detail=null
+	_metalwork=null
+	_race=-1
+	_taking_step=false
+	_walking=false
+	_gait_weight=0.
+	_lift=0.
+	_slope=Vector2.ZERO
+	_cloth_lag=0.
+	_flash=0.
+	_recoil=0.
 	_loadout = kind
 	_kind = "hero" if kind in PROFESSIONS else kind
 	_glint = StandardMaterial3D.new()
@@ -133,6 +190,9 @@ func setup(kind: String) -> void:
 	_spine = _rig.find_bone("spine")
 	_chest = _rig.find_bone("chest")
 	_sword = _rig.find_bone("weapon")
+	_head = _rig.find_bone("head")
+	_arm_l = _rig.find_bone("upperarm.l")
+	_arm_r = _rig.find_bone("upperarm.r")
 	if kind == "boss":
 		for joint in ["upperarm", "lowerarm", "handslot"]:
 			_left_arm.append(_rig.find_bone(joint + ".l"))
@@ -148,6 +208,7 @@ func setup(kind: String) -> void:
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for node in _model.find_children("*", "MeshInstance3D", true, false):
 		_parts.append(node)
+	if _kind!="hero":_dress(0)
 	_time = fmod(get_instance_id() * .37, TAU)
 	if kind == "mage":
 		_stave_light = OmniLight3D.new()
@@ -192,7 +253,16 @@ func outfit(race: int, job: int, dye: int) -> void:
 	if _dwarf >= 0:
 		_rig.set_bone_pose_scale(_dwarf, Vector3.ONE * (1.0 if race == 2 else .0001))
 	if _garb.has("Portrait"):
-		_garb["Portrait"].albedo_color = [Color("fff5ed"),Color("f6f7ff"),Color("ffddce")][race]
+		var portrait:StandardMaterial3D=_garb["Portrait"]
+		portrait.albedo_color=[Color("fff0e0"),Color("fffcf7"),Color("ffdabe")][race]
+		portrait.metallic=0.
+		portrait.roughness=.77
+		portrait.rim_enabled=true
+		portrait.rim=.35
+		portrait.rim_tint=.7
+		portrait.emission_enabled=true
+		portrait.emission=Color("f2ac81")
+		portrait.emission_energy_multiplier=.076
 	_garb["Shadow"].metallic = .21
 	_garb["Shadow"].roughness = .79
 	_garb["Mail"].metallic = .38
@@ -210,9 +280,20 @@ func outfit(race: int, job: int, dye: int) -> void:
 	_rune.emission_enabled = true
 	_rune.emission = RUNES[_job]
 	_rune.emission_energy_multiplier = .54 if _job == 1 else .35
+	_garb["Plate"].rim_enabled=true
+	_garb["Plate"].rim=.345
+	_garb["Plate"].rim_tint=.52
+	_garb["Cloth"].rim_enabled=true
+	_garb["Cloth"].rim=.17
+	_garb["Cloth"].rim_tint=.83
+	_garb["Inlay"].emission_enabled=true
+	_garb["Inlay"].emission=TRIM[_job]
+	_garb["Inlay"].emission_energy_multiplier=.072
+	_dress(race)
 	_fit_equipment()
 
 func _fit_equipment() -> void:
+	_enamel()
 	var size: float = SHIELD_SIZE[_job]
 	_rig.set_bone_pose_scale(_head, _helmet_shape)
 	_rig.set_bone_pose_scale(_sword, SWORD_SHAPE[_job])
@@ -242,7 +323,7 @@ func _select_clip(state: String, chain: int, _is_magic: bool) -> String:
 		if _kind in ["hero","hermit"]:
 			return "Idle"
 		return "2H_Melee_Idle" if _kind == "boss" else "Idle_Combat"
-	if _kind != "hero" and state == "run" and _walking and _anim.has_animation("Walking_A"):
+	if state == "run" and _walking and _anim.has_animation("Walking_A"):
 		return "Walking_A"
 	if state != "attack":
 		return OTHER_CLIPS.get(state, "Idle")
@@ -271,15 +352,19 @@ func _advance_stride(delta: float, state: String) -> String:
 	var was_moving := _taking_step
 	_taking_step = false
 	if state != "run" and not strafe:
+		_measure(delta,state,was_moving,0.)
 		return state
 	motion.y = 0.0
 	var distance := motion.length()
 	if delta <= 0.0 or distance < delta * .075 or distance > maxf(.65, delta * 10.0):
+		_measure(delta,"idle",was_moving,0.)
 		return state if strafe else "idle"
 	_taking_step = true
 	var speed := distance / (delta * _model.scale.z)
 	_walking = speed < (2.23 if _walking else 1.9)
-	var stride := clampf(.55 + speed * .484, 1.16, 3.58)
+	_measure(delta,state,was_moving,speed)
+	var step_size:=sqrt(_model.scale.y/_model.scale.z)
+	var stride:=clampf(.55+speed*.484,.78,3.58)*step_size
 	if not was_moving:
 		_stride_phase = .87
 		_stride = stride
@@ -291,66 +376,161 @@ func _advance_stride(delta: float, state: String) -> String:
 	_stride_phase = fposmod(next, 1.0)
 	return state
 
-# Solve a two-link leg in the sagittal plane. During stance the ankle travels
-# backwards by precisely the distance travelled by the body. During recovery
-# a Hermite curve matches that velocity at both ends while the heel lifts.
-func _plant_leg(leg: PackedInt32Array, phase: float, pelvis: Transform3D, sprint: float) -> void:
-	var stance := .64 / _stride
-	var swing := clampf((phase - stance) / (1.0 - stance), 0.0, 1.0)
-	var forward := .32 - phase * _stride
-	if phase > stance:
-		forward = lerpf(-.32, .32, smoothstep(0.0, 1.0, swing))
-		forward -= (_stride - .64) * swing * (1.0-swing) * (1.0-2.0*swing)
-	var arc := sin(PI * swing)
-	var lift := arc * arc * lerpf(.105, .345, sprint) * (1.0 + .4 * cos(PI * swing))
-	var roll := arc * (.26 + .52 * cos(PI * swing)) * lerpf(.42, 1.0, sprint)
-	var hip := pelvis * _rig.get_bone_pose_position(leg[0])
-	var ankle := Vector3(_rig.get_bone_rest(leg[0]).origin.x, .119 + lift, 0.0) + _locomotion * forward
-	if _kind == "hero":
-		# A wider lateral step for strafing, with each foot staying on
-		# its own side of the centre line.
-		var side := signf(_rig.get_bone_rest(leg[0]).origin.x)
-		ankle.x = side * clampf(side * ankle.x, .048, .36)
-		ankle.z += pelvis.origin.z
-	else:
-		ankle.x = clampf(ankle.x, hip.x - .08, hip.x + .08)
-	var reach := ankle - hip
-	var d := clampf(reach.length(), .05, _thigh + _shin - .001)
-	var bend := acos(clampf((_thigh*_thigh + d*d - _shin*_shin) / (2.0*_thigh*d), -1.0, 1.0))
-	var knee := acos(clampf((d*d - _thigh*_thigh - _shin*_shin) / (2.0*_thigh*_shin), -1.0, 1.0))
-	var lean := Quaternion(Vector3.FORWARD, atan2(-reach.x, -reach.y))
-	var thigh := lean * Quaternion(Vector3.RIGHT, PI - atan2(reach.z, Vector2(reach.y,reach.x).length()) - bend)
-	var shin := Quaternion(Vector3.RIGHT, knee)
-	var sole := Quaternion(Vector3.RIGHT, 2.374 + roll)
-	_blend_joint(leg[0], pelvis.basis.get_rotation_quaternion().inverse() * thigh)
-	_blend_joint(leg[1], shin)
-	_blend_joint(leg[2], (thigh * shin).inverse() * sole)
-	_blend_joint(leg[3], _rig.get_bone_rest(leg[3]).basis.get_rotation_quaternion())
+# Sample a small support plane in rig coordinates. The height callback is
+# supplied by the world. Dressing-room mannequins and seated actors stay flat.
+func _terrain(delta:float):
+	var target:=Vector2.ZERO
+	if not _seated and ground_height.is_valid() and _state in ["idle","run","block"]:
+		var at:=Vector2(global_position.x,global_position.z)
+		var tangent:=_rig.global_basis
+		var axis_x:=Vector2(tangent.x.x,tangent.x.z)*.32
+		var axis_z:=Vector2(tangent.z.x,tangent.z.z)*.32
+		target=Vector2(
+			float(ground_height.call(at+axis_x))-float(ground_height.call(at-axis_x)),
+			float(ground_height.call(at+axis_z))-float(ground_height.call(at-axis_z))
+		)/maxf(.1,.64*tangent.y.length())
+		target=target.limit_length(.58)
+	_slope=_slope.lerp(target,1.-exp(-delta*25.))
+	if _slope.length_squared()<.000001:_slope=Vector2.ZERO
 
-func _blend_joint(joint: int, target: Quaternion) -> void:
-	_rig.set_bone_pose_rotation(joint, _rig.get_bone_pose_rotation(joint).slerp(target, _gait_weight))
+func _measure(delta:float,state:String,was_moving:bool,velocity:float):
+	# Follow the solved path, including a wall slide or a short stick release.
+	# Angular velocity leads the shoulders. Cloth follows on a longer decay.
+	var turn:=angle_difference(_last_yaw,rotation.y)
+	_last_yaw=rotation.y
+	if _seated or delta<=0. or state=="dead":
+		_speed=0.
+		_turn=0.
+		_pitch=0.
+		_stop=0.
+		return
+	var old:=_speed
+	_speed=lerpf(_speed,velocity,1.-exp(-delta*15.))
+	var ground_move:=_taking_step and state=="run"
+	var corner:=clampf(turn/(delta*6.8),-1.,1.) if was_moving and ground_move else 0.
+	_turn=lerpf(_turn,corner,1.-exp(-delta*12.))
+	var accel:=clampf((_speed-old)/(delta*22.),-1.,1.)
+	_pitch=lerpf(_pitch,accel,1.-exp(-delta*13.))
+	if was_moving and state=="idle":_stop=.235
+	_stop=maxf(0.,_stop-delta)
+	if _taking_step or state!="idle":_stop=0.
+
+func _offset_rotation(bone:int,euler:Vector3):
+	if bone<0:return
+	_rig.set_bone_pose_rotation(bone,(_rig.get_bone_pose_rotation(bone)*Quaternion.from_euler(euler)).normalized())
+
+func _balance():
+	if _seated or _state not in ["run","idle"]:return
+	var run:=smoothstep(1.33,4.96,_speed)
+	var rhythm:=TAU*(_stride_phase-.132)
+	var set_down:=sin(PI*_stop/.235)
+	var pace:=1. if _kind!="boss" else .68
+	var body:=_rig.get_bone_pose_position(_hips)
+	var load:=_gait_weight*pace
+	var breathing:=sin(_time*(1.92 if _kind=="boss" else 2.33))
+	var chest_weight:float=[1.,.86,1.09][_job] if _job>=0 else 1.
+	# Translate the centre of mass over the supporting leg, then compress
+	# briefly as the last foot accepts weight. Keep a stable eye line.
+	body.x+=cos(rhythm)*(.024-.011*run)*load
+	body.y-=set_down*.034
+	_rig.set_bone_pose_position(_hips,body)
+	_offset_rotation(_hips,Vector3(0.,sin(rhythm)*.048*load,-.031*cos(rhythm)*load))
+	var lean:=.067*_pitch+.057*run+.127*_slope.y
+	_offset_rotation(_spine,Vector3(lean-.041*set_down,_turn*.089,-_turn*.161)*pace)
+	var breath:=.014*breathing*(1.-_gait_weight)
+	_offset_rotation(_chest,Vector3(breath,_turn*.086-.061*sin(rhythm)*load,.036*cos(rhythm)*load)*chest_weight)
+	_offset_rotation(_head,Vector3(-lean*.65-breath*.45,_turn*.08,_turn*.078))
+	if _kind=="hero" and _state=="run":
+		# A running guard braces the shield. A mage holds the staff closer
+		# to vertical. Hip and shoulder changes never affect a committed hit.
+		var brace:float=[.075,.129,.039][_job] if _job>=0 else .068
+		var swing:=sin(rhythm+.31)*load
+		_offset_rotation(_arm_l,Vector3(-.073*swing,0.,brace*run))
+		_offset_rotation(_arm_r,Vector3(-.073*swing,0.,-brace*run))
+
+func _sole(roll:float)->Quaternion:
+	var up:=Vector3(-_slope.x,1.,-_slope.y).normalized()
+	return Quaternion(Vector3.UP,up)*Quaternion(Vector3.RIGHT,2.374+roll)
+
+func _conform_idle(leg:PackedInt32Array,pelvis:Transform3D):
+	var ankle:=_rig.get_bone_global_pose(leg[2]).origin
+	ankle.y=.119+clampf(_slope.dot(Vector2(ankle.x,ankle.z)),-.147,.147)
+	_solve_leg(leg,pelvis,ankle,_sole(0.),smoothstep(.003,.18,_slope.length()))
+
+# During stance the ankle travels by the distance actually covered by the
+# body. A cubic return preserves its velocity at take-off and landing.
+func _plant_leg(leg: PackedInt32Array, phase: float, pelvis: Transform3D, sprint: float) -> void:
+	var half_step:=minf(_stride*.277,.322)
+	var stance:=half_step*2./_stride
+	var swing:=clampf((phase-stance)/(1.-stance),0.,1.)
+	var forward:=half_step-phase*_stride
+	if phase>stance:
+		forward=lerpf(-half_step,half_step,smoothstep(0.,1.,swing))
+		forward-=(_stride-2.*half_step)*swing*(1.-swing)*(1.-2.*swing)
+	var arc:=sin(PI*swing)
+	var lift:=arc*arc*lerpf(.094,.336,sprint)*(1.+.41*cos(PI*swing))
+	var roll:=arc*(.29+.52*cos(PI*swing))*lerpf(.42,1.,sprint)
+	var contact:=minf(phase/stance,1.)
+	# Heel-to-toe transfer. Raise the ankle as the foot rolls, so the boot
+	# pivots at its sole instead of pushing its toe through the road.
+	if phase<stance:
+		roll+=.163*smoothstep(.66,.92,contact)*(1.-smoothstep(.92,1.,contact))
+		roll-=.087*sin(PI*minf(1.,contact*4.8))
+		lift+=absf(roll)*.133
+	var hip:=pelvis*_rig.get_bone_pose_position(leg[0])
+	var ankle:=Vector3(_rig.get_bone_rest(leg[0]).origin.x,.119+lift,0.)+_locomotion*forward
+	if _kind=="hero":
+		var side:=signf(_rig.get_bone_rest(leg[0]).origin.x)
+		ankle.x=side*clampf(side*ankle.x,.048,.36)
+		ankle.z+=pelvis.origin.z
+	else:ankle.x=clampf(ankle.x,hip.x-.08,hip.x+.08)
+	ankle.y+=clampf(_slope.dot(Vector2(ankle.x,ankle.z)),-.147,.147)
+	_solve_leg(leg,pelvis,ankle,_sole(roll),_gait_weight)
+
+func _solve_leg(leg:PackedInt32Array,pelvis:Transform3D,ankle:Vector3,sole:Quaternion,weight:float):
+	var hip:=pelvis*_rig.get_bone_pose_position(leg[0])
+	var reach:=ankle-hip
+	var d:=clampf(reach.length(),.05,_thigh+_shin-.001)
+	var bend:=acos(clampf((_thigh*_thigh+d*d-_shin*_shin)/(2.*_thigh*d),-1.,1.))
+	var knee:=acos(clampf((d*d-_thigh*_thigh-_shin*_shin)/(2.*_thigh*_shin),-1.,1.))
+	var lean:=Quaternion(Vector3.FORWARD,atan2(-reach.x,-reach.y))
+	var thigh:=lean*Quaternion(Vector3.RIGHT,PI-atan2(reach.z,Vector2(reach.y,reach.x).length())-bend)
+	var shin:=Quaternion(Vector3.RIGHT,knee)
+	_blend_joint(leg[0],pelvis.basis.get_rotation_quaternion().inverse()*thigh,weight)
+	_blend_joint(leg[1],shin,weight)
+	_blend_joint(leg[2],(thigh*shin).inverse()*sole,weight)
+	_blend_joint(leg[3],_rig.get_bone_rest(leg[3]).basis.get_rotation_quaternion(),weight)
+
+func _blend_joint(joint:int,target:Quaternion,weight:float):
+	_rig.set_bone_pose_rotation(joint,_rig.get_bone_pose_rotation(joint).slerp(target,weight))
 
 func _ground_feet(delta: float, moving: bool) -> void:
 	var gait := 1.0 if moving else 0.0
+	_terrain(delta)
 	if _kind == "hero" and _state == "attack":
 		# Retain the leading leg's authored lunge through contact.
 		gait *= 1.0 - .79 * smoothstep(.1,.32,_progress) * (1.0 - smoothstep(.62,.85,_progress))
-	_gait_weight = move_toward(_gait_weight, gait, delta * 12.5)
-	if _gait_weight <= 0.0:
-		return
-	var sprint := smoothstep(1.16, 3.15, _stride)
-	var bob := cos(TAU * 2.0 * (_stride_phase - .16))
-	var pelvis := _rig.get_bone_pose_position(_hips)
-	var height := lerpf(.79 + .017 * bob, .788 - .049 * bob, sprint)
-	if _kind != "hero" or _state not in ["attack", "block"]:
-		pelvis.y = lerpf(pelvis.y, height - _rig.get_bone_pose_position(_root).y, _gait_weight)
-		_rig.set_bone_pose_position(_hips, pelvis)
+	_gait_weight = move_toward(_gait_weight,gait,delta*(8.8 if _state=="idle" else 12.5))
 	# Keep a clear line of sight over the shield. The source sprint curves
 	# tilt the chest forwards by 30 degrees, even when only jogging.
 	if _kind == "hero" and _state == "run":
 		var back := _rig.get_bone_pose_rotation(_spine)
 		var tilt := maxf(0.0, back.get_euler().x - .08)
 		_rig.set_bone_pose_rotation(_spine, back * Quaternion(Vector3.RIGHT, -tilt * _gait_weight))
+	_balance()
+	if _gait_weight <= 0.0:
+		if _state=="idle" and not _seated and not _slope.is_zero_approx():
+			var resting:=_rig.get_bone_global_pose(_hips)
+			for leg in _legs:_conform_idle(leg,resting)
+		return
+	var sprint := smoothstep(1.16, 3.15, _stride)
+	var bob := cos(TAU * 2.0 * (_stride_phase - .16))
+	var pelvis := _rig.get_bone_pose_position(_hips)
+	var height := lerpf(.79 + .017 * bob, .788 - .049 * bob, sprint)
+	height-=minf(.103,.212*absf(_slope.y)+.082*absf(_slope.x))
+	if _kind != "hero" or _state not in ["attack", "block"]:
+		pelvis.y = lerpf(pelvis.y, height - _rig.get_bone_pose_position(_root).y, _gait_weight)
+		_rig.set_bone_pose_position(_hips, pelvis)
 	var frame := _rig.get_bone_global_pose(_hips)
 	_plant_leg(_legs[0], _stride_phase, frame, sprint)
 	_plant_leg(_legs[1], fposmod(_stride_phase + .5, 1.0), frame, sprint)
@@ -359,9 +539,10 @@ func react_to_hit(heavy := false) -> void:
 	if creature:
 		creature.impact()
 		return
-	_flash = .115
+	_hit_side*=-1.
+	_flash = .14 if heavy else .101
 	_recoil = .24
-	_strength = .22 if heavy else .13
+	_strength = .34 if heavy else .18
 
 # The two sockets share a rotation at authored keys. Around frames 21–22
 # the right elbow switches IK branches and interpolating the arm's local
@@ -414,8 +595,11 @@ func _react(delta: float, state: String) -> void:
 		var t := 1.0 - _recoil / .24
 		var kick := _strength * sin(PI * minf(1.0, t * 1.5)) * (1.0 - t)
 		if state not in ["hit", "dead"] and not (_kind == "hero" and state == "attack"):
-			var lean := Quaternion(Vector3.RIGHT, -kick) * Quaternion(Vector3.UP, kick * .45)
+			var lean := Quaternion(Vector3.RIGHT,-kick)*Quaternion(Vector3.UP,kick*.53*_hit_side)
 			_rig.set_bone_pose_rotation(_chest, _rig.get_bone_pose_rotation(_chest) * lean)
+		if state!="dead" and not _seated:
+			_offset_rotation(_head,Vector3(-kick*.45,kick*.27*_hit_side,.31*kick*_hit_side))
+			if state=="hit":_offset_rotation(_spine,Vector3(-.27*kick,0.,kick*.41*_hit_side))
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta)
 		_glint.albedo_color = Color(1.0, .65, .35, _flash * 3.4)
@@ -447,9 +631,9 @@ func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -
 	var clip := _select_clip(state, chain, is_magic)
 	if _clip != clip or (state == "attack" and progress + .25 < _progress):
 		_clip = clip
-		if state == "hit":
+		if state == "hit" and _recoil<=0.:
 			react_to_hit()
-		var blend := .085 if state in ["run","idle"] else .028
+		var blend:=.125 if state=="idle" else (.096 if state=="run" else .028)
 		_anim.play(_clip, 0.0 if state == "attack" and progress > .2 else blend)
 	_state = state
 	_progress = progress
@@ -490,17 +674,21 @@ func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -
 			var charge := 0.0
 			if state == "attack" and is_magic:
 				charge = smoothstep(.12, .55, progress) * (1.0 - smoothstep(.55, .74, progress))
+			_metalwork.set_shader_parameter("charge",charge)
 			_stave_light.global_position = cast_origin()
 			_stave_light.light_energy = .22 + charge * 1.45
 			_rune.emission_energy_multiplier = .54 + .10 * sin(_time * 2.8) + 3.2 * charge
 	if _mantle >= 0 and _hem >= 0 and _kind != "knight":
-		var target := .018 + _gait_weight * (.035 + .062 * _stride)
+		var target := .018 + _gait_weight * (.024 + .089 * _stride)
+		target+=.053*maxf(0.,_pitch)+.025*sin(TAU*_stride_phase)*_gait_weight
+		var trail:=-.32*_turn+.045*sin(TAU*_stride_phase-.67)*_gait_weight
+		_cloth_lag=lerpf(_cloth_lag,trail,1.-exp(-delta*6.7))
 		if state == "dodge":
 			target = .61 * sin(progress * PI)
 		_lift = lerpf(_lift, target, 1.0 - exp(-delta * 9.0))
 		var wave := .019 * sin(_time * 4.33) if state != "dead" else 0.0
-		_rig.set_bone_pose_rotation(_mantle, Quaternion(Vector3.RIGHT, _lift * .29 + wave))
-		_rig.set_bone_pose_rotation(_hem, Quaternion(Vector3.RIGHT, _lift + wave * 2.0))
+		_rig.set_bone_pose_rotation(_mantle, Quaternion.from_euler(Vector3(_lift*.29+wave,_cloth_lag*.38,_cloth_lag*.11)))
+		_rig.set_bone_pose_rotation(_hem, Quaternion.from_euler(Vector3(_lift+wave*2.,_cloth_lag,_cloth_lag*.27)))
 
 # Seat axes match the actor's collider: -Z is forward. Transforming the
 # skinned body, rather than its collider, keeps movement and range on land.

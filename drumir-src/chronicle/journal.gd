@@ -92,7 +92,7 @@ func _route(h, rect: Rect2):
 	h.words("У каждого пути своё сохранение",Vector2(mid,y+162),16,DIM)
 	if g.page=="trail_map":
 		var extra:String="  +%d"%g.paths.available() if g.paths.available()>0 else ""
-		h.button("talents","Ветки класса"+extra,Vector2(mid,y+211),rect.size.x-48,false,55)
+		h.button("talents","Умения"+extra,Vector2(mid,y+211),rect.size.x-48,false,55)
 	h.button("trail_back","Назад",Vector2(mid,y+276),rect.size.x-48,false,55)
 
 func _journal(h, c: Vector2, width: float):

@@ -455,7 +455,7 @@ func title_screen():
 	var links_y:=y+(292 if game.has_save else 226)
 	story_link("prologue","Пролог",Vector2(x,links_y))
 	menu_icon("sound",Vector2(size.x-57,51))
-	words("EmptyFoxs     ·     v0.12.1",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
+	words("EmptyFoxs     ·     v0.13.0",Vector2(34,size.y-28),15,Color(IVORY,.73),BODY,0.0)
 
 func modal(page:String):
 	var c:=size*.5
@@ -523,11 +523,11 @@ func modal(page:String):
 			words("Урон +%d%%    Защита +%d%%"%[roundi(game.weapon_bonus*100),roundi(game.armor_bonus*100)],c+Vector2(204,139),20,BLUE)
 			button("pause","Назад",c+Vector2(-336,223),212,false,61)
 			button("gear_open","Снаряжение",c+Vector2(-63,223),286,true,61)
-			button("talents","Ветки класса",c+Vector2(268,223),303,false,61)
+			button("talents","Умения",c+Vector2(268,223),303,false,61)
 			var points:int=game.wild.trade.free_points()
 			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
-			words("%s    ·    %d FPS в игре    ·    v0.12.1"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
+			words("%s    ·    %d FPS в игре    ·    v0.13.0"%[game.renderer,game.play_fps],c+Vector2(0,-123),18,BLUE)
 			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
 			button("shadows","Тени   "+("вкл." if game.shadows else "выкл."),c+Vector2(128,14),236,false,60)
@@ -855,6 +855,7 @@ func _draw():
 		words("Для игры нужен горизонтальный режим",size*.5+Vector2(0,155),41,GOLD)
 	elif game.page=="create":creator.paint()
 	elif game.page=="title":title_screen()
+	elif game.page=="folio":game.folio.paint(self)
 	elif game.page=="region_book":game.region_book.draw(self)
 	elif game.page in ["adventure","keep","justice"]:game.domain.draw(self)
 	elif game.page=="dangers":game.dangers.draw(self)
