@@ -100,11 +100,12 @@ func icon(h,id:String,at:Vector2,radius:float):
 func duration(id:String)->int:
 	var n:int=recipes[id][6]
 	if n>0 and ((group[id]==1 and stock("bellows")>0) or (group[id]==2 and stock("compass")>0)):n+=30
+	if n>=60 and g.guild17.learned[2]:n+=20
 	return n
 
 func output(id:String)->int:
 	var extra:bool=(id=="bandage" and stock("needle")>0) or (id=="dust" and stock("mortar")>0) or (id=="aether" and stock("lens")>0)
-	return recipes[id][3]+int(extra)
+	return recipes[id][3]+int(extra)+int(id=="dust" and g.guild17.learned[0])
 
 func description(id:String)->String:
 	if not recipes.has(id):return ""

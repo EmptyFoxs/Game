@@ -8,6 +8,7 @@ const LIMIT=60.
 const EAST=2
 var g
 var active:=false
+var trial:=false
 var previous:=""
 var saved:={}
 var results:=[{},{}]
@@ -74,9 +75,12 @@ func command(cmd:String,axis:=Vector2.ZERO)->bool:
 		"vet_0","vet_1":_start(int(cmd.right(1)))
 	return true
 
-func _start(i:int):
+func _start(i:int,exam:=-1):
 	var p=g.paths
-	if active or i not in [0,1] or g.page!="arena14" or not g.folio.allowed():return
+	if active or i not in [0,1] or not g.folio.allowed():return
+	if exam==-1:
+		if g.page!="arena14":return
+	elif exam not in range(5) or g.page!="trials17" or g.trials17.deny(exam)!="":return
 	if p.selected<0:
 		mistakes="Сперва открой «Умения» и выбери специализацию."
 		return
@@ -87,6 +91,7 @@ func _start(i:int):
 		"elapsed":g.elapsed,"time":g.play_time,"stage":g.stage,"buffs":g.crafting.buffs,
 		"blessing":g.life.blessing,"oath":g.town.data.oath,"prayer":g.town.data.prayer}
 	active=true
+	trial=exam>=0
 	round_id=i
 	mistakes=""
 	g.gift=-1
@@ -125,18 +130,20 @@ func _start(i:int):
 		f.mult=1.+.021*level
 		f.veiled=false
 		total+=f.hp
+	if trial:g.trials17.begin(exam)
 	g.panel("")
 	g.update_camera(1.)
 	g.sound.play("signal")
 
 func _finish(reason:String):
 	if not active:return
-	var left:=0
-	for f in g.foes:left+=maxi(0,roundi(f.hp))
-	results[round_id]={"status":reason,"time":seconds,"lost":roundi(g.max_hp-g.hp),
-		"spent":spent,"broken":broken,"dealt":total-left,"total":total,"reveals":reveals,
-		"moves":kit_text(round_id),"traits":kit_text(round_id,true),"path":g.paths.title(),
-		"points":g.paths.points[g.paths.selected].duplicate()}
+	if not trial:
+		var left:=0
+		for f in g.foes:left+=maxi(0,roundi(f.hp))
+		results[round_id]={"status":reason,"time":seconds,"lost":roundi(g.max_hp-g.hp),
+			"spent":spent,"broken":broken,"dealt":total-left,"total":total,"reveals":reveals,
+			"moves":kit_text(round_id),"traits":kit_text(round_id,true),"path":g.paths.title(),
+			"points":g.paths.points[g.paths.selected].duplicate()}
 	g.paths._kit(saved.kit)
 	g.gift=saved.gift
 	g.crafting.buffs=saved.buffs
@@ -157,7 +164,11 @@ func _finish(reason:String):
 	g.hp=saved.hp
 	active=false
 	saved.clear()
-	g.panel("arena14")
+	if trial:
+		trial=false
+		g.trials17.finish(reason)
+		g.panel("trials17")
+	else:g.panel("arena14")
 	g.update_camera(1.)
 	g.save_game()
 	if reason=="Победа":g.sound.play("loot")
@@ -185,7 +196,7 @@ func stale(i:int)->bool:
 	return r.moves!=kit_text(i) or r.traits!=kit_text(i,true)
 
 func shielded(f:Dictionary)->bool:
-	return active and f.get("veiled",false)
+	return active and (f.get("veiled",false) or (trial and f.kind=="archer" and g.trials17.locked()))
 
 func ignite():
 	if not active or torch>0. or g.page!="" or g.foes[2].dead:return
@@ -284,6 +295,7 @@ func step(delta:float):
 	_hunt(dt)
 	g.paths.tick(dt)
 	g.update_hero(dt)
+	if trial:g.trials17.step()
 	if not g.history.is_empty():
 		var last:Dictionary=g.history.back()
 		if last.cast and not last.weak and not last.get("counted",false):

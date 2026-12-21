@@ -23,6 +23,7 @@ var route := PackedVector2Array()
 var target := ""
 var speaker := ""
 var reply := ""
+var smith_order:=""
 var last_home := false
 var last_position := START
 var data := DEFAULTS.duplicate()
@@ -334,6 +335,7 @@ func talk(key:String):
 	if not SPOTS.has(key) or g.xz(g.hero.position).distance_to(SPOTS[key])>1.92:return
 	stop()
 	speaker=key
+	smith_order=""
 	reply=""
 	g.face=g.xz(g.hero.position).direction_to(SPOTS[key])
 	g.aim(g.hero,g.face)
@@ -370,13 +372,13 @@ func choices()->Dictionary:
 			else:text[1]="На поясе уже пять мест для зелий. Больше не унесёшь."
 			actions.append(["special","Лавка Мирры"])
 		"smith":
-			text=["Каждая закалка оружия добавит 12% к урону.","Новый слой брони поглотит ещё 9% урона."]
+			text=["Закалка действует при смене снаряжения.","Комплект оружия и брони собирается в разделе «Снаряжение»."]
 			if data.courier==1:
 				text=["Знакомое клеймо. В пазах ещё видна храмовая эмаль.","Я спаяю края, а жрица на севере вернёт печати силу."]
 				actions.append(["mend","Починить"])
 			else:
-				if data.weapon<3:actions.append(["weapon",weapon()+" +1   ·   %d с."%price("weapon")])
-				if data.armor<3:actions.append(["armor","Броня +1   ·   %d с."%price("armor")])
+				if data.weapon<3:actions.append(["weapon",weapon()])
+				if data.armor<3:actions.append(["armor","Броня"])
 				if actions.is_empty():text=["Лучшей стали во всём городе не найти.","Береги оружие, "+g.build.hero_name+"."]
 		"priest":
 			text=["В храме зажигают свечи за тех, кто ушёл за стены.","Моё благословение снизит входящий урон на 4%."]
@@ -401,8 +403,61 @@ func choices()->Dictionary:
 				actions.append(["guard","К стражу"])
 	return {"text":text,"actions":actions}
 
+# One introductory job per hero. The first edge or lining is an
+# affordable choice before leaving town, even for a brand-new hero.
+func smith_step(key:String)->int:
+	return 0 if data.weapon==0 and data.armor==0 else mini(3,data[key]+1)
+
 func price(key:String)->int:
-	return 8 if key=="bag" else 10+10*data[key]
+	return 8 if key=="bag" else [10,18,48,96][smith_step(key)]
+
+func smith_level(key:String)->int:return [1,4,16,36][smith_step(key)]
+
+# Ranks II and III consume the goods made at a district's forge.
+func smith_parts(key:String)->Dictionary:
+	match smith_step(key):
+		0:return {}
+		1:
+			if key=="armor":return {2:3,3:3}
+			return [{0:4,1:2},{1:4,0:2},{0:3,2:3}][g.build.job]
+		2:return {0:2,1:1} if key=="weapon" else {1:2,0:1}
+		_:return {0:4,1:2,2:2} if key=="weapon" else {1:4,0:2,2:2}
+
+func smith_stock(key:String)->Array:
+	return g.life.goods if smith_step(key)>=2 else g.gear.materials
+
+func smith_missing(key:String)->String:
+	if level()<smith_level(key):return "Достигни уровня %d."%smith_level(key)
+	if data.silver<price(key):return "Не хватает серебра. Нужно ещё %d."%(price(key)-data.silver)
+	var parts:=smith_parts(key)
+	var stock:=smith_stock(key)
+	for id in parts:
+		if stock[id]<parts[id]:
+			var item:String=g.life.Lore.GOODS[id] if smith_step(key)>=2 else g.gear.label(id)
+			return "%s   ·   не хватает %d шт."%[item,parts[id]-stock[id]]
+	return ""
+
+func _temper(key:String)->bool:
+	var missing:=smith_missing(key)
+	if missing!="":
+		smith_order=""
+		reply=missing
+		return false
+	var step:=smith_step(key)
+	if step>0 and smith_order!=key:
+		smith_order=key
+		reply="Будут потрачены указанные материалы и серебро. Подтверди закалку."
+		return false
+	# Always recheck materials and level at purchase. Incrementing rank
+	# before the debit would inadvertently charge for the following step.
+	var parts:=smith_parts(key)
+	var stock:=smith_stock(key)
+	for id in parts:stock[id]-=parts[id]
+	data.silver-=price(key)
+	data[key]+=1
+	smith_order=""
+	reply="%s   ·   закалка %s. Бонус действует с любым комплектом."%[weapon() if key=="weapon" else "Броня",g.gear.RANKS[data[key]]]
+	return true
 
 func transact(cmd:String):
 	if not g.in_city or g.page!="talk":return
@@ -451,7 +506,9 @@ func transact(cmd:String):
 			data.silver+=40
 			earn(100)
 			reply="Получено 40 серебра и 100 опыта. У ворот новая вылазка."
-		"weapon","armor","bag":
+		"weapon","armor":
+			if not _temper(cmd):return
+		"bag":
 			if data.silver<price(cmd):
 				reply="Не хватает серебра. Загляни после охоты."
 				return

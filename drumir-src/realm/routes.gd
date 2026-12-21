@@ -117,6 +117,7 @@ func turn_tick(focus:int,fallen_city:bool):
 			_shift(i,-1)
 		elif stores[i]<0 and c.turn%2==0 and c.damage[i]<60:_shift(i,1)
 	if c.danger[focus]==0:blockade(focus,fallen_city)
+	g.events17.advance()
 
 func event(kind:String,region:int,detail:String):
 	if not _area(region) or not g.has_save:return
@@ -259,6 +260,7 @@ func route(task:int):
 	risk=0.
 	convoy={"task":task,"region":area,"site":p,"stage":0}
 	jobs[area]=c.turn
+	g.events17.bind()
 	if task==RAID:
 		var target:int=g.life.destination(area)
 		for i in [area,target]:
@@ -272,6 +274,7 @@ func _fight():
 	var roles:=["guard","archer"] if convoy.task==RAID else ["scout","worker"]
 	if w.level(convoy.region)>=12:roles.append("stalker" if convoy.task==RAID else "shaman")
 	convoy.stage=1
+	roles=g.events17.raiders(roles)
 	w.packs._ambushes[ROAD]={"pos":convoy.site,"roles":roles}
 	w.packs._next_scan=0.
 	if w.travel_target==convoy.site:w.stop_walk()
@@ -310,6 +313,7 @@ func abandon():
 			f.node.queue_free()
 			g.foes.remove_at(i)
 	_shift(convoy.region,-1)
+	g.events17.picked_up(true)
 	_release()
 	_save("Обоз пропал в пути. Запасы уменьшились.")
 
@@ -320,6 +324,7 @@ func collect():
 	var raid:bool=convoy.task==RAID
 	var next:int=g.life.destination(i)
 	var spoiled:=risk>=20.
+	var homeward:bool=g.events17.picked_up(false)
 	_release()
 	var coin:int=17+w.tier(i)
 	var mat:int=w.resources(i)[0]
@@ -351,7 +356,7 @@ func collect():
 	g.panel("")
 	g.sound.play("loot")
 	w.gain(28+w.tier(i),coin,cargo)
-	g.note(text,4.)
+	g.note("Купцы спасены · проведи обоз к воротам пешком" if homeward else text,4.)
 
 # Commit the stage before the final guard drops loot. A save taken on
 # the killing blow must never resurrect the ambush on the next launch.

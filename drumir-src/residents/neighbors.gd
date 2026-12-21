@@ -59,6 +59,8 @@ func unload():
 
 func tick(dt:float):
 	if g.page=="" and g.locals.active and g.locals.kind=="city":
+		var mood:int=g.repute17.mood(g.locals.region)
+		for worker in street.walkers:worker.actor.standing=mood
 		street.tick(g.locals,dt)
 
 func _labels():
@@ -122,7 +124,8 @@ func _show(id:int,at_distance:bool):
 	if g.page!="residents":previous=g.page if g.page=="district" else ""
 	current=id
 	remote=at_distance
-	subject=0
+	subject=3 if not at_distance and g.repute17.meeting==id and (g.repute17.pending(region(id)) or g.repute17.mood(region(id))<0) else 0
+	g.repute17.meeting=-1
 	message=""
 	ask=false
 	g.wild.stop_walk()
@@ -156,6 +159,7 @@ func choices()->Array:
 	if ask:return [["cancel","Отказаться"],["stay","Продолжить"]]
 	if subject==1:return [["offer","О просьбе"]] if trust[current]<2 else []
 	if subject==2:return [["offer","К разговору"]]
+	if subject==3:return g.repute17.options(self)
 	if trust[current]==2:return [["local","О городе"]]
 	if active<0:return [["take","Взять поручение"]] if not remote else []
 	if active!=current:return [["journal","Моё поручение"]]
@@ -175,8 +179,8 @@ func command(cmd:String)->bool:
 	if action=="back":
 		back()
 		return true
-	if action in ["task","chat","news"]:
-		subject=["task","chat","news"].find(action)
+	if action in ["task","chat","news","trust"]:
+		subject=["task","chat","news","trust"].find(action)
 		message=""
 		ask=false
 		return true
@@ -187,8 +191,13 @@ func command(cmd:String)->bool:
 	return true
 
 func _act(action:String):
+	if subject==3 and action!="offer":
+		g.repute17.claim(self,action)
+		return
 	match action:
-		"offer":subject=0
+		"offer":
+			subject=0
+			message=""
 		"local":subject=2
 		"journal":journal()
 		"refuse":ask=true

@@ -210,7 +210,10 @@ func _recipe(h,gear,b:Rect2,tint:Color):
 	if kept:
 		h.words("Снаряжение надето" if current else "Есть в запасе",Vector2(c.x,top+345),27,GOOD,h.TITLE)
 		var info:="Можешь снять и надеть его снова." if current else "Можно надеть без затрат материалов."
-		h.words(info,Vector2(c.x,top+389),19,PALE)
+		var j:int=gear.temper.index(gear)
+		var cut:int=gear.temper.cuts[j]
+		if cut>=0:info=gear.temper.TITLES[cut]+"   ·   "+gear.temper.effect(gear.tier,cut,gear.temper.best[j])
+		_fitted(h,info,Vector2(c.x,top+389),19,PALE,h.BODY,width-12)
 	else:
 		var recipe:Dictionary=gear.cost()
 		var j:=0
@@ -222,16 +225,16 @@ func _recipe(h,gear,b:Rect2,tint:Color):
 			_fitted(h,qty,p+Vector2(width*.5-12,0),20,GOOD if gear.stock(i)>=recipe[i] else BAD,h.BODY,width*.5-168,1.)
 			j+=1
 	var p:=Vector2(c.x,top+463)
-	if current:
-		h.button("gear_remove","Снять",p,width-10,false,66)
-	elif kept:
-		h.button("gear_wear","Надеть",p,width-10,true,66)
+	if kept:
+		h.button("gear_remove" if current else "gear_wear","Снять" if current else "Надеть",p-Vector2(width*.255,0),width*.46,not current,66)
+		h.button("gear_forge","Перековать",p+Vector2(width*.246,0),width*.49,false,66)
 	elif locked:
 		h.button("gear_previous","Сначала нужна ступень "+gear.RANKS[gear.tier-1],p,width-10,false,66)
 	elif missing>=0:
-		h.button("gear_info"+str(missing)+"_need","Где добыть • "+gear.label(missing),p,width-10,false,66)
+		h.button("gear_info"+str(missing)+"_need","Где добыть",p-Vector2(width*.255,0),width*.46,false,66)
+		h.button("gear_forge","К закалке",p+Vector2(width*.246,0),width*.49,true,66)
 	else:
-		h.button("gear_wear","Создать и надеть",p,width-10,true,66)
+		h.button("gear_forge","Выбрать закалку   ·   ур. %d"%gear.temper.LEVEL[gear.tier-1],p,width-10,true,66)
 
 func paint(h,gear,tex):
 	var screen:=Rect2(Vector2.ZERO,h.size)

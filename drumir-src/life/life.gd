@@ -102,7 +102,7 @@ func read_save(cfg):
 	if typeof(grace) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(grace)):blessing=clampf(grace,0.,BLESS_TIME)
 	if home>=0:
 		_read_list(cfg,"built",1)
-		_read_list(cfg,"chest",120)
+		_read_list(cfg,"chest",300) # 30 base + 90 rack + 3 warehouse wings
 		if built[2]:
 			_read_list(cfg,"crops",130,true)
 			for i in 3:crops[i]=minf(Lore.TIME[i],crops[i])
@@ -166,7 +166,7 @@ func rank(value:int)->int:
 		if value>=RENOWN[i]:return i
 	return 0
 func reputation_rank()->int:return rank(reputation[city])
-func capacity()->int:return 120 if built[1] else 30
+func capacity()->int:return (120 if built[1] else 30)+g.estate17.capacity_bonus()
 func home_name()->String:return w.hub_name(home) if home>=0 else "Нет усадьбы"
 func price(i:int)->int:
 	return Lore.PRICES[i]+shop.Shops.premium(city,i)+g.politics.subsidy(city)+reputation_rank()+(rank(standing[2])*2 if guild==2 else 0)
@@ -295,6 +295,7 @@ func command(cmd:String)->bool:
 func _act(action:String,i:int):
 	match action:
 		"council":g.politics.open()
+		"estate":g.heirs.command("estate17")
 		"pin_shop":
 			if shop.parcel>=0:_notice(shop.pin_parcel(g))
 			else:

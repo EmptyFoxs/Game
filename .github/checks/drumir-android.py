@@ -1,4 +1,4 @@
-"""Create a 0.15.0 hero and verify an in-place Android update and world entry."""
+"""Create a 0.16.0 hero and verify an in-place Android update and world entry."""
 from pathlib import Path
 import subprocess
 import sys
@@ -42,6 +42,10 @@ def install_and_launch(apk, code):
     assert package in version and f"versionCode:{code}" in version, version
     print(version)
     time.sleep(6)
+    launch()
+
+
+def launch():
     for attempt in range(2):
         print(adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
                   "android.intent.category.LAUNCHER", "-n", package + "/com.godot.game.GodotAppLauncher"))
@@ -58,6 +62,32 @@ def install_and_launch(apk, code):
         time.sleep(4)
 
 
+def create_hero(prefix):
+    for number in [1, 2, 3]:
+        frame = screen(f"{prefix}-creator-{number}", lambda f: f.creation(number), 140)
+        tap(frame, frame.next)
+    screen(prefix+"-city", Frame.city)
+    time.sleep(2)
+    adb("shell", "am", "force-stop", package)
+
+
+def inheritance(f):
+    # Eight inset card backgrounds, bottom-left Back, no gold header action.
+    corners = [f.rgb(f.cx+dx+201, f.cy+dy+26)
+               for dx in (-299, 299) for dy in (-182, -62, 58, 178)]
+    return (f.bronze_tab((f.cx-463, f.cy+291)) and
+            not f.button((f.cx-27, f.cy-288), 224) and
+            all(10 < r < 55 and 22 < g < 58 and 24 < b < 64 for r, g, b in corners))
+
+
+def class_trials(f):
+    # Skills, Evolution and Back above the five trial tiers. A fresh hero
+    # should not have the gold Start button for the first level-20 match.
+    return (all(f.bronze_tab((f.cx+dx, f.cy-289)) for dx in (-11, 243, 496)) and
+            f.bronze_tab((f.cx-463, f.cy+293)) and
+            not f.button((f.cx+451, f.cy+293), 311))
+
+
 def run():
     assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
     adb("shell", "wm", "size", "540x960")
@@ -72,23 +102,21 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 23)
-    for number in [1, 2, 3]:
-        frame = screen("creator-" + str(number), lambda f: f.creation(number))
-        tap(frame, frame.next)
-    screen("previous-city", Frame.city)
-    time.sleep(2)
-    adb("shell", "am", "force-stop", package)
-    install_and_launch("game.apk", 24)
+    install_and_launch("previous.apk", 24)
+    create_hero("previous")
+    # Keep app data intact on upgrade. The new season must open the creator
+    # once, then load its own hero normally on every subsequent launch.
+    install_and_launch("game.apk", 25)
+    create_hero("new-season")
+    launch()
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
 
-    # A fresh profile would show the first step of character creation.
-    title = screen("update-continue", lambda f: f.button(resume(f), 352) and
+    title = screen("restart-continue", lambda f: f.button(resume(f), 352) and
                    f.button((f.width - 229, f.height - 226), 346), 140)
     tap(title, resume(title))
-    city = screen("same-hero", Frame.city)
+    city = screen("season-hero", Frame.city)
     # Check touch targets on mobile independently of Godot test scripts.
     # The centered cards use virtual canvas coordinates for wide screens.
     def chronicles(f):
@@ -114,7 +142,16 @@ def run():
     tap(log, (log.cx+498, log.cy+292))
     city = screen("after-chronicles", Frame.city)
     tap(city, city.tracker)
-    tracker = screen("city-journal", lambda f: f.tracker_tab(1))
+    tracker = screen("city-journal", lambda f: f.tracker_tab(1) and
+                     f.button((f.cx-27, f.cy-288), 224))
+    tap(tracker, (tracker.cx-27, tracker.cy-288))
+    heirs = screen("inheritance", inheritance)
+    tap(heirs, (heirs.cx+299, heirs.cy+58))
+    trials = screen("class-trials", class_trials)
+    tap(trials, (trials.cx+496, trials.cy-289))
+    heirs = screen("inheritance-return", inheritance)
+    tap(heirs, (heirs.cx-463, heirs.cy+291))
+    tracker = screen("return-to-journal", lambda f: f.tracker_tab(1))
     tap(tracker, tracker.saga)
     track_story = screen("saga-journal", lambda f: f.tracker_tab(0))
     tap(track_story, track_story.close_tracker)
@@ -158,7 +195,7 @@ def run():
     tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.15.0 -> 0.16.0, resume existing hero, chronicles, expeditions, journal, passive slots, kit switch, city, bag, crafting, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.16.0 -> 0.17.0, fresh season, resume new hero, chronicles, expeditions, journal, inheritance, class trials, passive slots, kit switch, city, bag, crafting, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

@@ -7,7 +7,8 @@ const LIMIT=262144
 const MAX_CODE=360000
 const Hero=preload("res://character.gd")
 const SECTIONS=["hero","game","city","story","chronicle","path","expedition_1","expedition_2","expedition_3",
-	"talents","workshop","explore","packs","voices","beacons","caravan","life","saga","district","transport","council","bag","people","crafting","frontier","domain","titans","hunts14","exp15","realm15","retinue","relics","elements","touch16"]
+	"talents","workshop","explore","packs","voices","beacons","caravan","life","saga","district","transport","council","bag","people","crafting","frontier","domain","titans","hunts14","exp15","realm15","retinue","relics","elements","touch16","forge17",
+	"souls17","estate17","events17","repute17","guild17","trials17","evolve17"]
 const CITY_LIMITS={"bag":2,"weapon":3,"armor":3,"patrol":3,"courier":4}
 var opened:=false
 var importing:=false

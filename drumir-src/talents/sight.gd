@@ -89,7 +89,7 @@ func paint(h):
 	if skill==26:_loop(h,to,2.6,Color(tint,.92),2.6)
 	_loop(h,to,g.body_radius(foe.node)+.19,tint,2.8)
 	var focus:Vector2=g.camera.unproject_position(foe.node.position+Vector3.UP*(1.38 if foe.kind=="boss" else 1.))
-	var boost:bool=(skill in [15,26] and p.arts.charged(foe)) or (skill==7 and foe.hp<foe.maximum*.4) or (skill in [18,22,24] and foe.stun>0. and (skill!=24 or foe.kind!="boss"))
+	var boost:bool=(skill in [15,26] and p.arts.charged(foe)) or (skill==7 and g.evolve17.execution(foe)) or (skill in [18,22,24] and foe.stun>0. and (skill!=24 or foe.kind!="boss"))
 	var color:Color=h.HIGHLIGHT if boost else tint
 	for i in 4:
 		var a:=i*PI*.5

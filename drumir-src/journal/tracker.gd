@@ -3,11 +3,12 @@ extends RefCounted
 # A pin identifies a quest line, never a static world coordinate. Its next
 # step is looked up afresh after a hand-in, area change or game restore.
 enum Pin { AUTO, SAGA, TRAIL, GUARD, SEAL, SOUL, LAND, SEA, ORDER, FRIEND, CLAN,
-	BEAST0, BEAST1, BEAST2, BEAST3, DEPTHS, VAULT, ARCHIVE, REPORT }
-const TABS=["Сюжет","Город","Мир и море","Поручения","Охота","Подземелья","Итоги"]
+	BEAST0, BEAST1, BEAST2, BEAST3, DEPTHS, VAULT, ARCHIVE, REPORT, SOULS17, ESTATE17, EVENTS17, REPUTE17, GUILD17, TRIALS17, EVOLVE17, FORGE17 }
+const TABS=["Сюжет","Город","Мир и море","Поручения","Охота","Глубины","Итоги","Край","Развитие"]
 const LISTS=[[Pin.SAGA,Pin.TRAIL],[Pin.GUARD,Pin.SEAL,Pin.SOUL],[Pin.LAND,Pin.SEA],
 	[Pin.ORDER,Pin.FRIEND,Pin.CLAN],[Pin.BEAST0,Pin.BEAST1,Pin.BEAST2,Pin.BEAST3],
-	[Pin.DEPTHS,Pin.VAULT],[Pin.ARCHIVE,Pin.REPORT]]
+	[Pin.DEPTHS,Pin.VAULT],[Pin.ARCHIVE,Pin.REPORT],
+	[Pin.EVENTS17,Pin.REPUTE17,Pin.ESTATE17,Pin.FORGE17],[Pin.SOULS17,Pin.GUILD17,Pin.TRIALS17,Pin.EVOLVE17]]
 const CITY=["Один в ответ","Печать на тюке","Тёмное братство"]
 const ORDERS=["Припасы","Охота в округе","Сопровождение","Забытый тайник"]
 const FIELD=preload("res://journal/pages.gd")
@@ -40,7 +41,7 @@ func fresh():
 func read_save(cfg):
 	fresh()
 	var key=cfg.get_value("game","pin16",0)
-	if key is int and key>=Pin.AUTO and key<Pin.ARCHIVE:pin=key
+	if key is int and ((key>=Pin.AUTO and key<Pin.ARCHIVE) or (key>=Pin.SOULS17 and key<=Pin.FORGE17)):pin=key
 	var saved=cfg.get_value("game","area16",0)
 	if saved is int and saved>=0 and saved<g.wild.count():area=saved
 	folded=cfg.get_value("game","fold16",0)==1
@@ -115,6 +116,7 @@ func capture_route():
 
 func point(id:=-1):
 	if id==-1:id=active()
+	if id>=Pin.SOULS17:return g.heirs.objective(id).get("point")
 	var w=g.wild
 	var l=g.locals
 	match id:
@@ -148,6 +150,9 @@ func _data(title:String,goal:String,detail:String,action:="",done:=false,allow:=
 	return {"title":title,"goal":goal,"detail":detail,"action":action,"done":done,"allow":allow}
 
 func info(id:int)->Dictionary:
+	if id>=Pin.SOULS17:
+		var record:Dictionary=g.heirs.objective(id)
+		return _data(record.title,record.goal,record.detail,"Открыть",record.get("done",false),record.get("allow",true))
 	var w=g.wild
 	var t=g.town.data
 	var s=g.saga
@@ -268,6 +273,9 @@ func _surface()->bool:
 	return g.wild.active
 
 func _action(id:int):
+	if id>=Pin.SOULS17:
+		g.heirs.open_id(id)
+		return
 	g.panel("")
 	match id:
 		Pin.SAGA:g.saga.open()
@@ -309,7 +317,7 @@ func _go_world(id:int):
 		var key:String=w.tales._key() if id==Pin.LAND else w.tales.voyage._key()
 		if dest==w.tales.point(key):w.auto_interact="t_"+key
 	elif id in LISTS[5]:w.auto_interact=("vault" if id==Pin.VAULT else "depth")+str(area)
-	elif id in LISTS[3]:
+	elif id in LISTS[3] or id>=Pin.SOULS17:
 		var i:int=w.region(dest)
 		if dest==w.center(i)+g.locals.DOOR:w.auto_interact="door"+str(i)
 		elif dest==w.center(i)+g.locals.DEPTH:w.auto_interact="depth"+str(i)

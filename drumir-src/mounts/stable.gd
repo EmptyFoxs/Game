@@ -133,7 +133,8 @@ func cruising(axis:Vector2)->float:
 	if not sea and not d.is_zero_approx():speed*=footing(incline(p,d),mounted)
 	if (sea or mounted) and not d.is_zero_approx():
 		var corner:=smoothstep(.32,.96,heading.dot(d)) if not heading.is_zero_approx() else 1.
-		speed*=lerpf(.73,1.,corner)
+		var riding:float=g.estate17.lessons[saddle] if mounted else 0.
+		speed*=lerpf(.73+.035*riding,1.,corner)
 		if sea:
 			# Look ahead along the course, not sideways when sailing by a cliff.
 			if w.data.land(p+d*3.8) or w.data.land(p+d*1.6):speed*=.72
@@ -171,7 +172,11 @@ func tick(dt:float):
 			var scrub:=maxf(0.,absf(heading.angle_to(d))-2.8*dt)
 			momentum*=exp(-.62*scrub)
 		heading=d
-		momentum=minf(1.,momentum+distance/(22. if id>=3 else 14.))
+		var stride:=22. if id>=3 else 14.
+		if id in [1,2]:
+			g.estate17.ride(id,distance)
+			stride-=g.estate17.lessons[id]
+		momentum=minf(1.,momentum+distance/stride)
 	else:
 		momentum=maxf(0.,momentum-2.2*dt)
 		if momentum==0.:heading=Vector2.ZERO

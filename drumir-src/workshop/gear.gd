@@ -34,11 +34,13 @@ var trying:=true
 var help_id:=-1
 var _stats:Array=[0,0,0,0]
 var _models=preload("res://workshop/outfit.gd").new()
+var temper=preload("res://workshop/temper.gd").new()
 var _mirror=preload("res://workshop/fitting.gd").new()
 var _panel=preload("res://workshop/bench.gd").new()
 
 func fresh():
 	close()
+	temper.fresh()
 	materials=[2,1,0,0,0,0]
 	pearls=0
 	made.fill(0)
@@ -58,9 +60,11 @@ func read_save(cfg):
 	for i in 4:
 		var id:=int(cfg.get_value("workshop","equip%d"%i,0))
 		if owns(i,id):worn[i]=id
+	temper.read_save(cfg,self)
 	_stats=bonuses(worn)
 
 func write(cfg):
+	temper.write(cfg)
 	for i in 6:cfg.set_value("workshop","stock%d"%i,materials[i])
 	cfg.set_value("workshop","pearls",pearls)
 	for i in made.size():cfg.set_value("workshop","made%d"%i,made[i])
@@ -94,7 +98,9 @@ func bonuses(items:Array)->Array:
 		if id==0:continue
 		var piece:Array=BONUS[design(i,line(id))]
 		var scale:float=[0.,.42,.71,1.][rank_of(id)]
-		for j in 4:out[j]+=roundi(piece[j]*scale)
+		var code:=design(i,line(id))*3+rank_of(id)-1
+		var extra:Array=temper.bonus(rank_of(id),temper.cuts[code],temper.best[code])
+		for j in 4:out[j]+=roundi(piece[j]*scale)+extra[j]
 	for p in LINES.size():
 		if counts[p]>=2:out[SET_STAT[p]]+=2
 		if counts[p]==4:out[SET_STAT[p]]+=2
@@ -124,11 +130,7 @@ func preview()->Array:
 	return items
 
 func cost()->Dictionary:
-	var part:Array=PARTS[design(slot,pattern)]
-	var recipe:={part[0]:2*tier,part[1]:tier}
-	if tier>1:recipe[4]=tier-1
-	if tier==3:recipe[5]=1
-	return recipe
+	return temper.raw(self,slot,pattern,tier,false)
 
 func missing()->int:
 	var price:=cost()
@@ -167,6 +169,7 @@ func open():
 	g.hud.queue_redraw()
 
 func close():
+	temper.close()
 	_mirror.close()
 
 func _change(id:int):
@@ -179,28 +182,21 @@ func _change(id:int):
 func _make_or_wear():
 	var id:=choice()
 	if worn[slot]==id:return
-	if owns(slot,id):
-		notice="Надето • "+item_name(slot,id)
-	else:
-		var index:=design(slot,pattern)
-		if made[index]!=tier-1:
+	if not owns(slot,id):
+		if made[design(slot,pattern)]!=tier-1:
 			notice="Сначала создай предыдущую ступень этого предмета."
-			return
-		var need:=missing()
-		if need>=0:
-			help_id=need
-			return
-		var recipe:=cost()
-		for key in recipe:
-			if key==PEARL:pearls-=recipe[key]
-			else:materials[key]-=recipe[key]
-		made[index]=tier
-		g.emit_event("craft",g.locals.area(),str(slot))
-		notice="Создано и надето • "+item_name(slot,id)
+		else:temper.begin(self)
+		return
+	notice="Надето • "+item_name(slot,id)
 	_change(id)
 
 func command(cmd:String)->bool:
 	if g.page!="workshop" or not cmd.begins_with("gear_"):return false
+	if temper.opened:
+		temper.command(self,cmd)
+		g.hud.zones.clear()
+		g.hud.queue_redraw()
+		return true
 	cmd=cmd.trim_suffix("_need")
 	notice=""
 	help_id=-1
@@ -223,6 +219,7 @@ func command(cmd:String)->bool:
 	elif cmd=="gear_compare":trying=not trying
 	elif cmd=="gear_turn":_mirror.angle=(_mirror.angle+1)%8
 	elif cmd=="gear_turn_back":_mirror.angle=(_mirror.angle+7)%8
+	elif cmd=="gear_forge" and (owns(slot,choice()) or tier==made[design(slot,pattern)]+1):temper.begin(self)
 	elif cmd=="gear_wear":
 		trying=true
 		_make_or_wear()
@@ -239,4 +236,7 @@ func command(cmd:String)->bool:
 	return true
 
 func draw(h):
+	if temper.opened:
+		temper.paint(h,self)
+		return
 	_panel.paint(h,self,_mirror.texture())

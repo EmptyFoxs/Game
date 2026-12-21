@@ -178,7 +178,8 @@ func draw(d,h):
 	h.draw_texture_rect(h.vignette,Rect2(Vector2.ZERO,h.size),false)
 	var heading:String={"adventure":"Приключения","keep":"Мой замок","justice":"Закон и тени"}[g.page]
 	h.words(heading,o+Vector2(7,38),49,h.IVORY,h.TITLE,0)
-	_fit(h,d.label(d.here()),o.x+730,o.y+41,475,JADE,h.BODY,23)
+	if g.page=="adventure":h.button("heirs","Наследие",o+Vector2(435,40),224,true,62)
+	_fit(h,d.label(d.here()),o.x+765,o.y+41,399,JADE,h.BODY,23)
 	_fit(h,"%d серебра"%g.town.data.silver,o.x+1209,o.y+41,219,h.GOLD,h.BODY,23,1.)
 	match g.page:
 		"adventure":_adventure(d,h,o)

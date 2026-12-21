@@ -36,7 +36,7 @@ func emit_cast(id:int,targets:Array):
 		e.target=f.node
 		e.offset=UP*(1.42 if f.kind=="boss" else 1.04)
 		e.to=f.node.position+e.offset
-		e.boost=f.hp<f.maximum*.4 if id==7 else f.stun>0.
+		e.boost=g.evolve17.execution(f) if id==7 else f.stun>0.
 		if id==3:e.from=g.hero.cast_origin()
 	elif id==13:
 		var ends:=[]

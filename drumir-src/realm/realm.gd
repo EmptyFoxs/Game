@@ -269,6 +269,7 @@ func deploy(s):
 		siege_intel=-1
 		s._gate_hit(s.gate_max*.25)
 		s.welcome="Шпион надрубил засов · ворота потеряли 25% прочности"
+	g.events17.deploy(s)
 	volley=4.5
 	heal=12.
 

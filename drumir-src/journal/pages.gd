@@ -66,14 +66,15 @@ func draw(t,h):
 	h.draw_texture_rect(h.vignette,Rect2(Vector2.ZERO,h.size),false)
 	h.words("Журнал заданий",left+Vector2(7,36),47,h.IVORY,h.TITLE,0.)
 	var life:String=g.town.progress_title()+"     ·     Опыт   "+g.town.xp_label()
+	h.button("heirs","Наследие",left+Vector2(558,36),224,true,61)
 	h.words(life,left+Vector2(1165,38),21,h.GOLD,h.BODY,1.)
 	for i in t.TABS.size():
 		var key:="track16_tab%d"%i
-		var box:=Rect2(left+Vector2(i*168,84),Vector2(162,62))
+		var box:=Rect2(left+Vector2(i*131,84),Vector2(123,62))
 		panel(h,box,t.tab==i)
 		h.zones[key]=box
-		a._fit(h,t.TABS[i],box.get_center(),142,21,JADE if t.tab==i else h.IVORY)
-		if t.tab==i:h.draw_rect(Rect2(box.position+Vector2(17,58),Vector2(128,3)),JADE)
+		a._fit(h,t.TABS[i],box.get_center(),114,20,JADE if t.tab==i else h.IVORY)
+		if t.tab==i:h.draw_rect(Rect2(box.position+Vector2(8,58),Vector2(107,3)),JADE)
 	var items:Array=t.LISTS[t.tab]
 	for i in items.size():
 		var id:int=items[i]

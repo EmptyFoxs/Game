@@ -51,6 +51,7 @@ func _card(a,h,i:int,p:Vector2):
 func _battle(a,h):
 	var g=a.g
 	var center:=Vector2(h.size.x*.5,49.)
+	if a.trial:g.trials17.ui.field(g.trials17,h)
 	h.aim_guide()
 	if g.red>0.:h.draw_rect(Rect2(Vector2.ZERO,h.size),Color(.8,.0,.0,minf(g.red,.23)))
 	h.grad(Rect2(.0,.0,h.size.x,171),Color(h.INK,.93),Color(h.INK,0.),true)
@@ -62,12 +63,14 @@ func _battle(a,h):
 	h.grad(Rect2(96,79,246*clampf(g.mana/g.max_mana,0.,1.),10),Color("5279c4"),Color("91dfff"))
 	h.words(str(floori(g.mana)),Vector2(349,84),17,h.BLUE,h.BODY,0.)
 	_box(h,Rect2(center-Vector2(224,38),Vector2(448,82)),h.BRASS)
-	_fit(h,"Турнир    ·    "+g.paths.kit_name(),center.x,center.y-11.,422,h.IVORY,h.TITLE,29)
 	var countdown:=ceili(a.LIMIT-a.seconds)
-	h.words("%d с      ·      Враги  %d / 3      ·      Срывы  %d"%[countdown,g.alive_count(),a.broken],center+Vector2(0,22),18,RED if countdown<=10 else h.GOLD)
+	if a.trial:g.trials17.ui.banner(g.trials17,h,center,countdown)
+	else:
+		_fit(h,"Турнир    ·    "+g.paths.kit_name(),center.x,center.y-11.,422,h.IVORY,h.TITLE,29)
+		h.words("%d с      ·      Враги  %d / 3      ·      Срывы  %d"%[countdown,g.alive_count(),a.broken],center+Vector2(0,22),18,RED if countdown<=10 else h.GOLD)
 	h.menu_icon("pause",Vector2(h.size.x-57,49))
 	h.menu_icon("sound",Vector2(h.size.x-130,49))
-	if not g.foes[2].dead:
+	if not g.foes[2].dead and (not a.trial or g.trials17.hunting()):
 		var text:="Факел" if a.torch<=0 else ("Факел   %.1f с"%a.torch).replace(".",",")
 		if a.veil>0. and a.torch<=0.:text="Зажечь факел"
 		h.button("vet_light",text,Vector2(h.size.x-145,130),250,a.veil>0. and a.torch<=0.,62)

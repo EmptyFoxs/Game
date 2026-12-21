@@ -137,7 +137,7 @@ class Frame:
 
     def tracker_tab(self, index):
         # The selected tab has a jade underline. The pin stays at lower right.
-        x = self.cx - 504 + 168 * index
+        x = self.cx - 524 + 131 * index
         for y in range(-183, -178):
             colors = [self.rgb(x + dx, self.cy + y) for dx in range(-50, 51, 5)]
             if sum(g > 155 and b > 140 and g > r + 35 for r, g, b in colors) >= 17:

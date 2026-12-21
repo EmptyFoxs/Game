@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b151b">
-<title>Хроники · Эхо Друмира 0.16.0</title>
-<meta name="description" content="Посмотри, сколько опыта нужно до следующего уровня. Выбери задание, настрой боевые комплекты и отправляйся на охоту в Друмир.">
+<title>Хроники · Эхо Друмира 0.17.0</title>
+<meta name="description" content="Наследие Друмира. Путеводитель по кузнице, Камням Душ, обороне городов и пяти классовым испытаниям. Выбери новую форму для каждого из 30 умений.">
 <link rel="icon" href="index.icon.png">
 <style>
 :root{color-scheme:dark;--bg:#0a1219;--edge:#34424b;--fg:#f3edde;--muted:#b0c3cd;--gold:#efc587;--aqua:#91dfd2;--panel:#111f29}
@@ -112,16 +112,121 @@ footer small{margin-right:auto}
 #path-xp{font-size:15px;color:var(--fg);margin-top:9px;font-variant-numeric:tabular-nums}
 @media(max-width:790px){.path-calc{grid-template-columns:1fr}.path-details{min-height:98px}}
 @media(max-width:450px){.path-scale label{position:absolute;clip-path:inset(100%)}#path-rank{grid-column:1/-1;text-align:left}.path-shortcuts button:last-child{flex-basis:100%}}
+#legacy .edition{border-left:3px solid var(--gold);background:linear-gradient(95deg,#412e1c66,transparent);padding:14px 20px;color:var(--fg);max-width:80ch}
+#legacy .video-grid>div{min-width:0}
+#legacy .video-grid a{display:block;border-radius:7px}
+#legacy .video-grid img{border-color:#926d3d66}
+#legacy .video-grid a:hover img{border-color:var(--gold)}
+#forms17{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:18px 38px;padding:clamp(18px,3vw,34px);border:1px solid #557268;border-radius:9px;background:linear-gradient(110deg,#183836,#0f1e28);margin:30px 0 0}
+#forms17[hidden]{display:none}
+#forms17 label{font-size:16px;color:var(--fg)}
+#forms17 select{margin:9px 0 0;color:var(--aqua)}
+#forms17 strong{display:block;color:var(--gold);font:clamp(22px,2.3vw,30px)/1.2 Georgia,serif;margin-bottom:6px}
+@media(max-width:790px){#forms17{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header><a class="logo" href="../">Эхо Друмира</a><a href="./">Играть</a><a class="apk" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.16.0/Echo-Drumir-0.16.0.apk">Скачать APK</a></header>
-<div class="hero"><div><span class="over">EmptyFoxs &nbsp; / &nbsp; Обновление 0.16.0</span><h1>Хроники <br><i>Друмира</i></h1>
-<p>Пройди путь до 100-го уровня. Найди нужную главу в журнале и подготовь два комплекта умений для сражений на дороге и в подземельях.</p>
+<header><a class="logo" href="../">Эхо Друмира</a><a href="./">Играть</a><a class="apk" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.17.0/Echo-Drumir-0.17.0.apk">Скачать APK</a></header>
+<div class="hero"><div><span class="over">EmptyFoxs &nbsp; / &nbsp; Обновление 0.17.0</span><h1>Наследие <br><i>Друмира</i></h1>
+<p>Гонец принёс весть о налёте. Спеши к воротам или сначала отбей у врага обоз. Жители вспомнят твой выбор при следующей встрече.</p>
 <a href="android.html">Обновить игру на Android · 109 МБ</a></div></div>
-<nav><a href="#progression">Рост героя</a><a href="#chronicles">Хроники</a><a href="#aim">Ручной прицел</a><a href="#places">События</a><a href="#effects">Эффекты умений</a><a href="#balance">Сравнить наборы</a><a href="#movement">Движение и бой</a></nav>
+<nav><a href="#legacy">Новое в 0.17.0</a><a href="#forms17">Книга умений</a><a href="#progression">Рост героя</a><a href="#chronicles">Хроники</a><a href="#aim">Ручной прицел</a><a href="#places">События</a><a href="#effects">Эффекты умений</a><a href="#balance">Сравнить наборы</a><a href="#movement">Движение и бой</a></nav>
 <main>
 <noscript><p>Включи JavaScript для выбора события и сравнения приёмов. <a href="https://github.com/EmptyFoxs/Game/blob/main/drumir-src/README.md">Открыть текстовый путеводитель</a></p></noscript>
+<section id="legacy">
+<span class="over">Версия 0.17.0 &nbsp; / &nbsp; Путеводитель</span>
+<h2>Первый день нового героя</h2>
+<p class="edition"><strong>Установи поверх 0.16.0 и создай героя заново.</strong> Все 36 ячеек при первом запуске пусты. Прошлые файлы остаются на устройстве. Новая игра хранит свои сохранения отдельно.</p>
+<p>В Ясном городе коснись задания слева и открой <strong>«Наследие»</strong>. Выбери дело, нажми «В журнал» и посмотри на карту. Значок покажет, куда ехать за добычей или где ждут помощи.</p>
+<div class="video-grid">
+<a href="v17/events.png"><img src="v17/events.png" width="1280" height="720" loading="lazy" alt="Гонцы дозора и защита города"></a>
+<div><h3>Обоз под ударом</h3>
+<p>У ворот открой «Гонцы дозора». Отбей повозку у налётчиков и веди её по суше. Если уедешь на карете, обоз останется на тракте. Доставь припасы вовремя, чтобы укрепить ворота или нанять бойца.</p>
+<p>Можно сразу принять бой у стен. На защиту есть два хода Совета. Если пропустить нападение, город рискует потерять запасы.</p></div>
+</div>
+<div class="rules">
+<p><strong>Доверие жителей.</strong> За каждую ступень славы выбери дар у одного из четырёх горожан. Забери материалы или помоги городу. После ограбления обоза семьи возниц откажут в помощи. Чтобы вернуть доверие, спаси другой караван или выполни два местных поручения.</p>
+<p><strong>Камни Душ.</strong> Найди лесного секача, гнола-рудокопа и садового мотылька. «Клык», «Панцирь» и «Искра» по-разному меняют спутников. Первую огранку получи бесплатно. Следующие потребуют пыли и опыта. У Гумунгуса и шести слуг своя огранка.</p>
+</div>
+<div class="video-grid">
+<a href="v17/estate.png"><img src="v17/estate.png" width="1280" height="720" loading="lazy" alt="Владение героя с домом, складом, мастерской и конюшней"></a>
+<div><h3>Куда вложить первые 35 серебра</h3>
+<p>Купи дом в мирном городе. У очага можно отдыхать бесплатно. Каждый навес добавляет на складе 60 мест. В мастерской бери сырьё со склада и заказывай слитки, парусину или руны партиями по 1, 3 или 5 штук.</p>
+<p>Для первой выездки проедь 120 м и принеси шкуру в конюшню. Следующие рубежи откроются на 380 и 900 м. У каждого скакуна свой счётчик.</p></div>
+</div>
+<div class="video-grid">
+<a href="v17/forge.png"><img src="v17/forge.png" width="1280" height="720" loading="lazy" alt="Выбор закалки и материалов в мастерской снаряжения"></a>
+<div><h3>От заготовки до закалки</h3>
+<p>Открой «Рюкзак» → «Снаряжение». «Натиск» усилит урон, «Оплот» даст броню и здоровье, «Странник» ускорит бег. Закрепи заказ в журнале, чтобы найти недостающее сырьё.</p>
+<p>Три точных удара дадут клеймо мастера. Промах не испортит вещь. Позже её можно перековать, сохранив ступень и заработанное клеймо.</p></div>
+</div>
+<div class="rules">
+<p><strong>Первый меч Стража.</strong> С 3-го уровня для Меча Рассвета I с «Натиском» понадобятся 5 ед. руды, 3 ед. древесины, точильный камень и 8 серебра до скидок. Если делаешь камень сам, оставь на него ещё одну руду.</p>
+<p><strong>Полевой опыт.</strong> Надень вещь, побеждай противников и собирай сырьё. Для II ступени нужны 6 таких действий с вещью I ступени и 18-й уровень. Для III ступени нужно ещё 18 действий с вещью II ступени и 45-й уровень.</p>
+<p><strong>Три редких ремесла.</strong> Кристалловед получает больше звёздной пыли. Артефактор экономит серебро в кузнице. Ритуалист продлевает действие зелий и чар. Для каждого звания добудь сырьё, изготовь образец и выполни задание в подземелье.</p>
+<p><strong>Скрытые школы.</strong> По три школы для Стража, Чернокнижника и Дуэлянта. Артефактор откроет Стражу «Щит Ауле», Чернокнижнику «Магистра рун», Дуэлянту «Механика гильдии». В городе выбери одну школу в дополнение к основной специализации.</p>
+</div>
+<div class="video-grid">
+<a href="v17/evolve.png"><img src="v17/evolve.png" width="1280" height="720" loading="lazy" alt="Печать «Четвёртая искра» для Цепи молний"></a>
+<div><h3>Пять печатей эволюции</h3>
+<p>На уровнях <strong>20, 40, 60, 80 и 100</strong> возвращайся в город. В круге руны Страж ставит блок, Чернокнижник стреляет из посоха за ману, Дуэлянт делает перекат. Первая победа в каждом испытании даёт печать.</p>
+<p>Открой «Эволюцию умений» и выбери урон, контроль или новую форму. Печать работает в обоих комплектах. Вне боя её можно бесплатно перенести на другой приём.</p></div>
+</div>
+<div id="forms17" hidden>
+<label>Новая форма умения<select id="move17">
+<optgroup label="Страж">
+<option value="0" data-name="Зеркальный щит" data-form="Следующий удар за 2 с сильнее на 50%.">Отражение</option>
+<option value="1" data-name="Землетрясение" data-form="Разбросай обычных врагов от центра удара.">Разлом</option>
+<option value="6" data-name="Полевой лекарь" data-form="Верни все 24% здоровья сразу, без ожидания.">Клятва</option>
+<option value="7" data-name="Суд охотника" data-form="Казнь удвоит урон уже ниже 55% здоровья.">Казнь</option>
+<option value="12" data-name="Обновление" data-form="Верни 12% здоровья за первые 3 с.">Живая броня</option>
+<option value="13" data-name="Пролом" data-form="Стяни двух и более врагов и получи контрудар на 2 с.">Стяжка</option>
+<option value="14" data-name="Сбор войска" data-form="Восстанови ещё 4 маны за врага в 5 м, до 16.">Боевой клич</option>
+<option value="21" data-name="Удар щитом" data-form="От удара страдает и сосед в 2 м, получая 18 урона.">Таран</option>
+<option value="22" data-name="Широкая дуга" data-form="Ширина взмаха 3 м, до четырёх целей в ряд.">Серп стали</option>
+<option value="23" data-name="Крепость" data-form="При здоровье от 50% верни 10% вместо нуля.">Последний рубеж</option>
+</optgroup>
+<optgroup label="Чернокнижник">
+<option value="2" selected data-name="Четвёртая искра" data-form="Молния переходит на четвёртую цель.">Цепь молний</option>
+<option value="3" data-name="Под покровом" data-form="Пока ставишь печать, ты неуязвим 0,8 с.">Печать Тени</option>
+<option value="8" data-name="Ледяной панцирь" data-form="На 1,5 с получай на 45% меньше урона.">Ледостав</option>
+<option value="9" data-name="Избыток" data-form="Каждые 2 маны сверх запаса вернут 1 здоровье.">Перелив</option>
+<option value="15" data-name="Двойная звезда" data-form="Луч заденет второго врага в 2,5 м на 24 урона.">Звёздный луч</option>
+<option value="16" data-name="Горючая смесь" data-form="Оставь горящее масло под ближайшей целью на 4 с.">Пепел</option>
+<option value="17" data-name="Призыв" data-form="Тень сама повторит недавние удары, если есть место.">Двойник</option>
+<option value="24" data-name="Ледяной след" data-form="Создай скользкий лёд у цели даже на сухой земле.">Ледяное копьё</option>
+<option value="25" data-name="Залп" data-form="Три сферы разом разлетятся по ближайшим целям.">Орбита</option>
+<option value="26" data-name="Сжатие" data-form="Взрыв стянет обычных врагов к центру.">Сверхновая</option>
+</optgroup>
+<optgroup label="Дуэлянт">
+<option value="4" data-name="Кровь в ману" data-form="Вместе со здоровьем верни 9 маны.">Укус</option>
+<option value="5" data-name="Отход" data-form="Под прикрытием картечи сразу готов перекат.">Картечь</option>
+<option value="10" data-name="Короткий фитиль" data-form="За ложный выпад откат пороха сокращается на 5 с.">Финт</option>
+<option value="11" data-name="Быстрый яд" data-form="Все пять порций яда сработают за 2,25 с.">Ядовитая игла</option>
+<option value="18" data-name="Рикошет" data-form="За выпад по оглушённой цели сразу верни перекат.">Выпад</option>
+<option value="19" data-name="Дымная настойка" data-form="Под завесой верни 8% здоровья за 2 с.">Дымовая завеса</option>
+<option value="20" data-name="Сбор росы" data-form="Каждое попадание вернёт ещё 2 маны, до 10.">Веер клинков</option>
+<option value="27" data-name="Ловчий трос" data-form="Крюк не тратит ману при захвате главаря.">Крюк</option>
+<option value="28" data-name="Растяжка" data-form="Срабатывает уже в 2,3 м. Радиус взрыва вырастет до 3 м.">Пороховая мина</option>
+<option value="29" data-name="Последнее слово" data-form="При гибели цели верни 12 маны и подготовь перекат.">Приговор</option>
+</optgroup>
+</select></label>
+<output for="move17" aria-live="polite"><strong id="name17"></strong><span id="detail17"></span></output>
+</div>
+<script>
+(() => {
+  const select=document.getElementById('move17');
+  const show=()=>{
+    const item=select.selectedOptions[0];
+    document.getElementById('name17').textContent=item.dataset.name;
+    document.getElementById('detail17').textContent=item.dataset.form;
+  };
+  select.addEventListener('change',show);
+  show();
+  document.getElementById('forms17').hidden=false;
+})();
+</script>
+</section>
 <section id="progression">
 <span class="over">Версия 0.16.0 &nbsp; / &nbsp; Рост героя</span>
 <h2>От первого задания до сотого уровня</h2>
@@ -140,7 +245,7 @@ footer small{margin-right:auto}
 <div class="video-grid">
 <a href="v16/growth.png"><img src="v16/growth.png" width="1280" height="720" alt="Полоса опыта рядом со здоровьем и четыре приёма в бою" loading="lazy"></a>
 <div><h3>За старым пределом</h3>
-<p>После обновления останутся твой уровень и доля пройденного пути до следующего. Если герой набрал больше 6 225 опыта к 40-му уровню в 0.15.0, излишек уйдёт в запас. Из него к новым наградам добавляется 25%, пока запас не иссякнет.</p>
+<p>Для нового прохождения в 0.17.0 шкала опыта начинается с нуля. В пути можно пройти 270 глав саги, выбрать одну из 12 специализаций и развить героя до 100-го уровня.</p>
 <p>На каждом десятом уровне герой получает постоянный бонус. Достигнув 100-го уровня, можно заработать 20 рангов мастерства. За каждые 1 500 опыта полагается ещё 5 здоровья и 2 маны.</p></div>
 </div>
 <div class="video-grid">
@@ -248,6 +353,6 @@ footer small{margin-right:auto}
 <p><strong>Яд и «Приговор».</strong> Пять порций яда действуют 4,25 секунды. Подсветка появляется, когда «Приговор» готов и выберет именно отравленного врага. Базовый урон тогда растёт с 72 до 105.</p>
 </div></section>
 </main>
-<footer><small>EmptyFoxs · Эхо Друмира 0.16.0</small><a href="skills.html">Города и классы</a><a href="lands.html">Земли</a><a href="balance.html#book">Книжные главы</a><a href="./">К игре ↑</a></footer>
+<footer><small>EmptyFoxs · Эхо Друмира 0.17.0</small><a href="skills.html">Города и классы</a><a href="lands.html">Земли</a><a href="balance.html#book">Книжные главы</a><a href="./">К игре ↑</a></footer>
 <script src="legends14.js"></script>
 </body></html>

@@ -7,8 +7,10 @@ const Hud = preload("res://hud.gd")
 const Abbey = preload("res://abbey/abbey.gd")
 const FORWARD := Vector2(0,-1)
 const YAW := 0.56
-const LEGACY_SAVE := "user://gnolls.cfg"
-const SAVE := "user://territories.cfg"
+const LEGACY_SAVE := "user://heirs_archive.cfg"
+# New progression season. Do not expose or overwrite profiles from earlier
+# installations. Keep this basename stable across subsequent updates.
+const SAVE := "user://heirs.cfg"
 var save_path := "user://smoke.cfg" if OS.get_environment("ECHO_QA")=="1" else SAVE
 const Character = preload("res://character.gd")
 const SPELL_COST := 8.0
@@ -88,6 +90,14 @@ var display16=preload("res://options/display.gd").new()
 var touchpad=preload("res://input/touchpad.gd").new()
 var assist=preload("res://convenience/assist.gd").new()
 var tracker=preload("res://journal/tracker.gd").new()
+var heirs=preload("res://heirs/hub.gd").new()
+var souls17=preload("res://heirs/souls.gd").new()
+var estate17=preload("res://heirs/estate.gd").new()
+var events17=preload("res://heirs/events.gd").new()
+var repute17=preload("res://heirs/repute.gd").new()
+var guild17=preload("res://heirs/guild.gd").new()
+var trials17=preload("res://heirs/trials.gd").new()
+var evolve17=preload("res://heirs/evolve.gd").new()
 var growth_return:="sheet"
 func detail_quality()->int:
 	return display16.detail(quality)
@@ -162,7 +172,7 @@ func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
-	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker]:service.setup(self)
+	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker,heirs]:service.setup(self)
 	load_profile()
 	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
 	tune_rendering()
@@ -195,7 +205,7 @@ func load_profile():
 	has_save=false
 	quest_taken=false
 	gift=-1
-	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker]:service.fresh()
+	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs]:service.fresh()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path)==OK:
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
@@ -214,7 +224,9 @@ func load_profile():
 			paths.read_save(cfg)
 			gear.read_save(cfg)
 			wild.read_save(cfg)
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker]:service.read_save(cfg)
+			# Timed recipes must see the passive duration bonus during restore.
+			guild17.read_save(cfg)
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -228,12 +240,13 @@ func load_profile():
 
 func emit_event(kind:String,region:int,detail:String=""):
 	if has_save:
+		gear.temper.gain(gear,kind)
 		domain.notify(kind,region,detail)
 		life.signal_event(kind,region,detail)
 		residents.signal_event(kind,region,detail)
 		politics.signal_event(kind,region,detail)
 		saga.signal_event(kind,region,detail)
-		for service in [expedition,retinue,realm,relics]:service.event(kind,region,detail)
+		for service in [expedition,retinue,realm,relics,repute17,guild17]:service.event(kind,region,detail)
 
 func saga_route(kind:String,region:int,detail:String=""):
 	tracker.note_saga()
@@ -265,6 +278,7 @@ func _settle(victory:bool):
 	var defending:bool=siege.defending
 	locals.kind="city"
 	politics.siege_result(i,victory,defending)
+	events17.settle(i,victory,defending)
 	if victory:
 		emit_event("siege",i,"defend" if defending else "attack")
 		wild.gain(town.Growth.siege_reward(wild.level(i)),55,[2,2,0,0,1,1])
@@ -273,7 +287,9 @@ func _settle(victory:bool):
 	note(outcome+" · "+politics.clan(politics.owner(i)),4.5)
 
 func menu_back()->bool:
-	if page=="tracker":tracker.back()
+	if page=="workshop" and gear.temper.opened:gear.command("gear_back")
+	elif heirs.handles(page):heirs.back()
+	elif page=="tracker":tracker.back()
 	elif page=="touch16":touchpad.back(self)
 	elif page=="settings16":panel("pause")
 	elif page=="growth":panel(growth_return)
@@ -448,7 +464,7 @@ func save_game():
 		paths.write(config)
 		gear.write(config)
 		wild.write(config)
-		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker]:service.write(config)
+		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs]:service.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -718,8 +734,8 @@ func panel(name:String):
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	# The journal and full-screen ledgers cover the scene. Avoid drawing
 	# the entire city behind a book on battery-limited mobile devices.
-	visible=name not in ["touch16","settings16","growth","tracker","adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
-	get_tree().paused=atlas15.is_menu(page) or page.begins_with("trail_") or page in ["touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
+	visible=not heirs.handles(name) and name not in ["touch16","settings16","growth","tracker","adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
+	get_tree().paused=heirs.handles(page) or atlas15.is_menu(page) or page.begins_with("trail_") or page in ["touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
 	hud.queue_redraw()
 
 func command(cmd:String,skill_axis:=Vector2.ZERO):
@@ -730,6 +746,8 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 	if wild.harvest.active() and cmd not in ["pause","sound","title"]:return
 	sound.play("ui")
 	if resolving:return
+	if heirs.command(cmd):return
+	if cmd=="gear_open" and page=="tracker":return
 	if assist.command(cmd):return
 	if touchpad.command(self,cmd) or display16.command(self,cmd):return
 	if cmd.begins_with("track16_") and tracker.command(cmd):return
@@ -831,7 +849,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			paths.fresh()
 			gear.fresh()
 			wild.fresh()
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker]:service.fresh()
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs]:service.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")
@@ -1298,7 +1316,7 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 		strong=true
 		ring(xz(f.node.position),1.25,Color("96f9ec"),.45)
 	amount*=1.+clampf(weapon_bonus,0.,5.)
-	amount*=1.+crafting.power()
+	amount*=(1.+crafting.power())*(1.+guild17.opener(f))
 	amount=motion.hit(f,amount,strong)
 	impact.interrupt(f,amount,strong)
 	if roundi(amount)>0:paths.engage()
@@ -1324,6 +1342,7 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 		f.dead=true
 		f.clock=0
 		paths.instinct.kill(paths)
+		guild17.fallen()
 		impact.launch(f,dir,strong)
 		if not arena14.active and not hunts14.active and not expedition.active:
 			frontier.kill(f)
@@ -1495,7 +1514,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 		sound.play("parry")
 	hero.react_to_hit(smash)
 	if paths.active()==paths.BASTION:amount*=1.-.04*paths.rank(0)
-	amount=paths.received(amount)*(1.-crafting.armor())
+	amount=paths.received(amount)*(1.-crafting.armor())*(1.-guild17.mitigation())
 	amount=relics.guard(amount)
 	motion.kick(incoming,smash,guarded)
 	amount=maxf(1.,roundf(amount*(1.-clampf(armor_bonus,0.,.85))))
@@ -1876,7 +1895,7 @@ func step(dt:float):
 	frontier.tick(dt)
 	if not siege.active:politics.tick(dt)
 	if page!="":return
-	for service in [expedition,realm,elements,relics,retinue]:
+	for service in [expedition,realm,elements,relics,retinue,events17]:
 		service.step(dt)
 		if page!="" or hp<=0:return
 	if in_city:
@@ -1940,6 +1959,9 @@ func _process(delta:float):
 	var dt:=minf(.075,delta)
 	if page=="frontier":frontier.menu_tick(dt)
 	if page=="justice":domain.animate(dt)
+	if page=="workshop" and gear.temper.striking:
+		gear.temper.move(dt)
+		hud.queue_redraw()
 	if page=="create":
 		hero.pose(dt,"idle",0)
 		update_portrait()

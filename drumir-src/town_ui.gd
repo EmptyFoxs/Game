@@ -102,6 +102,9 @@ func overlay():
 		h.button("journal" if g.in_city else "pause","Назад",Vector2(s.x-84,53),147,false,60)
 		return
 	if g.page=="talk":
+		if t.speaker=="smith" and t.data.courier!=1:
+			_smith(t,c)
+			return
 		var info:Dictionary=t.choices()
 		var base:=Vector2(c.x,s.y-221)
 		var panel:=Rect2(base-Vector2(489,194),Vector2(978,388))
@@ -175,3 +178,49 @@ func journal(c:Vector2,t,g):
 	h.button("guide" if g.tracker.pin==g.tracker.Pin.AUTO and goal==t.objective() else "track16_go","Идти к цели",Vector2(x,c.y+185),469,true,62)
 	h.button("atlas","Карта Друмира",Vector2(x-120,c.y+259),229,false,55)
 	h.button("resume","Закрыть",Vector2(x+120,c.y+259),229,false,55)
+
+func _smith(t,c:Vector2):
+	var g=h.game
+	var p:=c-Vector2(561,318)
+	plate(Rect2(p,Vector2(1122,636)),h.GOLD)
+	h.words("Кузница Ясного города",p+Vector2(561,46),42,h.HIGHLIGHT,h.TITLE)
+	h.words("Уровень  %d"%t.level(),p+Vector2(42,45),22,TEAL,h.BODY,0.)
+	h.words("%d серебра"%t.data.silver,p+Vector2(1080,45),22,TEAL,h.BODY,1.)
+	var note:="Слитки, парусину и руны делай в мастерской квартала."
+	if t.smith_step("weapon")==0:note="Первую закалку выбери сам. Я дам материалы на один предмет."
+	h.words(note,p+Vector2(561,99),22,h.IVORY)
+	for i in 2:
+		var key:String=["weapon","armor"][i]
+		var origin:=p+Vector2(33+537*i,135)
+		var box:=Rect2(origin,Vector2(518,337))
+		var stage:int=t.data[key]
+		var tier:int=t.smith_step(key)
+		var title:String=t.weapon() if i==0 else "Броня"
+		var bonus:int=[12,9][i]
+		var tint:=Color("ecbf84") if i==0 else Color("8dccda")
+		plate(box,tint.darkened(.3))
+		h.words(title,origin+Vector2(37,41),35,tint,h.TITLE,0.)
+		for j in 3:h.gem(origin+Vector2(404+32*j,42),10,tint if j<stage else Color("464b4f"))
+		var label:String=["Урон","Защита"][i]
+		var stat:="%s    +%d%%"%[label,bonus*stage]
+		if stage<3:stat+="    →    +%d%%"%(bonus*(stage+1))
+		h.words(stat,origin+Vector2(37,87),23,h.IVORY,h.BODY,0.)
+		if stage==3:
+			h.linework(origin+Vector2(259,158),120)
+			h.words("Закалка завершена",origin+Vector2(259,224),29,TEAL,h.TITLE)
+			continue
+		var parts:Dictionary=t.smith_parts(key)
+		var stock:Array=t.smith_stock(key)
+		var line:=0
+		var missing:String=t.smith_missing(key)
+		if parts.is_empty():h.words("Материалы кузнеца",origin+Vector2(37,175),22,TEAL,h.BODY,0.)
+		for id in parts:
+			var y:=139+33*line
+			var item:String=g.life.Lore.GOODS[id] if tier>=2 else g.gear.label(id)
+			h.words(item,origin+Vector2(37,y),22,h.IVORY,h.BODY,0.)
+			h.words("%d / %d"%[stock[id],parts[id]],origin+Vector2(479,y),22,TEAL if stock[id]>=parts[id] else Color("ffa382"),h.BODY,1.)
+			line+=1
+		var action:String="Подтвердить" if t.smith_order==key else ("Закалить" if missing=="" else "Нужно")
+		h.button("buy_"+key,"%s  ·  ур. %d  ·  %d с."%[action,t.smith_level(key),t.price(key)],origin+Vector2(259,278),450,missing=="",66)
+	h.words(t.reply if t.reply!="" else "Закалка усиливает любое снаряжение. Новые вещи создавай в разделе «Снаряжение».",p+Vector2(561,510),21,TEAL)
+	h.button("resume","Закрыть",p+Vector2(561,580),346,false,65)

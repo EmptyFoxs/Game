@@ -21,6 +21,7 @@ func visit(l):
 	if not setup_view(l.g,People.tint(l.current)):return
 	var actor:=Person.new()
 	view.add_child(actor)
+	actor.standing=l.g.repute17.mood(l.region(l.current))
 	actor.prepare(l.current,l.costume,true)
 	actor.rotation.y=.27
 
@@ -68,9 +69,10 @@ func _info(l)->Array:
 		return ["Чем занимаешься?",row[0]+" "+memory,["Где встретить меня","     ·     ".join(stops)]]
 	if l.subject==2:
 		return [city[0],l.g.politics.rumor(owner),["У ворот   ·   "+l.g.politics.clan(l.g.politics.owner(owner)),"Местная история   ·   "+Tales.PLACES[owner][0]]]
+	if l.subject==3:return l.g.repute17.conversation(l)
 	if l.ask:return ["Отложить просьбу?","Прогресс по текущей просьбе пропадёт. Мы сможем начать заново, когда ты вернёшься.",[l.task_name(id),l.location(id)]]
 	if l.trust[id]==2:
-		return ["Давние друзья","Снова ты, %s! Заглядывай, когда будешь рядом. За такое дело тебя здесь будут помнить."%l.g.build.hero_name,["Обе просьбы выполнены","Репутация в городе   ·   %d"%l.g.life.reputation[owner]]]
+		return ["Давние друзья",l.g.repute17.voice(id),["Обе просьбы выполнены","Репутация в городе   ·   %d"%l.g.life.reputation[owner]]]
 	if l.active>=0 and id!=l.active:
 		return [l.task_name(id),row[2 if not l.trust[id] else 6],["Сначала закончи другую просьбу",People.label(l.active)+"    ·    "+l.location(l.active)]]
 	if id==l.active and l.ready():
@@ -132,8 +134,9 @@ func paint(h,l):
 	_portrait(h,l,tint)
 	bench._panel(h,Rect2(u+Vector2(405,86),Vector2(807,510)),h.BRASS)
 	var center:=u+Vector2(808,0)
-	for i in 3:
-		bench._chip(h,"people_"+["task","chat","news"][i],center+Vector2((i-1)*255,141),Vector2(244,59),["Просьба","О себе","О городе"][i],tint,i==l.subject)
+	for i in 4:
+		var ready:bool=i==3 and not l.remote and l.g.repute17.pending(l.region(id))
+		bench._chip(h,"people_"+["task","chat","news","trust"][i],center+Vector2((i-1.5)*192,141),Vector2(181,62),["Просьба","О себе","О городе","Доверие"][i],tint,i==l.subject,ready)
 	var data:=_info(l)
 	bench._fitted(h,data[0],center+Vector2(0,218),42,h.HIGHLIGHT,h.TITLE,740)
 	h.linework(center+Vector2(0,252),159)
@@ -147,9 +150,13 @@ func paint(h,l):
 		var pair:bool=options.size()==2
 		h.button("people_"+options[i][0],options[i][1],center+Vector2((-184 if i==0 else 184) if pair else 0,540),350. if pair else 491.,i==0,66.)
 	if options.is_empty():h.linework(center+Vector2(0,539),148)
-	var tip:String=l.message
+	var tip:String="За каждый ранг отвечает только один мастер по твоему выбору." if l.subject==3 and l.message!="" else l.message
 	if tip.is_empty():
 		tip="Личная просьба доступна в путеводителе." if l.active>=0 else "За помощь жителям растёт репутация в их городе."
 		if l.subject==0 and l.trust[id]==1 and not (id==l.active and l.ready()):tip=l.reward(id)
+		if not l.remote and not l.ask:
+			if l.subject==3:tip="Один дар на весь город при 3, 8 и 16 очках славы."
+			elif l.g.repute17.pending(l.region(id)):tip="Тебя ждёт дар квартала. Открой «Доверие»."
+			elif l.g.repute17.mood(l.region(id))<0 or l.g.repute17.memory[l.region(id)]!=0:tip=l.g.repute17.voice(id)
 	bench._fitted(h,tip,u+Vector2(7,638),21,MUTED if l.message=="" else JADE,h.BODY,955,0.)
 	h.button("people_back","Назад",u+Vector2(1106,637),216,false,62)

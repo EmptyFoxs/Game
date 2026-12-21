@@ -4,6 +4,7 @@ const People=preload("res://residents/people.gd")
 var job:=-1
 var available:=true
 var _gesture:=0.
+var standing:=0
 
 func prepare(uid:int,costume,portrait:=false):
 	job=People.job(uid)
@@ -93,3 +94,18 @@ func _pose():
 			_rot(5,-.38-.71*pulse,0.,.1)
 			_rot(6,-.12+.32*pulse)
 			_rot(2,.24*idle+nod,-.43*idle)
+
+	# A suspicious craftsperson looks away and shields their wares. An
+	# honoured visitor receives a bow, blended out before walking resumes.
+	if _gesture<=0.:return
+	if standing<0:
+		_rot(2,-.08*_gesture,-.62*_gesture)
+		_rot(5,-.54*_gesture,0.,.29*_gesture)
+		_rot(6,-1.13*_gesture,0.,-.72*_gesture)
+		if job==1:
+			_rot(3,-.21*_gesture)
+			_rot(4,-.38*_gesture)
+	elif standing>0:
+		var bow:float=_gesture*(1.-_gait)*(.10+.058*standing)
+		_rot(1,bow)
+		_rot(2,.78*bow+nod,look*.4)

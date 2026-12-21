@@ -7,6 +7,8 @@ const Citizen=preload("res://folk/npc.gd")
 var yard=Fort.new()
 var clock:=0.
 var works:MeshInstance3D
+const Compound=preload("res://heirs/estate_yard.gd")
+var yard_mount
 
 func build(root:Node3D,d)->Dictionary:
 	var i:int=d.home
@@ -33,6 +35,7 @@ func build(root:Node3D,d)->Dictionary:
 	info.walls.append(Rect2(-5.5*side-1.54,-9.48,3.08,1.57))
 	info.walls.append(Rect2(5.9*side-1.42,-13.32,2.84,1.93))
 	if d.g.realm.ranks[5]>0:info.sites.append(_cellar())
+	if d.g.estate17.linked():Compound.plots(info,d.g.estate17)
 	refresh(d)
 	return info
 
@@ -53,6 +56,11 @@ func refresh(d):
 	a.rng.seed=99+d.home
 	a.raise_wings(signf(yard.engine.x),d.ranks,d.tint(),yard.width)
 	preload("res://realm/works.gd").build(a,d.g.realm.ranks,signf(yard.engine.x),d.tint(),yard.width)
+	if yard_mount and is_instance_valid(yard_mount.mount):
+		yard_mount.mount.hide()
+		yard_mount.mount.queue_free()
+		yard_mount=null
+	if d.g.estate17.linked():yard_mount=Compound.build(a,d.g.estate17,yard.root)
 	works=yard._piece(a.finish(),Vector2.ZERO,"Владения")
 	yard.veil.visible=d.ranks[0]>0
 	yard.core.visible=d.ranks[2]>0
@@ -60,6 +68,7 @@ func refresh(d):
 func tick(dt:float,p:Vector2):
 	clock+=dt
 	yard.tick(dt,p,0.,clock)
+	if yard_mount:yard_mount.motion(dt,0.)
 
 class Wings extends "res://wild/places/atelier.gd":
 	func raise_wings(side:float,t:Array,col:Color,gate_width:float):

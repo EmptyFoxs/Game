@@ -165,6 +165,10 @@ func back():
 
 func use(key:String):
 	if not g.locals.active or g.locals.kind!="estate" or here()!=home:return
+	if key in ["house17_0","house17_1","house17_2","house17_3"] and g.estate17.linked():
+		g.heirs.command("estate17")
+		g.estate17.select(key.right(1).to_int())
+		return
 	if key=="keep_cellar" and g.realm.ranks[5]>0:
 		if surcharge(home)>0:g.note("Погаси розыск, чтобы открыть подземный ход.",3.)
 		else:g.locals.enter_vault(home)

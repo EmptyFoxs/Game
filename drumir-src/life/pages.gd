@@ -164,7 +164,7 @@ func _property(v,l,i:int):
 			["Сбор   ·   %s × %d    ·    Рост   %d с"%[g.gear.label(Lore.PLANT[i]),l.AMOUNT[i],Lore.TIME[i]],_crop(l,i)],choices)
 	elif l.page in ["cellar","chest"]:
 		for n in 7:_row(v,g.gear.label(n),"В сундуке   × %d"%l.chest[n],n)
-		_body(v,g.gear.label(i),"Материалы в сундуке защищены от случайной траты. Для ремесла и поставок сначала переложи их в сумку.",
+		_body(v,g.gear.label(i),"Здесь хранится сырьё со склада. В домашней мастерской его можно взять прямо из сундука. Для других работ переложи материалы в сумку.",
 			["В сумке   %d    ·    В сундуке   %d"%[g.gear.stock(i),l.chest[i]],"Всего занято   %d/%d"%[l.chest.reduce(func(a,b):return a+b,0),l.capacity()]],
 			[["deposit","Положить 1"],["withdraw","Забрать 1"]])
 	else:
@@ -173,7 +173,7 @@ func _property(v,l,i:int):
 		_row(v,"Сундук","Хранилище материалов",WARES)
 		if i==0:
 			_body(v,"Добро пожаловать домой","Дом принадлежит тебе. Построй очаг для отдыха, расширь хранилище и заложи первые грядки.",
-				["Владелец   ·   "+g.build.hero_name,"Улучшения   %d/3"%l.built.count(1)])
+				["Владелец   ·   "+g.build.hero_name,"Улучшения   %d/3"%l.built.count(1)],[["estate","Моё владение"]])
 		elif i==4:
 			_body(v,"Личные запасы","Из дома и подвала можно открыть один и тот же сундук.",["Вместимость   %d"%l.capacity()],[["go_chest","Открыть сундук"]])
 		else:

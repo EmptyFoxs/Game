@@ -939,6 +939,7 @@ func _draw():
 	elif game.page=="touch16":game.touchpad.draw(self)
 	elif game.arena14.active or game.page=="arena14":game.arena14.draw(self)
 	elif game.page=="legends14":game.legends14.paint(self)
+	elif game.heirs.handles(game.page):game.heirs.render(self)
 	elif game.page=="tracker":game.tracker.draw(self)
 	elif game.page=="settings16":game.display16.draw(game,self)
 	elif game.page=="growth":game.town.draw_growth(self)

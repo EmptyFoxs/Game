@@ -334,6 +334,11 @@ func medallion(h,at:Vector2,radius:float,id:int,tint:Color):
 	h.medallion(at,radius,Arts.MOVES[id][1],tint)
 	if id>=21:sheet.emblem(h,at,radius,id-21,Arts.COLORS[id])
 	elif id in [STORM,15]:sheet.sigil(h,at,radius,id==STORM)
+	var seal:int=g.evolve17.mode(id)
+	if seal>=0:
+		var gem:=at+Vector2(.72,.72)*radius
+		h.gem(gem,9.,h.INK)
+		h.gem(gem,7.,g.evolve17.COLORS[seal])
 	# Match the countdown next to the enemy's health. Keep the hint dark
 	# when the charged foe has died or moved behind cover or out of range.
 	if id in [15,26] and empowered_ray(id):
@@ -341,7 +346,7 @@ func medallion(h,at:Vector2,radius:float,id:int,tint:Color):
 		h.draw_arc(at,radius+5.,-PI*.5,end,42,TINT[STORM],3.5,true)
 		h.draw_circle(at+Vector2.from_angle(end)*(radius+5.),4.,h.IVORY,true,-1.,true)
 	elif id==29 and empowered_sentence():
-		var remaining:float=clampf((arts.poison_steps-1+arts.poison_wait)/Arts.POISON_SECONDS,0.,1.)
+		var remaining:float=clampf(((arts.poison_steps-1)*arts.poison_interval+arts.poison_wait)/(.25+4.*arts.poison_interval),0.,1.)
 		var end:float=TAU*remaining-PI*.5
 		h.draw_arc(at,radius+5.,-PI*.5,end,42,Color("b2ff71"),3.5,true)
 		h.gem(at+Vector2.from_angle(end)*(radius+5.),6.,h.IVORY)

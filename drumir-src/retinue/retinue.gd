@@ -137,7 +137,7 @@ func rank(i:int)->int:
 	while n<RANK.size() and xp[i]>=RANK[n]:n+=1
 	return n
 func order_help()->String:
-	if order==0:return "Раз в %s с принимает на себя до %d%% урона рядом с тобой."%[str(_delay()).replace(".",","),roundi(_share()*100.)]
+	if order==0:return "Раз в %s с принимает на себя до %d%% урона рядом с тобой."%[("%.2f"%_delay()).trim_suffix("0").trim_suffix(".").replace(".",","),roundi(_share()*100.)]
 	if order==1:return "Атакует в бою на упреждение. Не прикрывает тебя."
 	if order==2:return "Идёт следом и не вступает в бой. Стража всё ещё видит нежить."
 	return "Идёт по следу. В бою возвращается к защите."
@@ -159,6 +159,7 @@ func earn(n:int):
 
 func fallen(f):
 	if not g.has_save or g.arena14.active or g.hunts14.active:return
+	g.souls17.fallen(f)
 	if active>=0 and order!=2 and is_instance_valid(actor) and actor.visible:earn(3 if f.kind=="boss" else 1)
 	if f.kind=="boss" or f.node.creature!=null:return
 	var role:String=f.get("hunt",{}).get("role","archer" if f.kind=="archer" else "worker")
@@ -367,10 +368,13 @@ func _spawn(p:Vector2):
 	g.ring(p,1.03,AMBER if active==BEAR else COLOR,.65)
 	g.aim(actor,g.face)
 
-func _delay()->float:return 2.65 if active==GUARD else (3.2 if active==BEAR else 4.4)
+func _delay()->float:
+	var base:=2.65 if active==GUARD else (3.2 if active==BEAR else 4.4)
+	return base-g.souls17.delay(active)
 func _share()->float:
-	if active==BEAR:return .24+trust*.033+armor*.04
-	return (.45 if active==GUARD else .16)+.012*rank(active)
+	var gain:float=g.souls17.guard(active)
+	if active==BEAR:return .24+trust*.033+armor*.04+gain
+	return (.45 if active==GUARD else .16)+.012*rank(active)+gain
 
 func absorb(amount:float,source)->float:
 	if active<0 or order not in [0,3] or ward>0. or amount<=1. or not is_instance_valid(actor) or not actor.visible or _hidden() or _street():return amount
@@ -416,6 +420,7 @@ func _hit(f,p:Vector2,n:float):
 	if active==4 and f.wind>0.:n*=2.
 	if active==0:g.motion.load_guard(f,.16)
 	if active==BEAR and armor>=3:g.motion.load_guard(f,.19)
+	n=g.souls17.resonate(active,f,n)
 	g.damage_foe(f,n,p.direction_to(q))
 	g.sparks(q,AMBER if active==BEAR else COLOR)
 
@@ -607,7 +612,11 @@ func hud(h):
 		var at:Vector2=g.camera.unproject_position(actor.position+Vector3.UP*.86)
 		h.draw_arc(at,46.,PI*1.08,PI*1.92,28,Color(c,.7),3.,true)
 	h.draw_colored_polygon(h.bevel(area,7),Color("10171ee0"))
-	h.gem(p-Vector2(73,0),5.6,c if ward<=0. else c.darkened(.61))
+	var k:int=g.souls17.links[active]
+	var hue:Color=c if k<0 else g.souls17.TINT[k]
+	h.gem(p-Vector2(73,0),6.,hue if ward<=0. else hue.darkened(.61))
+	if k>=0 and alarm<0.:
+		for j in 3:h.gem(p+Vector2(-11+j*11,-16),3.9,hue if j<g.souls17.pulses[active] else hue.darkened(.63))
 	ui.fit(h,caption,p+Vector2(6,0),135,17,c,false,.5)
 	if order==0:h.draw_line(p+Vector2(-72,15),p+Vector2(-72+144.*clampf(1.-ward/_delay(),0.,1.),15),c,1.7,true)
 	h.zones["ret15_open" if alarm<0. else "ret15_recall"]=touch
