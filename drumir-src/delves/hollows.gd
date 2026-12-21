@@ -23,6 +23,7 @@ var _traps:Array[MeshInstance3D]=[]
 var _lamps:Array=[]
 var _flame:OmniLight3D
 var _switch:MeshInstance3D
+var _hinges:Array[Dictionary]=[]
 
 func floors(region:int)->int:
 	return Plan.BOOK[region][1].split("|").size()
@@ -41,6 +42,7 @@ func _mesh(root:Node3D,model:ArrayMesh,label:String)->MeshInstance3D:
 func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	_timer=0.
 	_lids.clear()
+	_hinges.clear()
 	_traps.clear()
 	var map=Plan.new(region,clampi(level,0,floors(region)-1),layout)
 	_material=ShaderMaterial.new()
@@ -103,14 +105,32 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	tick(.0,map.result.start)
 	return map.result
 
-func unlock():
+func unlock(animate:=false):
 	if is_instance_valid(_relic):_relic.show()
 	if is_instance_valid(_portcullis):_portcullis.hide()
-	if is_instance_valid(_switch):_switch.rotation.z=.66
+	if is_instance_valid(_switch):
+		if animate:_hinges.append({"node":_switch,"t":0.,"lever":true})
+		else:_switch.rotation.z=.66
 
-func take(key:String):
+func open_lid(lid:MeshInstance3D,animate:bool):
+	# The latch pops free immediately, then the hinge settles against the stop.
+	lid.rotation=Vector3(-.54 if animate else -1.85,.49,0.)
+	if animate:_hinges.append({"node":lid,"t":0.,"lever":false})
+
+func take(key:String,animate:=false):
 	if key=="relic" and is_instance_valid(_relic):_relic.hide()
-	if _lids.has(key) and is_instance_valid(_lids[key]):_lids[key].rotation.x=-1.85
+	if _lids.has(key) and is_instance_valid(_lids[key]):open_lid(_lids[key],animate)
+
+func _move_hinges(dt:float):
+	for i in range(_hinges.size()-1,-1,-1):
+		var h:=_hinges[i]
+		var t:=minf(1.,h.t+dt/(.23 if h.lever else .34))
+		h.t=t
+		if h.lever:h.node.rotation.z=lerpf(-.66,.66,smoothstep(0.,1.,t))
+		else:
+			var angle:float=1.85-1.31*pow(1.-t,3.)+.075*sin(t*PI)
+			h.node.rotation=Vector3(-angle,.49,0.)
+		if t>=1.:_hinges.remove_at(i)
 
 func disarm(i:int):
 	if i>=0 and i<_traps.size() and is_instance_valid(_traps[i]):_traps[i].hide()
@@ -118,6 +138,7 @@ func disarm(i:int):
 func tick(dt:float,focus:Vector2):
 	if not is_instance_valid(_flame):return
 	_timer+=dt
+	if not _hinges.is_empty():_move_hinges(dt)
 	if is_instance_valid(_relic) and _relic.visible:
 		_relic.position.y=1.58+.086*sin(_timer*2.7)
 		_relic.rotation.y=_timer

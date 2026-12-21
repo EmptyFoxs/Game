@@ -74,9 +74,18 @@ func hud(l,h):
 		h.draw_rect(Rect2(mid-197,88,394*pct,4),JADE)
 	var nearest:String=l.nearest()
 	var occupied:Array=[]
+	var other:=""
+	var at:=Vector2(mid,s.y-(66 if h.touch or not l.hostile() else 154))
+	# The optional hatch and the adjacent chest share an interaction radius.
+	# Reserve two fixed controls even if a floating caption would fall offscreen.
+	if nearest!="" and not fighting and l.kind=="dungeon" and not l.annex:
+		if l.usable("draft") and l.near("draft"):
+			var second:String="chest2" if nearest=="draft" else "draft"
+			if l.usable(second) and l.near(second):other=second
+		occupied.append(Rect2(at-Vector2(196,104 if other!="" or l.sealed(nearest) else 36),Vector2(392,140 if other!="" or l.sealed(nearest) else 72)))
 	for k in l.sites:
 		var entry:Dictionary=l.sites[k]
-		if k==nearest:continue
+		if k==nearest or k==other:continue
 		if l.kind=="city" and (k.begins_with("citizen") or k.begins_with("guard")) and l._pos().distance_squared_to(entry.pos)>24.:continue
 		if not (l.usable(k) or l.sealed(k)) or l._pos().distance_squared_to(entry.pos)>144.:continue
 		var point:Vector3=g.floor_pos(entry.pos,2.4 if entry.has("node") else 1.58)
@@ -98,7 +107,6 @@ func hud(l,h):
 		_tag(h,"walk:"+k,caption,p,width,ASH if l.sealed(k) else (JADE if entry.has("node") or k=="portal" else GOLD))
 		occupied.append(rect)
 	if nearest!="":
-		var at:=Vector2(mid,s.y-(66 if h.touch or not l.hostile() else 154))
 		var action:String=l.sites[nearest].title
 		if fighting:
 			if l.kind=="dungeon":_tag(h,"",action+"  ·  идёт бой",at,337,ASH)
@@ -107,6 +115,8 @@ func hud(l,h):
 			var what:String={"secret":"Рычаг","chest2":"Вторая руна","relic":"Реликвия"}[nearest]
 			_tag(h,"",what+"  ·  "+l.vault_goal(),at-Vector2(0,66),390,GOLD)
 			action=l.direction()
+		if other!="":
+			h.button("walk:"+other,l.sites[other].title,at-Vector2(0,76),300,false,56)
 		h.button("nearby",action,at,349,true,70)
 func _actions(l)->Array:
 	var actions:=[]
@@ -223,7 +233,8 @@ func draw(l,h):
 	if plan and l.vault:info=l.vault_goal()+"   ·   Нажми на закрытый объект, чтобы найти нужную цель"
 	if plan and l.annex:info=l.chamber.goal(l)+"   ·   Можно вернуться через обратный проход"
 	if plan and not l.annex and l.kind=="dungeon" and not l.data.get("mode",0) and not l.usable("draft") and not l.chamber.cleared(l):
-		info=(l.vault_goal()+"   ·   " if l.vault else "")+("После рычага откроется Сердце Хроноса" if l.chamber.clock else "Открой сундук и прислушайся к сквозняку")
+		if l.chamber.clock:info=l.vault_goal()+"   ·   После рычага откроется Сердце Хроноса"
+		elif not l.vault:info="Открой сундук и прислушайся к сквозняку"
 	if l.guide=="restart":
 		info="На всех этажах изменятся проходы и отряды. Содержимое сундуков и ловушки восстановятся."
 		h.words("Следующий спуск  ·  "+l.Plan.MODES[l.next_rule()],c-Vector2(0,42),38,GOLD,h.TITLE)

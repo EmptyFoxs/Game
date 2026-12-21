@@ -32,6 +32,7 @@ var stick := Vector2.ZERO
 var stick_base := Vector2.ZERO
 var held := {}
 var gestures := {}
+var sight=preload("res://talents/sight.gd").new()
 var auto_dir := Vector2.ZERO
 var touch := false
 var hover := Vector2(-999,-999)
@@ -68,6 +69,7 @@ func release_all():
 	stick_id=-20
 	held.clear()
 	gestures.clear()
+	sight.reset()
 	auto_dir=Vector2.ZERO
 	stick=Vector2.ZERO
 	zones.clear()
@@ -139,7 +141,7 @@ func _input(event):
 		if event.canceled:lift(event.index,true)
 		elif event.pressed:press(event.index,event.position)
 		else:
-			if gestures.has(event.index):drag(event.index,event.position)
+			if gestures.has(event.index) or sight.pointer==event.index:drag(event.index,event.position)
 			lift(event.index)
 	elif event is InputEventScreenDrag:
 		drag(event.index,event.position)
@@ -147,7 +149,9 @@ func _input(event):
 		if event.device==InputEvent.DEVICE_ID_EMULATION:return
 		touch=false
 		if event.pressed:press(-1,event.position)
-		else:lift(-1)
+		else:
+			if sight.pointer==-1:drag(-1,event.position)
+			lift(-1)
 	elif event is InputEventMouseMotion:
 		if event.device==InputEvent.DEVICE_ID_EMULATION:return
 		hover=event.position
@@ -169,6 +173,7 @@ func press(id:int,pos:Vector2):
 	# Dispatch the top layer first, in the same order as it appears on screen.
 	for key in ["mastery1","mastery0","belt_use","bag_open","adventure_open"]:
 		if zones.has(key) and zones[key].has_point(pos):
+			if key.begins_with("mastery") and sight.begin(game,id,pos,int(key.right(1))):return
 			game.command(key)
 			return
 	for cmd in zones:
@@ -212,6 +217,9 @@ func press(id:int,pos:Vector2):
 	game.tap(pos)
 
 func drag(id:int,pos:Vector2):
+	if sight.pointer==id:
+		sight.drag(game,pos)
+		return
 	if id==rotate_id and game.page=="create":
 		game.turn_preview((pos.x-rotate_start)*.012)
 		rotate_start=pos.x
@@ -232,6 +240,9 @@ func drag(id:int,pos:Vector2):
 		if g.repeat:auto_dir=g.dir
 
 func lift(id:int,cancel:=false):
+	if sight.pointer==id:
+		sight.finish(game,cancel)
+		return
 	if id==rotate_id:rotate_id=-20
 	if id==stick_id:
 		stick_id=-20
@@ -250,6 +261,7 @@ func lift(id:int,cancel:=false):
 
 func aim_guide():
 	if game.keeper!=null or game.hp<=0:return
+	sight.paint(self)
 	var origin:Vector2=game.xz(game.hero.position)
 	var facing:Vector2=game.face
 	var pos:Vector2=game.camera.unproject_position(game.floor_pos(origin+facing*.90,.10))
@@ -558,7 +570,8 @@ func modal(page:String):
 				if i==6:key="Порох"
 				words(key,p+Vector2(38,0),19,GOLD,BODY,0.0)
 				words(rows[i],p+Vector2(197,0),20,IVORY,BODY,0.0)
-			words("Потяни от удара, пороха или Тени для прицеливания. Пробой усиливает следующий удар на 35%.",c+Vector2(0,170),18,GOLD)
+			words("Тяни от кнопки удара, пороха, Тени или направленного умения, чтобы прицелиться.",c+Vector2(0,163),18,GOLD)
+			words("Для отмены умения вернись к точке нажатия. Пробой усиливает следующий удар на 35%.",c+Vector2(0,186),17,IVORY)
 			button("pause","Назад",c+Vector2(0,227))
 		"perks":
 			var descriptions=[["Урон атак","+24%"],["Полный урон Тени","Раз в 8 секунд"],["Каждое попадание","+4,5 здоровья"]]

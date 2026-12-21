@@ -290,13 +290,14 @@ func _draw() -> void:
 		if e.type=="sparks" and not cam.is_position_behind(game.floor_pos(e.p)):
 			sparks(e,clampf(1.-e.life/e.max,0.,1.))
 		elif e.type=="lightning" and not cam.is_position_behind(e.to):
-			var age:float=e.max-e.life-e.hop*.075
-			var flash:=.2 if age<0. else 1.-smoothstep(.04,.36,age)
-			glow(cam.unproject_position(e.to),49.,arcana.CYAN,flash*.87)
-			if e.hop==0:glow(cam.unproject_position(e.from),31.,arcana.CYAN,flash)
+			var age:=arcana.link_time(e)
+			if e.hop==0:glow(cam.unproject_position(e.from),31.,arcana.CYAN,1.-smoothstep(.02,.17,age))
+			if age<arcana.HOP_SECONDS:continue
+			var flash:=1.-smoothstep(.10,.33,age)
+			glow(cam.unproject_position(e.to),43.,arcana.CYAN,flash*.68)
 		elif e.type=="starlight" and not cam.is_position_behind(e.to):
 			var k:=clampf(e.life/e.max,0.,1.)
-			glow(cam.unproject_position(e.to),102.,arcana.GOLD,k*k*.76)
+			glow(cam.unproject_position(e.to),84.,arcana.CYAN if e.charged else arcana.GOLD,k*k*.62)
 			glow(cam.unproject_position(e.to),32.,PEARL,k)
 	for shot in game.bolts:
 		var head:=project(shot.p,shot.h)

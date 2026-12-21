@@ -14,6 +14,7 @@ var latch:MeshInstance3D
 var gems:Array=[]
 var teeth:Array=[]
 var lock_epoch:=0
+var hand_start:=0.
 var visible_hand:=-1.
 var pins:=0
 var blows:=0
@@ -92,7 +93,9 @@ func reveal(l):
 	if latch.visible or not open_site(l,"draft"):return
 	latch.show()
 	l.g.ring(l.sites.draft.pos,1.45,Art.ICE,.86)
-	l.g.note("План этажа  ·  Открылся путь к Сердцу Хроноса" if clock else "Чувствуешь сквозняк? Проверь план этажа",3.4)
+	# Preserve the loot receipt, even when the first chest reveals the hatch.
+	var discovery:String="Решётка поднята  ·  На плане появилось Сердце Хроноса" if clock else l.g.notice+"  ·  «Сквозняк» на плане"
+	l.g.note(discovery,3.6)
 
 func _guards(l):
 	for i in 2:
@@ -107,7 +110,7 @@ func _guards(l):
 func _prize(l):
 	if cleared(l):return
 	l._mark("cache_paid")
-	latch.rotation.x=-1.85
+	l.hollows.open_lid(latch,true)
 	var coin:int=18+3*l.level
 	var stock:=[0,0,0,0,1,0]
 	stock[l.w.resources(l.region)[0]]+=1
@@ -136,7 +139,7 @@ func use(l,key:String):
 		_:_collect(l)
 
 func hands()->float:
-	return fposmod(float(Time.get_ticks_msec()-lock_epoch)*.001*(.38+.043*pins),1.)
+	return fposmod(hand_start+float(Time.get_ticks_msec()-lock_epoch)*.001*(.38+.043*pins),1.)
 func center(l)->float:
 	return fposmod(.28+.271*pins+.081*l.region+.046*l.level,1.)
 func margin()->float:return .094-.014*pins
@@ -145,6 +148,9 @@ func _pick(l,pos:float):
 	if d>margin():
 		hint="Мимо. Удержанные штифты остались на месте."
 		return
+	# Accelerate from the displayed angle, without jumping after a long wait.
+	hand_start=pos
+	lock_epoch=Time.get_ticks_msec()
 	pins+=1
 	if pins==3:
 		_prize(l)
@@ -172,6 +178,7 @@ func command(l,cmd:String):
 			"cache_pick":
 				hint=""
 				visible_hand=-1.
+				hand_start=0.
 				lock_epoch=Time.get_ticks_msec()
 				l._menu("picking")
 			"cache_scroll":

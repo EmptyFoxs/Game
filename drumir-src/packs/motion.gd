@@ -7,12 +7,14 @@ var recoil:=Vector2.ZERO
 var mode:=-1
 var g
 var look_ahead:=Vector2.ZERO
+var touching_wall:=false
 
 func setup(game):g=game
 func stop():
 	look_ahead=Vector2.ZERO
 	velocity=Vector2.ZERO
 	mode=-1
+	touching_wall=false
 func reset():
 	stop()
 	recoil=Vector2.ZERO
@@ -29,6 +31,26 @@ func _axis(v:float,target:float,rate:float,dt:float)->Vector2:
 	var t:=minf(dt,absf(target-v)/rate)
 	return Vector2(end,end*dt+(v-end)*.5*t)
 
+# After contact, accelerate along the wall instead of braking the tangent
+# every frame as if the stick requested a sharp turn. Check the surface
+# on push-off and while in contact, so doorways and tree trunks release us.
+func _wall_target(target:Vector2)->Vector2:
+	if target.is_zero_approx():
+		touching_wall=false
+		return target
+	var p:Vector2=g.xz(g.hero.position)
+	var probe:=target.normalized()*(.10 if touching_wall else .012)
+	var r:float=g.body_radius(g.hero)
+	var end:Vector2=g.town.slide(p,probe,r) if g.in_city else g.slide(p,probe,r)
+	var blocked:Vector2=(p+probe)-end
+	# Spawning inside a trunk can trigger a larger position correction.
+	# Let the regular movement solver perform it, never treat it as grip.
+	if blocked.length_squared()<.00000025 or blocked.dot(probe)<=0. or blocked.length_squared()>probe.length_squared()*1.02:
+		touching_wall=false
+		return target
+	touching_wall=true
+	return target.slide(blocked.normalized())
+
 func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 	if not manual:
 		stop()
@@ -36,6 +58,7 @@ func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 	var surface:=2 if g.wild.sail() else (1 if g.stable.is_mounted() else 0)
 	var target:=axis.limit_length(1.)*speed
 	if mode!=surface:
+		touching_wall=false
 		# At a bank carry only the component pointed along the new course.
 		# Combat, menus and automatic travel still start from rest.
 		if mode>=0 and (mode==2 or surface==2) and not target.is_zero_approx():
@@ -43,6 +66,7 @@ func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 			velocity=ahead*clampf(velocity.dot(ahead),0.,target.length())
 		else:velocity=Vector2.ZERO
 		mode=surface
+	if touching_wall or velocity.is_zero_approx():target=_wall_target(target)
 	var reference:=maxf(speed,.1)
 	var traction:=1.
 	if surface==1:
@@ -88,21 +112,46 @@ func ahead(dt:float)->Vector2:
 
 # Early input can trim the roll by at most 26 degrees. Its length, immunity
 # and recovery are unchanged, and the feet commit after the first third.
+const ROLL_WINDOW:=.32
+const ROLL_ANGLE:=.45
+const ROLL_LENGTH:=3.14
 func roll(start:Vector2,axis:Vector2,old:float,now:float)->Vector2:
-	var window:=clampf(now/.32,0.,1.)-clampf(old/.32,0.,1.)
+	var window:=clampf(now/ROLL_WINDOW,0.,1.)-clampf(old/ROLL_WINDOW,0.,1.)
 	if window<=0. or axis.length_squared()<.10:return start
 	var angle:=start.angle_to(axis)
 	if absf(angle)>2.59:return start
-	return start.rotated(clampf(angle,-.45*window,.45*window))
+	return start.rotated(clampf(angle,-ROLL_ANGLE*window,ROLL_ANGLE*window))
+
+# Integrate the curved part in short arcs. Using the final heading for
+# the whole frame used to oversteer at low tick rates. Any distance left
+# after reaching the requested heading is travelled in a straight line.
+func roll_step(start:Vector2,axis:Vector2,old:float,now:float)->Vector2:
+	var end:=roll(start,axis,old,now)
+	var turn:=start.angle_to(end)
+	var distance:=ROLL_LENGTH*smoothstep(0.,1.,old)
+	if absf(turn)>.00001:
+		var until:=minf(now,old+absf(turn)*ROLL_WINDOW/ROLL_ANGLE)
+		var count:=ceili(absf(turn)/.035)
+		for i in count:
+			var phase:=lerpf(old,until,float(i+1)/count)
+			var next:=ROLL_LENGTH*smoothstep(0.,1.,phase)
+			var heading:=start.rotated(turn*(i+.5)/count)
+			g.move_unit(g.hero,heading*(next-distance))
+			distance=next
+	var remaining:=ROLL_LENGTH*smoothstep(0.,1.,now)-distance
+	if remaining>0.:g.move_unit(g.hero,end*remaining)
+	return end
 
 func steer(requested:Vector2,actual:Vector2):
 	# A wall removes the component into its surface, leaving tangent speed.
-	if requested.length_squared()<.000001:return
+	if requested.length_squared()<.00000001:return
+	var loss:=requested-actual
+	if loss.length_squared()<.00000004:return
+	touching_wall=true
 	if actual.length_squared()<.00000001:
 		velocity=Vector2.ZERO
 		return
-	var loss:=requested-actual
-	if loss.length_squared()>.000001 and velocity.dot(loss)>0.:
+	if velocity.dot(loss)>0.:
 		velocity=velocity.slide(loss.normalized())
 
 func kick(dir:Vector2,heavy:bool,guard:bool):

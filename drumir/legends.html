@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b151b">
-<title>Семь легенд · Эхо Друмира 0.14.0</title>
+<title>Семь легенд · Эхо Друмира 0.14.1</title>
 <meta name="description" content="Как открыть тайники, пройти две охоты и сравнить наборы в Друмире. 30 эффектов в игре и 4 320 расчётов урона по классам.">
 <link rel="icon" href="index.icon.png">
 <style>
@@ -95,16 +95,36 @@ footer small{margin-right:auto}
  .bonus{display:none}
 }
 @media(max-width:410px){header .logo{font-size:18px}header{gap:6px}nav a{font-size:13px}.controls{display:block}h1{font-size:46px}}
+@media(orientation:landscape) and (min-width:791px) and (max-height:500px){
+ #aim{padding-block:18px}
+ #aim h2{font-size:34px}
+ #aim .video-grid{grid-template-columns:1.35fr 1fr;gap:22px;margin:12px 0;font-size:15px;line-height:1.4}
+ #aim .video-grid p{margin:0 0 10px}
+}
 </style>
 </head>
 <body>
-<header><a class="logo" href="../">Эхо Друмира</a><a href="./">Играть</a><a class="apk" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.14.0/Echo-Drumir-0.14.0.apk">Скачать APK</a></header>
-<div class="hero"><div><span class="over">EmptyFoxs &nbsp; / &nbsp; Обновление 0.14.0</span><h1>Семь <br><i>легенд</i></h1>
+<header><a class="logo" href="../">Эхо Друмира</a><a href="./">Играть</a><a class="apk" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.14.1/Echo-Drumir-0.14.1.apk">Скачать APK</a></header>
+<div class="hero"><div><span class="over">EmptyFoxs &nbsp; / &nbsp; Обновление 0.14.1</span><h1>Семь <br><i>легенд</i></h1>
 <p>Вымани червя из песка, найди лаз в стене или выйди против троих с одним факелом. В городе открой <strong>«Приключения» → «Легенды»</strong>.</p>
 <a href="android.html">Обновить игру на Android · 109 МБ</a></div></div>
-<nav><a href="#places">События</a><a href="#effects">Эффекты умений</a><a href="#balance">Сравнить наборы</a><a href="#movement">Движение и бой</a></nav>
+<nav><a href="#aim">Ручной прицел</a><a href="#places">События</a><a href="#effects">Эффекты умений</a><a href="#balance">Сравнить наборы</a><a href="#movement">Движение и бой</a></nav>
 <main>
 <noscript><p>Включи JavaScript для выбора события и сравнения приёмов. <a href="https://github.com/EmptyFoxs/Game/blob/main/drumir-src/README.md">Открыть текстовый путеводитель</a></p></noscript>
+<section id="aim">
+<span class="over">Новое в 0.14.1 &nbsp; / &nbsp; Управление</span>
+<h2>Выбери цель для заклинания</h2>
+<div class="video-grid">
+<video src="v141/duel.mp4" controls muted playsinline preload="none" poster="v141/duel.webp" style="aspect-ratio:54/25" aria-label="Ручной прицел, Цепь молний и Звёздный луч в бою"><a href="v141/duel.mp4">Открыть запись боя</a></video>
+<div><p><strong>Потяни от значка умения в сторону врага.</strong> Отпусти палец, чтобы атаковать. Для отмены верни палец на кнопку и отпусти. Короткое нажатие оставляет выбор цели игре.</p>
+<p>Выбери первую цель для «Цепи молний», а затем направь «Звёздный луч» на врага с зарядом.</p>
+<a href="#movement">Что изменилось в движении и подземельях ↓</a></div></div>
+<details><summary>Все 12 умений с ручным прицелом</summary>
+<p><strong>Страж</strong> · «Казнь», «Таран», «Серп стали».</p>
+<p><strong>Чернокнижник</strong> · «Цепь молний», «Печать Тени», «Звёздный луч», «Ледяное копьё», «Сверхновая».</p>
+<p><strong>Дуэлянт</strong> · «Укус», «Ядовитая игла», «Выпад», «Крюк».</p>
+<p>Если в выбранном направлении нет доступного врага, мана сохранится и умение останется готовым.</p></details>
+</section>
 <section id="places">
 <span class="over">01 &nbsp; / &nbsp; Путеводитель</span>
 <h2>Куда отправиться</h2>
@@ -120,8 +140,8 @@ footer small{margin-right:auto}
 <h2>Как узнать приём в бою</h2>
 <div class="video-grid">
 <video src="v14/spells.mp4" controls muted loop playsinline preload="none" poster="v14/spell15.webp" aria-label="Шесть эффектов в замедленной записи боя"></video>
-<div><p>У <strong>«Цепи молний»</strong> разряд бежит от цели к цели. У <strong>«Звёздного луча»</strong> золотая звезда собирается над одним противником. Попади лучом по заряженной цели за три секунды, чтобы увеличить базовый урон с 64 до 80.</p>
-<small>В ролике из игры также показаны «Пепел», «Веер клинков», «Ледостав» и «Сверхновая». Бой замедлен.</small></div></div>
+<div><p>У <strong>«Цепи молний»</strong> тонкая синяя дуга соединяет поражённых врагов. По ней пробегает разряд с искрами. Над целью <strong>«Звёздного луча»</strong> раскрывается золотая звезда. Если луч расходует заряд молнии, пять голубых искр сходятся в точке попадания. Попади лучом по заряженной цели за три секунды, чтобы увеличить базовый урон с 64 до 80.</p>
+<small>Запись боя в версии 0.14.0. В ролике также показаны «Пепел», «Веер клинков», «Ледостав» и «Сверхновая». Бой замедлен.</small></div></div>
 <div class="skill-grid"><div class="chooser">
 <label>Класс<select id="artClass"></select></label><label>Активное умение<select id="move"></select></label>
 <div aria-live="polite"><small id="meters"></small><h3 id="skillName"></h3><p id="desc"></p></div>
@@ -129,7 +149,7 @@ footer small{margin-right:auto}
 </div><figure><a id="shotLink" href="v14/spell02.webp"><img id="shot" src="v14/spell02.webp" alt="Цепь молний" loading="lazy"></a></figure></div>
 </section>
 <section id="balance"><span class="over">03 &nbsp; / &nbsp; 4 320 боёв на стенде</span><h2>Сравни два приёма</h2>
-<p>Выбери специализацию и противников. В каждой строке герой в первую очередь пытается применить левый приём. Урон в секунду приведён для одних и тех же условий до и после обновления.</p>
+<p>Выбери специализацию и противников. В каждой строке герой в первую очередь пытается применить левый приём. Урон в секунду приведён для одних и тех же условий в версиях 0.13.0 и 0.14.0.</p>
 <div class="controls">
 <label>Класс<select id="job"></select></label><label>Специализация<select id="path"></select></label>
 <label>Цели<select id="mode"><option>Босс со 100% здоровья</option><option>Трое рядом</option><option>Босс с 35% здоровья</option><option>Трое врассыпную</option></select></label>
@@ -145,7 +165,9 @@ footer small{margin-right:auto}
 </section>
 <section id="movement"><span class="over">04 &nbsp; / &nbsp; Условия боя</span><h2>Что изменилось в управлении</h2>
 <div class="rules">
-<p><strong>Перекат.</strong> В первой трети движения можно поправить курс стиком примерно на 26°. После этого герой завершит перекат в выбранном направлении.</p>
+<p><strong>У стены.</strong> Наклони стик по диагонали к перилам. Герой продолжит двигаться вдоль ограждения без резкой потери скорости.</p>
+<p><strong>Сундуки и рычаги.</strong> Между вторым сундуком и лазом в «Корнях первоцвета» появятся две кнопки. Выбери руну или спуск в тайник. У запертого рычага нажми на него, чтобы узнать, куда идти дальше.</p>
+<p><strong>Перекат.</strong> В первой трети движения можно поправить курс стиком примерно на 26°. При разной частоте кадров траектория переката теперь точнее совпадает.</p>
 <p><strong>Верхом и на воде.</strong> На галопе оставляй запас для поворота. Драккар входит в поворот шире лёгкой лодки. Камера чуть смещается вперёд по ходу движения.</p>
 <p><strong>Противники.</strong> Тяжёлых зверей сложнее оттолкнуть. Бойцы разгоняются и тормозят перед разворотом. Лучник при отходе держит героя в поле зрения.</p>
 <p><strong>Смена набора.</strong> После нанесённого или полученного урона нужно четыре секунды без попаданий. В паузе можно читать умения. Отсчёт продолжится, когда вернёшься в игру.</p>
@@ -155,6 +177,6 @@ footer small{margin-right:auto}
 <p><strong>Яд и «Приговор».</strong> Пять порций яда действуют 4,25 секунды. Подсветка появляется, когда «Приговор» готов и выберет именно отравленного врага. Базовый урон тогда растёт с 72 до 105.</p>
 </div></section>
 </main>
-<footer><small>EmptyFoxs · Эхо Друмира 0.14.0</small><a href="skills.html">Города и классы</a><a href="lands.html">Земли</a><a href="balance.html#book">Книжные главы</a><a href="./">К игре ↑</a></footer>
+<footer><small>EmptyFoxs · Эхо Друмира 0.14.1</small><a href="skills.html">Города и классы</a><a href="lands.html">Земли</a><a href="balance.html#book">Книжные главы</a><a href="./">К игре ↑</a></footer>
 <script src="legends14.js"></script>
 </body></html>

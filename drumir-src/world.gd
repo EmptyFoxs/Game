@@ -680,7 +680,7 @@ func panel(name:String):
 	get_tree().paused=page.begins_with("trail_") or page in ["legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
 	hud.queue_redraw()
 
-func command(cmd:String):
+func command(cmd:String,skill_axis:=Vector2.ZERO):
 	if cmd in ["harvest_hit","harvest_rail","harvest_back"]:
 		if cmd=="harvest_back":wild.harvest.cancel()
 		else:wild.harvest.hit()
@@ -688,7 +688,7 @@ func command(cmd:String):
 	if wild.harvest.active() and cmd not in ["pause","sound","title"]:return
 	sound.play("ui")
 	if resolving:return
-	if arena14.command(cmd) or hunts14.command(cmd) or markets14.command(cmd):return
+	if arena14.command(cmd,skill_axis) or hunts14.command(cmd) or markets14.command(cmd):return
 	if legends14.command(cmd):return
 	if page=="folio" or cmd.begins_with("folio_"):
 		folio.command(cmd)
@@ -740,7 +740,7 @@ func command(cmd:String):
 	if cmd=="talent_back" and page=="talents":
 		panel(path_return)
 		return
-	if paths.command(cmd):return
+	if paths.command(cmd,skill_axis):return
 	if trail.command(cmd):return
 	if town.command(cmd):return
 	match cmd:
@@ -1286,9 +1286,8 @@ func update_hero(dt:float):
 		var old:=phase
 		phase=minf(1.,phase+dt/length_sec)
 		if state=="dodge":
-			face=motion.roll(face,travel,old,phase)
+			face=motion.roll_step(face,travel,old,phase)
 			aim(hero,face)
-			move_unit(hero,face*3.14*(smoothstep(0.,1.,phase)-smoothstep(0.,1.,old)))
 		else:
 			# Drag the attack button while winding up. Once the hand commits,
 			# the weapon follows its arc even if the player is strafing away.

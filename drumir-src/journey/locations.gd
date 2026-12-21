@@ -447,7 +447,7 @@ func _approach(key:String):
 		return
 	if annex or (kind=="dungeon" and key=="draft"):
 		if not usable(key):return
-		if near(key,1.34):
+		if near(key,2.18 if key=="draft" else 1.34):
 			use(key)
 			return
 	if key=="boss":
@@ -496,15 +496,25 @@ func nearest()->String:
 			key=k
 			best=d
 	return key
+# Aim at the mesh itself. At close zoom the old one-metre anchor could sit
+# above the entire hatch. When two hit areas overlap, prefer the nearer one.
+const PROP_HEIGHT={"draft":.11,"chest":.52,"chest2":.52,"lock":.52,"heart":1.44,
+	"gem0":1.59,"gem1":1.59,"gem2":1.59,"relic":1.58}
 func tap(pos:Vector2)->bool:
 	if hostile() and danger():return false
+	var best:=53.*53.
+	var key:=""
 	for k in sites:
 		if not (usable(k) or sealed(k)):continue
-		var anchor:Vector3=g.floor_pos(sites[k].pos,1.)
-		if g.camera.is_position_in_frustum(anchor) and g.camera.unproject_position(anchor).distance_to(pos)<53.:
-			_approach(k)
-			return true
-	walk(g.ground(pos))
+		var height:float=PROP_HEIGHT.get(k,1.) if kind=="dungeon" else 1.
+		var anchor:Vector3=g.floor_pos(sites[k].pos,height)
+		if not g.camera.is_position_in_frustum(anchor):continue
+		var dist:float=g.camera.unproject_position(anchor).distance_squared_to(pos)
+		if dist<best:
+			best=dist
+			key=k
+	if key!="":_approach(key)
+	else:walk(g.ground(pos))
 	return true
 func tick(dt:float):
 	var p:=_pos()
@@ -578,7 +588,8 @@ func use(key:String):
 			_mark(key)
 			nav.walls.erase(data.gate)
 			nav.grids.clear()
-			hollows.unlock()
+			hollows.unlock(true)
+			g.ring(sites[key].pos,1.28,Color("8affeb"),.4)
 			g.sound.play("rune")
 			g.note("Решётка поднята  ·  "+vault_goal() if vault else "Решётка поднята  ·  Тайник открыт")
 			g.emit_event("secret",region)
@@ -586,7 +597,8 @@ func use(key:String):
 			g.save_game()
 		"chest","chest2","relic":
 			_mark(key)
-			hollows.take(key)
+			hollows.take(key,true)
+			g.sparks(sites[key].pos,Color("ffd987"))
 			var loot:=[0,0,0,0,0,0]
 			loot[5 if key=="relic" else w.resources(region)[level%3]]=2+level
 			var prize:=vault and key=="relic"
@@ -743,7 +755,7 @@ func command(cmd:String)->bool:
 			"nearby":
 				if active:
 					var key:=nearest()
-					if sealed(key):lead()
+					if sealed(key):_approach(key)
 					else:use(key)
 			_:
 				if active and cmd.begins_with("walk:"):_approach(cmd.substr(5))

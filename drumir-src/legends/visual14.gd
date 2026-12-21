@@ -52,7 +52,7 @@ func paint(batch:Batch,e:Dictionary,reduced:bool):
 	var t:=clampf(1.-e.life/e.max,0.,1.)
 	var age:float=e.max-e.life
 	match e.type:
-		"lightning":_corona(e,age)
+		"lightning":_corona(e)
 		"starlight":_constellation(e,t)
 		"signature":_signature(e,t,age)
 		"technique":_accent(e,t,age)
@@ -98,49 +98,64 @@ func _chime(p:Vector3,t:float,r:float,color:Color,k:float,count:=8):
 		var head:=p+axis*(.13+reach*t*(2.-t))-UP*.33*t*t
 		_ray(head,head-axis*.36*(1.-t)+UP*t*.13,.1,.009,color,k)
 
-func _corona(e,age:float):
-	var u:float=age-.075*e.hop
+func _corona(e):
+	var u:=Batch.link_time(e)
 	if u<=0. or u>.417:return
 	var a:Vector3=e.from
 	var b:Vector3=e.to
-	var at:=a.lerp(b,smoothstep(.0,.14,u))
+	var at:=a.lerp(b,minf(1.,u/Batch.HOP_SECONDS))
 	var k:=1.-smoothstep(.18,.417,u)
-	_halo(at+pen.view*.31,.85,CYAN,k*.53)
+	_halo(at+pen.view*.31,.49+.28*smoothstep(.0,Batch.HOP_SECONDS,u),CYAN,k*.53)
 	# A return stroke forks back from each struck body. A sharp discharge
 	# travels *along* the link, rather than painting the whole screen blue.
 	var target:=b+pen.view*.49
-	if u>.09:
-		var v:=smoothstep(.09,.35,u)
+	if u>Batch.HOP_SECONDS:
+		var v:=smoothstep(Batch.HOP_SECONDS,.35,u)
 		_chime(target,v,1.13,CYAN,k,8)
 		if not low:
 			var dir:=b.direction_to(a)
+			var reach:=minf(1.44,a.distance_to(b)*.62)
 			for side:float in [-1.,1.]:
 				var last:=target
 				for i in 5:
 					var x:=(i+1)*.2
-					var knot:=target+dir*x*v*1.44+pen.right*side*(.39+.11*cos(11.*i))*x+UP*(.14*sin(i*2.7)+x*.35)
+					var knot:=target+dir*x*v*reach+pen.right*side*(.39+.11*cos(11.*i))*x+UP*(.14*sin(i*2.7)+x*.35)
 					_ray(last,knot,.104-.065*x,.085-.074*x,AZURE,k)
 					last=knot
 
 func _constellation(e,t:float):
-	var foot:Vector3=e.foot+UP*.14
-	var k:=1.-smoothstep(.32,1.,t)
-	var high:=foot+UP*3.41
-	var a:=high+pen.right*1.03
-	var last:=a
-	# Gold five-point constellation and a shower of slowly falling sparks.
+	# Align the star with the lens. A fixed world tilt used to flatten it
+	# into a single line at the normal isometric camera pitch.
+	var k:=1.-smoothstep(.42,.92,t)
+	if k<=.01:return
+	var sweep:=smoothstep(.03,.38,t)
+	var fall:=smoothstep(.36,.88,t)
+	var high:Vector3=e.foot+UP*(3.86+.41*sweep-1.12*fall)
+	var height:float=pen.up.dot(UP)
+	var span:=clampf(height+.13,.62,.92)*(.50+.56*sweep-.61*fall)
+	var phase:=PI*.5+.53*(sweep-1.)-.27*fall
+	var last:=high+_flat(phase)*span
+	var tint:=CYAN if e.charged else GOLD
 	for i in range(1,6):
-		var d:=TAU*i*.4
-		var p:=high+pen.right*cos(d)*1.03+Vector3(0.,.64,.72)*sin(d)
-		_ray(last,p,.047,.053,GOLD,k*.86)
-		_spark(p,.16,GOLD,k,d+t)
-		last=p
-	if low:return
-	for i in 8:
-		var q:=fposmod(t*.87+i*.618,1.)
-		var p:=foot+_r(i*2.4+t*.8)*(.63+.26*cos(i*3.2))+UP*(.27+3.7*(1.-q))
-		_ray(p,p+UP*.54,.076,.003,CYAN if e.charged and i%2==0 else GOLD,k*sin(q*PI))
-		_halo(p,.15,GOLD,k*.46)
+		var angle:=phase+TAU*i*.4
+		var q:=high+_flat(angle)*span
+		_ray(last,q,.056,.056,tint,k*.91)
+		_spark(q,.18,tint,k,angle)
+		last=q
+		# Consuming a charge draws five cyan comets into the actual hit.
+		# Plain rays shed gold toward the ground. Both use the same batch.
+		if e.charged:
+			var u:=smoothstep(.04,.43,t)
+			if u>=1.:continue
+			var focus:Vector3=e.to+pen.view*.48
+			var p:=q.lerp(focus,u)+pen.right*sin(PI*u)*cos(angle)*.78
+			_ray(q,p,.016,.124,CYAN,k)
+			if not low:_halo(p,.26,CYAN,.68*k)
+		elif not low:
+			var u:=fposmod(t*.91+i*.618,1.)
+			var p:Vector3=e.foot+_r(i*2.4+t*.8)*(.73+.21*cos(i*3.2))+UP*(.31+3.7*(1.-u))
+			_ray(p,p+UP*.54,.076,.003,GOLD,k*sin(u*PI))
+			_halo(p,.15,GOLD,k*.46)
 
 func _signature(e,t:float,age:float):
 	var base:Vector3=e.foot+UP*.128

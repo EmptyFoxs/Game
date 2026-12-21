@@ -87,23 +87,30 @@ func _shard(p:Vector3,axis:Vector3,size:float,width:float,tint:Color,energy:floa
 	_ray(p,p+axis*size,width,0.,tint,energy)
 	_ray(p,p-axis*size,width,0.,tint,energy)
 
-# The bright leader and short branches use a deterministic noise sequence.
-# Never consume the simulation's random stream when redrawing a paused cast.
+# Every hit is immediate. A thin trace connects all struck enemies on the
+# first frame. Its brighter leader reaches each bend in sequence, at the
+# same instant that the following link starts. No extra timers or nodes.
+const HOP_SECONDS:=.075
+static func link_time(e:Dictionary)->float:
+	return e.max-e.life-e.hop*HOP_SECONDS
+
+static func can_track(node)->bool:
+	# The Hunter vanishes mid-fight. Keep the last visible position of a
+	# disappearing target until its afterimage fades, including at handoffs.
+	return is_instance_valid(node) and node.visible and not node.is_queued_for_deletion()
+
 func lightning(e:Dictionary,low:bool):
-	var age:float=e.max-e.life
+	if e.life<=0.:return
 	var hop:int=e.hop
-	if is_instance_valid(e.source):
+	if can_track(e.source):
 		e.from=e.source.cast_origin() if hop==0 else e.source.position+e.start_offset
-	if is_instance_valid(e.target):e.to=e.target.position+e.offset
+	if can_track(e.target):e.to=e.target.position+e.offset
 	var a:Vector3=e.from
 	var b:Vector3=e.to
-	var time:=age-hop*.075
-	# Every link deals its damage immediately. A faint connection is
-	# visible at once, followed by a flash travelling down the chain.
-	var pulse:=.28 if time<0. else 1.-smoothstep(.06,.43,time)
-	var flare:=maxf(0.,1.-absf(time-.215)*15.)
-	pulse=maxf(pulse,.86*flare)
-	if pulse<.005:return
+	var time:=link_time(e)
+	var head:=clampf(time/HOP_SECONDS,0.,1.)
+	var fade:=1.-smoothstep(.12,.43,time)
+	if fade<.015:return
 	var seed:=floorf(maxf(time,0.)*19.)*6.73+hop*2.35
 	var chord:=b-a
 	var length:=chord.length()
@@ -117,28 +124,33 @@ func lightning(e:Dictionary,low:bool):
 		var phase:=seed+j*19.632
 		var bend:=sin(phase*5.72)*.71+cos(phase*2.07)*.42
 		var at:=a+chord*t+(side*bend+Vector3.UP*(.24+sin(phase*1.37)*.53))*swing*sin(t*PI)
-		var width:=(.178-hop*.014)*(.58+.42*pulse)
+		var ready:=smoothstep(t-.18,t,head)
+		var crest:=1.-smoothstep(.0,.4,absf(time/HOP_SECONDS-t))
+		var pulse:=(.24+.50*ready+.26*crest)*fade
+		var width:=(.18-hop*.014)*(.43+.52*ready+.38*crest)
 		_ray(last,at,width,width,BLUE,pulse)
-		if not low:_ray(last,at,width*.49,width*.49,CYAN,pulse*.78)
-		if j%4==2 and j<count and not low:
-			var tip:=at+side*(.32+.19*sin(phase))*signf(bend)+chord.normalized()*.19
-			var elbow:=at.lerp(tip,.49)+up*.12
-			_ray(at,elbow,.073,.05,CYAN,.78*pulse)
-			_ray(elbow,tip,.05,.005,BLUE,.71*pulse)
+		if ready>.01 and not low:
+			_ray(last,at,width*.43,width*.43,CYAN,pulse*ready*.71)
+			if j%4==2 and j<count:
+				var tip:=at+side*(.32+.19*sin(phase))*signf(bend)+chord.normalized()*.19
+				var elbow:=at.lerp(tip,.49)+up*.12
+				_ray(at,elbow,.073,.05,CYAN,.78*pulse)
+				_ray(elbow,tip,.05,.005,BLUE,.71*pulse)
 		last=at
-	# Crawl around the struck body rather than ending in another floor ring.
+	if head<1.:return
+	# Crawl around a body only once the leader has reached it.
 	for j in (3 if low else 6):
 		var axis:=right*cos(j*2.4+seed)+up*sin(j*2.4+seed)
 		var elbow:=b+axis*.28+view*.32
-		_ray(b+view*.26,elbow,.082,.064,CYAN,pulse)
-		_ray(elbow,elbow+axis*.27-up*.18,.064,.003,BLUE,pulse)
+		_ray(b+view*.26,elbow,.082,.064,CYAN,fade)
+		_ray(elbow,elbow+axis*.27-up*.18,.064,.003,BLUE,fade)
 
 func _radial(angle:float)->Vector3:
 	return Vector3(cos(angle),0.,sin(angle))
 
 func starlight(e:Dictionary,low:bool):
 	var t:=clampf(1.-e.life/e.max,0.,1.)
-	if t<.47 and is_instance_valid(e.target):
+	if t<.47 and can_track(e.target):
 		e.foot=e.target.position
 		e.to=e.foot+e.offset
 	var foot:Vector3=e.foot+Vector3.UP*.088
@@ -146,7 +158,9 @@ func starlight(e:Dictionary,low:bool):
 	var charged:bool=e.charged
 	var power:=1.-smoothstep(.27,.89,t)
 	var bloom:=1.-smoothstep(.11,.66,t)
-	var width:=(.16+bloom*.33)*(1.27 if charged else 1.)
+	# Keep a slim gold core on impact, with only one brief surge.
+	var surge:=sin(PI*clampf(t/.35,0.,1.))
+	var width:=(.12+.14*bloom+.22*surge)*(1.19 if charged else 1.)
 	var top:=foot+Vector3.UP*(7.6-6.2*smoothstep(.32,.93,t))
 	_ray(foot,top,width,width*.61,SUN,power)
 	_ray(foot,top,width*.48,width*.38,GOLD,power)
@@ -157,8 +171,9 @@ func starlight(e:Dictionary,low:bool):
 		for j in range(1,n+1):
 			var u:=float(j)/n
 			var angle:=arm*PI+t*6.-u*7.4
-			var q:=foot.lerp(top,u)+_radial(angle)*(.23+.29*bloom)*sin(u*PI)
-			_ray(prev,q,.044,.044,CYAN if charged and arm==0 else GOLD,power*.84)
+			var q:=foot.lerp(top,u)+_radial(angle)*(.17+.27*bloom+.24*surge)*sin(u*PI)
+			var w:=.088 if charged else .046
+			_ray(prev,q,w,w,CYAN if charged else GOLD,power*.84)
 			prev=q
 	# The eight-pointed compass is fixed to the impact, not to the screen.
 	var radius:=(.52+.86*(1.-pow(1.-t,5.)))*(1.12 if charged else 1.)
@@ -183,7 +198,7 @@ func starlight(e:Dictionary,low:bool):
 # Each shard is a pair of facets with a sharply lit leading edge.
 # The underlying stun is instantaneous and its duration drives the thaw.
 func hoarfrost(e:Dictionary,low:bool):
-	if not is_instance_valid(e.target):return
+	if not can_track(e.target):return
 	var age:float=e.max-e.life
 	var scale:=(.24+.76*smoothstep(.0,.18,age))*smoothstep(.0,.31,e.life)
 	if scale<.02:return
@@ -232,7 +247,7 @@ func technique(e:Dictionary,low:bool):
 	var t:=clampf(1.-e.life/e.max,0.,1.)
 	# Links follow the moving wrist and prey, whereas the seven-metre
 	# detonation, the mine and the cut through a line are fixed in space.
-	if e.id in [24,25,27,29] and e.has("target") and is_instance_valid(e.target):
+	if e.id in [24,25,27,29] and e.has("target") and can_track(e.target):
 		e.to=e.target.position+e.offset
 	stroke_lane=2.
 	match e.id:

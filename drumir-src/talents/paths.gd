@@ -255,12 +255,12 @@ func power()->float:
 func can_fight()->bool:
 	return not g.hunts14.finished() and g.page=="" and g.hp>0 and not g.in_city and g.keeper==null and not g.wild.sail() and (g.siege.active or not g.locals.active or g.locals.hostile())
 
-func cast(slot:int)->bool:
+func cast(slot:int,axis:=Vector2.ZERO)->bool:
 	if not equipped(slot) or not can_fight() or cd[slot]>0.:return false
 	if g.mana<cost(slot):
 		g.note("Не хватает маны  ·  нужно "+str(cost(slot)),1.3)
 		return false
-	if not arts.use(self,slot):return false
+	if not arts.use(self,slot,axis):return false
 	ready_at[skill_id(slot)]=clock+cd[slot]
 	instinct.cast(self,slot)
 	if active()==ALCHEMY:
@@ -317,9 +317,9 @@ func _assign(index:int):
 	current[socket]=index
 	_restore_delays()
 
-func command(cmd:String)->bool:
+func command(cmd:String,axis:=Vector2.ZERO)->bool:
 	if cmd in ["mastery0","mastery1"]:
-		cast(cmd.right(1).to_int())
+		cast(cmd.right(1).to_int(),axis)
 		return true
 	if not cmd.begins_with("talent_"):return false
 	if cmd=="talent_back":

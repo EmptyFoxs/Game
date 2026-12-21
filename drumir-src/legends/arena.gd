@@ -44,7 +44,7 @@ func back()->bool:
 	g.panel(previous)
 	return true
 
-func command(cmd:String)->bool:
+func command(cmd:String,axis:=Vector2.ZERO)->bool:
 	if active:
 		match cmd:
 			"vet_light":
@@ -53,7 +53,7 @@ func command(cmd:String)->bool:
 				if g.page=="":
 					var i:=int(cmd.right(1))
 					var cost:int=g.paths.cost(i) if g.paths.equipped(i) else 0
-					if g.paths.cast(i):spent+=cost
+					if g.paths.cast(i,axis):spent+=cost
 			"pause":g.panel("pause")
 			"resume":g.panel("")
 			"sound":return false

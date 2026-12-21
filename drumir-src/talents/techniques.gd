@@ -154,7 +154,7 @@ func _hit(g,f,amount:float,tint:Color,stun:=0.,circle:=true,epicenter=null):
 func _focus(f)->Vector3:
 	return f.node.position+Vector3.UP*(1.42 if f.kind=="boss" else 1.04)
 
-func _chain(g,targets:Array,power:float,tint:Color):
+func _chain(g,targets:Array,power:float,tint:Color,aimed:=false):
 	# Only candidates inside the original seven-metre cast and visible from
 	# the caster are eligible. Each hop must also see the next target.
 	var from:Vector3=g.hero.cast_origin()
@@ -165,7 +165,7 @@ func _chain(g,targets:Array,power:float,tint:Color):
 	for hop in mini(3,targets.size()):
 		var index:=-1
 		var best:=INF
-		for j in targets.size():
+		for j in (1 if aimed and hop==0 else targets.size()):
 			var foe=targets[j]
 			if not _live(foe):continue
 			var pos:Vector2=g.xz(foe.node.position)
@@ -377,7 +377,33 @@ func _tick_fields(g,dt:float):
 	if not orbit.is_empty():_tick_orbit(g,dt)
 	if not mine.is_empty():_tick_mine(g,dt)
 
-func use(p,slot:int)->bool:
+# A tap retains the original priorities. A drag chooses the first victim
+# of a chain or sweep, or the centre of a burst. Self and area spells and
+# Sentence (lowest health) keep their own targeting rules.
+const AIMED=[2,3,4,7,11,15,18,21,22,24,26,27]
+const AIM_THRESHOLD:=.898794 # 26 degrees either side of the pointer
+
+func aim_targets(g,id:int,axis:Vector2)->Array:
+	var origin:Vector2=g.xz(g.hero.position)
+	var candidates:=_targets(g,origin,MOVES[id][4])
+	if axis.is_zero_approx() or id not in AIMED:return candidates
+	var dir:=axis.normalized()
+	var index:=-1
+	var score:=AIM_THRESHOLD
+	# Already sorted by distance. When two targets line up, keep the near one.
+	for i in candidates.size():
+		var bearing:=origin.direction_to(g.xz(candidates[i].node.position))
+		var dot:=bearing.dot(dir)
+		if dot>score+.00001:
+			score=dot
+			index=i
+	if index<0:return []
+	var chosen=candidates.pop_at(index)
+	if id not in [2,22]:return [chosen]
+	candidates.push_front(chosen)
+	return candidates
+
+func use(p,slot:int,axis:=Vector2.ZERO)->bool:
 	var g=p.g
 	var id:int=p.skill_id(slot)
 	var spec:Array=MOVES[id]
@@ -385,10 +411,15 @@ func use(p,slot:int)->bool:
 	var origin:Vector2=g.xz(g.hero.position)
 	var targets:=[]
 	if spec[4]>0.:
-		targets=_targets(g,origin,spec[4])
+		targets=aim_targets(g,id,axis)
 		if targets.is_empty():
-			g.note("Нет цели в пределах %s м"%str(spec[4]),1.2)
+			g.note("Нет цели по прицелу" if not axis.is_zero_approx() else "Нет цели в пределах %s м"%str(spec[4]),1.2)
 			return false
+	# An explicit choice may turn a standing hero. Never rotate the current
+	# sword arc, the block sector, a moving character or an ongoing roll.
+	if id in AIMED and not axis.is_zero_approx() and g.state=="idle":
+		g.face=origin.direction_to(g.xz(targets[0].node.position))
+		g.aim(g.hero,g.face)
 	if g.wild.active:g.wild.stop_walk()
 	if g.locals.active:g.locals.stop()
 	g.destination=null
@@ -418,7 +449,7 @@ func use(p,slot:int)->bool:
 					f.shove=g.xz(f.node.position).direction_to(origin)*7.
 					f.wind=0.
 				if id==20 and g.hp>0:g.hp=minf(g.max_hp,g.hp+4.)
-		2:_chain(g,targets,power,tint)
+		2:_chain(g,targets,power,tint,not axis.is_zero_approx())
 		3:
 			mark=targets[0]
 			exposed=6.
