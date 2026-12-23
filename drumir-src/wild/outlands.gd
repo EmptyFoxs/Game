@@ -301,6 +301,7 @@ func build_chunk(k:Vector2i):
 		spec.append(t.pos-c)
 	if hub:
 		gates.anchors(self,i,c,spec,things)
+		g.trail.road.anchors(i,c,spec,things)
 		var service_pos=[Vector2(-4,2),Vector2(4,-2),Vector2(-4,-3),Vector2.ZERO,Vector2(0,-5)]
 		for n in (5 if i==0 else 3):
 			var q:Vector2=service_pos[n]
@@ -346,12 +347,23 @@ func spawn_site(k:Vector2i,item:Dictionary):
 		item.port=region(item.pos)
 		places.beacon(holder,item.port)
 		places.set_lit(holder,tales.lit(item.port))
-	elif kind!="city":places.prop("lamp" if kind=="legacy" else kind,holder)
+	elif kind not in ["city","road18"]:places.prop("lamp" if kind=="legacy" else kind,holder)
 	item.node=holder
 	objs[key]=item
 	tile.ids.append(key)
 	holder.visible=available(item)
 func available(item)->bool:
+	if item.kind=="road18":
+		if not g.trail.road.visible(item):return false
+		if item.node.get_child_count()==0:
+			if item.brief:
+				var unit=Npc.new()
+				item.node.add_child(unit)
+				unit.setup(item.model)
+				unit.rotation.y=-1.9
+				unit.walking(false)
+			else:places.prop("lamp",item.node)
+		return true
 	if item.has("quest"):return tales.active(item.key)
 	return depleted.get(item.key,0.)<=travel_time
 func refresh():
@@ -401,7 +413,8 @@ func use(selected:=""):
 	if focus.is_empty() or g.hp<=0 or g.page!="":return
 	stop_walk()
 	var s:Dictionary=objs[focus]
-	if s.kind=="vault":g.locals.enter_vault(s.area)
+	if s.kind=="road18":g.command("trail_map")
+	elif s.kind=="vault":g.locals.enter_vault(s.area)
 	elif s.kind in ["door","depth"]:
 		g.locals.enter(s.area,"city" if s.kind=="door" else "dungeon")
 	elif s.has("quest"):
@@ -624,6 +637,7 @@ func tick(dt:float):
 	if since_scan<=0 or tales.revision!=live_revision:
 		live_revision=tales.revision
 		refresh()
+		if not sail():g.locals.scout_saga()
 		if sail() and g.hp>0 and g.state=="run" and focus!="" and focus!=auto_interact:
 			var cargo:Dictionary=objs[focus]
 			if cargo.kind=="flotsam" and cargo.pearls==1 and p.distance_squared_to(cargo.pos)<=2.25:_salvage(cargo)
@@ -639,7 +653,7 @@ func marker_overlay(h):
 	for it in objs.values():
 		if not it.node.visible or p.distance_squared_to(it.pos)>135.:continue
 		if it.key==focus and p.distance_squared_to(it.pos)<1.:continue
-		var place:Vector3=g.floor_pos(it.pos,2.52 if it.kind=="npc" else 1.64)
+		var place:Vector3=g.floor_pos(it.pos,2.52 if it.kind in ["npc","road18"] else 1.64)
 		if not g.camera.is_position_in_frustum(place):continue
 		var pt:Vector2=g.camera.unproject_position(place)
 		if pt.x<48 or pt.y<96 or pt.x>h.size.x-65 or pt.y>h.size.y-105:continue
@@ -701,7 +715,6 @@ func command(cmd:String)->bool:
 	if cmd=="continue" and saved and g.has_save and g.page=="title" and not g.trail.resume_trail:
 		enter(loc,true)
 		return true
-	if cmd=="trail_begin" and g.page=="trail_map":saved=false
 	if not active:return false
 	if cmd=="home" and g.page in ["dead","pause"]:
 		saved=false

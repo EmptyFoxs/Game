@@ -17,6 +17,7 @@ var best:=[]
 var practice:=[]
 var order:=[]
 var opened:=false
+var inscribing:=false
 var striking:=false
 var choice:=0
 var marks:=0
@@ -38,6 +39,7 @@ func fresh():
 
 func close():
 	opened=false
+	inscribing=false
 	striking=false
 	choice=0
 	notice=""
@@ -66,7 +68,8 @@ func read_save(cfg,e):
 
 func index(e)->int:return e.design(e.slot,e.pattern)*3+e.tier-1
 
-func gain(e,kind:String):
+func gain(e,kind:String,region:=-1,detail:=""):
+	if kind=="boss" and detail=="dungeon":e.runes.victory(e,region)
 	if kind not in ["kill","gather"]:return
 	for s in 4:
 		var id:int=e.worn[s]
@@ -140,6 +143,7 @@ func _bill(e,s:int,p:int,t:int,kind:int)->Dictionary:
 func bill(e)->Dictionary:return _bill(e,e.slot,e.pattern,e.tier,choice)
 
 func objective(e)->Dictionary:
+	if e.runes.marked>=0:return e.runes.objective(e)
 	if order.is_empty():
 		return {"title":"Кузница","goal":"Выбери чертёж","detail":"Открой мастерскую. Выбери предмет, ступень и закалку. Закрепи заказ, чтобы увидеть, где искать материал.","point":null,"allow":false}
 	var item:=_bill(e,order[0],order[1],order[2],order[3])
@@ -160,6 +164,9 @@ func from_log(e):
 	e.g.gear_return="tracker"
 	e.g.panel("workshop")
 	e.open()
+	if e.runes.marked>=0:
+		e.runes.open(e)
+		return
 	if order.is_empty():return
 	e._select(order[0])
 	e.pattern=order[1]
@@ -195,7 +202,7 @@ func _commit(e):
 		g.emit_event("craft",g.locals.area(),str(e.slot))
 	if order.slice(0,3)==[e.slot,e.pattern,e.tier]:
 		order.clear()
-		if g.tracker.pin==Track.Pin.FORGE17:g.tracker.pin=Track.Pin.AUTO
+		if e.runes.marked<0 and g.tracker.pin==Track.Pin.FORGE17:g.tracker.pin=Track.Pin.AUTO
 	e.notice=TITLES[choice]+"   ·   "+effect(e.tier,choice,best[j])+("   ·   Клеймо мастера" if best[j] else "")
 	e._change(e.choice())
 	g.sound.play("rune")
@@ -206,6 +213,9 @@ func command(e,cmd:String):
 		close()
 		return
 	if not opened:return
+	if inscribing:
+		e.runes.command(e,cmd)
+		return
 	if striking:
 		if cmd=="gear_hit":
 			if hits>=3:return
@@ -221,6 +231,7 @@ func command(e,cmd:String):
 		"gear_cut0","gear_cut1","gear_cut2":choice=int(cmd.right(1))
 		"gear_part":e.g.crafting.open(RECIPE[e.tier-1][choice])
 		"gear_order":
+			e.runes.marked=-1
 			order=[e.slot,e.pattern,e.tier,choice]
 			var t=e.g.tracker
 			e.close()
@@ -238,6 +249,9 @@ func command(e,cmd:String):
 				clock=0.
 
 func paint(h,e):
+	if inscribing:
+		e.runes.paint(h,e)
+		return
 	var g=e.g
 	var o:Vector2=((h.size-Vector2(1176,654))*.5).round()
 	var b:=bill(e)

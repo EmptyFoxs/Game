@@ -298,6 +298,13 @@ func instructions()->String:
 		"gather":return "Найди ресурсы на карте мира в этой области. Подойдёт любой вид сырья."
 	return ""
 
+func next_step()->String:
+	if not active or receipt or finished() or ready():return ""
+	return g.locals.saga_hint()
+
+func route_label()->String:
+	return g.locals.saga_label()
+
 func short_goal()->String:
 	if not active:return ""
 	if receipt:return "Книги · Итог главы"
@@ -400,8 +407,10 @@ func back():
 func _locate():
 	if not active or receipt or finished() or ready() or not g.locals.active:return
 	var kind:String=g.locals.kind
-	if kind=="city":signal_event("city",g.locals.region,"")
-	elif kind=="dungeon":signal_event("dungeon",g.locals.region,"0")
+	if kind=="city":
+		g.locals.refresh_speaker()
+		signal_event("city",g.locals.region,"")
+	elif kind=="dungeon":signal_event("dungeon",g.locals.region,str(g.locals.level))
 	else:signal_event("room",g.locals.region,kind)
 
 func _expedition_credit()->bool:
@@ -419,6 +428,9 @@ func signal_event(kind:String,region:int,extra:String):
 		return
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
+	if kind in ["dungeon","boss","secret","chest"]:
+		if g.locals.vault or g.locals.annex:return
+		if kind!="boss" and g.locals.level!=0:return
 	if detail()!="" and detail()!=extra:return
 	if kind=="meet" and extra!=speaker():return
 	if kind=="boss" and extra!="dungeon":return
@@ -570,7 +582,7 @@ func command(cmd:String)->bool:
 				"shelf":
 					if action.begins_with("book"):
 						var key:=action.trim_prefix("book")
-						if key.is_valid_int() and int(key) in range(BOOK.TITLES.size()):selected=int(key)
+						if key.is_valid_int() and int(key) in range(book(current())+1):selected=int(key)
 					elif action=="play" and selected==book(current()):_show_page()
 					elif action=="pause" and active:
 						active=false

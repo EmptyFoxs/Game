@@ -29,9 +29,7 @@ func draw(h):
 	h.draw_texture_rect_region(MAP, screen, Rect2((tex - crop) * .5, crop))
 	h.grad(screen, Color("10192185"), Color("040a12c8"), true)
 	h.draw_texture_rect(h.vignette, screen, false)
-	if g.page=="trail_routes":
-		_route(h,Rect2(c-Vector2(222,324),Vector2(444,648)))
-	elif g.page == "trail_final" or t.index >= t.limit():
+	if g.page == "trail_final" or t.index >= t.limit():
 		_conclusion(h, c, true)
 	elif g.page == "trail_reward":
 		_conclusion(h, c, false)
@@ -55,45 +53,36 @@ func _lines(h, lines: Array, start: Vector2, width: float, px: int):
 	for i in lines.size():
 		h.words(lines[i], start + Vector2(0, i * 36), px, h.IVORY)
 
+func fit(h,txt:String,at:Vector2,px:int,width:float,color:Color,font):
+	while px>14 and font.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width:px-=1
+	h.words(txt,at,px,color,font)
+
 func _route(h, rect: Rect2):
-	var x := rect.position.x
-	var y := rect.get_center().y
-	var right := rect.end.x
-	var mid:=rect.get_center().x
 	_frame(h,rect)
-	h.words("Земли Друмира",Vector2(mid,y-275),39,h.HIGHLIGHT,h.TITLE)
-	h.words("Глав  %d / 48"%t.overall(),Vector2(x+27,y-226),18,h.IVORY,h.BODY,0)
-	h.words("В пути  "+_clock(),Vector2(right-25,y-226),18,TEAL,h.BODY,1)
-	var colors=[Color("f0c98a"),Color("94ddc4"),Color("ffaa78"),Color("91dfff")]
+	var c:=rect.get_center()
+	var width:=rect.size.x-48.
+	fit(h,t.route_name(t.route),c+Vector2(0,-270),37,width,h.HIGHLIGHT,h.TITLE)
+	h.words("Кампания   ·   %d / 48"%t.overall(),c+Vector2(0,-222),19,TEAL)
+	var active:=0
+	if t.road.agreed:active=1
+	if t.step>0 or t.resume_trail:active=2 if t.step<6 else 3
+	var x:=rect.position.x+48.
+	var labels:=["Встреча","Дорога","Испытание","Печать"]
+	var details=[NPC[Story.JOURNEYS[t.index].npc],g.wild.hub_name(t.index/4),"Схватки   %d / 6"%t.step,"Награда за разгадку"]
 	for i in 4:
-		var col:Color=colors[i]
-		var count:int=t.progress(i)
-		var total:=36 if i==0 else 4
-		var active:bool=t.route==i
-		var line:=Rect2(x+17,y-198+i*85,rect.size.x-34,76)
-		var py:=line.get_center().y
-		var region:=mini(8,count/4)
-		var label:String=Story.REGIONS[region] if i==0 else ["","Соляной краб","Шлаковый голем","Инеевый волк"][i]
-		if count==total:label="Завершено"
-		h.zones["trail_route"+str(i)]=line
-		h.grad(line,Color(col,.24 if active else .08),Color(col,.073 if active else .015))
-		h.rim(line,7,col if active else Color(col,.34),Color(col,.4 if active else .14))
-		var dot:=Vector2(x+41,py)
-		h.gem(dot,11,col)
-		h.gem(dot,7,h.INK)
-		if active:h.gem(dot,4,col)
-		h.words(t.route_name(i),Vector2(x+62,py-13),25,h.IVORY,h.TITLE,0)
-		h.words(label,Vector2(x+62,py+15),16,col,h.BODY,0)
-		h.words("%d/%d"%[count,total],Vector2(right-33,py-6),18,col,h.BODY,1)
-		var progress:=Rect2(right-92,py+12,59,4)
-		h.draw_rect(progress,Color(col,.22))
-		progress.size.x*=float(count)/total
-		h.draw_rect(progress,col)
-	h.words("У каждого пути своё сохранение",Vector2(mid,y+162),16,DIM)
-	if g.page=="trail_map":
-		var extra:String="  +%d"%g.paths.available() if g.paths.available()>0 else ""
-		h.button("talents","Умения"+extra,Vector2(mid,y+211),rect.size.x-48,false,55)
-	h.button("trail_back","Назад",Vector2(mid,y+276),rect.size.x-48,false,55)
+		var dot:=Vector2(x,c.y-155+i*76)
+		var color:Color=h.HIGHLIGHT if active==i else TEAL if i<active else DIM
+		if i<3:h.draw_line(dot,dot+Vector2(0,76),TEAL if i<active else h.BRASS,2.,true)
+		if i==active:h.draw_circle(dot,15.,Color(color,.17))
+		h.gem(dot,10,color)
+		if i>=active:h.gem(dot,5,h.INK)
+		h.words(labels[i],dot+Vector2(29,-11),25,color,h.TITLE,0.)
+		h.words(details[i],dot+Vector2(29,16),16,color,h.BODY,0.)
+	if t.road.next_route()!=t.route and not t.resume_trail:
+		h.button("trail_routes","Другая весть",c+Vector2(0,152),width,false,53)
+	else:h.words("В пути   ·   "+_clock(),c+Vector2(0,151),18,DIM)
+	h.button("talents","Умения",c+Vector2(0,213),width,false,53)
+	h.button("trail_back","Назад",c+Vector2(0,274),width,false,53)
 
 func _journal(h, c: Vector2, width: float):
 	var left := roundf(width * .32)
@@ -106,14 +95,20 @@ func _journal(h, c: Vector2, width: float):
 	var y := at.y
 	var w := body.size.x - 75
 	h.words("%s    ·    %02d    ·    %s" % [Story.REGIONS[t.index/4].to_upper(),t.index-t.first()+1,NPC[q.npc].to_upper()], at+Vector2(0,-275), 17, h.GOLD)
-	h.words(q.name, at+Vector2(0,-220), 48, h.IVORY, h.TITLE)
+	fit(h,q.name,at+Vector2(0,-220),48,w,h.IVORY,h.TITLE)
 	h.linework(at+Vector2(0,-172), 173)
-	_lines(h, q.intro, at+Vector2(0,-122), w, 23)
-	h.words(q.goal, at+Vector2(0,11), 30, TEAL, h.TITLE)
-	if q.boss:
-		h.words("Противник   ·   "+q.boss, at+Vector2(0,54), 20, Color("f6ae86"))
-	elif t.step < 6:
-		h.words(t.LABEL[q.steps[t.step]], at+Vector2(0,54), 20, DIM)
+	if t.road.agreed or t.road.near():
+		_lines(h,q.intro,at+Vector2(0,-124),w,23)
+		fit(h,q.goal,at+Vector2(0,9),29,w,TEAL,h.TITLE)
+	else:
+		var who:String=NPC[q.npc]
+		var where:String=g.wild.hub_name(t.index/4)
+		var lead:String=q.intro[0]
+		if t.road.guard():lead="Из-под завала доносится стук. Дозор сбился со счёта."
+		var place:String="У восточных ворот Ясного города" if t.road.guard() else "За стенами   ·   "+where
+		_lines(h,[lead,place,who+" расскажет, куда ведёт след."],at+Vector2(0,-124),w,23)
+		fit(h,"Поручение ещё не принято",at+Vector2(0,9),28,w,DIM,h.TITLE)
+	fit(h,t.road.goal(),at+Vector2(0,54),22,w,h.HIGHLIGHT,h.BODY)
 	var label := "Печать памяти" if t.step >= 6 else "Схватка %d из 6" % (t.step + 1)
 	h.words(label, Vector2(x-99, y+104), 18, DIM)
 	for i in 7:
@@ -126,7 +121,7 @@ func _journal(h, c: Vector2, width: float):
 			h.draw_circle(dot, 9, h.GOLD if t.step == 6 else h.BRASS, false, 1.3, true)
 			h.gem(dot, 5, h.HIGHLIGHT if t.step == 6 else h.BRASS)
 	_gift(h, Rect2(x-w*.5, y+142, w, 78))
-	h.button("trail_begin", "Продолжить" if t.step > 0 else "В путь", Vector2(x, y+267), 357, true, 66)
+	h.button("trail_begin", t.road.label(), Vector2(x, y+267), 357, true, 66)
 
 func _gift(h, r: Rect2):
 	var k: int = t.gift
@@ -174,7 +169,7 @@ func _conclusion(h, c: Vector2, complete: bool):
 	h.gem(seal, 15, TEAL if complete else color)
 	var head := "ПУТЬ ЗАВЕРШЁН" if complete else "ГЛАВА  %02d   ·   ПРОЙДЕНА" % (t.index-t.first()+1)
 	h.words(head, c+Vector2(0,-153), 17, h.GOLD)
-	h.words(t.route_name(t.route) if complete else q.name, c+Vector2(0,-101), 50, h.IVORY, h.TITLE)
+	fit(h,t.route_name(t.route) if complete else q.name,c+Vector2(0,-101),50,855,h.IVORY,h.TITLE)
 	var lines: Array = ["На рассвете Ива сама выводит своё имя в книге дозора.", "Твоя тень отпускает камень. Теперь за стеной тихо."] if complete and t.route==0 else q.end
 	_lines(h, lines, c+Vector2(0,-43), 863, 24)
 	h.linework(c+Vector2(0,39), 218)
@@ -190,5 +185,8 @@ func _conclusion(h, c: Vector2, complete: bool):
 		var p := c + Vector2((i-1)*252, 95)
 		h.words(values[i], p, 35, [TEAL, h.HIGHLIGHT, SILVER][i])
 		h.words(captions[i], p+Vector2(0,42), 18, DIM)
-	h.button("trail_routes" if complete else "trail_claim_home", "Другие земли" if complete else "В город", c+Vector2(-164,213), 264, false, 68)
-	h.button("trail_town" if complete else "trail_claim", "В город" if complete else "Дальше", c+Vector2(148,213), 300, true, 68)
+	if complete and t.road.next_route()!=t.route:
+		h.button("trail_routes","Другие вести",c+Vector2(-164,213),264,false,68)
+		h.button("trail_back","Назад",c+Vector2(148,213),300,true,68)
+	else:
+		h.button("trail_back" if complete else "trail_claim","Назад" if complete else "Забрать и выйти",c+Vector2(0,213),384,true,68)

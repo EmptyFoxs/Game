@@ -14,6 +14,13 @@ func check(ok:bool,desc:String):
 func frames():
 	await process_frame
 	await process_frame
+
+func walk_to_dialogue(who:String):
+	for step in 660:
+		if g.page!="":break
+		g.step(1./30.)
+	await frames()
+	check(g.in_city and g.page=="talk" and g.town.speaker==who,"reached "+who)
 func snap(name:String):
 	if cap=="" or DisplayServer.get_name()=="headless":return
 	if g.page=="":g.update_camera(1.)
@@ -85,6 +92,12 @@ func run():
 	check(g.saga.active and t.active()==P.SAGA,"pin begins new book")
 	await tap("track16_open")
 	await snap("journal")
+	var city_position:Vector3=g.hero.position
+	check(not g.hud.zones.has("track16_map"),"world map cannot extract from town")
+	await tap("track16_go")
+	check(g.in_city and city_position==g.hero.position and t.quarter(),"no relocation to first objective")
+	await tap("world_open")
+	await tap("track16_open")
 	await tap("track16_map")
 	check(g.page=="atlas" and w.active and w.atlas._point==t.point(),"new book on map")
 	await tap("chart_back")
@@ -139,6 +152,10 @@ func run():
 	l.enter(0,"city")
 	await frames()
 	await snap("local")
+	var local_position:Vector3=g.hero.position
+	await tap("track16_open")
+	await tap("track16_go")
+	check(l.active and l.kind=="city" and local_position==g.hero.position and not l.trail.is_empty(),"distant dungeon requires a walk to the exit")
 	await tap("track16_open")
 	await tap("track16_tab0")
 	await tap("track16_pin")
@@ -148,7 +165,27 @@ func run():
 	check(g.page=="saga" and g.saga.view=="chapter","ready chapter")
 	g.command("saga_close")
 	g.town.go_home()
+	city_position=g.hero.position
 	await tap("trail_map")
+	await tap("trail_begin")
+	check(g.in_city and not g.trail.active and city_position==g.hero.position,"no remote campaign")
+	await walk_to_dialogue("guard")
+	await tap("trail_offer")
+	await tap("trail_begin")
+	check(g.in_city and g.trail.road.agreed and t.active()==P.TRAIL,"accepted in person")
+	await tap("track16_open")
+	await tap("track16_go")
+	await walk_to_dialogue("gate")
+	await tap("buy_leave")
+	check(w.active and not g.trail.active,"entered field")
+	await tap("track16_open")
+	await tap("track16_go")
+	check(w.travel_target==g.trail.road.point() and not g.trail.active,"route to actual entrance")
+	for step in 480:
+		if g.page!="":break
+		g.step(1./30.)
+	await frames()
+	check(g.page=="trail_map" and g.trail.road.near() and not g.trail.active,"confirmation at entrance")
 	await tap("trail_begin")
 	await snap("campaign")
 	check(g.trail.active and g.hud.zones.has("track16_fold"),"campaign pinned")

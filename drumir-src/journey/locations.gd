@@ -43,12 +43,17 @@ var guide:="sites"
 var sheet:=0
 var visitor:=""
 var withdraw_to_title:=false
+var _field_step:=Vector3i(-1,0,0)
+var _field_point:=Vector2.INF
+var _field_resource:=""
+var _field_search:=Vector2.INF
 
 func setup(game):
 	g=game
 	w=game.wild
 
 func fresh():
+	_field_step=Vector3i(-1,0,0)
 	annex=false
 	vault=false
 	saved=false
@@ -66,6 +71,7 @@ func fresh():
 func next_layout()->int:return 1+int(layouts.get(region,0))%Plan.LAYOUTS
 func next_rule()->int:return 1+(next_layout()-1)%3
 func read_save(cfg):
+	_field_step=Vector3i(-1,0,0)
 	annex=false
 	vault=false
 	layouts.clear()
@@ -332,7 +338,7 @@ func _visitor():
 	for chapter in g.saga.BOOK.CHAPTERS:
 		if chapter[3][1]==region and chapter[3][0]=="meet" and chapter[1] not in names:names.append(chapter[1])
 	visitor=names[g.saga.answers.size()%names.size()] if not names.is_empty() else ""
-	if g.saga.targets("meet",region):visitor=g.saga.speaker()
+	if g.saga.targets("meet",region) or g.saga.targets("siege",region):visitor=g.saga.speaker()
 	if visitor.is_empty():return
 	# Keep the approach clear even in quarters with different street layouts.
 	for radius in [3.,4.6,2.,6.,7.5]:
@@ -346,6 +352,24 @@ func _visitor():
 			var node:Node3D=g.castbook.spawn(root,visitor,spot)
 			sites["companion"]={"key":"companion","title":visitor,"pos":spot,"node":node}
 			return
+
+# A new chapter can begin while the player is still on the same square.
+# Replace only the visitor, preserving local positions, inhabitants and HP.
+func refresh_speaker():
+	if not active or kind!="city" or not (g.saga.targets("meet",region) or g.saga.targets("siege",region)):return
+	if not sites.has("companion"):
+		_visitor()
+		return
+	if visitor==g.saga.speaker():return
+	var post:Dictionary=sites.companion
+	post.node.hide()
+	post.node.queue_free()
+	visitor=g.saga.speaker()
+	post.title=visitor
+	post.node=g.castbook.spawn(root,visitor,post.pos)
+
+func siege_briefing()->bool:
+	return active and kind=="city" and guide=="companion" and near("companion") and g.saga.targets("siege",region) and visitor==g.saga.speaker()
 
 func _leave():
 	if kind in ROOMS:enter(region,"city",0,kind)
@@ -390,6 +414,7 @@ func engage(f:Dictionary,dt:float)->bool:
 	if f.kind=="boss":
 		if f.hp<=f.maximum*.5:f.angry=true
 		if not f.angry:g.boss_enraged=false
+		if kind=="dungeon":hollows.guardian.engage(self,f,dt)
 	return true
 func danger()->bool:
 	for f in g.foes:
@@ -676,50 +701,134 @@ func _patrol(i:int)->Vector2:
 	w.packs.ambush(default_pos,squad)
 	return default_pos
 
+# The book sets one walk at a time. Gates, stairs, doors and conversations
+# use the very same proximity controls as an untracked visit.
+const CAVE_GOALS=["secret","chest","boss","dungeon"]
+const FIELD_GOALS=["kill","gather"]
+
+func _saga_site(event:String,i:int,detail:String)->String:
+	if g.in_city:return "quarter" if i==0 and event not in FIELD_GOALS else "gate"
+	if w.active:
+		if event in FIELD_GOALS:return event
+		return "depth" if event in CAVE_GOALS else "door"
+	if not active:return ""
+	if kind=="siege":return "battle"
+	if annex:return "backdoor"
+	if region!=i or vault or event in FIELD_GOALS:return "exit"
+	if kind=="city":
+		match event:
+			"meet","siege":return "companion"
+			"room":return detail
+			"landmark":return "landmark"
+		if event in CAVE_GOALS:return "dungeon"
+	if kind=="dungeon":
+		if event=="boss" and sites.has("down"):return "down"
+		if event in ["boss","chest","secret"] and (level==0 or event=="boss") and not done(event):return event
+	return "exit"
+
+func saga_site()->String:
+	var s=g.saga
+	return _saga_site(s.goal()[0],s.goal()[1],s.detail())
+
+func saga_label()->String:
+	match saga_site():
+		"quarter":return "Показать вход в кварталы"
+		"gate","door":return "Идти к воротам"
+		"exit","backdoor":return "Идти к выходу"
+		"depth","dungeon","down":return "Идти к спуску"
+		"companion":return "Идти на встречу"
+		"kill":return "Выйти на след"
+		"gather":return "Искать сырьё"
+		"battle","":return "К игре"
+	return "Идти к цели"
+
+func saga_hint()->String:
+	var key:=saga_site()
+	match key:
+		"quarter":return "Нажми «Кварталы города» справа."
+		"gate":return "У восточных ворот выбери «Открытый мир»."
+		"door":return "Войди в ворота города · "+g.saga.where()
+		"depth":return "Войди в подземелье · "+g.saga.where()
+		"companion":return "Поговори на площади · "+g.saga.speaker()
+		"battle":return "Заверши сражение."
+		"kill","gather":
+			if not _in_field(g.saga.goal()[1]):return "Доберись до области и продолжи путь · "+g.saga.where()
+			return "Ищи отряд за стенами." if key=="kill" else "Собери сырьё за стенами."
+		"":return "Заверши вылазку и вернись в город."
+	if not sites.has(key):return "Осмотри план местности."
+	if key=="boss":return "Победи хранителя на этом этаже."
+	var action:="Нажми рядом" if near(key) else "Подойди и нажми"
+	return action+" · "+sites[key].title
+
+func _in_field(i:int)->bool:
+	return w.active and w.region(w.pos())==i and w.pos().distance_to(w.center(i))<52.
+
+func _field_key()->Vector3i:
+	var s=g.saga
+	return Vector3i(s.current(),int(s.tracing),s.count)
+
+func _live_resource()->bool:
+	return w.objs.has(_field_resource) and w.available(w.objs[_field_resource])
+
+# Run at the world's normal interaction scan rate, never while drawing the
+# map. A player using the stick gets the same encounters as a guided walk.
+# A different pinned job neither deploys this party nor changes its path.
+func scout_saga(force:=false):
+	var s=g.saga
+	if not s.active or s.finished() or s.receipt or s.ready():return
+	if g.tracker.active()!=g.tracker.Pin.SAGA or g.page!="" or g.hp<=0:return
+	var task:Array=s.goal()
+	if task[0] not in FIELD_GOALS or not _in_field(task[1]) or w.danger():return
+	var step:=_field_key()
+	if _field_step!=step:
+		_field_step=step
+		_field_resource=""
+		_field_point=Vector2.INF
+		_field_search=Vector2.INF
+	if task[0]=="kill":
+		if force or not _field_point.is_finite():_field_point=_patrol(task[1])
+		return
+	if not force:
+		if _live_resource():return
+		if _field_resource.is_empty() and w.pos().distance_squared_to(_field_search)<36.:return
+	_field_search=w.pos()
+	var deposit:Dictionary=g.assist.gather_point(task[1])
+	_field_resource=deposit.get("key","")
+	_field_point=deposit.get("pos",Vector2.INF)
+
+func saga_world_point():
+	var s=g.saga
+	if s.finished() or s.receipt or s.ready():return null
+	var event:String=s.goal()[0]
+	var i:int=s.goal()[1]
+	var center:Vector2=w.center(i)
+	if event in FIELD_GOALS:
+		if _field_step==_field_key() and _field_point.is_finite() and _in_field(i):
+			if event=="kill" or _live_resource():return _field_point
+		return center+w.START
+	return center+(DEPTH if event in CAVE_GOALS else DOOR)
+
 func route(event:String,i:int,detail:String):
-	if i<0 or i>=w.count():return
-	if (hostile() and danger()) or (w.active and w.danger()):
-		g.panel("")
+	if i<0 or i>=w.count() or not g.saga.targets(event,i) or g.saga.detail()!=detail:return
+	g.panel("")
+	if g.siege.active or (hostile() and danger()) or (w.active and w.danger()):
 		g.note("Заверши бой, чтобы отправиться в путь")
 		return
-	if event=="siege":
-		g.start_siege(i,detail=="defend")
-	elif event in ["meet","landmark"]:
-		enter(i,"city")
-		_approach("companion" if event=="meet" else "landmark")
-	elif event in ["secret","chest","boss"]:
-		if event=="boss" and active and kind=="dungeon" and not annex and not vault and region==i and not done("boss"):
-			g.panel("")
-		else:enter(i,"dungeon")
-		_approach("down" if event=="boss" and sites.has("down") else event)
-	elif event=="room" and detail in ROOMS:
-		enter(i,"city")
-		_approach(detail)
-	elif event=="city":enter(i,"city")
-	elif event=="dungeon":
-		enter(i,"city")
-		_approach("dungeon")
-	else:
-		_capture()
-		saved=false
-		w.last_hp=health
-		w.last_mp=energy
-		w.remaining=bottles
-		w.enter(w.center(i)+w.START,true)
-		var point:Vector2=w.packs.lair(i)
-		var key:=""
-		if event=="gather":
-			var deposit:Dictionary=g.assist.gather_point(i)
-			if deposit.is_empty():
-				g.note("Запасы истощены. Ищи материалы за стенами")
-				return
-			key=deposit.key
-			point=deposit.pos
-		elif event=="kill":
-			point=_patrol(i)
-			g.note("Следуй к отряду за городской чертой")
-		w.navigate(point,true)
-		w.auto_interact=key
+	var key:=_saga_site(event,i,detail)
+	g.note(saga_hint(),3.)
+	if g.in_city:
+		g.town.stop()
+		if key=="gate":g.town.visit("gate")
+	elif active:
+		if sites.has(key):
+			if key=="boss":_approach(key)
+			else:walk(sites[key].pos)
+	elif w.active:
+		scout_saga(true)
+		w.navigate(saga_world_point(),true)
+		if event=="gather" and _in_field(i):
+			if _live_resource():w.auto_interact=_field_resource
+			else:g.note("Рядом нет сырья. Осмотри окрестности города.")
 
 func _menu(view:String):
 	stop()
@@ -737,7 +846,7 @@ func command(cmd:String)->bool:
 	if cmd=="continue" and saved and g.page=="title":
 		enter(region,kind,level,"",true,vault,annex)
 		return true
-	if cmd=="world_open" and g.page=="title" or cmd in ["trail_begin","trail_town"]:saved=false
+	if cmd=="world_open" and g.page=="title":saved=false
 	if g.siege.active and cmd in ["home","title"] and g.page=="pause":
 		withdraw_to_title=cmd=="title"
 		_menu("retreat")
@@ -750,7 +859,7 @@ func command(cmd:String)->bool:
 	if g.page=="":
 		match cmd:
 			"saga_open_hint":g.saga.open()
-			"quarter":
+			"quarter","quarter_hud":
 				if g.in_city:enter(0,"city")
 			"guide_open":_menu("sites" if active else "world")
 			"order_open":g.life.open("log",area())
@@ -796,6 +905,8 @@ func command(cmd:String)->bool:
 		"guide_saga":
 			g.panel("")
 			g.saga.open()
+		"guide_siege":
+			if siege_briefing():g.start_siege(region,g.saga.detail()=="defend")
 		"guide_personal":g.residents.journal()
 		"guide_log":g.life.open("log",area())
 		"guide_stable":

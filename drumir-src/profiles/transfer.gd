@@ -172,7 +172,7 @@ func _valid_fields(fields:Dictionary)->bool:
 			if section=="story" and key=="gift":
 				if not x is int or x < -1 or x>2:return false
 			if section in ["city","explore","path"] or section.begins_with("expedition_"):
-				if key in ["position","at","pin"] and not x is Vector2:return false
+				if key in ["position","at","pin","ingress"] and not x is Vector2:return false
 				if key in ["known","empty"] and not x is Dictionary:return false
 				if key=="known":
 					for k in x:
@@ -181,7 +181,7 @@ func _valid_fields(fields:Dictionary)->bool:
 					for k in x:
 						if not k is String or not _number(x[k]):return false
 			if section in ["city","game","story","chronicle","talents","workshop","path","caravan","explore"] or section.begins_with("expedition_"):
-				if key not in ["position","at","pin","known","empty","orders"] and not (x is int or x is bool or x is float):return false
+				if key not in ["position","at","pin","ingress","known","empty","orders"] and not (x is int or x is bool or x is float):return false
 	return true
 
 func decode(code:String)->ConfigFile:

@@ -24,6 +24,7 @@ var _lamps:Array=[]
 var _flame:OmniLight3D
 var _switch:MeshInstance3D
 var _hinges:Array[Dictionary]=[]
+var guardian
 
 func floors(region:int)->int:
 	return Plan.BOOK[region][1].split("|").size()
@@ -45,6 +46,7 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	_hinges.clear()
 	_traps.clear()
 	var map=Plan.new(region,clampi(level,0,floors(region)-1),layout)
+	guardian=preload("res://delves/guardian.gd").new(map.theme,region)
 	_material=ShaderMaterial.new()
 	_material.shader=Surface
 	_material.set_shader_parameter("extent",float(map.half*2))

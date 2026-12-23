@@ -494,7 +494,7 @@ func title_screen():
 	words("ЭХО",Vector2(x,y-143),139,IVORY,TITLE)
 	words("ДРУМИРА",Vector2(x,y-43),57,Color("e6c38e"),TITLE)
 	linework(Vector2(x,y+10),218)
-	words("Живой Друмир",Vector2(x,y+58),27,IVORY,TITLE)
+	words("Дороги памяти",Vector2(x,y+58),27,IVORY,TITLE)
 	var action:="continue" if game.has_save else "new"
 	button(action,"Продолжить" if game.has_save else "Начать игру",Vector2(x,y+154),352,true,64)
 	if game.has_save:
@@ -587,7 +587,7 @@ func modal(page:String):
 			button("zoom","Вид · "+game.display16.VIEWS[game.zoom_mode],c+Vector2(128,84),236,false,60)
 			button("sheet","Персонаж",c+Vector2(-128,154),236,false,60)
 			button("help","Как играть",c+Vector2(128,154),236,false,60)
-			button("journal" if game.in_city else "home","План города" if game.in_city else ("Отступить" if game.siege.active else ("К месту старта" if game.hunts14.active or game.expedition.active else "В город")),c+Vector2(-128,224),236,false,60)
+			button("journal" if game.in_city else "home","План города" if game.in_city else ("Отступить" if game.siege.active else ("К месту старта" if game.hunts14.active or game.expedition.active else ("К выходу" if game.trail.active else "В город"))),c+Vector2(-128,224),236,false,60)
 			button("title","В главное меню",c+Vector2(128,224),236,false,60)
 		"help":
 			var rows=[
@@ -638,7 +638,7 @@ func modal(page:String):
 				medallion(c+Vector2(0,-67),53,5 if page=="dead" else 3)
 				words(msg,c+Vector2(0,32),20,GOLD)
 			button("retry" if page=="dead" else ("home" if page=="victory" else "new"),btn,c+Vector2(0,120),360,true)
-			button("home" if page=="dead" else "title","Отмена" if page=="confirm" else ("В город" if page=="dead" else "В главное меню"),c+Vector2(0,200))
+			button("home" if page=="dead" else "title","Отмена" if page=="confirm" else (("К выходу" if game.trail.active else "В город") if page=="dead" else "В главное меню"),c+Vector2(0,200))
 
 
 func bar(p:Vector2,w:float,ratio:float):

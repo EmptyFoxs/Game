@@ -17,37 +17,31 @@ func _plate(h,box:Rect2,accent:Color):
 	h.rim(box,9,Color(accent,.76),Color(h.BRASS,.82))
 	h.rim(box.grow(-6),5,Color(accent,.25),Color(accent,.2))
 
-func _card(h,saga,b:int,p:Vector2):
-	var box:=Rect2(p,Vector2(220,148))
-	var sel:bool=b==saga.selected
-	var cmd:="saga_book"+str(b)
-	h.zones[cmd]=box
-	var hot:bool=box.has_point(h.hover) and not h.touch
+func _cover(h,saga,b:int,p:Vector2):
+	var c:=_accent(b)
 	var done:int=saga.completed(b)
-	var current:bool=b==saga.book(saga.current())
-	var open:bool=current or done>0
-	var color:=_accent(b)
-	var edge:=color if open or sel else color.darkened(.25)
-	h.draw_rect(box.grow(3),Color(BACK,.67))
-	h.draw_leather(box,.13)
-	h.grad(box,Color(color,.37 if sel or hot else (.18 if open else .07)),Color(BACK,.25),true)
-	h.rim(box,7,h.HIGHLIGHT if sel else Color(edge,.63),edge if sel else h.BRASS)
-	h.rim(box.grow(-6),4,Color(edge,.5 if sel else .16),Color(edge,.13))
-	h.draw_rect(Rect2(p+Vector2(7,7),Vector2(7,134)),Color(color,.42 if sel else .2))
-	for y in [22,26,118,122]:
-		h.draw_rect(Rect2(p+Vector2(5,y),Vector2(12,2)),edge)
-	h.words(BOOK.ROMAN[b],p+Vector2(46,27),27,edge,h.TITLE)
-	h.draw_line(p+Vector2(73,28),p+Vector2(181,28),Color(edge,.5),1.)
-	h.gem(p+Vector2(188,28),6,edge)
-	if not sel:h.gem(p+Vector2(188,28),4,h.INK)
-	_fit(h,BOOK.TITLES[b],p.x+116,p.y+65,187,h.IVORY if open or sel else DIM,h.TITLE,29)
-	var rail:=Rect2(p+Vector2(36,98),Vector2(160,6))
-	h.draw_rect(rail,PAPER)
-	h.draw_rect(Rect2(rail.position,Vector2(160.*done/BOOK.STEPS,6)),edge)
-	for j in range(1,6):h.draw_rect(Rect2(rail.position+Vector2(j*160./6.,0),Vector2(2,6)),PAPER)
-	var status:="Завершена" if done==BOOK.STEPS else ("Глава %d / %d"%[done+1,BOOK.STEPS] if open else "Впереди")
-	if current and saga.receipt:status="Итог главы"
-	h.words(status,p+Vector2(116,124),17,edge if open or sel else DIM)
+	var current:int=saga.book(saga.current())
+	var center:=p.x+342
+	_plate(h,Rect2(p,Vector2(684,468)),c)
+	h.draw_rect(Rect2(p+Vector2(22,8),Vector2(8,452)),Color(c,.4))
+	for y in [34,41,427,434]:
+		h.draw_rect(Rect2(p+Vector2(13,y),Vector2(27,2)),c)
+	h.medallion(p+Vector2(342,84),48,ICON[b],c)
+	h.words("К Н И Г А    "+BOOK.ROMAN[b],p+Vector2(342,162),21,c)
+	_fit(h,BOOK.TITLES[b],center,p.y+211,570,h.IVORY,h.TITLE,53)
+	_bar(h,p+Vector2(78,255),528)
+	for n in BOOK.STEPS:
+		var edge:=c if n<done else Color(c,.2)
+		var at:=p+Vector2(110+n*16,294)
+		if n==done and current==b:h.gem(at,7,h.HIGHLIGHT)
+		else:h.draw_circle(at,4.,edge,true,-1,true)
+	var line:="Книга завершена" if done==BOOK.STEPS else "Глава %d из %d"%[done+1,BOOK.STEPS]
+	if saga.receipt and current==b:line="Итог главы"
+	h.words(line,p+Vector2(342,337),22,c)
+	if b>0:h.button("saga_book"+str(b-1),"‹  Предыдущая",p+Vector2(189,412),261,false,65)
+	if b<current:h.button("saga_book"+str(b+1),"Следующая  ›",p+Vector2(495,412),261,false,65)
+	if current==0:
+		_fit(h,"Новые книги откроются по ходу истории",center,p.y+412,560,DIM,h.BODY,21)
 
 func _shelf(h,saga,p:Vector2):
 	var b:int=saga.selected
@@ -55,13 +49,11 @@ func _shelf(h,saga,p:Vector2):
 	var id:int=saga.book(saga.current())
 	var current:=id==b
 	var done:int=saga.completed(b)
-	var valid:=current or done>0
 	h.words("К Н И Ж Н А Я   К А М П А Н И Я",p+Vector2(640,28),16,h.GOLD)
 	h.words("Играть, чтобы жить",p+Vector2(640,73),52,h.IVORY,h.TITLE)
-	if not current:h.button("saga_book"+str(id),"К текущей книге",p+Vector2(165,60),250)
+	if not current:h.button("saga_shelf","К текущей книге",p+Vector2(165,60),250)
 	elif saga.active:h.button("saga_pause","Отложить",p+Vector2(165,60),250)
-	for i in BOOK.TITLES.size():
-		_card(h,saga,i,p+Vector2(38+(i%3)*232,122+floori(i/3.)*160))
+	_cover(h,saga,b,p+Vector2(38,122))
 	var aside:=p+Vector2(745,122)
 	_plate(h,Rect2(aside,Vector2(497,468)),c)
 	h.medallion(aside+Vector2(65,64),35,ICON[b],c)
@@ -69,9 +61,8 @@ func _shelf(h,saga,p:Vector2):
 	_fit(h,BOOK.TAGS[b],aside.x+121,aside.y+75,348,h.IVORY,h.TITLE,32,0.)
 	_bar(h,aside+Vector2(30,120),437)
 	_paragraph(h,BOOK.INTRO[b],aside+Vector2(30,144),437,188)
-	var line:String="После книги «"+BOOK.TITLES[maxi(0,b-1)]+"»"
+	var line:String="Завершено глав   %d  /  %d"%[done,BOOK.STEPS]
 	if current and not saga.imported.is_empty():line="Сохранённые главы пропускаются · ещё %d"%saga.imported.size()
-	elif valid:line="Завершено глав   %d  /  %d"%[done,BOOK.STEPS]
 	_fit(h,line,aside.x+249,aside.y+353,438,c,h.BODY,20)
 	var at:=aside+Vector2(249,413)
 	if current:
@@ -80,8 +71,7 @@ func _shelf(h,saga,p:Vector2):
 		elif saga.finished():action="Эпилог"
 		elif done==0 and not saga.active:action="Начать книгу"
 		h.button("saga_play",action,at,402,true,66)
-	elif valid:h.button("saga_history","Открыть записи",at,402,true,66)
-	else:h.words("Книга ещё закрыта",at,24,DIM)
+	else:h.button("saga_history","Открыть записи",at,402,true,66)
 	_footer(h,saga,p)
 	if current and done>0:h.button("saga_history","Записи книги",p+Vector2(1045,654),322)
 	else:h.words("Пройдено  %d  /  %d"%[saga.answers.size(),saga.TOTAL],p+Vector2(1045,654),22,h.GOLD)
@@ -138,10 +128,11 @@ func _objective(h,saga,p:Vector2):
 	_fit(h,saga.destination()+count,p.x+329,p.y+115,592,h.IVORY,h.TITLE,43)
 	_fit(h,saga.where(),p.x+329,p.y+168,592,JADE,h.BODY,23)
 	_bar(h,p+Vector2(55,207),548)
-	_paragraph(h,saga.instructions(),p+Vector2(55,232),548,111)
+	_paragraph(h,saga.instructions(),p+Vector2(55,219),548,95)
+	_fit(h,saga.next_step(),p.x+329,p.y+329,590,GOLDEN,h.BODY,20)
 	if saga.assisted():
-		h.words(saga.assistance(),p+Vector2(329,348),20,JADE)
-	h.button("saga_go","В путь",p+Vector2(329,410),409,true,69)
+		h.words(saga.assistance(),p+Vector2(329,355),19,JADE)
+	h.button("saga_go",saga.route_label(),p+Vector2(329,414),476,true,69)
 
 func _trace(h,saga,i:int,p:Vector2):
 	var entry:Array=saga.lead(i)
@@ -278,7 +269,7 @@ func _chapter(h,saga,p:Vector2):
 	var history:bool=saga.view=="diary"
 	var i:int=saga.diary if history else saga.current()
 	var b:int=saga.book(i)
-	h.button("saga_shelf" if not history else "saga_back","Все книги",p+Vector2(165,60),250)
+	h.button("saga_shelf" if not history else "saga_back","Мои книги",p+Vector2(165,60),250)
 	var head:="%s. %s    ·    Глава %d из %d"%[BOOK.ROMAN[b],BOOK.TITLES[b],i%BOOK.STEPS+1,BOOK.STEPS]
 	_fit(h,head,p.x+640,p.y+29,660,_accent(b),h.BODY,20)
 	_fit(h,BOOK.CHAPTERS[i][0],p.x+640,p.y+78,665,h.IVORY,h.TITLE,44)
@@ -304,7 +295,7 @@ func _chapter(h,saga,p:Vector2):
 
 func _ending(h,saga,p:Vector2):
 	var check:bool=saga.view=="confirm"
-	h.button("saga_shelf","Все книги",p+Vector2(165,60),250)
+	h.button("saga_shelf","Мои книги",p+Vector2(165,60),250)
 	h.words("Эпилог",p+Vector2(640,60),51,h.IVORY,h.TITLE)
 	_plate(h,Rect2(p+Vector2(130,124),Vector2(1020,455)),_accent(8))
 	for n in 9:

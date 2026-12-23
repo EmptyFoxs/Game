@@ -39,6 +39,8 @@ const PARTIES=[
 	["stalker","archer","scout","shaman"],["guard","worker","stalker","archer"]]
 const START=Vector2(0,14)
 var g
+var road=preload("res://chronicle/road.gd").new()
+func _init():road.t=self
 var ai=Ai.new()
 var journal=Journal.new()
 var lock=Lock.new()
@@ -71,6 +73,8 @@ var envoy_hit:=0.
 var guided:=false
 
 func fresh():
+	road.agreed=false
+	road.ingress=Vector2.INF
 	route=0
 	records.clear()
 	index=0
@@ -85,7 +89,7 @@ func fresh():
 	skipped=false
 
 func snapshot()->Dictionary:
-	return {"quest":index,"part":step,"position":base,"gift":gift,"kills":kills,
+	return {"agreed":road.agreed,"ingress":road.ingress if road.ingress.is_finite() else Vector2.ZERO,"quest":index,"part":step,"position":base,"gift":gift,"kills":kills,
 		"solved":solved,"seconds":seconds,"continue":resume_trail,"reward":reward,"skip":skipped}
 
 func restore(i:int):
@@ -101,6 +105,9 @@ func restore(i:int):
 	resume_trail=record.get("continue",false) and index<limit()
 	reward=record.get("reward",false) and step==PARTS
 	skipped=record.get("skip",false)
+	road.agreed=index<limit() and (step>0 or resume_trail or record.get("agreed",false))
+	var at=record.get("ingress")
+	road.ingress=at if at is Vector2 and at!=Vector2.ZERO else Vector2.INF
 
 func read_save(cfg:ConfigFile):
 	fresh()
@@ -120,11 +127,12 @@ func write(cfg:ConfigFile):
 		for key in records[i]:cfg.set_value(section,key,records[i][key])
 
 func open_route(i:int):
-	if i<0 or i>3:return
+	if not road.unlocked(i) or resume_trail or active:return
 	if route!=i:
 		records[route]=snapshot()
 		restore(i)
 		resume_trail=false
+		if g.wild.active:g.wild.refresh()
 		g.save_game()
 	g.panel("trail_final" if index>=limit() else ("trail_reward" if reward else "trail_map"))
 
@@ -144,28 +152,19 @@ func set_area(enabled:bool):
 		g.add_child(realm)
 		realm.build(index/4,index)
 
-func back_to_origin():
-	if parent_page=="city" and g.in_city:g.panel("")
-	elif parent_page=="next":
-		resume_trail=false
-		g.town.go_home()
-	else:g.command("title")
-
 func back():
 	match g.page:
-		"trail_routes":
-			if index>=limit():back_to_origin()
-			else:g.panel("trail_map")
-		"trail_map","trail_final":
-			back_to_origin()
+		"trail_map","trail_final":g.panel("title" if parent_page=="title" else "")
 		"trail_lock":lock.press("lock_cancel" if lock.confirm else "lock_skip")
 		"trail_reward":
-			resume_trail=false
-			g.town.go_home()
+			if parent_page=="title":g.panel("title")
+			else:command("trail_claim")
 
 func command(cmd:String)->bool:
-	if cmd=="home" and active:resume_trail=false
-	if cmd=="retry" and active or cmd=="continue" and resume_trail and g.has_save:
+	if cmd=="home" and active and g.page in ["pause","dead"]:
+		road.leave()
+		return true
+	if (cmd=="retry" and active and g.page=="dead") or (cmd=="continue" and resume_trail and g.has_save and g.page=="title"):
 		begin()
 		return true
 	if cmd.begins_with("lock_"):
@@ -179,42 +178,43 @@ func command(cmd:String)->bool:
 	if not g.has_save:return true
 	match cmd:
 		"trail_routes":
-			if g.page in ["trail_map","trail_final"]:g.panel("trail_routes")
+			if g.page in ["trail_map","trail_final"]:open_route(road.next_route())
 		"trail_route0","trail_route1","trail_route2","trail_route3":
-			if g.page in ["trail_map","trail_routes","trail_final"]:open_route(cmd.right(1).to_int())
-		"trail_map":
-			parent_page="city" if g.in_city else "title"
-			if g.in_city:g.save_game()
-			g.panel("trail_final" if index>=limit() else ("trail_reward" if reward else "trail_map"))
+			if g.page in ["trail_map","trail_final"]:open_route(cmd.right(1).to_int())
+		"trail_map","trail_offer":
+			if cmd=="trail_offer" and (g.page!="talk" or not road.guard() or not road.near()):return true
+			if cmd=="trail_map" and g.page not in ["","title"]:return true
+			if g.page!="title" and (active or not (g.in_city or g.wild.active or g.locals.active)):return true
+			parent_page="title" if g.page=="title" else "field"
+			if g.wild.active:g.wild.stop_walk()
+			if g.in_city:g.town.stop()
+			g.panel("trail_final" if index>=limit() else "trail_map")
 		"trail_gift":
 			if g.page=="trail_map":
 				gift=(gift+1)%3
 				g.save_game()
 		"trail_begin":
-			if g.page=="trail_map":begin()
-		"trail_back":back()
-		"trail_town":
-			resume_trail=false
-			g.town.go_home()
+			if g.page=="trail_map" and index<limit():road.depart()
+		"trail_back","trail_town":back()
 		"trail_claim","trail_claim_home":
 			if g.page=="trail_reward" and reward:
 				g.town.earn(xp_reward())
 				g.town.data.silver+=silver_reward()
 				if not skipped:solved+=1
+				if not road.ingress.is_finite():road.ingress=g.wild.center(index/4)+road.ENTRY[index%4]
 				index+=1
 				step=0
 				base=START
 				skipped=false
 				reward=false
-				resume_trail=cmd=="trail_claim" and index<limit()
-				parent_page="next"
-				if index>=limit():g.town.last_home=true
-				g.save_game()
-				if cmd=="trail_claim_home":g.town.go_home()
-				elif index>=limit():
+				road.agreed=false
+				road.leave()
+				if index>=limit():
 					g.sound.play("win")
 					g.panel("trail_final")
-				else:g.panel("trail_map")
+				elif route==0 and index in road.UNLOCK:
+					g.note("Открыта новая история   ·   Кампания → Другая весть",4.)
+				else:g.note("Следующая весть   ·   "+road.goal(),4.)
 		"trail_go","trail_pin":
 			if g.page=="" and active and cleared and not done:
 				guided=not guided
@@ -230,6 +230,10 @@ func silver_reward()->int:
 
 func begin():
 	if index>=limit():return
+	road.agreed=true
+	g.wild.saved=false
+	g.locals.saved=false
+	g.town.last_home=false
 	resume_trail=true
 	parent_page="next"
 	g.save_game()

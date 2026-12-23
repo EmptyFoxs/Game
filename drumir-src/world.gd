@@ -240,7 +240,7 @@ func load_profile():
 
 func emit_event(kind:String,region:int,detail:String=""):
 	if has_save:
-		gear.temper.gain(gear,kind)
+		gear.temper.gain(gear,kind,region,detail)
 		domain.notify(kind,region,detail)
 		life.signal_event(kind,region,detail)
 		residents.signal_event(kind,region,detail)
@@ -249,9 +249,10 @@ func emit_event(kind:String,region:int,detail:String=""):
 		for service in [expedition,retinue,realm,relics,repute17,guild17]:service.event(kind,region,detail)
 
 func saga_route(kind:String,region:int,detail:String=""):
+	if not has_save or hp<=0 or not saga.targets(kind,region) or saga.detail()!=detail:return
 	tracker.note_saga()
 	locals.route(kind,region,detail)
-	tracker.capture_route()
+	save_game()
 
 func start_siege(region:int,defend:bool):
 	if not has_save or siege.active or region<0 or region>=wild.count() or hp<=0:return
@@ -1317,6 +1318,7 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 		ring(xz(f.node.position),1.25,Color("96f9ec"),.45)
 	amount*=1.+clampf(weapon_bonus,0.,5.)
 	amount*=(1.+crafting.power())*(1.+guild17.opener(f))
+	amount*=gear.runes.attack(gear,f,strong)
 	amount=motion.hit(f,amount,strong)
 	impact.interrupt(f,amount,strong)
 	if roundi(amount)>0:paths.engage()
@@ -1515,6 +1517,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 	hero.react_to_hit(smash)
 	if paths.active()==paths.BASTION:amount*=1.-.04*paths.rank(0)
 	amount=paths.received(amount)*(1.-crafting.armor())*(1.-guild17.mitigation())
+	amount*=gear.runes.guard(gear,smash)
 	amount=relics.guard(amount)
 	motion.kick(incoming,smash,guarded)
 	amount=maxf(1.,roundf(amount*(1.-clampf(armor_bonus,0.,.85))))

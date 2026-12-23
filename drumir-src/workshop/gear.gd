@@ -35,12 +35,14 @@ var help_id:=-1
 var _stats:Array=[0,0,0,0]
 var _models=preload("res://workshop/outfit.gd").new()
 var temper=preload("res://workshop/temper.gd").new()
+var runes=preload("res://workshop/runes.gd").new()
 var _mirror=preload("res://workshop/fitting.gd").new()
 var _panel=preload("res://workshop/bench.gd").new()
 
 func fresh():
 	close()
 	temper.fresh()
+	runes.fresh()
 	materials=[2,1,0,0,0,0]
 	pearls=0
 	made.fill(0)
@@ -61,10 +63,12 @@ func read_save(cfg):
 		var id:=int(cfg.get_value("workshop","equip%d"%i,0))
 		if owns(i,id):worn[i]=id
 	temper.read_save(cfg,self)
+	runes.read_save(cfg)
 	_stats=bonuses(worn)
 
 func write(cfg):
 	temper.write(cfg)
+	runes.write(cfg)
 	for i in 6:cfg.set_value("workshop","stock%d"%i,materials[i])
 	cfg.set_value("workshop","pearls",pearls)
 	for i in made.size():cfg.set_value("workshop","made%d"%i,made[i])
@@ -173,6 +177,12 @@ func close():
 	_mirror.close()
 
 func _change(id:int):
+	# Removing the weapon must not bypass the rune's combat lock.
+	if slot==0 and runes.active>=0 and (rank_of(id)>=2)!=(rank_of(worn[0])>=2):
+		var lock:String=runes.blocked(self)
+		if lock!="":
+			notice=lock
+			return
 	worn[slot]=id
 	_stats=bonuses(worn)
 	apply()
@@ -219,6 +229,7 @@ func command(cmd:String)->bool:
 	elif cmd=="gear_compare":trying=not trying
 	elif cmd=="gear_turn":_mirror.angle=(_mirror.angle+1)%8
 	elif cmd=="gear_turn_back":_mirror.angle=(_mirror.angle+7)%8
+	elif cmd=="gear_runes":runes.open(self)
 	elif cmd=="gear_forge" and (owns(slot,choice()) or tier==made[design(slot,pattern)]+1):temper.begin(self)
 	elif cmd=="gear_wear":
 		trying=true

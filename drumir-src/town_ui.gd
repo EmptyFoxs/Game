@@ -83,7 +83,7 @@ func street():
 	if focus=="":btn="В кварталы"
 	if focus=="gate":btn="К воротам" if in_range=="" else "Выйти"
 	h.words(label,Vector2(s.x-171,s.y-145),19,h.IVORY)
-	h.button("track16_go" if focus=="" else "approach_"+focus,btn,Vector2(s.x-171,s.y-88),256,true,71)
+	h.button("quarter_hud" if focus=="" else "approach_"+focus,btn,Vector2(s.x-171,s.y-88),256,true,71)
 	if t.target!="":
 		h.words("Путь к цели   ·   Стик прервёт движение",Vector2(c.x,s.y-46),18,h.IVORY)
 	elif t.data.patrol==0:
@@ -105,6 +105,8 @@ func overlay():
 		if t.speaker=="smith" and t.data.courier!=1:
 			_smith(t,c)
 			return
+		if t.speaker=="guard" and g.trail.road.guard():
+			h.button("trail_offer","Кампания  ·  За завалом",Vector2(c.x,s.y-466),442,true,66)
 		var info:Dictionary=t.choices()
 		var base:=Vector2(c.x,s.y-221)
 		var panel:=Rect2(base-Vector2(489,194),Vector2(978,388))

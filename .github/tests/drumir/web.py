@@ -3,8 +3,8 @@
 
 python3 -m pip install playwright pillow
 python3 -m playwright install chromium --only-shell
-python3 qa/web.py ./drumir ./screens --route 1
-python3 qa/web.py http://127.0.0.1:8134/ ./screens --size 960x540
+python3 .github/tests/drumir/web.py ./drumir ./screens --route 0
+python3 .github/tests/drumir/web.py http://127.0.0.1:8134/ ./screens --size 960x540 --route 4
 
 CHROME_BIN overrides Playwright's browser path. A directory is served on an
 ephemeral loopback port. A browser cannot send traffic to any other origin.
@@ -72,6 +72,11 @@ class Frame:
         self.map_left = self.cx - area / 2
         self.begin = (self.cx + (round(area * .32) + 22) / 2, self.cy + 267)
         self.campaign = (107, 249)
+        self.guard_offer = (self.cx, self.height - 466)
+        self.gate_exit = (self.cx - 920 / 3, self.height - 99)
+        self.field_tracker = (126, 226)
+        # Read, map and walk share the lower action row of the pinned quest.
+        self.walk_to_passage = (self.cx - 135 + 695 * 5 / 6, self.cy + 176)
         self.tracker = (126, 161)
         self.saga = (self.cx-504, self.cy-209)
         self.close_tracker = (self.cx-460, self.cy+289)
@@ -187,18 +192,21 @@ class Frame:
     def journal(self):
         return self.button(self.begin, 335) and not self.button(self.next, 300)
 
-    def route_point(self, index):
-        return self.map_left + 141, self.cy - 160 + 85 * index
+    def campaign_stage(self, accepted):
+        # A fresh hero has one available story. Its meeting marker is
+        # hollow until the hero accepts the guard's offer in person.
+        if not self.journal():
+            return False
+        r, g, b = self.rgb(self.map_left + 48, self.cy - 155)
+        return (g > 155 and b > 140 and g > r + 25) == accepted
 
-    def selected(self, index):
-        # The selected row has a filled diamond, all other centers are dark.
-        _, row = self.route_point(index)
-        # Half-pixel centers can fall on a dark edge when downscaled to 640x360.
-        x = round((self.map_left + 41) * self.scale)
-        y = round(row * self.scale)
-        pixels = [self.image.getpixel((x + dx, y + dy))[:3]
-                  for dx in (-1, 0) for dy in (-1, 0)]
-        return self.journal() and sum(max(rgb) > 160 and min(rgb) > 58 for rgb in pixels) >= 2
+    def city_dialogue(self, guard):
+        return self.button(self.gate_exit, 290) and self.button(self.guard_offer, 442) == guard
+
+    def pinned_campaign(self):
+        return (self.button((self.cx-27, self.cy-288), 224)
+                and self.button(self.walk_to_passage, 218)
+                and self.bronze_tab((self.cx+427, self.cy+289)))
 
     def mana(self):
         # Health and mana use different offsets. Only the warlock has a mana bar.
@@ -356,10 +364,25 @@ def run(url, folder, size, timeout, route):
                 note('PASS WebGL 2 • hero creation, journal, kit switch, crafting, open world, world map, dungeon routes, return and pause')
                 return
             touch(frame, frame.campaign)
-            frame = wait_frame('05-map', Frame.journal)
-            if route:
-                touch(frame, frame.route_point(route))
-                frame = wait_frame(f'05-route-{route}', lambda f: f.selected(route))
+            frame = wait_frame('05-meeting', lambda f: f.campaign_stage(False))
+            touch(frame, frame.begin)
+            frame = wait_frame('05-guard', lambda f: f.city_dialogue(True))
+            touch(frame, frame.guard_offer)
+            frame = wait_frame('05-offer', lambda f: f.campaign_stage(False))
+            touch(frame, frame.begin)
+            frame = wait_frame('05-accepted-in-city', Frame.city)
+            touch(frame, frame.campaign)
+            frame = wait_frame('05-road', lambda f: f.campaign_stage(True))
+            touch(frame, frame.begin)
+            frame = wait_frame('05-gate', lambda f: f.city_dialogue(False))
+            touch(frame, frame.gate_exit)
+            frame = wait_frame('05-field', Frame.roam)
+            touch(frame, frame.field_tracker)
+            frame = wait_frame('05-pinned-campaign', Frame.pinned_campaign)
+            touch(frame, frame.walk_to_passage)
+            # Arrival opens the entrance panel. Only an explicit second
+            # confirmation at the actual landmark starts the encounter.
+            frame = wait_frame('05-passage', lambda f: f.campaign_stage(True))
             touch(frame, frame.begin)
             battle = wait_frame('06-battle', Frame.battle)
             if battle.mana() < 210:
@@ -374,7 +397,7 @@ def run(url, folder, size, timeout, route):
             touch(shot, (shot.width-57, 51))
             wait_frame('08-pause', Frame.pause)
             check()
-            note('PASS WebGL 2 • hero creation, city, campaign, battle, staff and pause')
+            note('PASS WebGL 2 • hero creation, guard, offer, gate, pinned walk, passage, battle, staff and pause')
         finally:
             browser.close()
 
@@ -384,8 +407,8 @@ def main():
     parser.add_argument('game')
     parser.add_argument('screens', type=Path)
     parser.add_argument('--size', default='640x360')
-    parser.add_argument('--route', type=int, choices=range(5), default=0,
-                        help='0 main campaign, 1 salt marsh, 2 forge, 3 ice, 4 open world')
+    parser.add_argument('--route', type=int, choices=(0, 4), default=0,
+                        help='0 walk the first campaign route, 4 open world and equipment')
     parser.add_argument('--timeout', type=int, default=180, help='maximum seconds per stage')
     args = parser.parse_args()
     with serve(args.game) as url:

@@ -114,10 +114,16 @@ func draw(t,h):
 	_bar(h,origin+Vector2(29,156),686)
 	_paragraph(h,entry.detail,origin+Vector2(28,179),684,111)
 	var actions:=[]
-	if entry.action!="":actions.append(["read",entry.action])
+	if entry.action!="" and (t.choice not in t.LISTS[2] or g.wild.active):actions.append(["read",entry.action])
 	if entry.allow and not entry.done:
-		if point!=null and not g.locals.hostile():actions.append(["map","На карте"])
-		if point!=null:actions.append(["go","Идти"])
+		if point!=null and g.wild.active:actions.append(["map","На карте"])
+		if point!=null and (t.choice!=t.Pin.TRAIL or not g.trail.road.near()):
+			var label:="Идти"
+			if t.choice==t.Pin.SAGA:label=g.saga.route_label() if g.saga.active else "Начать главу"
+			elif t.choice==t.Pin.TRAIL and g.in_city:label="К стражу" if g.trail.road.guard() else "К воротам"
+			elif t.choice==t.Pin.TRAIL and g.locals.active:label="К выходу"
+			elif g.in_city and t.choice not in t.LISTS[0] and t.choice not in t.LISTS[1]:label="К воротам"
+			actions.append(["go",label])
 		elif entry.action=="":actions.append(["go","Продолжить"])
 	var step:float=695./maxi(1,actions.size())
 	for i in actions.size():

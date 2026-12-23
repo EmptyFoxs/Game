@@ -1,6 +1,6 @@
 extends SceneTree
 # Automated player. Counts only unpaused simulation of successful encounters.
-# No teleport, stat overrides in combat, idle intervals or waits for interface.
+# Field journeys are covered in road18. Start each arena at its checkpoint.
 var game
 var HZ:=1./60.
 var fails:=0
@@ -53,7 +53,7 @@ func start():
 		if sprint:game.town.data.prayer=1
 	game.command("trail_map")
 	var t=game.trail
-	if route>0:game.command("trail_route"+str(route))
+	if route>0:t.restore(route)
 	if "branch" in args:
 		game.command("talents")
 		game.command("talent_path"+str((route+job)%2))
@@ -62,11 +62,12 @@ func start():
 	print("class ",job," race ",race," hz ",1/HZ," gear ",best_gear," solve ",solved," sprint ",sprint)
 	var count:=0
 	for mission in range(t.first(),t.limit()):
-		if game.page!="trail_map" or t.index!=mission:
+		if t.index!=mission:
 			print("MAP ERROR ",game.page," ",t.index)
 			quit(1)
 			return
-		game.command("trail_begin")
+		t.road.ingress=game.wild.center(mission/4)+t.road.ENTRY[mission%4]
+		t.begin()
 		await process_frame
 		var splits:=[]
 		var initial:=frames

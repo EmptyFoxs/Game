@@ -21,8 +21,6 @@ var tab:=0
 var choice:=Pin.SAGA
 var area:=0
 var _page_area:=0
-var _route_step:=-1
-var _route_point:=Vector2.INF
 
 func setup(game):
 	g=game
@@ -35,8 +33,6 @@ func fresh():
 	folded=false
 	_minimal_open=false
 	area=0
-	_route_step=-1
-	_route_point=Vector2.INF
 
 func read_save(cfg):
 	fresh()
@@ -54,7 +50,6 @@ func write(cfg):
 func note_saga():
 	if _danger():return
 	pin=Pin.SAGA
-	_route_step=-1
 
 func _city_default()->int:
 	match g.town.objective():
@@ -74,6 +69,7 @@ func active()->int:
 func city_key(id:int)->String:
 	var t=g.town.data
 	match id:
+		Pin.TRAIL:return "guard" if g.trail.road.guard() else "gate"
 		Pin.GUARD:return ["guard","gate","herald","gate"][t.patrol]
 		Pin.SEAL:return ["merchant","smith","priest","merchant","merchant"][t.courier]
 		Pin.SOUL:return "gravekeeper" if t.souls or t.oath else "gate"
@@ -81,7 +77,7 @@ func city_key(id:int)->String:
 
 func quarter()->bool:
 	var s=g.saga
-	return active()==Pin.SAGA and s.active and not s.finished() and not s.ready() and not s.receipt and s.goal()[0]=="city" and s.goal()[1]==0
+	return active()==Pin.SAGA and s.active and not s.finished() and not s.ready() and not s.receipt and g.locals.saga_site()=="quarter"
 
 func _old_trail(id:int)->bool:
 	return (id==Pin.GUARD and g.town.data.patrol==1) or (id==Pin.SOUL and not g.town.data.souls and not g.town.data.oath)
@@ -89,39 +85,15 @@ func _old_trail(id:int)->bool:
 func _dungeon_area()->int:
 	return g.locals.area() if pin==Pin.AUTO else area
 
-func _saga_point():
-	var s=g.saga
-	if s.receipt or s.finished() or s.ready():return null
-	var task:Array=s.goal()
-	var origin:Vector2=g.wild.center(task[1])
-	match task[0]:
-		"dungeon","secret","chest","boss":return origin+g.locals.DEPTH
-		"kill","gather":
-			# The narrative route can spawn a distinct tactical patrol. Prefer
-			# its actual position over the ordinary den while this step lasts.
-			if _route_step==step_key() and _route_point.is_finite():return _route_point
-			if task[0]=="kill":return g.wild.packs.lair(task[1])
-			return origin+g.wild.START
-	return origin+g.locals.DOOR
-
-func step_key()->int:
-	var s=g.saga
-	return s.current()*20+int(s.tracing)*10+s.scout
-
-func capture_route():
-	if pin==Pin.SAGA and g.wild.active and not _danger() and g.wild.travel_target is Vector2:
-		_route_step=step_key()
-		_route_point=g.wild.travel_target
-		g.wild.guarded_route=true
-
 func point(id:=-1):
 	if id==-1:id=active()
 	if id>=Pin.SOULS17:return g.heirs.objective(id).get("point")
 	var w=g.wild
 	var l=g.locals
 	match id:
-		Pin.SAGA:return _saga_point()
-		Pin.TRAIL,Pin.GUARD,Pin.SEAL,Pin.SOUL:return w.center(0)+(Vector2(0,-5) if _old_trail(id) else Vector2.ZERO)
+		Pin.SAGA:return l.saga_world_point()
+		Pin.TRAIL:return g.trail.road.point()
+		Pin.GUARD,Pin.SEAL,Pin.SOUL:return w.center(0)+(Vector2(0,-5) if _old_trail(id) else Vector2.ZERO)
 		Pin.LAND:return w.tales.land_target()
 		Pin.SEA:return w.tales.voyage.target(w.tales)
 		Pin.ORDER:
@@ -164,18 +136,23 @@ func info(id:int)->Dictionary:
 			var name:String=s.lead(i)[1] if s.tracing else s.BOOK.CHAPTERS[i][0]
 			var goal:String=s.short_goal().trim_prefix("Книги · ") if s.active else "Начать главу"
 			var hint:String=s.instructions() if s.active else s.BOOK.INTRO[s.book(i)]
-			if s.active and not s.receipt and not s.ready() and s.goal()[0]=="city":
-				goal="К воротам · "+s.where()
-				if g.in_city and s.goal()[1]==0:
-					goal="Зайди в кварталы"
-					hint="В кварталах Ясного города тебя ждёт донесение о двух жетонах. Войди и открой главу слева." if i==0 else "Открой «Кварталы города», затем вернись к главе через карточку слева."
+			if s.active and not s.receipt and not s.ready():
+				var key:String=g.locals.saga_site()
+				match key:
+					"quarter":goal="Зайди в кварталы"
+					"gate":goal="К восточным воротам"
+					"exit","backdoor":goal="К выходу"
+					"down":goal="К спуску на ярус ниже"
+					"door":goal="К воротам · "+s.where()
+					"depth":goal="К спуску · "+s.where()
+				hint=s.next_step()+" "+s.instructions()
 			if s.receipt:hint="Награда за главу учтена. Прочитай итог и переходи к следующей главе."
 			elif s.ready():hint="Цель достигнута. Открой главу и реши, что делать дальше."
 			return _data(name,goal,hint,"К главе")
 		Pin.TRAIL:
 			var tr=g.trail
 			var name:String=tr.Story.JOURNEYS[tr.index].name if tr.index<tr.limit() else "Путь пройден"
-			return _data("Кампания",name,"Боевые главы со своими маршрутами, испытаниями и замками. Путь начинается в Ясном городе.","Маршруты" if g.in_city else "",tr.index>=tr.limit())
+			return _data(name,tr.road.goal(),tr.road.hint(),"Кампания",tr.index>=tr.limit())
 		Pin.GUARD:
 			var goal:String=["Расспроси стража","К Старой тропе" if not g.in_city else "Выйди за ворота","К глашатаю за наградой","Шахтёры спасены"][t.patrol]
 			return _data(CITY[0],goal,"Дозору нужна помощь. От стража пройди через восточные ворота и найди Старую тропу у Ясного города. После боя вернись на площадь.","",t.patrol==3)
@@ -220,6 +197,7 @@ func info(id:int)->Dictionary:
 	return _data(d.NAMES[n],"Охота · ур. %d"%d.rank(n,d.cycle()) if d.ready(n) else "Босс повержен",d.COUNTER[n]+"  Побед — %d. После смены стоянки можно выйти на охоту снова."%d.wins[n],"Охота",not d.ready(n))
 
 func caption(id:int)->String:
+	if id==Pin.TRAIL:return "Кампания · "+str(mini(g.trail.index-g.trail.first()+1,g.trail.limit()-g.trail.first()))+"/"+str(g.trail.limit()-g.trail.first())
 	if id==Pin.SAGA:
 		var s=g.saga
 		var i:int=s.current()
@@ -248,7 +226,6 @@ func _pin():
 		g.wild.stop_walk()
 		if g.in_city:g.town.stop()
 		elif g.locals.active:g.locals.stop()
-		_route_step=-1
 	pin=choice
 	if pin in LISTS[5]:area=_page_area
 	if pin in LISTS[2]:g.wild.tales.voyage.selected=pin==Pin.SEA
@@ -258,19 +235,23 @@ func _pin():
 func _danger()->bool:
 	return (g.locals.hostile() and g.locals.danger()) or (g.wild.active and g.wild.danger())
 
+# A pin in a building or a dungeon may only lead to its physical exit.
+# An explicit interaction there is what changes the current scene.
 func _surface()->bool:
 	if g.wild.active:return true
-	if g.locals.hostile():
-		g.note("Сначала вернись на поверхность.")
+	if _danger() or g.siege.active:
+		g.note("Сначала заверши бой.")
 		return false
-	if g.in_city:g.command("world_open")
+	if g.in_city:
+		g.note("У восточных ворот выбери «Открытый мир».")
+		g.town.visit("gate")
 	elif g.locals.active:
-		var w=g.wild
-		w.last_hp=g.hp/g.max_hp
-		w.last_mp=g.mana/g.max_mana
-		w.remaining=g.potions
-		w.enter(w.center(g.locals.region)+w.START,true)
-	return g.wild.active
+		var l=g.locals
+		var key:="backdoor" if l.annex else "exit"
+		if l.sites.has(key):
+			g.note("Подойди и нажми · "+l.sites[key].title,3.)
+			l.walk(l.sites[key].pos)
+	return false
 
 func _action(id:int):
 	if id>=Pin.SOULS17:
@@ -308,19 +289,9 @@ func _go_world(id:int):
 	var dest=point(id)
 	if dest==null:return
 	w.navigate(dest,true)
-	if id==Pin.SAGA:
-		var task:Array=g.saga.goal()
-		if dest==w.center(task[1])+g.locals.DOOR:w.auto_interact="door"+str(task[1])
-		elif dest==w.center(task[1])+g.locals.DEPTH:w.auto_interact="depth"+str(task[1])
-	elif id in LISTS[1] or id==Pin.TRAIL:w.auto_interact="v0_4" if _old_trail(id) else "v0_3"
-	elif id in LISTS[2]:
+	if id in LISTS[2]:
 		var key:String=w.tales._key() if id==Pin.LAND else w.tales.voyage._key()
 		if dest==w.tales.point(key):w.auto_interact="t_"+key
-	elif id in LISTS[5]:w.auto_interact=("vault" if id==Pin.VAULT else "depth")+str(area)
-	elif id in LISTS[3] or id>=Pin.SOULS17:
-		var i:int=w.region(dest)
-		if dest==w.center(i)+g.locals.DOOR:w.auto_interact="door"+str(i)
-		elif dest==w.center(i)+g.locals.DEPTH:w.auto_interact="depth"+str(i)
 
 func route():
 	var id:=active()
@@ -331,17 +302,18 @@ func route():
 		return
 	if id==Pin.SAGA:
 		var s=g.saga
-		if not s.active or s.receipt or s.ready() or s.finished():s.open()
-		elif g.wild.active and s.goal()[0] not in ["kill","gather","siege"]:_go_world(id)
-		else:
-			s.open()
-			s.command("saga_go")
+		s.open()
+		if s.active and not s.receipt and not s.ready() and not s.finished():s.command("saga_go")
 		return
 	if id in LISTS[1] and g.in_city:
 		g.town.visit(city_key(id))
 		return
-	if id==Pin.TRAIL and g.in_city:
-		g.command("trail_map")
+	if id==Pin.TRAIL:
+		var tr=g.trail
+		if tr.index>=tr.limit() or tr.road.near():g.command("trail_map")
+		else:
+			tr.parent_page=""
+			tr.road.depart()
 		return
 	if id in LISTS[5] and l.hostile() and area==l.region and l.vault==(id==Pin.VAULT):
 		if l.vault or l.annex:l.lead()
@@ -357,9 +329,8 @@ func route():
 
 func _map():
 	g.panel("")
-	if choice in LISTS[1] and g.in_city:g.panel("journal")
-	elif g.locals.hostile():g.command("guide_open")
-	elif _surface():
+	if not g.wild.active:route()
+	else:
 		g.command("world_map")
 		g.wild.atlas.command("chart_quest")
 
@@ -384,7 +355,6 @@ func command(cmd:String)->bool:
 	if action=="back":back()
 	elif action=="clear" and pin==choice:
 		pin=Pin.AUTO
-		_route_step=-1
 		g.wild.stop_walk()
 		if g.in_city:g.town.stop()
 		if g.locals.active:g.locals.stop()

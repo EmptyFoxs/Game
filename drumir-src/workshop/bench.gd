@@ -256,6 +256,7 @@ func paint(h,gear,tex):
 	_recipe(h,gear,Rect2(all.end.x-slab,origin.y+76,slab,520),tint)
 	h.button("gear_back","Назад",all.end-Vector2(106,33),208,false,61)
 	h.button("rel15_open","Живое оружие",all.end-Vector2(351,33),251,false,61)
+	h.button("gear_runes",gear.runes.caption(gear),all.end-Vector2(603,33),221,false,61)
 	var info:="Нажми на ресурс вверху, чтобы узнать, где его искать."
 	var color:=PALE
 	if gear.help_id>=0:
@@ -264,8 +265,9 @@ func paint(h,gear,tex):
 	elif gear.notice!="":
 		info=gear.notice
 		color=GOOD
-	if h.BODY.get_string_size(info,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x>size.x-510.:
+	var text_width:=size.x-741.
+	if h.BODY.get_string_size(info,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x>text_width:
 		var mid:=info.find(" ",int(info.length()*.47))
-		_fitted(h,info.left(mid),origin+Vector2(8,633),20,color,h.BODY,size.x-510.,0.)
-		_fitted(h,info.substr(mid+1),origin+Vector2(8,658),20,color,h.BODY,size.x-510.,0.)
-	else:_fitted(h,info,origin+Vector2(8,647),22,color,h.BODY,size.x-510.,0.)
+		_fitted(h,info.left(mid),origin+Vector2(8,633),20,color,h.BODY,text_width,0.)
+		_fitted(h,info.substr(mid+1),origin+Vector2(8,658),20,color,h.BODY,text_width,0.)
+	else:_fitted(h,info,origin+Vector2(8,647),22,color,h.BODY,text_width,0.)

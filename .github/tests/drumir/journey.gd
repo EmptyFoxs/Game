@@ -134,7 +134,14 @@ func start():
 	l._leave()
 	check(l.kind=="city" and l.near("dungeon"),"return to city")
 	for i in [4,7,8,12,29]:
-		g.saga_route("gather",i,"")
+		w.enter(w.center(i)+w.START,true)
+		g.saga.fresh()
+		for chapter in g.saga.BOOK.CHAPTERS:
+			if chapter[3][0]=="gather" and chapter[3][1]==i:break
+			g.saga.answers.append(0 if chapter[4][0]=="vow" else -1)
+		g.saga.active=true
+		g.saga.open()
+		g.command("saga_go")
 		check(w.active and w.auto_interact!="" and w.objs[w.auto_interact].has("slot"),"gather route "+str(i))
 		await process_frame
 	print("JOURNEY ",checks," checks, ",failures," failures")

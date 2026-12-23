@@ -21,7 +21,8 @@ class Expedition:
 	var heirs=preload("res://heirs/hub.gd").new()
 	var hunts14:={"active":false}
 	var build:={"hero_name":"Константин Чернов"}
-	var locals:={"region":0,"kind":"city","active":false}
+	var in_city:=true
+	var locals=preload("res://journey/locations.gd").new()
 	var wild:
 		get:return self
 	var politics:
@@ -37,6 +38,7 @@ class Expedition:
 	var latest:=""
 	func _init():
 		saga.setup(self)
+		locals.setup(self)
 	func panel(where:String):
 		page=where
 	func command(cmd:String):
@@ -179,10 +181,10 @@ func begin():
 	migration()
 	s.open()
 	await snap("shelf")
-	await tap("book8",true)
-	s.command("saga_play")
-	check(not s.active,"locked ninth book")
-	await tap("book0",true)
+	await draw_frame()
+	check(not h.zones.has("saga_book8"),"future books concealed")
+	s.command("saga_book8")
+	check(s.selected==0 and not s.active,"locked ninth book")
 	await tap("play",true)
 	await tap("shelf",true)
 	await tap("pause",true)

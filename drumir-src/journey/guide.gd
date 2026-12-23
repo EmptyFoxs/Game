@@ -40,6 +40,8 @@ func hud(l,h):
 	for f in g.foes:
 		if (not l.vault or fighting) and not f.dead and f.active and (nearby.is_empty() or f.kind=="boss"):nearby=f
 	if not nearby.is_empty():heading=nearby.title
+	var duel:bool=l.kind=="dungeon" and not nearby.is_empty() and nearby.kind=="boss" and fighting
+	if duel:heading=l.hollows.guardian.heading(heading if l.vault else l.Bestiary.DENS[l.region][0])
 	var banner:=Rect2(mid-236,18,472,73)
 	h.draw_colored_polygon(h.bevel(banner,11),DARK)
 	h.rim(banner,11,h.BRASS,Color("483823"))
@@ -54,7 +56,8 @@ func hud(l,h):
 		if l.data.get("mode",0):subheading=l.Plan.MODES[l.data.mode]+"  ·  "+subheading
 		atlas._fit(h,subheading,Vector2(mid,73),430,17,GOLD)
 	else:h.bar(Vector2(mid-169,68),338,float(nearby.hp)/nearby.maximum)
-	if g.notice_time>0 and g.notice!=l.data.title:_tag(h,"",g.notice,Vector2(mid,123),542,h.IVORY)
+	var warning:bool=duel and l.hollows.guardian.hud(l,h,nearby,mid)
+	if not warning and g.notice_time>0 and g.notice!=l.data.title:_tag(h,"",g.notice,Vector2(mid,123),542,h.IVORY)
 	var a:Vector2=g.camera.unproject_position(g.hero.position)
 	for point in l.trail:
 		var b:Vector2=g.camera.unproject_position(g.floor_pos(point,.1))
@@ -177,13 +180,15 @@ func _meeting(l,h):
 	var g=l.g
 	var retreat:bool=l.guide=="retreat"
 	var speaker:bool=l.guide=="companion"
+	var briefing:bool=speaker and l.siege_briefing()
 	var heading:String="Оставить поле боя?" if retreat else l.sites[l.guide].title
 	var location:String=l.w.hub_name(l.region)
 	var text:="Битва закончится поражением. Потери гарнизона и повреждения замка сохранятся. Если падёт оборона, область перейдёт под власть противника."
 	if not retreat:
 		text=g.castbook.description(l.visitor) if speaker else l.sites[l.guide].get("say","")
 	var quest:bool=not retreat and g.saga.active and not g.saga.receipt and g.saga.ready() and g.saga.goal()[1]==l.region and g.saga.goal()[0]==("meet" if speaker else "landmark")
-	if quest and g.saga.tracing:text=g.saga.lead(g.saga.current())[2].replace("{имя}",g.build.hero_name)
+	if briefing:text=g.saga.instructions()+" Если готов, выступаем вместе."
+	elif quest and g.saga.tracing:text=g.saga.lead(g.saga.current())[2].replace("{имя}",g.build.hero_name)
 	elif quest and speaker:text=g.saga.BOOK.CHAPTERS[g.saga.current()][2].replace("{имя}",g.build.hero_name)
 	var box:=Rect2(c+Vector2(-476,-75),Vector2(952,405))
 	h.grad(Rect2(Vector2.ZERO,h.size),Color("06101625"),Color("0610169b"),true)
@@ -197,7 +202,8 @@ func _meeting(l,h):
 	if retreat:h.button("guide_retreat","Отступить",c+Vector2(290,262),265,false,68)
 	else:
 		if speaker:h.button("guide_heroes","Облик героя",c+Vector2(0,262),260,false,68)
-		h.button("guide_saga","Открыть главу" if quest else "Книжная сага",c+Vector2(290,262),267,quest,68)
+		if briefing:h.button("guide_siege","К обороне" if g.saga.detail()=="defend" else "На штурм",c+Vector2(290,262),267,true,68)
+		else:h.button("guide_saga","Открыть главу" if quest else "Книжная сага",c+Vector2(290,262),267,quest,68)
 
 func draw(l,h):
 	if l.annex and l.guide in ["lockbox","picking","hinges","chronos"]:

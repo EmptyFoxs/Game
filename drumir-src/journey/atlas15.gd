@@ -82,6 +82,9 @@ func draw(h,_unused=null):
 		h.words("›",p+Vector2(258,-3),43,c)
 	for i in 9:
 		var b:=Rect2(o+Vector2(7+i*102,644),Vector2(94,5))
+		if i>book:
+			h.draw_rect(b,Color("384047"))
+			continue
 		h.zones["atlas15_volume_"+str(i)]=Rect2(b.position-Vector2(0,49),Vector2(94,62))
 		var c:=Color(BOOK.COLORS[i])
 		h.draw_rect(b,c.darkened(.72))

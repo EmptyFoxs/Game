@@ -27,6 +27,21 @@ func walk():
 		if l.trail.is_empty() or g.page!="":return
 		g.step(.0333333)
 
+func direct():
+	s.open()
+	var here:Vector3=g.hero.position
+	var owner:bool=l.active
+	var place:String=l.kind
+	g.command("saga_go")
+	check(here==g.hero.position and l.active==owner and place==l.kind,"book only marks a walk")
+
+func visit():
+	var expected:String=l.saga_site()
+	direct()
+	walk()
+	check(not s.ready() and l.near(expected) and l.nearest()==expected,"manual arrival "+expected)
+	g.command("nearby")
+
 func dungeon(event:String):
 	check(l.kind=="dungeon" and l.active,"entered")
 	if not l.active:return
@@ -35,8 +50,7 @@ func dungeon(event:String):
 		for f in g.foes:
 			if not f.dead:g.damage_foe(f,999999.,Vector2.RIGHT)
 		if s.ready():break
-		l._approach("down" if event=="boss" else event)
-		walk()
+		visit()
 		if s.ready() or event!="boss":break
 		check(l.level==floor_id+1,"next level")
 		if l.level!=floor_id+1:break
@@ -107,12 +121,17 @@ func begin():
 		if event in ["secret","chest","boss"]:
 			# Also exercise a saved character who has already looted this place.
 			for floor_id in 4:l.marks["%d/%d/%s"%[i,floor_id,event]]=true
-		s.open()
-		if not s.ready():g.command("saga_go")
+		# Independent fixtures start inside the target district or outside at
+		# the regional trailhead. saga18 covers uninterrupted cross-area travel.
+		if event in ["kill","gather"]:
+			w.enter(w.center(i)+w.START,true)
+			direct()
+		elif event in l.CAVE_GOALS:l.enter(i,"dungeon")
+		else:l.enter(i,"city")
 		g.invulnerable=640.
 		match event:
 			"meet","landmark","room","city","dungeon":
-				if not s.ready():walk()
+				if not s.ready():visit()
 				if event=="meet":
 					check(l.visitor==chapter[1] and l.sites.has("companion"),"speaker")
 					check(g.page=="district" and l.guide=="companion","conversation")
@@ -120,6 +139,9 @@ func begin():
 			"secret","chest","boss":dungeon(event)
 			"kill","gather":outside(i,event)
 			"siege":
+				visit()
+				check(not g.siege.active and l.siege_briefing(),"confirm at commander")
+				g.command("guide_siege")
 				check(g.siege.active and g.siege.defending==(s.detail()=="defend"),"battle")
 				var assist=g.siege.support
 				check(assist.speaker==s.speaker() and not assist.plan.is_empty(),"book companion")

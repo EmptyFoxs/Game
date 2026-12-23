@@ -1,4 +1,4 @@
-"""Create a 0.16.0 hero and verify an in-place Android update and world entry."""
+"""Create a 0.17.0 hero and verify an in-place Android update, saved build and campaign."""
 from pathlib import Path
 import subprocess
 import sys
@@ -66,7 +66,19 @@ def create_hero(prefix):
     for number in [1, 2, 3]:
         frame = screen(f"{prefix}-creator-{number}", lambda f: f.creation(number), 140)
         tap(frame, frame.next)
-    screen(prefix+"-city", Frame.city)
+    city = screen(prefix+"-city", Frame.city)
+    # Bind a passive on the previous APK. A fresh replacement hero must not
+    # satisfy the migration test just by having a Continue button.
+    tap(city, city.skill_book)
+    paths = screen(prefix+"-paths", Frame.paths)
+    tap(paths, paths.first_path)
+    selected = screen(prefix+"-selected-path", Frame.trait_tab)
+    tap(selected, selected.passives)
+    book = screen(prefix+"-passives", Frame.passive_book)
+    tap(book, book.first_trait)
+    saved = screen(prefix+"-bound-trait", Frame.trait_set)
+    tap(saved, saved.close_skills)
+    screen(prefix+"-after-trait", Frame.city)
     time.sleep(2)
     adb("shell", "am", "force-stop", package)
 
@@ -88,6 +100,27 @@ def class_trials(f):
             not f.button((f.cx+451, f.cy+293), 311))
 
 
+def campaign(f, accepted=False):
+    # The first of the four route diamonds is hollow at the meeting and
+    # jade after accepting. Sample its centre, clear of the antialiased rim.
+    if not f.journal():
+        return False
+    r, g, b = f.rgb(f.map_left + 48, f.cy - 155)
+    completed = g > 155 and b > 140 and g > r + 25
+    return completed == accepted and f.bronze_tab(campaign_back(f))
+
+
+def campaign_back(f):
+    width = min(f.width - 84, 1340)
+    return f.map_left + round(width * .32) / 2, f.cy + 274
+
+
+def guard_dialogue(f):
+    # Campaign offer above the conversation and a separate Open World choice.
+    return (f.button((f.cx, f.height - 466), 442)
+            and f.button((f.cx - 920 / 3, f.height - 99), 290))
+
+
 def run():
     assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
     adb("shell", "wm", "size", "540x960")
@@ -102,21 +135,21 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 24)
+    install_and_launch("previous.apk", 25)
     create_hero("previous")
-    # Keep app data intact on upgrade. The new season must open the creator
-    # once, then load its own hero normally on every subsequent launch.
-    install_and_launch("game.apk", 25)
-    create_hero("new-season")
-    launch()
+    # No data wipe, creator or profile import on the new build.
+    install_and_launch("game.apk", 26)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
 
-    title = screen("restart-continue", lambda f: f.button(resume(f), 352) and
-                   f.button((f.width - 229, f.height - 226), 346), 140)
-    tap(title, resume(title))
-    city = screen("season-hero", Frame.city)
+    def continue_hero(prefix):
+        title = screen(prefix+"-continue", lambda f: f.button(resume(f), 352) and
+                       f.button((f.width - 229, f.height - 226), 346), 140)
+        tap(title, resume(title))
+        return screen(prefix+"-city", Frame.city)
+
+    city = continue_hero("upgrade")
     # Check touch targets on mobile independently of Godot test scripts.
     # The centered cards use virtual canvas coordinates for wide screens.
     def chronicles(f):
@@ -157,13 +190,9 @@ def run():
     tap(track_story, track_story.close_tracker)
     city = screen("after-journal", Frame.city)
     tap(city, city.skill_book)
-    path = screen("paths", Frame.paths)
-    tap(path, path.first_path)
-    selected = screen("selected-path", Frame.trait_tab)
+    selected = screen("migrated-path", Frame.trait_tab)
     tap(selected, selected.passives)
-    book = screen("passives", Frame.passive_book)
-    tap(book, book.first_trait)
-    saved = screen("first-passive", Frame.trait_set)
+    saved = screen("migrated-passive", Frame.trait_set)
     tap(saved, saved.kits)
     kits = screen("kit-selector", lambda f: f.kit_page(0))
     tap(kits, kits.enable_second)
@@ -182,6 +211,25 @@ def run():
     bag = screen("bag-return", Frame.bag_open)
     tap(bag, bag.close_bag)
     city = screen("city-return", Frame.city)
+    # Walk to the guard in the city. The journal must not start a fight.
+    tap(city, city.campaign)
+    route = screen("campaign-meeting", campaign)
+    tap(route, route.begin)
+    screen("campaign-walk", lambda f: f.city() or guard_dialogue(f))
+    guard = screen("campaign-guard", guard_dialogue)
+    tap(guard, (guard.cx, guard.height - 466))
+    offer = screen("campaign-offer", campaign)
+    tap(offer, offer.begin)
+    screen("campaign-accepted", Frame.city)
+    # The meeting should stay complete after a cold launch without a
+    # forced arena entry or a second conversation.
+    adb("shell", "am", "force-stop", package)
+    launch()
+    city = continue_hero("restart")
+    tap(city, city.campaign)
+    road = screen("campaign-road", lambda f: campaign(f, accepted=True))
+    tap(road, campaign_back(road))
+    city = screen("campaign-return", Frame.city)
     tap(city, city.wild)
     world = screen("open-world", Frame.roam, 150)
     tap(world, world.radar)
@@ -195,7 +243,7 @@ def run():
     tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.16.0 -> 0.17.0, fresh season, resume new hero, chronicles, expeditions, journal, inheritance, class trials, passive slots, kit switch, city, bag, crafting, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.17.0 -> 0.18.0, saved hero and passive, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

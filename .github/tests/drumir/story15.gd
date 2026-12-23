@@ -12,7 +12,8 @@ var errors:=0
 class World:
 	var saga=Saga.new()
 	var page:="saga"
-	var locals:={"active":false,"region":0,"kind":"city"}
+	var in_city:=true
+	var locals=preload("res://journey/locations.gd").new()
 	var expedition:={"beacon":false,"cache":false,"rescued":false}
 	var build:={"hero_name":"Добрыня"}
 	var route:=[]
@@ -212,16 +213,23 @@ func check_live():
 		var task:Array=s.goal()
 		var kind:String=task[0]
 		turns[kind]=turns.get(kind,0)+1
-		if not s.ready():game.command("saga_go")
+		var l=game.locals
+		if kind in l.FIELD_GOALS:game.wild.enter(game.wild.center(task[1])+game.wild.START,true)
+		elif kind in l.CAVE_GOALS:l.enter(task[1],"dungeon")
+		else:l.enter(task[1],"city")
 		if not s.ready():
-			match kind:
-				"kill","gather":outdoor(task)
-				"secret","chest":
-					for f in game.foes:
-						if not f.dead:game.damage_foe(f,999999.,Vector2.RIGHT)
-					game.locals._approach(kind)
-					walk_to_goal()
-				_:walk_to_goal()
+			if kind in ["secret","chest"]:
+				for f in game.foes:
+					if not f.dead:game.damage_foe(f,999999.,Vector2.RIGHT)
+			var here:Vector3=game.hero.position
+			s.open()
+			game.command("saga_go")
+			check(game.hero.position==here,"trace starts in place")
+			if kind in l.FIELD_GOALS:outdoor(task)
+			else:
+				walk_to_goal()
+				check(not s.ready() and l.nearest()==l.saga_site(),"trace needs action")
+				game.command("nearby")
 		check(s.ready(),"incomplete "+str(task)+" in "+str(game.locals.kind))
 		await process_frame
 	game.queue_free()
@@ -235,6 +243,7 @@ func _initialize():
 		call_deferred("check_live")
 		return
 	game=World.new()
+	game.locals.setup(game)
 	s=game.saga
 	s.setup(game)
 	s.open()
