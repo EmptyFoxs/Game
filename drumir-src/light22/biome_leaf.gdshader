@@ -23,17 +23,17 @@ void vertex() {
 	float far_shrink = smoothstep(12.,16.35,distance(root.xz,walker));
 	VERTEX = mix(VERTEX,root-vec3(0.,.17,0.),far_shrink);
 	axis = NORMAL;
-	// Chromatic vertex colours are reserved for stems and pollen.
-	vec3 bed = COLOR.g>COLOR.b*1.2 ? vec3(1.) : INSTANCE_CUSTOM.rgb;
-	vec3 petals = mix(vec3(.97,.73,.39),vec3(.84,.66,.98),.5+.5*sin(root.x*2.5+root.z*3.7));
-	hue = COLOR.rgb*mix(petals,bed,smoothstep(.18,.53,dot(bed,vec3(.31,.57,.12))));
-	if(!leaves && COLOR.g<COLOR.b*1.2)hue=max(hue,petals*.64);
+	// Keep the light-facing normal for both sides of the thin petals.
+	vec3 petals=mix(vec3(.94,.72,.37),vec3(.83,.64,.97),.5+.5*sin(root.x*2.5+root.z*3.7));
+	float crown=smoothstep(.26,.35,height);
+	vec3 stalk=mix(vec3(.213,.337,.068),vec3(.465,.613,.187),UV.y);
+	hue=mix(stalk,petals*(.78+.22*UV.y),crown);
+	axis=normalize(vec3(axis.x,.96,axis.z));
 	if(leaves) {
 		float pattern=.47+.32*sin(root.x*.79+root.z*.61)+.16*sin(root.z*5.3-root.x*3.6);
 		float grad=smoothstep(.0,1.,UV.y);
 		vec3 albedo=mix(base_tone,tip_tone,clamp(pattern*.65+grad*.33,0.,1.));
 		hue=mix(albedo,max(albedo*.68,INSTANCE_CUSTOM.rgb),.34)*(.55+.48*grad);
-		axis=normalize(vec3(axis.x,.96,axis.z));
 	}
 	if (!OUTPUT_IS_SRGB) hue *= hue;
 }
@@ -42,7 +42,7 @@ void fragment() {
 	float edge = smoothstep(.72,1.,abs(UV.x));
 	vec3 col = hue*(1. + rib*.126 - edge*.117);
 	ALBEDO = col;
-	EMISSION = col*(leaves?.145:.088);
+	EMISSION = col*(leaves?.145:.175);
 	NORMAL = normalize(mat3(VIEW_MATRIX) * normalize(axis));
 	ROUGHNESS = .76;
 	SPECULAR = .17;
