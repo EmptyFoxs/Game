@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1416">
-<meta name="description" content="Сравни две версии света и детализации в одной и той же сцене «Эха Друмира». Интерактивное превью графики к выпуску 0.22.0.">
+<meta name="description" content="Сравни графику «Ретро», «Средняя» и «Ультра» на одних и тех же сценах «Эха Друмира». Интерактивное превью графики к выпуску 0.22.0.">
 <title>Свет Друмира · Сравнение графики</title>
 <link rel="icon" href="index.icon.png">
 <style>
@@ -76,77 +76,143 @@ header{height:60px}.brand{font-size:19px}.expand span{display:none}.expand{justi
 #plan{padding-top:27px;margin-top:27px}.over{letter-spacing:.15em;font-size:10px}
 }
 @media(orientation:landscape) and (max-height:510px){.mast,header{display:none}.tools{margin:4px 0 5px;gap:4px}.expand{justify-content:center;min-width:42px}.expand span{display:none}.choose{gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.choose button{font-size:13px;white-space:nowrap;min-height:36px;padding:7px 11px}main{width:96%}#stage:not(.wide) .frame{width:min(100%, calc((100dvh - 60px)*1.7777));margin:auto;aspect-ratio:16/9}.label{top:10px;font-size:12px;padding:5px 9px}}
-</style>
-</head>
-<body>
-<header><a class="brand" href="./"><svg viewBox="0 0 36 42" aria-hidden="true"><path d="M18 1 32 19 18 41 4 19Z M18 6 22 18 31 19 22 21 18 35 14 21 5 19 14 18Z M18 12v16"/></svg>Эхо Друмира</a><a href="./">К игре <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></header>
-<main>
+
+.mast{margin:24px 0 21px}.mast p{max-width:475px;width:46%}
+header{height:64px}h1{font-size:clamp(39px,5vw,68px)}
+.demo{display:inline-flex;align-items:center;gap:9px;background:#eac082;color:#1c1811;font-weight:650;min-height:44px;padding:8px 17px;border-radius:4px;line-height:1.15;font-size:15px}
+.demo:hover{background:#ffdaa1;color:#181a16}.demo svg{fill:currentColor;stroke:none;width:16px;height:16px}
+.top{display:flex;gap:22px;align-items:center}
+.tools{margin-bottom:8px}.choose{gap:6px}.choose button{padding-inline:13px}
+.choose button:last-child{color:#9ae4d8;border:1px solid #386962}
+.choose button:last-child[aria-pressed=true]{background:#193d3a;color:#d0fcf1;border-color:#8dc9ba}
+.modes{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 12px}
+.modes small{font-size:14px;display:inline-block;margin-right:10px}
+.modes label{display:flex;align-items:center;gap:0}
+.modes label:last-child{flex-direction:row-reverse}.modes label:last-child small{margin:0 0 0 10px}
+select{background:#142529;border:1px solid #60736c;color:#f4e6cc;border-radius:4px;min-height:42px;font-size:16px;padding:5px 10px;cursor:pointer;min-width:145px}
+#second{color:var(--gold)}#reset{font:14px system-ui;color:var(--soft);border-bottom:1px dotted #90adb1;padding-block:4px}
+#reset:hover{color:#fff}
+.playmore{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:25px;gap:16px;padding-top:20px}
+.playmore p{max-width:810px}.playmore a{white-space:nowrap}
+.over{margin-bottom:7px} .label{letter-spacing:.01em}
+#plan{margin-top:26px}h2{margin:0 0 24px}.bar{min-height:52px}
+#caption{max-width:750px}.actions button{min-width:88px}
+@media(max-width:1050px){.expand span{display:none}.choose button{padding-inline:10px}.expand{min-width:42px;justify-content:center}.mast p{font-size:15px}}
+@media(max-width:850px){.mast p{width:100%;max-width:none}.mast{margin:20px 0 14px;gap:8px}.playmore{align-items:start;flex-direction:column}.bar{gap:12px}.choose{gap:5px}.modes{gap:8px}.modes small{display:none}.actions button{min-width:0}.top{gap:15px}header{height:60px}}
+@media(max-width:570px){.mast{margin-top:16px}.mast p{font-size:14px}h1{font-size:41px}.top a:first-child{display:none}.brand{font-size:18px}.top .demo{font-size:14px;padding:6px 11px;min-height:39px}.over{font-size:10px;margin-bottom:4px}.choose button{padding:5px 8px;min-height:36px}.tools{margin-bottom:10px}select{min-width:0;padding-inline:7px;width:100%;font-size:15px}.modes label{flex:1;min-width:0}.modes{gap:6px;margin-bottom:10px}#reset{font-size:12px}.bar{margin-top:12px}.actions button{padding-inline:6px}.frame .label{font-size:11px}}
+@media(orientation:landscape) and (max-height:510px){main{width:98%}.modes{width:96%;margin:0 auto 5px}.modes small{display:block}.tools{margin:4px 0}.choose button{padding-inline:8px;min-height:34px}select{min-height:33px;font-size:14px;padding-block:2px}.expand{min-height:36px;min-width:40px}#stage:not(.wide) .frame{width:min(100%,calc((100dvh - 90px)*1.7778));aspect-ratio:16/9}.bar{margin-top:9px}.demo{padding:6px 11px}}
+</style><body>
+<header><a class="brand" href="./"><svg viewBox="0 0 36 42" aria-hidden="true"><path d="M18 1 32 19 18 41 4 19Z M18 6 22 18 31 19 22 21 18 35 14 21 5 19 14 18Z M18 12v16"/></svg>Эхо Друмира</a><div class="top"><a href="./">К игре</a><a class="demo" href="try-light.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 12 5 21Z"/></svg>Проба в 3D</a></div></header><main>
 <section class="mast"><div><div class="over">Превью графики · 0.22.0</div><h1>Свет <em>Друмира</em></h1></div>
-<p>Передвинь разделитель пальцем или мышью. Слева — нынешний вид мира, справа — прототип. Оба кадра сняты в Godot с одной точки.</p></section>
+<p>Выбери место и два режима. Потяни разделитель пальцем или мышью. Для сравнения теней открой «Тени».</p></section>
 <div class="tools"><div id="places" class="choose" role="group" aria-label="Выбери место"></div>
 <button class="expand" id="expand" aria-label="Развернуть сравнение"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg><span>Во весь экран</span></button></div>
+
+<div class="modes">
+<label><small>Слева</small><select id="first" aria-label="Режим слева"></select></label>
+<button id="reset">Поровну</button>
+<label><small>Справа</small><select id="second" aria-label="Режим справа"></select></label>
+</div>
 <section id="stage" aria-label="Сравнение графики"><div class="frame" id="frame">
-<img src="v21/square-after.webp" alt="" id="after" width="1440" height="810">
-<img src="v21/square-before.webp" alt="" id="before" width="1440" height="810">
-<div class="label past">Было</div><div class="label future">Станет · 0.22</div>
+<img src="v22/hero-ultra.webp" alt="" id="after" width="1440" height="810">
+<img src="v22/hero-retro.webp" alt="" id="before" width="1440" height="810">
+<div class="label past">Ретро</div><div class="label future">Ультра</div>
 <div class="line"><div class="knob"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m11 10-6 6 6 6m10-12 6 6-6 6M16 8v16"/></svg></div></div>
-<input type="range" min="0" max="100" step="1" value="50" id="split" aria-label="Доля исходной графики слева" aria-describedby="caption">
+<input type="range" min="0" max="100" step="1" value="50" id="split" aria-label="Доля изображения слева" aria-describedby="caption">
 <div id="wait" role="status" hidden></div></div>
 <button id="close" aria-label="Свернуть сравнение"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></section>
 <div class="bar"><p id="caption" aria-live="polite"></p><div class="actions" role="group" aria-label="Режим сравнения">
-<button data-n="100">Было</button><button data-n="50">Поровну</button><button data-n="0">Станет</button></div></div>
+<button data-n="100">Ретро</button><button data-n="50">Поровну</button><button data-n="0">Ультра</button></div></div>
 <noscript>Для сравнения кадров включи JavaScript.</noscript>
-<section id="plan"><div class="over">План на 0.22.0</div><h2>Как изменится мир</h2>
-<div class="plans"><div><h3>Свет и расстояние</h3><p>Добавим мягкие тени там, где предметы соприкасаются с землёй. Вдали появится дымка, а свет фонарей и солнца получит мягкое свечение. В план входит освещение всех 36 областей.</p></div>
-<div><h3>Земля под ногами</h3><p>Вблизи камеры станут заметнее трава, отдельные цветы и мелкие детали камня. Для лесов, побережья и сухих земель подберём разные растения. Дороги и входы должны оставаться хорошо видны.</p></div>
-<div><h3>Графика на телефоне</h3><p>Новые эффекты сначала проверим в режиме «Высокая». В «Балансе» сократим дальность мелких деталей, в «Ретро» сохраним простой свет. Итоговое качество будет зависеть от частоты кадров и нагрева на Android.</p></div></div>
-</section>
-</main><footer><small>EmptyFoxs · Экспериментальная графика для 0.22.0</small><a href="legends.html#legacy">Что вошло в 0.21.0 →</a></footer>
+
+<div class="playmore"><p>Кадры сняты с одной точки в Godot. Чтобы проверить тени в движении, запусти пробу с временным героем. На выбор доступны 36 областей, их города и подземелья.</p>
+<a id="visit" class="demo" href="try-light.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 12 5 21Z"/></svg>Попробовать в 3D</a></div>
+<section id="plan"><div class="over">План на 0.22.0</div><h2>Что меняется в графике</h2>
+<div class="plans"><div><h3>Ретро</h3><p>Знакомые модели и материалы с облегчённой отрисовкой. Уменьшены ореолы фонарей и яркость белых поверхностей. Подойдёт для долгой игры от батареи.</p></div>
+<div><h3>Средняя</h3><p>Под предметами видны мягкие тени. Вблизи появляются полевые цветы и трава. На светлых досках, льду и камне сохраняется рисунок поверхности.</p></div>
+<div><h3>Ультра</h3><p>Объёмные наплечники и застёжки, тканевый узор, камни с мхом, более тонкая хвоя и листва. На переправе у каждой доски появились края и крепления.</p></div></div>
+<h3 style="margin-top:28px">Тени настраиваются отдельно</h3>
+<p>В пробе открой «Пауза» → «Экран и управление» → «Динамические тени». В режиме «Умеренно» тени видны ближе к герою, «Полные» охватывают дальние объекты. «Выкл.» оставляет небольшую тень под ногами. Автонастройка и экономия заряда могут временно снизить качество.</p>
+<p style="margin-top:16px">Это экспериментальная версия. Перед выпуском предстоит проверить нагрев и частоту кадров на телефонах. Установленная 0.21.0 остаётся без изменений.</p></section>
+</main><footer><small>EmptyFoxs · Превью 0.22.0</small><a href="legends.html#legacy">Что вошло в 0.21.0 →</a></footer>
 <script>
 const scenes=[
-['square','Ясный город','Посмотри на стык бочек и мостовой. Тени подчёркивают основание предметов, а тёплый свет отделяет каменную кладку от прохладных теней.'],
-['wood','Огород','Вокруг огорода появилась трава с полевыми цветами. Сравни тени на грядках и лёгкую дымку за костром.'],
-['forest','Лесная тропа','Посмотри, как свет проходит между кронами. Пучки травы обрамляют тропу и оставляют свободным проход между деревьями.'],
-['shore','Пенный причал','Сравни тени под навесами и на настиле возле паруса. Вдоль торговых рядов появились пучки сухой травы.'],
-['cliffs','Каньон','На красной земле вокруг указателя заметны пучки сухой травы. Сравни, как дымка меняет цвет грунта вдали.'],
-['abbey','Переправа','На подходе к мосту видны цветы и сухие травы. Присмотрись к доскам настила и теням под ногами противников.']
+ ['hero','Герой','Сравни наплечники мага, швы на ткани, застёжку на груди и наручи. За спиной героя меняется кладка ворот.','square'],
+ ['abbey','Переправа','Посмотри на дальний берег, тени под канатами и рисунок досок. В «Ультра» видны отдельные клёпки бочек и головки гвоздей.','bridge'],
+ ['forest','Лес','На верхних ветках заметны отдельные хвойные побеги. Под елями видны округлые камни с мхом и группы растений.','forest'],
+ ['square','Ясный город','Сравни мощение, детали бочек и рельефную кладку у ворот. Свет от фонарей остаётся рядом с источником.','square'],
+ ['wood','Огород','Сравни дощатый короб, растения на грядке и траву вокруг неё.','land&region=4'],
+ ['shore','Причал','На Пенном причале сравни тени от навесов и траву у дорожки к торговым рядам.','land&region=21'],
+ ['cliffs','Каньон','Присмотрись к камням и сухим травам у указателя. На тропе должно остаться место для прохода.','land&region=10'],
+ ['abbey','Тени','Переправа в режиме «Ультра». Здесь меняются только динамические тени. Сравни тени героя, деревьев и столбов на подходе к мосту.','bridge']
 ];
+const modes=[['retro','Ретро'],['medium','Средняя'],['ultra','Ультра']];
+const shade=[['off','Выкл.'],['soft','Умеренно'],['ultra','Полные']];
 const find=id=>document.getElementById(id);
-let request=0;
-function render(value){
- const v=Math.max(0,Math.min(100,Math.round(value)));
- find('split').value=v;find('split').setAttribute('aria-valuetext',v+'% было, '+(100-v)+'% станет');
+const left=find('first'),right=find('second'), range=find('split');
+let request=0,current=-1;
+const applied=['Ретро','Ультра'];
+function render(v){
+ v=Math.max(0,Math.min(100,Math.round(v)));range.value=v;
+ range.setAttribute('aria-valuetext',applied[0]+' '+v+'%, '+applied[1]+' '+(100-v)+'%');
  find('frame').style.setProperty('--split',v+'%');
- document.querySelector('.past').hidden=v<18;
- document.querySelector('.future').hidden=v>72;
+ document.querySelector('.past').hidden=v<20;
+ document.querySelector('.future').hidden=v>78;
 }
-const range=find('split');
-range.addEventListener('input',()=>render(+range.value));
-for(const button of document.querySelectorAll('[data-n]'))button.onclick=()=>render(+button.dataset.n);
-function atPoint(e){const r=range.getBoundingClientRect();render(100*(e.clientX-r.left)/r.width)}
-range.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();range.setPointerCapture(e.pointerId);range.focus({preventScroll:true});atPoint(e)});
-range.addEventListener('pointermove',e=>{if(range.hasPointerCapture(e.pointerId))atPoint(e)});
+function point(e){const r=range.getBoundingClientRect();render(100*(e.clientX-r.left)/r.width)}
+range.oninput=()=>render(+range.value);
+range.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();range.setPointerCapture(e.pointerId);range.focus({preventScroll:true});point(e)};
+range.onpointermove=e=>{if(range.hasPointerCapture(e.pointerId))point(e)};
+find('reset').onclick=()=>render(50);
+for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>render(+b.dataset.n);
 function load(src){const im=new Image();im.src=src;return im.decode().then(()=>im)}
-async function choose(i){
- const [id,title,desc]=scenes[i], token=++request;
- const status=find('wait');status.hidden=false;status.textContent='Загружаем виды…';
- try{
-  const images=await Promise.all(['before','after'].map(key=>load('v21/'+id+'-'+key+'.webp')));
-  if(token!==request)return;
-  ['before','after'].forEach((key,n)=>{find(key).src=images[n].src;find(key).alt=title+(n?' в прототипе':' с текущей графикой')});
-  Array.from(find('places').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
-  find('caption').textContent=desc;status.hidden=true;render(50);
- }catch(e){if(token===request)status.textContent='Кадр не загрузился. Повтори выбор.'}
+const isShade=n=>n===scenes.length-1;
+function fill(select,opts,n){
+ select.replaceChildren(...opts.map(([,name],i)=>new Option(name,String(i),false,i===n)));
 }
-scenes.forEach((v,i)=>{let b=document.createElement('button');b.textContent=v[1];b.onclick=()=>choose(i);find('places').append(b)});
+async function choose(i,restart=true){
+ const [id,title,desc,place]=scenes[i],token=++request, opts=isShade(i)?shade:modes;
+ if(current<0||isShade(i)!==isShade(current)){fill(left,opts,0);fill(right,opts,2)}
+ current=i;
+ const a=+left.value,b=+right.value, state=find('wait');
+ state.hidden=false;state.textContent='Загрузка…';
+ const src=n=>'v22/'+id+'-'+opts[n][0]+'.webp';
+ try{
+  const ims=await Promise.all([load(src(a)),load(src(b))]);
+  if(token!==request)return;
+  find('before').src=ims[0].src;find('after').src=ims[1].src;
+  applied[0]=opts[a][1];applied[1]=opts[b][1];
+  for (const [sel,key,n] of [['.past',100,0],['.future',0,1]]){
+   document.querySelector(sel).textContent=applied[n];document.querySelector('[data-n="'+key+'"]').textContent=applied[n]
+  }
+  Array.from(find('places').children).forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)));
+  find('caption').textContent=desc;
+  find('visit').href='try-light.html?place='+place+'&quality='+(isShade(i)?2:b)+'&shadows='+(isShade(i)?b:1);
+  state.hidden=true;render(restart?50:+range.value);
+ }catch(e){if(token===request)state.textContent='Кадр не загрузился. Повтори выбор.'}
+}
+for(const [i,s] of scenes.entries()){
+ const button=document.createElement('button');
+ button.textContent=s[1];button.onclick=()=>{choose(i);history.replaceState(null,'','#'+(isShade(i)?'shadows':s[0]))};
+ find('places').append(button);
+}
+for(const el of [left,right]){
+ let prev=el.value;
+ el.onfocus=()=>{prev=el.value};
+ el.onchange=()=>{
+   const other=el===left?right:left;
+   if(el.value===other.value)other.value=prev!==''&&prev!==el.value?prev:(el.value==='0'?'2':'0');
+   prev=el.value;choose(current,true);
+ };
+}
 function wide(isWide){
  find('stage').classList.toggle('wide',isWide);document.body.classList.toggle('expanded',isWide);
  document.querySelector('header').inert=find('plan').inert=document.querySelector('footer').inert=isWide;
- for(const node of document.querySelectorAll('.tools,.actions'))node.inert=isWide;
+ for(const node of document.querySelectorAll('.tools,.actions,.modes,.playmore'))node.inert=isWide;
  (isWide?range:find('expand')).focus({preventScroll:true});
 }
 find('expand').onclick=()=>wide(true);find('close').onclick=()=>wide(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('expanded'))wide(false)});
-choose(0);
+const slug=location.hash.slice(1);choose(slug==='shadows'?scenes.length-1:Math.max(0,scenes.findIndex(s=>s[0]===slug)));
 </script>
 </body></html>
