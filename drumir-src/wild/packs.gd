@@ -209,6 +209,8 @@ func _spawn(a:Dictionary,j:int,key:String)->bool:
 		g.aim(f.node,a.dir)
 	else:g.aim(f.node,Vector2.from_angle(f.pack.phase))
 	g.realm.outfit(f,a)
+	if not boss and not story and a.key.begins_with("f") and j==0 and g.watch.night() and n%3!=0:
+		g.watch.night_hunter(f,n)
 	if story:
 		g.ring(spawn,1.42,Color("ffb060"),.8)
 		f.active=true
@@ -334,6 +336,7 @@ func engage(f:Dictionary,dt:float)->bool:
 	var boss:bool=f.kind=="boss"
 	var aggro:=8.4 if boss else (4.55 if a.role=="stag" else 6.7)
 	if a.has("habit"):aggro=Ranges.ALERT[a.habit]
+	if f.get("dusk19",false):aggro+=.8
 	# Give travellers a path past packs in dangerous regions. This
 	# shortens the first sighting only. Provocation or proximity still
 	# initiates a full-strength encounter with normal pursuit.
@@ -341,7 +344,7 @@ func engage(f:Dictionary,dt:float)->bool:
 	var leash:=18. if boss else 24.
 	var over:bool=pos.distance_to(a.home)>leash
 	if not f.active and not _safe and not a.returning and pos.distance_to(w.center(a.region))>=SAFE:
-		if d<aggro and g.clear_path(pos,hero,.14):f.active=true
+		if d<aggro and g.clear_path(pos,hero,.14) and g.watch.sees(f,dt):f.active=true
 	if f.active:
 		a.lost=a.lost+dt if d>12. else 0.
 		if _safe or a.lost>2. or over:
@@ -405,6 +408,7 @@ func kill(f:Dictionary):
 	var loot:=[0,0,0,0,0,0]
 	var primary:int=Book.DROPS[a.role]
 	loot[primary]=2 if a.elite or boss or a.get("guest",false) else 1
+	if f.get("dusk19",false):loot[4]+=1
 	if boss:
 		loot[4]+=2
 		loot[w.resources(a.region)[0]]+=3

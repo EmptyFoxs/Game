@@ -241,6 +241,7 @@ func siege_result(i:int,won:bool,defense:bool):
 		_relation(owner(i),2)
 	guard[i]=3 if defense and won else 1
 	damage[i]=clampi(damage[i]+(20 if won else 45)-(10*rank(owner(i),2) if won else 0),0,100)
+	if defense and not won:g.watch.loss(i)
 	danger[i]=0 if won else 1
 	var outcome:="Удержали крепость" if defense else "Штурм отражён"
 	if owner(i)!=old:outcome="Смена власти"
@@ -283,6 +284,7 @@ func _front():
 			guard[i]=2
 			text="Ворота пали. Теперь правит клан «%s»."%clan(rival)
 		damage[i]=mini(100,damage[i]+20)
+		if owner(i)!=incumbent:g.watch.loss(i)
 		danger[i]=0
 	g.realm.turn_tick(i,owner(i)!=incumbent)
 	_news(w.hub_name(i)+" · "+text)

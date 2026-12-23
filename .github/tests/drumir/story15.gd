@@ -68,7 +68,7 @@ func complete_primary(side:int):
 	for t in 16:
 		if s.receipt:return
 		var e:Array=s.encounter()
-		var pick:int=side if e[0]=="vow" else (0 if e[0]=="read" else s.trials.hint(e,s.state))
+		var pick:int=side if e[0] in ["vow","deed"] else (0 if e[0]=="read" else s.trials.hint(e,s.state))
 		s.command("saga_pick"+str(pick))
 	check(s.receipt,"primary puzzle")
 

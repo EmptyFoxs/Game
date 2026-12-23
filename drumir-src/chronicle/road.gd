@@ -70,7 +70,7 @@ func label()->String:
 	if t.parent_page=="title":return "К герою"
 	if near():
 		if not agreed:return "Принять поручение"
-		return "Продолжить бой" if t.step>0 else "Войти в проход"
+		return "Продолжить путь" if t.step>0 else "Войти в проход"
 	if t.g.in_city:return "Идти к стражу" if guard() else "Идти к воротам"
 	if t.g.locals.active:return "К выходу"
 	return "Идти по следу"

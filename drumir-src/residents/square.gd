@@ -48,4 +48,4 @@ static func tick(town,hero:Vector2,dt:float):
 		var goal:=atan2(d.x,d.y)
 		actor.rotation.y=rotate_toward(actor.rotation.y,goal,dt*3.7)
 		actor.attend(angle_difference(actor.rotation.y,goal),greet,false,key)
-	town.root.get_meta("town_crowd").tick(hero,"",dt)
+	town.root.get_meta("town_crowd").tick(hero,"",dt,town.g.watch.hour())

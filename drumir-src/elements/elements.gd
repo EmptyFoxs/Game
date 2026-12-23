@@ -58,7 +58,7 @@ func command(cmd:String)->bool:
 	if cmd=="elem15_back":
 		g.panel("atlas15")
 	elif cmd.begins_with("elem15_recipe_"):
-		codex.pick=clampi(int(cmd.get_slice("_",2)),0,6)
+		codex.pick=clampi(int(cmd.get_slice("_",2)),0,codex.TITLES.size()-1)
 	elif cmd.begins_with("elem15_flask_"):
 		flask=clampi(int(cmd.get_slice("_",2)),0,2)
 		if g.has_save:g.save_game()
@@ -70,7 +70,16 @@ func draw(h):
 	codex.show_page(h,flask,refill)
 
 func hud(h):
-	if props.items.is_empty() or not g.paths.can_fight():return
+	if not g.paths.can_fight():return
+	for fuse in props.fuses:
+		var top:Vector3=fuse.node.position+Vector3.UP*1.76
+		if not g.camera.is_position_in_frustum(top):continue
+		var point:Vector2=g.camera.unproject_position(top)
+		if not h.in_play_area(point):continue
+		h.draw_circle(point,21.,Color(h.INK,.87),true,-1.,true)
+		h.draw_arc(point,19.,-PI*.5,TAU*fuse.remaining/props.FUSE-PI*.5,24,props.TINT.powder,3.,true)
+		h.words("!",point,22,h.IVORY)
+	if props.items.is_empty():return
 	var near=props.nearest(g.xz(g.hero.position),2.65)
 	if near==null:return
 	var pt:Vector2=g.camera.unproject_position(near.node.position+Vector3.UP*(props.HEIGHT[near.kind]+.36))

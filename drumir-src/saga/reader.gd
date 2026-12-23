@@ -98,29 +98,49 @@ func _left(h,saga,i:int,p:Vector2):
 		_bar(h,p+Vector2(30,363),466)
 		_paragraph(h,"Отдельная цель. Можно вернуться к главе, сохранив оба задания.",p+Vector2(30,383),465,66)
 		return
-	var echo:String=saga.echo(i)
-	if saga.view=="chapter" and saga.scout==3:echo="Разведка завершена. Отряд прошёл без боя."
-	var label:="Ранее в пути"
-	if echo=="" and BOOK.VOICE.has(i):
-		label=ch[1]
-		echo="— "+BOOK.VOICE[i]
-	if saga.view=="chapter" and not saga.receipt and saga.decision<0:
-		var clue:Array=saga.lead(i)
-		label="По следу   ·   "+clue[1]
-		echo=clue[2].get_slice(".",0)+"."
-		if saga.trace_count>=saga.trace_needed():
+	var recorded:bool=saga.view=="diary" or saga.receipt
+	var label:String="Письма домой   ·   "+saga.g.build.hero_name
+	var echo:String=saga.NOTES[i]
+	if not recorded:
+		var memory:String=saga.echo(i)
+		if saga.oath:
+			label="Ты выбрал   ·   "+saga.memory_of(i)
+			echo="Новый путь   ·   "+saga.path(i)[1]
+		elif memory!="":
+			label="Ранее в пути"
+			echo=memory
+		elif BOOK.VOICE.has(i):
+			label=ch[1]
+			echo="— "+BOOK.VOICE[i]
+		elif saga.promise(i)>=0:
+			label="Открыт путь   ·   "+saga.path(i)[1]
+			echo="Ранее ты выбрал «"+saga.memory_of(i)+"»."
+		elif not saga.ready() and saga.decision<0:
+			var lead:Array=saga.lead(i)
+			label="По следу   ·   "+lead[1]
+			echo=lead[2].get_slice(".",0)+"."
+		if saga.trace_count>=saga.trace_needed() and saga.decision<0:
+			label="По следу   ·   "+saga.lead(i)[1]
 			echo="Улика найдена. Реши, кому помочь, пока глава открыта."
-		_bar(h,p+Vector2(30,330),466)
+		if saga.scout==3:
+			label="Донесение"
+			echo="Разведка завершена. Отряд прошёл без боя."
+	_bar(h,p+Vector2(30,330),466)
 	var text:String=ch[2].replace("{имя}",saga.g.build.hero_name)
-	_paragraph(h,text,p+Vector2(30,143),465,190 if not echo.is_empty() else 272)
-	if not echo.is_empty():
-		_fit(h,label,p.x+30,p.y+353,465,c,h.BODY,19,0.)
-		_paragraph(h,echo,p+Vector2(30,378),465,70)
+	if (not recorded and saga.oath) or saga.used_paths.has(i):text=saga.path(i)[2]
+	_paragraph(h,text,p+Vector2(30,143),465,182)
+	_fit(h,label,p.x+30,p.y+353,465,c,h.BODY,19,0.)
+	_paragraph(h,echo,p+Vector2(30,378),465,70)
 
 func _objective(h,saga,p:Vector2):
 	var count:="   %d / %d"%[saga.count,saga.needed()] if saga.goal()[0] in ["kill","gather"] else ""
 	if saga.tracing:
 		h.words("По следу   ·   дополнительная цель",p+Vector2(329,52),23,h.GOLD)
+	elif saga.promise(saga.current())>=0:
+		var can_scout:bool=BOOK.SCOUT.has(saga.current())
+		h.button("saga_fight","Сражение" if can_scout else "Прямой путь",p+Vector2(123 if can_scout else 172,51),188 if can_scout else 278,not saga.oath and saga.scout==0)
+		if can_scout:h.button("saga_scout","Разведка",p+Vector2(320,51),188,saga.scout==1)
+		h.button("saga_oath",saga.path(saga.current())[1],p+Vector2(527 if can_scout else 486,51),206 if can_scout else 286,saga.oath)
 	elif BOOK.SCOUT.has(saga.current()):
 		h.button("saga_fight","Сражение",p+Vector2(190,51),245,saga.scout==0)
 		h.button("saga_scout","Разведка",p+Vector2(468,51),245,saga.scout==1)
@@ -155,6 +175,12 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	if saga.deeds.has(i):
+		var decision:Array=saga.DEEDS[i]
+		var side:int=saga.deeds[i]
+		head=decision[1+2*side]
+		body+=" "+decision[2+2*side]
+	if saga.used_paths.has(i):head=saga.path(i)[1]+"  ·  "+head
 	_fit(h,head,p.x+329,p.y+51,586,h.HIGHLIGHT,h.TITLE,35)
 	_bar(h,p+Vector2(45,93),568)
 	_paragraph(h,body,p+Vector2(45,112),568,134 if saga.traces.has(i) else 180)
@@ -228,9 +254,40 @@ func _lights(h,saga,p:Vector2):
 	h.words("и соседей",p+Vector2(505,270),19,DIM)
 	h.words("по кресту",p+Vector2(505,296),19,DIM)
 
+func _ordeal(h,saga,p:Vector2,e:Array):
+	var board=saga.trials.ordeal
+	var volume:int=saga.book(saga.current())
+	var rows:Array=board.display(e,saga.state)
+	h.words(board.TITLES[volume],p+Vector2(329,36),30,h.HIGHLIGHT,h.TITLE)
+	_paragraph(h,board.RULES[volume],p+Vector2(28,66),602,80)
+	_fit(h,rows[0],p.x+329,p.y+159,598,GOLDEN,h.BODY,21)
+	_fit(h,rows[1],p.x+329,p.y+198,590,JADE,h.BODY,23)
+	var labels:Array=board.labels(e,saga.state)
+	var multi:bool=labels.size()>4
+	var columns:int=3 if multi else labels.size()
+	var width:float=606./columns
+	for n in labels.size():
+		var count:int=columns if n<columns else labels.size()-columns
+		var at:=p+Vector2(329+(n%columns-(count-1)*.5)*width,254+66*floori(float(n)/columns) if multi else 279)
+		var enabled:bool=labels[n] not in ["Сверен","Спасён","На берегу","В ладье"]
+		_tile(h,saga,n,labels[n],at,width-10,61 if multi else 78,enabled)
+	_fit(h,saga.message,p.x+329,p.y+367,590,JADE,h.BODY,18)
+	h.button("saga_reset","Сначала",p+Vector2(191,418),222)
+	h.button("saga_hint","Подсказка",p+Vector2(467,418),222)
+
 func _encounter(h,saga,p:Vector2):
 	var e:Array=saga.encounter()
 	var kind:String=e[0]
+	if kind=="ordeal":
+		_ordeal(h,saga,p,e)
+		return
+	if kind=="deed":
+		h.words("Твоё решение",p+Vector2(329,39),33,h.HIGHLIGHT,h.TITLE)
+		_paragraph(h,e[1],p+Vector2(36,80),586,138)
+		for n in 2:
+			_tile(h,saga,n,e[2+n*2],p+Vector2(329,270+91*n),564,77)
+		h.words("Запись останется в этой истории",p+Vector2(329,431),18,DIM)
+		return
 	h.words("Донесение разведки" if saga.scout==2 else SUBTITLES[kind],p+Vector2(329,38),31,h.HIGHLIGHT,h.TITLE)
 	if kind=="vow":
 		if not saga.rewarded(saga.current()):h.words("Решение повлияет на земли и отношения кланов",p+Vector2(329,83),18,DIM)
@@ -300,13 +357,17 @@ func _ending(h,saga,p:Vector2):
 	_plate(h,Rect2(p+Vector2(130,124),Vector2(1020,455)),_accent(8))
 	for n in 9:
 		h.medallion(p+Vector2(288+88*n,192),28,ICON[n],_accent(n))
-	h.words("Начать новый путь?" if check else saga.ending(),p+Vector2(640,280),45,h.HIGHLIGHT,h.TITLE)
+	var heading:String=[saga.ending(),"Письмо от Миры","Записка Багиры","Почта у окна"][saga.postscript]
+	h.words("Начать новый путь?" if check else heading,p+Vector2(640,280),45,h.HIGHLIGHT,h.TITLE)
 	var body:String="Записи и решения девяти книг заменятся новым прохождением. Герой сохранит уровень, имущество и награды. За повторные главы наград нет." if check else saga.epilogue()
+	if not check and saga.postscript>0:body=saga.last_letter()
 	_paragraph(h,body,p+Vector2(206,331),866,136)
 	if check:
 		h.button("saga_back","Отмена",p+Vector2(432,514),342)
 		h.button("saga_again","Начать заново",p+Vector2(840,514),342,true)
-	else:h.button("saga_repeat","Пройти ещё раз",p+Vector2(640,514),398)
+	else:
+		h.button("saga_postscript",["Ответные письма","Следующее   2 / 3","Следующее   3 / 3","К эпилогу"][saga.postscript],p+Vector2(427,514),372,true)
+		h.button("saga_repeat","Пройти ещё раз",p+Vector2(851,514),372)
 	_footer(h,saga,p)
 
 func draw(h,saga):

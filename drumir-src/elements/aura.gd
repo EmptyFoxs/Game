@@ -206,6 +206,56 @@ func _blast(a,e,low:bool):
 			if e.kind=="ice":
 				a._facet(start-a.right*.083,start+a.right*.083,point+Vector3.UP*.34,WHITE,.8*fade)
 
+# All finishers share the existing additive surface and the single pooled
+# light. The lowest quality setting reduces segments without changing timing.
+func finisher(g,job:int,at:Vector3,tint:Color):
+	if sparks.size()>=20:sparks.pop_front()
+	var source:Vector3=g.hero.position+Vector3.UP*.13 if job==0 else at
+	var end:Vector3=g.hero.cast_origin() if job==1 else at
+	sparks.append({"kind":"finish","job":job,"p":source,"to":end,"time":0.,"life":.47,"col":tint})
+	flash_light(g,source,tint,1.67)
+
+func _finish(a,e,low:bool):
+	var t:=clampf(float(e.time)/e.life,0.,1.)
+	var fade:=1.-smoothstep(.19,1.,t)
+	match e.job:
+		0:
+			# Shield wall. Plates rise on the edge of the push wave.
+			var count:=6 if low else 10
+			var reach:=.24+2.28*(1.-pow(1.-t,3.))
+			var height:=sin(PI*t)*.72+.05
+			for i in count:
+				var axis:=_axis(TAU*i/count+.38*t)
+				var lateral:=axis.cross(Vector3.UP)*(.085+.12*height)
+				var foot:Vector3=e.p+axis*reach
+				var crest:=foot+Vector3.UP*height+axis*.109
+				a._facet(foot,crest-lateral,crest+lateral,e.col,fade*.43)
+				a._ray(crest-lateral,crest+lateral,.043,.043,SUN,fade)
+				a._ray(crest,foot,.066,.01,e.col,fade)
+		1:
+			# Two winding streams carry the sparks back to the staff.
+			var count:=5 if low else 10
+			for side in [-1.,1.]:
+				var prev:Vector3=e.p
+				for i in range(count+1):
+					var u:=clampf(t*1.52-.52*(1.-float(i)/count),.0,1.)
+					var angle:=10.*u+4.*t
+					var drift:Vector3=(a.right*cos(angle)+a.up*sin(angle))*(side*.29*sin(PI*u))
+					var point:Vector3=e.p.lerp(e.to,u)+drift
+					if i>0:a._ray(prev,point,.027,.071,e.col,fade*float(i)/count)
+					if i==count:a._shard(point,a.up,.21,.066,WHITE,fade)
+					prev=point
+		2:
+			# A second, delayed crosscut follows the rapier's actual tip.
+			for side in [-1.,1.]:
+				var u:=clampf(t*1.28-(.14 if side>0. else 0.),0.,1.)
+				var axis:Vector3=(a.up+a.right*side).normalized()
+				var tip:Vector3=e.p+axis*(smoothstep(0.,.61,u)*2.22-1.11)
+				var tail:Vector3=e.p+axis*(smoothstep(.21,1.,u)*2.22-1.11)
+				a._ray(tail,tip,.01,.129,e.col,fade)
+				a._shard(tip,a.right,.206,.055,WHITE,fade)
+				if not low:a._shard(tip,a.up,.301,.048,e.col,fade)
+
 func paint(g,a,low:bool,zones:Array):
 	if sparks.is_empty() and zones.is_empty():return
 	a.stroke_lane=2.
@@ -216,5 +266,6 @@ func paint(g,a,low:bool,zones:Array):
 	for e in sparks:
 		if g.hero.position.distance_squared_to(e.p)>324.:continue
 		if e.kind=="arc":_discharge(a,e,low)
+		elif e.kind=="finish":_finish(a,e,low)
 		else:_blast(a,e,low)
 	a.stroke_lane=0.

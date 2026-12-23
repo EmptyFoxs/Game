@@ -36,6 +36,10 @@ var _elf := -1
 var _dwarf := -1
 var _stave_light: OmniLight3D
 var stepped := false
+var sneaking:=false
+var finishing:=false
+var _crouch:=0.
+var _lateral_lean:=0.
 var _kind: String
 var _model: Node3D
 var _rig: Skeleton3D
@@ -64,6 +68,7 @@ var _arm_l: int
 var _arm_r: int
 var _cloth_lag:=0.
 var _hit_side:=1.
+var _hit_push:=Vector2.DOWN
 var _taking_step := false
 var _gait_weight := 0.0
 var _stride := 1.16
@@ -164,6 +169,11 @@ func setup(kind: String) -> void:
 	_detail=null
 	_metalwork=null
 	_race=-1
+	_hit_push=Vector2.DOWN
+	_crouch=0.
+	_lateral_lean=0.
+	sneaking=false
+	finishing=false
 	_taking_step=false
 	_walking=false
 	_gait_weight=0.
@@ -365,6 +375,7 @@ func _advance_stride(delta: float, state: String) -> String:
 	_measure(delta,state,was_moving,speed)
 	var step_size:=sqrt(_model.scale.y/_model.scale.z)
 	var stride:=clampf(.55+speed*.484,.78,3.58)*step_size
+	stride*=1.-_crouch*.18
 	if not was_moving:
 		_stride_phase = .87
 		_stride = stride
@@ -432,10 +443,13 @@ func _balance():
 	# Translate the centre of mass over the supporting leg, then compress
 	# briefly as the last foot accepts weight. Keep a stable eye line.
 	body.x+=cos(rhythm)*(.024-.011*run)*load
-	body.y-=set_down*.034
+	body.y-=set_down*.034+_crouch*.159
+	body.x+=_lateral_lean*.022
 	_rig.set_bone_pose_position(_hips,body)
 	_offset_rotation(_hips,Vector3(0.,sin(rhythm)*.048*load,-.031*cos(rhythm)*load))
-	var lean:=.067*_pitch+.057*run+.127*_slope.y
+	var lean:=.067*_pitch+.057*run+.127*_slope.y+.235*_crouch
+	_offset_rotation(_chest,Vector3(_crouch*.058,0.,-_lateral_lean*.085))
+	_offset_rotation(_head,Vector3(-_crouch*.086,0.,_lateral_lean*.047))
 	_offset_rotation(_spine,Vector3(lean-.041*set_down,_turn*.089,-_turn*.161)*pace)
 	var breath:=.014*breathing*(1.-_gait_weight)
 	_offset_rotation(_chest,Vector3(breath,_turn*.086-.061*sin(rhythm)*load,.036*cos(rhythm)*load)*chest_weight)
@@ -455,7 +469,7 @@ func _sole(roll:float)->Quaternion:
 func _conform_idle(leg:PackedInt32Array,pelvis:Transform3D):
 	var ankle:=_rig.get_bone_global_pose(leg[2]).origin
 	ankle.y=.119+clampf(_slope.dot(Vector2(ankle.x,ankle.z)),-.147,.147)
-	_solve_leg(leg,pelvis,ankle,_sole(0.),smoothstep(.003,.18,_slope.length()))
+	_solve_leg(leg,pelvis,ankle,_sole(0.),maxf(_crouch,smoothstep(.003,.18,_slope.length())))
 
 # During stance the ankle travels by the distance actually covered by the
 # body. A cubic return preserves its velocity at take-off and landing.
@@ -470,6 +484,8 @@ func _plant_leg(leg: PackedInt32Array, phase: float, pelvis: Transform3D, sprint
 	var arc:=sin(PI*swing)
 	var lift:=arc*arc*lerpf(.094,.336,sprint)*(1.+.41*cos(PI*swing))
 	var roll:=arc*(.29+.52*cos(PI*swing))*lerpf(.42,1.,sprint)
+	lift*=1.-.53*_crouch
+	roll*=1.-.41*_crouch
 	var contact:=minf(phase/stance,1.)
 	# Heel-to-toe transfer. Raise the ankle as the foot rolls, so the boot
 	# pivots at its sole instead of pushing its toe through the road.
@@ -506,6 +522,13 @@ func _blend_joint(joint:int,target:Quaternion,weight:float):
 
 func _ground_feet(delta: float, moving: bool) -> void:
 	var gait := 1.0 if moving else 0.0
+	# Lean into a wall slide or a cut across the old heading, then follow
+	# through with the shoulders. IK keeps the planted soles at ground level.
+	var lateral:=_locomotion.x*smoothstep(.39,3.2,_speed) if moving and _state=="run" else 0.
+	_lateral_lean=lerpf(_lateral_lean,lateral,1.-exp(-delta*11.))
+	if _state in ["run","idle"] and not _seated:
+		_crouch=move_toward(_crouch,1. if sneaking else 0.,delta*5.7)
+	else:_crouch=0.
 	_terrain(delta)
 	if _kind == "hero" and _state == "attack":
 		# Retain the leading leg's authored lunge through contact.
@@ -519,7 +542,7 @@ func _ground_feet(delta: float, moving: bool) -> void:
 		_rig.set_bone_pose_rotation(_spine, back * Quaternion(Vector3.RIGHT, -tilt * _gait_weight))
 	_balance()
 	if _gait_weight <= 0.0:
-		if _state=="idle" and not _seated and not _slope.is_zero_approx():
+		if _state=="idle" and not _seated and (_crouch>0. or not _slope.is_zero_approx()):
 			var resting:=_rig.get_bone_global_pose(_hips)
 			for leg in _legs:_conform_idle(leg,resting)
 		return
@@ -527,7 +550,7 @@ func _ground_feet(delta: float, moving: bool) -> void:
 	var bob := cos(TAU * 2.0 * (_stride_phase - .16))
 	var pelvis := _rig.get_bone_pose_position(_hips)
 	var height := lerpf(.79 + .017 * bob, .788 - .049 * bob, sprint)
-	height-=minf(.103,.212*absf(_slope.y)+.082*absf(_slope.x))
+	height-=minf(.103,.212*absf(_slope.y)+.082*absf(_slope.x))+.159*_crouch
 	if _kind != "hero" or _state not in ["attack", "block"]:
 		pelvis.y = lerpf(pelvis.y, height - _rig.get_bone_pose_position(_root).y, _gait_weight)
 		_rig.set_bone_pose_position(_hips, pelvis)
@@ -535,14 +558,21 @@ func _ground_feet(delta: float, moving: bool) -> void:
 	_plant_leg(_legs[0], _stride_phase, frame, sprint)
 	_plant_leg(_legs[1], fposmod(_stride_phase + .5, 1.0), frame, sprint)
 
-func react_to_hit(heavy := false) -> void:
+func react_to_hit(heavy := false,force:=Vector2.ZERO,guarded:=false) -> void:
 	if creature:
 		creature.impact()
 		return
-	_hit_side*=-1.
+	# Rotate the impulse into the body's frame. A shield absorbs most
+	# of the torque. Backstabs pitch the shoulders forwards, side hits
+	# roll them away from the contact rather than alternating randomly.
+	_hit_push=Vector2.DOWN
+	if not force.is_zero_approx():
+		var local:=basis.inverse()*Vector3(force.x,0.,force.y)
+		_hit_push=Vector2(local.x,local.z).normalized()
+	_hit_side=signf(_hit_push.x) if absf(_hit_push.x)>.12 else -_hit_side
 	_flash = .14 if heavy else .101
 	_recoil = .24
-	_strength = .34 if heavy else .18
+	_strength = (.34 if heavy else .18)*(.34 if guarded else 1.)
 
 # The two sockets share a rotation at authored keys. Around frames 21–22
 # the right elbow switches IK branches and interpolating the arm's local
@@ -595,11 +625,12 @@ func _react(delta: float, state: String) -> void:
 		var t := 1.0 - _recoil / .24
 		var kick := _strength * sin(PI * minf(1.0, t * 1.5)) * (1.0 - t)
 		if state not in ["hit", "dead"] and not (_kind == "hero" and state == "attack"):
-			var lean := Quaternion(Vector3.RIGHT,-kick)*Quaternion(Vector3.UP,kick*.53*_hit_side)
+			var lean := Quaternion(Vector3.RIGHT,-kick*_hit_push.y)*Quaternion(Vector3.UP,kick*.53*_hit_side)
+			lean*=Quaternion(Vector3.BACK,kick*.73*_hit_push.x)
 			_rig.set_bone_pose_rotation(_chest, _rig.get_bone_pose_rotation(_chest) * lean)
 		if state!="dead" and not _seated:
-			_offset_rotation(_head,Vector3(-kick*.45,kick*.27*_hit_side,.31*kick*_hit_side))
-			if state=="hit":_offset_rotation(_spine,Vector3(-.27*kick,0.,kick*.41*_hit_side))
+			_offset_rotation(_head,Vector3(-kick*.45*_hit_push.y,kick*.27*_hit_side,.31*kick*_hit_side))
+			if state=="hit":_offset_rotation(_spine,Vector3(-.27*kick*_hit_push.y,0.,kick*.41*_hit_side))
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta)
 		_glint.albedo_color = Color(1.0, .65, .35, _flash * 3.4)
@@ -617,6 +648,19 @@ func _dismount() -> void:
 func pose(delta: float, state: String, progress: float, chain: int = -1, is_magic: bool = false) -> void:
 	if _seated:_dismount()
 	_animate(delta,state,progress,chain,is_magic)
+
+# Class-specific anticipation and follow-through. Preserve the authored
+# contact track between .30 and .635, where the blade sockets are sampled.
+func _execution_pose(t:float):
+	if _job<0:return
+	var load:=smoothstep(0.,.135,t)*(1.-smoothstep(.135,.30,t))
+	var follow:=smoothstep(.635,.736,t)*(1.-smoothstep(.736,1.,t))
+	if load+follow<=.0001:return
+	var direction:float=[1.,-.53,-1.][_job]
+	_offset_rotation(_spine,Vector3(.158*follow-.107*load,.24*direction*(load-follow),-.078*load))
+	_offset_rotation(_head,Vector3(.073*load-.09*follow,-.16*direction*(load-follow),0.))
+	_offset_rotation(_arm_l,Vector3(-.2*load,0.,.156*follow))
+	_offset_rotation(_arm_r,Vector3(-.21*load,.082*follow,-.147*load))
 
 func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -> void:
 	if creature:
@@ -664,6 +708,7 @@ func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -
 	var origin := _rig.get_bone_pose_position(_root)
 	_rig.set_bone_pose_position(_root, Vector3(0.0, origin.y, 0.0))
 	_ground_feet(delta, _taking_step)
+	if state=="attack" and finishing:_execution_pose(phase)
 	if _kind == "boss" and state == "attack":
 		_steady_axe(phase)
 	_react(delta, state)

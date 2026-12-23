@@ -111,6 +111,7 @@ func start():
 		if power>=4:_spawn("archer",Vector2(-4.78,2.38))
 		welcome="Разбей ворота тараном или баллистой"
 	g.realm.deploy(self)
+	g.watch.deploy(self)
 	g.note(welcome,3.8)
 	g.sound.play("boss")
 	fort.tick(.0,p,.0,.0)

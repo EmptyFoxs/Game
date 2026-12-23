@@ -407,7 +407,7 @@ func engage(f:Dictionary,dt:float)->bool:
 	if f.dead:return true
 	var p:Vector2=g.xz(f.node.position)
 	var dist:=p.distance_squared_to(_pos())
-	if not f.active and dist<49. and clear_path(p,_pos(),.05):f.active=true
+	if not f.active and dist<49. and clear_path(p,_pos(),.05) and g.watch.sees(f,dt):f.active=true
 	if not f.active:
 		f.node.pose(dt,"idle",0.)
 		return false

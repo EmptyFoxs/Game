@@ -401,6 +401,8 @@ func choices()->Dictionary:
 			else:
 				text=["Ясный город стоит у самой границы с Тёмными Землями.","Восточный дозор ищет смельчаков, готовых выйти за стены."]
 				actions.append(["guard","К стражу"])
+	var voice:String=g.watch.voice(speaker)
+	if not voice.is_empty() and not text.is_empty():text[0]=voice
 	return {"text":text,"actions":actions}
 
 # One introductory job per hero. The first edge or lining is an

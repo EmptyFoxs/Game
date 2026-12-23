@@ -42,6 +42,13 @@ func _wall_target(target:Vector2)->Vector2:
 	var probe:=target.normalized()*(.10 if touching_wall else .012)
 	var r:float=g.body_radius(g.hero)
 	var end:Vector2=g.town.slide(p,probe,r) if g.in_city else g.slide(p,probe,r)
+	# Preserve full input for a deliberate shoulder charge. At a glancing
+	# contact accelerate along the continuous face of a fence instead.
+	if not g.in_city and not g.elements.props.items.is_empty():
+		var prop=g.elements.props.obstruction(p,end,r,true)
+		if prop!=null and prop.t<.15 and -probe.normalized().dot(prop.normal)<.89:
+			touching_wall=true
+			return target.slide(prop.normal)
 	var blocked:Vector2=(p+probe)-end
 	# Spawning inside a trunk can trigger a larger position correction.
 	# Let the regular movement solver perform it, never treat it as grip.
@@ -154,6 +161,23 @@ func steer(requested:Vector2,actual:Vector2):
 		return
 	if velocity.dot(loss)>0.:
 		velocity=velocity.slide(loss.normalized())
+
+# A runner plants the leading foot before the blade becomes active. Trade
+# the *existing* ground speed for the attack stride, without stacking both.
+# Integrate the quadratic ease exactly, including the last partial tick.
+func windup(d:Vector2)->Vector2:
+	if mode!=0 or velocity.is_zero_approx():return Vector2.ZERO
+	var forward:=maxf(0.,velocity.dot(d))
+	var lateral:=velocity.slide(d)*.62
+	return (d*forward+lateral).limit_length(6.6)
+
+func commit(delta:Vector2,carry:Vector2,at:float,dt:float)->Vector2:
+	const PLANT:=.132
+	if carry.is_zero_approx() or at>=PLANT or dt<=0.:return delta
+	var t0:=1.-clampf(at/PLANT,0.,1.)
+	var t1:=1.-clampf((at+dt)/PLANT,0.,1.)
+	var weight:=(t0*t0*t0-t1*t1*t1)*PLANT/(3.*dt)
+	return delta.lerp(carry*dt,clampf(weight,0.,1.))
 
 func kick(dir:Vector2,heavy:bool,guard:bool):
 	if dir.is_zero_approx() or g.state=="dodge":return

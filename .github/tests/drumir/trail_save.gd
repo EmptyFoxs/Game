@@ -74,10 +74,16 @@ func reach_next():
 	for i in 2000:
 		if t.step!=before or game.page!="":break
 		game.step(hz)
+		if t.can_touch():
+			await press("trail_use")
+			if game.page=="trail_case":
+				await snap("decision")
+				await press("trail_decide0")
+			elif not t.done:await press("trail_go")
 		if i%240==0:await process_frame
 	await frames(2)
 	check(t.step==before+1,"walk to objective "+str(before+1))
-	check(t.step==6 or game.alive_count()>0,"fresh roster")
+	check(t.step==6 or (t.cleared and t.kind in t.QUIET) or game.alive_count()>0,"fresh stage")
 
 func start():
 	var wh:=OS.get_environment("SIZE").split("x")
@@ -171,7 +177,7 @@ func start():
 	check(game.town.data.silver==coins,"claim is deferred")
 	await reload_save()
 	await press("continue")
-	check(game.page=="trail_reward","claim persisted")
+	check(game.page=="trail_reward" and game.trail.choice(0)==0,"claim and rescue persisted")
 	await press("trail_claim")
 	check(game.page=="" and game.wild.active and game.wild.pos().distance_to(entrance)<.02 and not game.trail.road.agreed and game.trail.index==1 and game.trail.step==0,"new chapter")
 	game.command("trail_claim")
@@ -186,7 +192,7 @@ func start():
 	await press("next")
 	await press("next")
 	await press("enter")
-	check(game.in_city and game.trail.index==0 and game.trail.kills==0 and game.trail.seconds==0 and not game.trail.resume_trail,"fresh hero")
+	check(game.in_city and game.trail.index==0 and game.trail.kills==0 and game.trail.choice(0)==-1 and game.trail.seconds==0 and not game.trail.resume_trail,"fresh hero")
 	game.queue_free()
 	await frames()
 	print("CAMPAIGN ",checks," checks, ",fails," failures")

@@ -255,7 +255,7 @@ func begin():
 					await tap("pick"+str(s.suggested),i==10)
 					reload()
 				check(s.scout==3 and not s.receipt,"reconnaissance dispatch")
-			var entry:Array=s.scene(i)
+			var entry:Array=s.encounter()
 			if visible and i in [0,1,4,11]:await snap(entry[0])
 			var before:int=g.xp
 			var was_paid:bool=i<s.paid
@@ -278,8 +278,12 @@ func begin():
 						var n:int=s.suggested
 						if n<0:break
 						await tap("pick"+str(n),visible)
-						if s.receipt:break
+						if s.receipt or s.encounter()[0]=="deed":break
 						reload()
+			if not s.receipt and s.encounter()[0]=="deed":
+				reload()
+				await tap("pick"+str(path%2),visible)
+				check(s.deeds.get(i,-1)==path%2,"deed")
 			if not s.receipt:
 				check(false,"puzzle stuck "+entry[0])
 				return finish()
@@ -301,6 +305,10 @@ func begin():
 			if visible and i in [16,36]:h.size=Vector2(1600,720) if i==16 else Vector2(1280,960)
 		check(s.view=="ending" and s.finished() and s.short_goal()=="","ending")
 		if visible:await snap("ending")
+		for n in 4:
+			await tap("postscript",visible)
+			if n<3:check(s.last_letter().length()>50,"personal ending")
+		check(s.postscript==0,"ending cycle")
 		titles.append(s.ending())
 		if path==0:first=[g.xp,g.coins,g.items.duplicate(),g.consequences]
 		check([g.xp,g.coins,g.items,g.consequences]==first,"no replay loot")

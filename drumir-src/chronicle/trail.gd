@@ -7,10 +7,18 @@ const Realm=preload("res://lands/realm.gd")
 const Journal=preload("res://chronicle/journal.gd")
 const Lock=preload("res://riddles/lock.gd")
 const TOTAL=48
+const WALL_BONUS=[12,27,9,18]
 const STARTS=[0,36,40,44]
 const ENDS=[36,40,44,48]
 const ROLES=["marsh","ember","frost"]
 var route:=0
+var verdict:=-1
+var decisions:={}
+var memory_page:=0
+var memory_return:="trail_map"
+var council_return:="trail_reward"
+func choice(i:int)->int:return decisions.get(i,-1)
+func ending()->int:return verdict
 var records:={}
 func limit()->int:return ENDS[route]
 func first()->int:return STARTS[route]
@@ -21,15 +29,20 @@ func overall()->int:
 	for i in 4:count+=progress(i)
 	return count
 func route_name(i:int)->String:
-	return "Восьмая строка" if i==0 else Story.REGIONS[i+8]
+	return "Цена имени" if i==0 else Story.REGIONS[i+8]
 
 const PARTS=6
 const LABEL={
 	"hunt":"Верни сундук", "rescue":"Открой клетку", "relic":"Собери осколки",
 	"lights":"Зажги огни", "seal":"Разбуди руны по порядку", "ambush":"Отбей засаду",
 	"escort":"Выведи пленника", "ward":"Проведи святыню", "boss":"Забери ключ",
-	"escape":"Пробейся к порталу"
+	"escape":"Пробейся к порталу",
+	"meet":"Встреть свидетеля", "infiltrate":"Пройди мимо дозора", "trace":"Читай следы",
+	"listen":"Найди отклик", "beacon":"Зажги маяки", "walk":"Проведи спутника", "craft":"Сними засов"
 }
+const QUIET=["meet","trace","listen","beacon","walk","craft"]
+const CRAFT=["Удержи плиту","Свяжи печати","Срежь узлы"]
+const AID=["","Спутники идут быстрее. При осаде ещё 3 с до обстрела.","На одного стража босса меньше. Всем воротам +9 прочности.","Тень помогает пройти классовые испытания быстрее."]
 const HP={"marsh":135,"ember":205,"frost":145,"worker":117,"archer":104,"scout":136,"guard":180,"shaman":122,"stalker":156,"warden":920}
 const PARTIES=[
 	["worker","worker","archer"],["scout","archer","worker"],
@@ -72,7 +85,19 @@ var trail_time:=0.
 var envoy_hit:=0.
 var guided:=false
 
+var held:=0.
+var signal_id:=0
+var nearby:=-1
+var misses:=0
+var light_clock:=0.
+var protection:=false
+
 func fresh():
+	decisions.clear()
+	verdict=-1
+	protection=false
+	nearby=-1
+	memory_page=0
 	road.agreed=false
 	road.ingress=Vector2.INF
 	route=0
@@ -89,12 +114,13 @@ func fresh():
 	skipped=false
 
 func snapshot()->Dictionary:
-	return {"agreed":road.agreed,"ingress":road.ingress if road.ingress.is_finite() else Vector2.ZERO,"quest":index,"part":step,"position":base,"gift":gift,"kills":kills,
+	return {"lit":protection,"agreed":road.agreed,"ingress":road.ingress if road.ingress.is_finite() else Vector2.ZERO,"quest":index,"part":step,"position":base,"gift":gift,"kills":kills,
 		"solved":solved,"seconds":seconds,"continue":resume_trail,"reward":reward,"skip":skipped}
 
 func restore(i:int):
 	route=i
 	var record:Dictionary=records.get(i,{})
+	protection=record.get("lit",false)==true
 	index=clampi(record.get("quest",first()),first(),limit())
 	step=clampi(record.get("part",0),0,PARTS) if index<limit() else 0
 	base=record.get("position",START).clamp(Vector2(-14,-18),Vector2(14,18))
@@ -118,10 +144,19 @@ func read_save(cfg:ConfigFile):
 			records[i]={}
 			for key in cfg.get_section_keys(section):records[i][key]=cfg.get_value(section,key)
 	restore(clampi(cfg.get_value("chronicle","route",0),0,3))
+	# Unknown answers are neutral. A save from an earlier version does not
+	# silently consent to an ending or replay previously collected rewards.
+	for i in TOTAL:
+		var v=cfg.get_value("chronicle","answer_"+str(i),-1)
+		if v is int and v in [0,1]:decisions[i]=v
+	var result=cfg.get_value("chronicle","ending",-1)
+	if result is int and result>=0 and result<Story.ENDINGS.size() and progress(0)==36:verdict=result
 
 func write(cfg:ConfigFile):
 	records[route]=snapshot()
 	cfg.set_value("chronicle","route",route)
+	cfg.set_value("chronicle","ending",verdict)
+	for i in decisions:cfg.set_value("chronicle","answer_"+str(i),decisions[i])
 	for i in records:
 		var section:="path" if i==0 else "expedition_"+str(i)
 		for key in records[i]:cfg.set_value(section,key,records[i][key])
@@ -154,6 +189,10 @@ func set_area(enabled:bool):
 
 func back():
 	match g.page:
+		"trail_case":g.panel("")
+		"trail_epilogue":g.panel("trail_memories")
+		"trail_memories":g.panel(memory_return)
+		"trail_council":g.panel(council_return)
 		"trail_map","trail_final":g.panel("title" if parent_page=="title" else "")
 		"trail_lock":lock.press("lock_cancel" if lock.confirm else "lock_skip")
 		"trail_reward":
@@ -177,6 +216,38 @@ func command(cmd:String)->bool:
 	if not cmd.begins_with("trail_"):return false
 	if not g.has_save:return true
 	match cmd:
+		"trail_use":
+			interact()
+		"trail_decide0","trail_decide1":
+			if g.page=="trail_case" and active and kind=="meet" and can_touch() and choice(index)==-1:
+				decisions[index]=cmd.right(1).to_int()
+				g.panel("")
+				finish()
+				advance()
+		"trail_memories":
+			if g.page in ["trail_map","trail_final"]:
+				memory_return=g.page
+				memory_page=maxi(0,decisions.size()-1)/4
+				g.panel("trail_memories")
+		"trail_older","trail_newer":
+			if g.page=="trail_memories":
+				memory_page=clampi(memory_page+(-1 if cmd=="trail_older" else 1),0,maxi(0,decisions.size()-1)/4)
+		"trail_epilogue":
+			if g.page=="trail_memories" and verdict>=0:g.panel("trail_epilogue")
+		"trail_council":
+			if g.page in ["trail_final","trail_memories"] and progress(0)==36 and verdict<0:
+				council_return=g.page
+				g.panel("trail_council")
+		"trail_verdict0","trail_verdict1","trail_verdict2","trail_verdict3":
+			if g.page=="trail_council" and verdict<0:
+				if council_return=="trail_reward" and index==35 and reward:
+					verdict=cmd.right(1).to_int()
+					g.panel("trail_reward")
+					command("trail_claim")
+				elif progress(0)==36:
+					verdict=cmd.right(1).to_int()
+					g.save_game()
+					g.panel(council_return)
 		"trail_routes":
 			if g.page in ["trail_map","trail_final"]:open_route(road.next_route())
 		"trail_route0","trail_route1","trail_route2","trail_route3":
@@ -198,6 +269,10 @@ func command(cmd:String)->bool:
 		"trail_back","trail_town":back()
 		"trail_claim","trail_claim_home":
 			if g.page=="trail_reward" and reward:
+				if index==35 and verdict<0:
+					council_return="trail_reward"
+					g.panel("trail_council")
+					return true
 				g.town.earn(xp_reward())
 				g.town.data.silver+=silver_reward()
 				if not skipped:solved+=1
@@ -216,7 +291,10 @@ func command(cmd:String)->bool:
 					g.note("Открыта новая история   ·   Кампания → Другая весть",4.)
 				else:g.note("Следующая весть   ·   "+road.goal(),4.)
 		"trail_go","trail_pin":
-			if g.page=="" and active and cleared and not done:
+			if g.page=="" and active and may_walk() and not done:
+				if can_touch():
+					interact()
+					return true
 				guided=not guided
 				if guided:g.destination=next_goal()
 				else:g.destination=null
@@ -248,7 +326,7 @@ func begin():
 	g.panel("")
 	g.update_camera(1.)
 	prepare()
-	g.note(Story.REGIONS[index/4]+"   ·   "+Story.JOURNEYS[index].name,2.4)
+	g.note(stage_hint(Story.REGIONS[index/4]+"   ·   "+Story.JOURNEYS[index].name),3.)
 
 func seal():
 	lock.start(index)
@@ -273,9 +351,78 @@ func marker(key:String,p:Vector2,number:=0):
 func objective(key:String,at:Vector2):
 	points.append({"at":at,"model":marker(key,at,points.size()),"used":false})
 
+func echo() -> Array:
+	var row:Array=Story.ECHOES.get(index,[])
+	if row.is_empty():return []
+	var answer:=choice(row[0])
+	return row[answer+1] if answer>=0 else [row[3],""]
+
+func resolve_stage() -> String:
+	var chapter:Dictionary=Story.JOURNEYS[index]
+	var code:String=chapter.steps[step]
+	if code=="fork":return chapter.answers[choice(index)][1] if choice(index)>=0 else "trace"
+	if code=="echo":return echo()[0]
+	return code
+
+func stage_hint(fallback:String)->String:
+	var code:String=Story.JOURNEYS[index].steps[step]
+	if code=="echo" and not echo()[1].is_empty():return echo()[1]
+	if code=="fork" and choice(index)>=0:return Story.JOURNEYS[index].answers[choice(index)][2]
+	if kind=="infiltrate":return "Обойди оба поля зрения или прими бой"
+	if kind=="craft":return ["Стой у плиты до щелчка", "Свяжи две метки в одну цепь", "Перережь три узла у засова"][g.build.job]
+	if kind=="beacon":return "Три огня за 15 секунд дадут щит в следующем бою"
+	if kind=="trace":return "Двигайся по следу от осколка к осколку"
+	if kind=="walk":return "Держись рядом со спутником до арки"
+	if kind=="listen":return "Ищи камень с нужным числом граней"
+	if kind=="meet":
+		return "Осмотри находку вблизи" if Story.EVIDENCE.has(index) else "Подойди и коснись кнопки разговора"
+	return fallback
+
+func may_walk()->bool:
+	return cleared or (kind=="infiltrate" and not g.watch.alert())
+
+# Never act on a stale action button. The distance is checked again on tap.
+func can_touch()->bool:
+	return active and not done and nearby>=0 and nearby<points.size() and not points[nearby].used and g.xz(g.hero.position).distance_squared_to(points[nearby].at)<=3.24
+
+func interact():
+	if g.page!="" or not can_touch():return
+	guided=false
+	g.destination=null
+	if kind=="craft" and g.build.job==2:
+		var knot:Dictionary=points[nearby]
+		knot.used=true
+		knot.model.activate()
+		g.ring(knot.at,1.8,Color("a5e5e3"),.42)
+		g.sparks(knot.at,Color("ffcc71"))
+		g.sound.play("hit")
+		completed+=1
+		nearby=-1
+		if completed==points.size():finish()
+	elif kind=="meet":
+		g.panel("trail_case")
+	elif kind=="listen":
+		var item:Dictionary=points[nearby]
+		item.used=true
+		if nearby==signal_id:
+			item.model.activate()
+			g.ring(item.at,2.,Color("8affd6"),.7)
+			finish()
+		else:
+			misses+=1
+			g.sound.play("hit")
+			item.model.hide()
+			g.ring(item.at,1.9,Color("ff9357"),.5)
+			g.note("Пустой отклик. Нужен знак № %d."%(signal_id+1),2.)
+			nearby=-1
+
 func prepare():
 	# One continuous route through the area. A save restarts only the current encounter.
-	kind=Story.JOURNEYS[index].steps[step]
+	kind=resolve_stage()
+	nearby=-1
+	misses=0
+	held=0.
+	light_clock=0.
 	seed_value=index*31+step*17+index/4
 	done=false
 	cleared=false
@@ -290,18 +437,62 @@ func prepare():
 	if absf(base.x)<3 and seed_value%2==0:x=-x
 	var z:=-1. if base.y>=0 else 1.
 	destination=Vector2(x*(9+seed_value%4),z*(13+(seed_value/3)%4))
-	if kind in ["lights","relic","seal"]:
+	var axis:=base.direction_to(destination)
+	if kind=="meet":
+		objective(Story.EVIDENCE.get(index,"escort"),destination)
+		g.aim(points[0].model,-axis)
+	elif kind=="trace":
+		for j in 3:
+			var at:=base.lerp(destination,.32+j*.34)
+			if j<2:at+=axis.orthogonal()*(3. if j==0 else -3.)
+			objective("relic",at.clamp(Vector2(-14,-18),Vector2(14,18)))
+	elif kind=="beacon":
+		for j in 3:
+			var at:=base.lerp(destination,.23+j*.385)
+			if j<2:at+=axis.orthogonal()*(5. if j==0 else -5.)
+			objective("lights",at.clamp(Vector2(-14,-18),Vector2(14,18)))
+	elif kind=="craft":
+		var count:int=1+g.build.job
+		if progress(3)==4:count=maxi(1,count-1)
+		for j in count:
+			var at:=destination if j==count-1 else base.lerp(destination,.52+j*.22)+axis.orthogonal()*(5. if j==0 else -5.)
+			objective(["ward","seal","relic"][g.build.job],at.clamp(Vector2(-14,-18),Vector2(14,18)))
+	elif kind=="listen":
+		signal_id=Story.RHYTHM[index][0]-1
+		var stones:=[destination,Vector2(-x*10,z*9),Vector2(x*9,-z*9)]
+		for j in 3:objective("seal",stones[(j+seed_value)%3])
+	elif kind in ["lights","relic","seal"]:
 		var marks=[destination,Vector2(-x*11,z*(6+seed_value%9)),Vector2(x*(7+seed_value%6),-z*(5+seed_value%7))]
 		if seed_value%2==1:marks.reverse()
 		if kind=="seal":marks=[marks[1],marks[2],marks[0]]
 		for q in marks:objective(kind,q)
-	elif kind in ["escort","ward"]:
+	elif kind in ["escort","ward","walk"]:
 		var at:=base.move_toward(destination,1.8)
-		convoy=marker(kind,at)
+		convoy=marker("escort" if kind=="walk" else kind,at)
 		convoy.rotation.y=atan2(destination.x-at.x,destination.y-at.y)
 		objective("exit",destination)
 	else:
-		objective({"hunt":"chest","ambush":"chest","boss":"chest","escape":"escape","rescue":"rescue"}[kind],destination)
+		objective({"infiltrate":"chest","hunt":"chest","ambush":"chest","boss":"chest","escape":"escape","rescue":"rescue"}[kind],destination)
+	if kind in QUIET:
+		cleared=true
+		return
+	if kind=="infiltrate":
+		for j in 2:
+			var at:Vector2=base.lerp(destination,.35+.3*j)+axis.orthogonal()*3.8
+			at=at.clamp(Vector2(-13,-17),Vector2(13,17))
+			var sentinel=g.spawn_enemy("knight",at.x,at.y)
+			ai.configure(sentinel,"scout",index/4)
+			sentinel.road19=true
+			sentinel.active=false
+			sentinel.maximum=roundi(HP.scout*(1.+.065*(index/4)))
+			sentinel.hp=sentinel.maximum
+			g.aim(sentinel.node,-axis.orthogonal())
+		g.watch.set_sneak(true)
+		return
+	if protection:
+		g.invulnerable=maxf(g.invulnerable,4.)
+		g.ring(g.xz(g.hero.position),2.,Color("a3e4ff"),.6)
+		protection=false
 	if kind in ["escape","ward","boss","seal"] or index>6:
 		var route:Vector2=base.direction_to(destination)
 		for j in (4 if kind=="escape" else 2):
@@ -326,6 +517,7 @@ func spawn_party():
 		else:
 			group[0]=beast
 			if group.size()>2 and (seed_value%3==0 or second_party):group[1]=beast
+	if kind=="boss" and progress(2)==4:group.remove_at(1)
 	var p:Vector2=g.xz(g.hero.position)
 	var axis:=p.direction_to(destination) if not second_party else p.direction_to(-destination)
 	if axis.is_zero_approx():axis=p.direction_to(Vector2.ZERO)
@@ -357,7 +549,7 @@ func next_goal()->Vector2:
 	var nearest:=INF
 	for item in points:
 		if item.used:continue
-		if kind=="seal":return item.at
+		if kind in ["seal","beacon","trace","craft"]:return item.at
 		var dist:float=item.at.distance_squared_to(here)
 		if dist<nearest:
 			target=item.at
@@ -385,6 +577,12 @@ func tick(dt:float):
 			g.ring(trap.at,1.65,Color("ff6437"),.47)
 			if g.state!="dodge":g.take_hit(15,null,true)
 			if g.hp<=0:return
+	if kind=="infiltrate" and g.watch.alert():
+		for f in g.foes:
+			if not f.dead:f.active=true
+		if guided:
+			guided=false
+			g.destination=null
 	if guided:
 		if g.move_dir.length_squared()>.001 or g.state in ["attack","dodge","block"]:
 			guided=false
@@ -406,21 +604,45 @@ func tick(dt:float):
 					break
 		convoy.walking(walk)
 		if walk:
-			pos=pos.move_toward(destination,dt*(3.25 if kind=="escort" else 2.85))
+			pos=pos.move_toward(destination,dt*(2.85 if kind=="ward" else 3.25)*(1.32 if progress(1)==4 else 1.))
 			convoy.position=g.floor_pos(pos)
 		if cleared and pos.distance_to(destination)<1.15 and here.distance_to(destination)<2.4:finish()
 		return
+	if kind in ["meet","listen"] or (kind=="craft" and g.build.job==2):
+		nearby=-1
+		for i in points.size():
+			if points[i].used or here.distance_squared_to(points[i].at)>3.24:continue
+			if kind=="craft" and i!=completed:continue
+			nearby=i
+			if guided:
+				guided=false
+				g.destination=null
+			if kind=="meet" and choice(index)>=0:finish()
+			break
+		return
+	if kind=="beacon" and completed>0:light_clock+=dt
+	if kind=="craft" and g.build.job==0:
+		if here.distance_squared_to(destination)>2.4:
+			held=0.
+			return
+		var duration:=.65 if progress(3)==4 else 2.
+		held+=dt*(2. if g.state=="block" else 1.)/duration
+		if held<1.:return
 	# Fires weaken the enemy and fragments restore mana even during battle.
-	if not cleared and kind not in ["lights","relic","escape","rescue"]:return
+	if not may_walk() and kind not in ["lights","relic","escape","rescue"]:return
 	for i in points.size():
 		var target=points[i]
-		if target.used or (kind=="seal" and i!=completed):continue
+		if target.used or (kind in ["seal","trace","beacon","craft"] and i!=completed):continue
 		if here.distance_squared_to(target.at)<=2.4:
 			target.used=true
 			target.model.activate()
 			completed+=1
 			g.sound.play("loot")
 			g.ring(target.at,1.7,Color("f9d479"),.63)
+			if kind=="trace" and i<2:g.note(Story.TRACES[index][i],2.7)
+			if kind=="craft" and g.build.job==1 and i+1<points.size():
+				var next:Vector2=points[i+1].at
+				for pulse in range(1,6):g.ring(target.at.lerp(next,pulse/6.),.54,Color("ba9afa"),.7)
 			if kind=="rescue":g.invulnerable=maxf(4.,g.invulnerable)
 			if kind=="relic":
 				g.powder_cd=0.
@@ -430,7 +652,9 @@ func tick(dt:float):
 				for f in g.foes:
 					if not f.dead:f.stun=maxf(f.stun,1.55)
 			if guided:g.destination=next_goal()
-	if (cleared or kind=="escape") and completed==points.size():finish()
+	if (may_walk() or kind=="escape") and completed==points.size():
+		if kind=="beacon" and light_clock<=15.:protection=true
+		finish()
 
 func finish():
 	done=true
@@ -446,6 +670,7 @@ func finish():
 	g.ring(g.xz(g.hero.position),2.3,Color("8affd6"),.45)
 
 func advance():
+	if kind=="infiltrate":g.watch.set_sneak(false)
 	g.hud.release_all()
 	g.reset_combat()
 	g.dismiss()
@@ -484,7 +709,7 @@ func advance():
 		"boss":"Перекат поможет уйти из круга удара", "escape":"Прорвись к порталу сквозь ловушки",
 		"relic":"Осколок сразу возвращает порох и ману", "rescue":"Открой клетку в бою для четырёх секунд защиты",
 		"lights":"Огонь оглушит весь отряд", "hunt":"Сначала разбей охрану сундука"}
-	g.note(tips[kind],2.2)
+	g.note(stage_hint(tips.get(kind,"")),3.6)
 
 func draw_task(h,y:int):
 	if step>=PARTS:return
@@ -497,7 +722,13 @@ func draw_task(h,y:int):
 		g.tracker.ui.short(h,Vector2(22,190))
 	else:
 		_task_card(h,color)
-	if done or not cleared and kind not in ["escape","lights","relic","rescue"]:return
+	if can_touch():
+		var action:="Поговорить" if kind=="meet" else "Проверить знак № %d"%(nearby+1)
+		if kind=="meet" and Story.EVIDENCE.has(index):action="Осмотреть"
+		if kind=="craft":action="Срезать узел"
+		h.button("trail_use",action,h.size*.5+Vector2(0,93),304,true,60)
+		return
+	if done or not may_walk() and kind not in ["escape","lights","relic","rescue"]:return
 	if not cleared and completed==points.size():return
 	var p:Vector2=g.xz(g.hero.position)
 	var target:Vector2=next_goal()
@@ -518,7 +749,7 @@ func draw_task(h,y:int):
 	h.words("%d м"%ceili(dist),at,15,h.IVORY)
 	if visible:h.gem(at+Vector2(0,33),8,color)
 	else:h.draw_colored_polygon(PackedVector2Array([at+dir*42,at+dir*27+across*9,at+dir*27-across*9]),color)
-	if cleared and h.in_play_area(at):h.zones["trail_pin"]=Rect2(at-Vector2.ONE*34,Vector2.ONE*68)
+	if may_walk() and h.in_play_area(at):h.zones["trail_pin"]=Rect2(at-Vector2.ONE*34,Vector2.ONE*68)
 
 func _task_card(h,color:Color):
 	var center:=Vector2(156,231)
@@ -543,9 +774,31 @@ func _task_card(h,color:Color):
 	elif kind=="escape":hint="Можно бежать мимо стражи"
 	elif kind=="rescue":hint="Спаси пленника и получи защиту"
 	if completed==points.size() and not cleared:hint="Осталось победить врагов"
-	if cleared:
+	if may_walk():
 		h.zones["trail_go"]=plate
 		hint="Коснись здесь, чтобы подойти" if not guided else "В пути   ·   Стик прервёт движение"
+	if kind=="listen":
+		tip=Story.RHYTHM[index][1] if misses==0 else "Нужен знак № %d"%(signal_id+1)
+		hint="Сосчитай грани на камнях" if nearby<0 else "Проверь знак № %d"%(nearby+1)
+	elif kind=="meet":
+		if Story.EVIDENCE.has(index):tip="Изучи находку"
+		if nearby>=0:
+			tip="Осмотреть" if Story.EVIDENCE.has(index) else "Поговорить"
+			hint="Решение останется в книге"
+	elif kind=="infiltrate":
+		hint="Обойди оба сектора обзора" if not g.watch.alert() else "Поднята тревога! Отбей дозор"
+		if cleared:hint="Путь свободен. Забери улику"
+	elif kind=="craft":
+		tip=CRAFT[g.build.job]
+		if g.build.job==0:
+			hint="Блок ускорит   ·   %d%%"%mini(100,int(held*100))
+			h.bar(Vector2(34,262),246,minf(1.,held))
+		else:hint="Печать   %d/%d"%[completed,points.size()] if g.build.job==1 else "Узлы   %d/%d"%[completed,points.size()]
+	elif kind=="trace":tip+="   %d/3"%completed
+	elif kind=="walk":hint="Держись рядом с фонарём"
+	elif kind=="beacon":
+		tip+="   %d/3"%completed
+		hint="Щит за скорость   ·   %d с"%maxi(0,ceili(15.-light_clock)) if light_clock<15. else "Заверши цепь без щита"
 	if done:
 		tip="Этап пройден"
 		hint="Путь открыт"

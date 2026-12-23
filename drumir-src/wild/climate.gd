@@ -155,7 +155,7 @@ func _forecast(dt:float,first:bool):
 		_drops.visible_instance_count=COUNTS[_game.detail_quality()]
 		_drops.mesh.material.set_shader_parameter("fall",Vector2(_rain,_snow))
 
-	var phase:=TAU*(fposmod(t,DAY)/DAY+.4)
+	var phase:=TAU*(fposmod(_game.watch.time(),DAY)/DAY+.4)
 	var height:=-cos(phase)
 	var day:=smoothstep(-.21,.28,height)
 	var gold:=smoothstep(-.23,.1,height)*(1.-smoothstep(.1,.58,height))

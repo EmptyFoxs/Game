@@ -7,10 +7,10 @@ const Hud = preload("res://hud.gd")
 const Abbey = preload("res://abbey/abbey.gd")
 const FORWARD := Vector2(0,-1)
 const YAW := 0.56
-const LEGACY_SAVE := "user://heirs_archive.cfg"
-# New progression season. Do not expose or overwrite profiles from earlier
-# installations. Keep this basename stable across subsequent updates.
-const SAVE := "user://heirs.cfg"
+# Empty 36-slot season on upgrade. The old roster is read only if
+# the player explicitly opens Archive and asks to import a copy.
+const LEGACY_SAVE := "user://heirs.cfg"
+const SAVE := "user://names19.cfg"
 var save_path := "user://smoke.cfg" if OS.get_environment("ECHO_QA")=="1" else SAVE
 const Character = preload("res://character.gd")
 const SPELL_COST := 8.0
@@ -89,6 +89,7 @@ var quality := 1
 var display16=preload("res://options/display.gd").new()
 var touchpad=preload("res://input/touchpad.gd").new()
 var assist=preload("res://convenience/assist.gd").new()
+var watch=preload("res://watch/watch.gd").new()
 var tracker=preload("res://journal/tracker.gd").new()
 var heirs=preload("res://heirs/hub.gd").new()
 var souls17=preload("res://heirs/souls.gd").new()
@@ -110,6 +111,7 @@ var retinue=preload("res://retinue/retinue.gd").new()
 var realm=preload("res://realm/realm.gd").new()
 var relics=preload("res://relics/relics.gd").new()
 var impact=preload("res://actors/impact.gd").new(self)
+var action19=preload("res://action19/finish.gd").new(self)
 var atlas15=preload("res://journey/atlas15.gd").new()
 var paths=preload("res://talents/paths.gd").new()
 var visual14=preload("res://legends/visual14.gd").new(self)
@@ -172,7 +174,7 @@ func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
-	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker,heirs]:service.setup(self)
+	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker,heirs,watch]:service.setup(self)
 	load_profile()
 	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
 	tune_rendering()
@@ -205,7 +207,7 @@ func load_profile():
 	has_save=false
 	quest_taken=false
 	gift=-1
-	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs]:service.fresh()
+	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch]:service.fresh()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path)==OK:
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
@@ -226,7 +228,7 @@ func load_profile():
 			wild.read_save(cfg)
 			# Timed recipes must see the passive duration bonus during restore.
 			guild17.read_save(cfg)
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs]:service.read_save(cfg)
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -289,6 +291,7 @@ func _settle(victory:bool):
 
 func menu_back()->bool:
 	if page=="workshop" and gear.temper.opened:gear.command("gear_back")
+	elif page=="watch19":panel("")
 	elif heirs.handles(page):heirs.back()
 	elif page=="tracker":tracker.back()
 	elif page=="touch16":touchpad.back(self)
@@ -465,7 +468,7 @@ func save_game():
 		paths.write(config)
 		gear.write(config)
 		wild.write(config)
-		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs]:service.write(config)
+		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch]:service.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -653,6 +656,7 @@ func close_gear():
 	panel(gear_return)
 
 func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
+	watch.unload()
 	hunts14.unload()
 	locals.unload()
 	wild.unload()
@@ -735,11 +739,14 @@ func panel(name:String):
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	# The journal and full-screen ledgers cover the scene. Avoid drawing
 	# the entire city behind a book on battery-limited mobile devices.
-	visible=not heirs.handles(name) and name not in ["touch16","settings16","growth","tracker","adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
-	get_tree().paused=heirs.handles(page) or atlas15.is_menu(page) or page.begins_with("trail_") or page in ["touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
+	visible=not heirs.handles(name) and name not in ["watch19","touch16","settings16","growth","tracker","adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
+	get_tree().paused=heirs.handles(page) or atlas15.is_menu(page) or page.begins_with("trail_") or page in ["watch19","touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
 	hud.queue_redraw()
 
 func command(cmd:String,skill_axis:=Vector2.ZERO):
+	if cmd=="finish19":
+		action19.begin(action19.shown)
+		return
 	if cmd in ["harvest_hit","harvest_rail","harvest_back"]:
 		if cmd=="harvest_back":wild.harvest.cancel()
 		else:wild.harvest.hit()
@@ -747,6 +754,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 	if wild.harvest.active() and cmd not in ["pause","sound","title"]:return
 	sound.play("ui")
 	if resolving:return
+	if watch.command(cmd):return
 	if heirs.command(cmd):return
 	if cmd=="gear_open" and page=="tracker":return
 	if assist.command(cmd):return
@@ -850,7 +858,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			paths.fresh()
 			gear.fresh()
 			wild.fresh()
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs]:service.fresh()
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch]:service.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")
@@ -1097,6 +1105,7 @@ func action(i:int,axis:=Vector2.ZERO):
 	if keeper!=null:
 		if i==0:approach_keeper()
 		return
+	if i in [0,2,3,5]:watch.break_cover()
 	var d:=look_dir(move_dir if i==2 and axis.is_zero_approx() else axis)
 	if i==0:
 		buffer=.19
@@ -1151,6 +1160,7 @@ func begin_swing(d:Vector2):
 	if cast:base=.54
 	length_sec=base/(build.attack_speed()*paths.swing_speed())
 	hero_hit=start_hit(cast and mana<SPELL_COST)
+	if not cast:hero_hit.carry=motion.windup(d.normalized())
 	relics.begin(hero_hit)
 
 # Closest point on a physical blade versus a vertical body capsule.
@@ -1197,6 +1207,7 @@ func blade_sweep(unit,hit:Dictionary,d:Vector2,chain:int,echo:bool,t:float):
 		var center:=xz(f.node.position)
 		var off:=center-origin
 		if d.dot(off)<0. or off.length_squared()>12.25 or not clear_path(origin,center):continue
+		if elements.props.obstruction(origin,center,.06)!=null:continue
 		var height:=2.68 if f.kind=="boss" else 1.90
 		for k in range(samples+1):
 			var alpha:=float(k)/samples
@@ -1304,9 +1315,10 @@ func update_spells(dt:float):
 			bolts.remove_at(i)
 
 
-func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
+func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null,execution:=false):
 	if f.dead:return
 	if arena14.active and arena14.shielded(f):return
+	watch.break_cover()
 	amount=elements.outgoing(f,amount,strong)
 	if trail.active or wild.active or locals.active:amount=trail.ai.hit(f,amount)
 	amount=paths.outgoing(f,amount)
@@ -1320,11 +1332,13 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 	amount*=(1.+crafting.power())*(1.+guild17.opener(f))
 	amount*=gear.runes.attack(gear,f,strong)
 	amount=motion.hit(f,amount,strong)
+	if execution and amount>0.:amount=f.hp
 	impact.interrupt(f,amount,strong)
 	if roundi(amount)>0:paths.engage()
 	f.hp=maxf(0.,f.hp-roundi(amount))
 	if hunts14.active and hunts14.guard(f):return
-	if f.kind=="boss":f.node.react_to_hit(strong)
+	# The death launch owns the falling pose. A new overlay would outlive the departing mesh.
+	if f.hp>0. and not elements.reaction and amount>0.:f.node.react_to_hit(strong,dir)
 	var p:=xz(f.node.position)
 	if f.kind!="boss":
 		f.shove=dir.normalized()*(4.35 if strong else 1.8)*(1.12 if f.kind=="archer" else 1.)/sqrt(motion.mass(f))
@@ -1357,6 +1371,8 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null):
 		sound.play("death")
 
 func update_hero(dt:float):
+	action19.cooldown=maxf(0.,action19.cooldown-dt)
+	hero.sneaking="watch" in self and watch.sneaking and (wild.active or trail.active or locals.active) and not wild.sail() and not stable.is_mounted()
 	while not history.is_empty() and elapsed-history.front().time>3.0:history.pop_front()
 	motion.tick(dt)
 	update_powder(dt)
@@ -1382,6 +1398,7 @@ func update_hero(dt:float):
 				else:
 					if wild.active or locals.hostile():speed*=trail.ai.footing()
 					speed*=1.+crafting.speed()
+				if hero.sneaking:speed*=.63
 				var delta:Vector2=motion.walk(travel,speed,dt,manual)
 				if destination!=null:delta=delta.limit_length(start.distance_to(destination))
 				move_unit(hero,delta)
@@ -1399,6 +1416,7 @@ func update_hero(dt:float):
 		if state=="dodge":
 			face=motion.roll_step(face,travel,old,phase)
 			aim(hero,face)
+		elif action19.executing():action19.advance(old,phase)
 		else:
 			# Drag the attack button while winding up. Once the hand commits,
 			# the weapon follows its arc even if the player is strafing away.
@@ -1414,12 +1432,18 @@ func update_hero(dt:float):
 				var min_pace:=.53 if cast or build.job==2 else .36
 				min_pace=relics.tempo(min_pace,hero_hit)
 				slow=lerpf(.81,min_pace,weight)
-			move_unit(hero,travel.limit_length(1)*dt*5.12*build.pace()*slow)
+			var step_by:Vector2=travel.limit_length(1)*dt*5.12*build.pace()*slow
+			if state=="attack" and hero_hit.has("carry"):
+				step_by=motion.commit(step_by,hero_hit.carry,old*length_sec,dt)
+			move_unit(hero,step_by)
+	hero.finishing=action19.executing()
 	if not (wild.active and stable.pose(dt)):
 		hero.pose(dt,state,phase,combo,cast)
 		if hero.stepped and state=="run" and not wild.sail():sound.play("step")
-	if state=="attack":strike_pose(hero,hero_hit,face,combo,cast,phase,length_sec,false)
+	if action19.executing():action19.pose(phase)
+	elif state=="attack":strike_pose(hero,hero_hit,face,combo,cast,phase,length_sec,false)
 	if active and phase>=1.:
+		if action19.executing():hero_hit.clear()
 		state="idle"
 		phase=0.
 		cast=false
@@ -1501,6 +1525,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 		if wild.sail() or wild.pos().distance_to(wild.center(wild.region(wild.pos())))<wild.packs.SAFE:return
 		wild.harvest.cancel("Сбор прерван ударом")
 		wild.stop_walk()
+	watch.break_cover()
 	if source!=null:amount*=source.get("mult",1.)
 	if source!=null:incoming=xz(hero.position).direction_to(xz(source.node.position))
 	var guarded:=state=="block" and not smash and face.dot(incoming)>.32
@@ -1514,7 +1539,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 			return
 		amount=ceilf(amount*.22)
 		sound.play("parry")
-	hero.react_to_hit(smash)
+	hero.react_to_hit(smash,-incoming,guarded)
 	if paths.active()==paths.BASTION:amount*=1.-.04*paths.rank(0)
 	amount=paths.received(amount)*(1.-crafting.armor())*(1.-guild17.mitigation())
 	amount*=gear.runes.guard(gear,smash)
@@ -1523,6 +1548,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 	amount=maxf(1.,roundf(amount*(1.-clampf(armor_bonus,0.,.85))))
 	amount=retinue.absorb(amount,source)
 	if amount<=0.:return
+	action19.cancel()
 	impact.break_cast(smash)
 	hp=maxf(0,hp-amount)
 	paths.engage()
@@ -1541,6 +1567,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 		hud.release_all()
 
 func reset_combat():
+	action19.reset()
 	assist.clear()
 	impact.reset()
 	motion.reset()
@@ -1736,6 +1763,10 @@ func incoming_sweep(f,t:float):
 		var near:=Geometry2D.get_closest_point_to_segment(at,xz(a),xz(b))
 		if near.distance_to(at)<=distance:
 			f.connected=true
+			var cover=elements.props.obstruction(p,at,.06)
+			if cover!=null:
+				elements.props.hit(cover.item,3 if boss else 1,off.normalized())
+				return
 			take_hit(27. if boss else 15.,f)
 			return
 
@@ -1898,6 +1929,7 @@ func step(dt:float):
 	frontier.tick(dt)
 	if not siege.active:politics.tick(dt)
 	if page!="":return
+	watch.tick(dt)
 	for service in [expedition,realm,elements,relics,retinue,events17]:
 		service.step(dt)
 		if page!="" or hp<=0:return
@@ -1928,6 +1960,9 @@ func step(dt:float):
 		hunts14.tick(dt)
 		return
 	for f in foes:
+		if f.get("road19",false) and not f.active and not f.dead and not watch.sees(f,dt):
+			f.node.pose(dt,"idle",0.)
+			continue
 		if locals.active and not locals.engage(f,dt):continue
 		if wild.active and not wild.packs.engage(f,dt):continue
 		if (trail.active or wild.active or locals.active) and not f.dead:trail.ai.tick(f,dt)

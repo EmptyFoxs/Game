@@ -210,10 +210,27 @@ func _drive(w:Dictionary,hero:Vector2,target:String,dt:float):
 			w.pause=1.97+fmod(w.uid*1.83+stop*2.27+w.visits*.89,2.67)
 			w.speed=0.
 
-func tick(hero:Vector2,target:String,dt:float):
+func _shift(w:Dictionary,hour:float):
+	# Daytime trade, evening errands and the night shift share a path.
+	# Residents finish the current leg. No repositioning at shift change.
+	var guard:bool=w.key.begins_with("guard") or w.uid==340
+	var market:bool=w.key.begins_with("merchant") or w.uid==341
+	var night:bool=hour>=18. or hour<6.
+	var post:int=-1
+	if night and not guard:
+		post=0 if market else w.stops.size()-1
+	elif not night and hour>=14. and hour<16. and not market:post=0
+	if not w.has("day_pace"):w.day_pace=w.pace
+	w.pace=w.day_pace*(1.21 if guard and night else (1.11 if night else 1.))
+	if post==w.station and w.site.pos.distance_squared_to(w.stops[post])<.09:
+		w.pause=maxf(w.pause,.36)
+
+func tick(hero:Vector2,target:String,dt:float,hour:=10.):
 	# Keep acceleration and contact distances stable across slow frames.
 	var parts:=clampi(ceili(dt/.05),1,6)
 	var step:=minf(.05,dt/parts)
 	for j in parts:
 		for w in crowd:
-			if is_instance_valid(w.actor):_drive(w,hero,target,step)
+			if is_instance_valid(w.actor):
+				_shift(w,hour)
+				_drive(w,hero,target,step)

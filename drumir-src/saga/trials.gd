@@ -7,6 +7,7 @@ const LIGHTS=511
 const FAR_BANK=15
 const CROSS=[11,23,38,89,186,308,200,464,416]
 var paths:={}
+var ordeal=preload("res://saga/ordeals.gd").new()
 
 func sail(state:int,seat:int)->int:
 	if seat<0 or seat>3:return -1
@@ -37,10 +38,13 @@ func next_step(kind:String,state:int)->int:
 	return paths[kind].get(state,-1)
 
 func initial(scene:Array)->int:
+	if scene[0]=="ordeal":return ordeal.initial(scene)
 	return scene[2] if scene[0]=="lights" else 0
 
 func restored(scene:Array,state:int)->int:
 	match scene[0]:
+		"ordeal":
+			if ordeal.hint(scene,state)>=0:return state
 		"lights","bridge":
 			if next_step(scene[0],state)>=0:return state
 		"runes":
@@ -49,6 +53,7 @@ func restored(scene:Array,state:int)->int:
 
 func hint(scene:Array,state:int)->int:
 	match scene[0]:
+		"ordeal":return ordeal.hint(scene,state)
 		"runes":return int(scene[3][state])
 		"mind":return scene[3]
 		"lights","bridge":return next_step(scene[0],state)

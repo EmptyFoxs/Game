@@ -139,6 +139,9 @@ func _input(event):
 				"title":game.command("continue" if game.has_save else "new")
 				"pause":game.command("resume")
 				"dead":game.command("retry")
+		elif event.pressed and key==KEY_G and game.page=="":
+			game.action19.begin(game.action19.target())
+		elif event.pressed and key==KEY_C and game.page=="":game.command("watch_sneak")
 		elif event.pressed and key==KEY_B and game.page in ["","pause","bag"]:
 			game.command("bag_back" if game.page=="bag" else "bag_open")
 		elif event.pressed and game.page=="" and key in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_Z]:
@@ -828,7 +831,7 @@ func battle():
 	if not quest:
 		var line:=Rect2(90,y+14,154,32)
 		draw_colored_polygon(bevel(line,7),Color(INK,.78))
-		words("Враги    %d / %d"%[game.alive_count(),game.foes.size()],line.get_center(),18,IVORY)
+		words("Мирный путь" if game.trail.active and game.foes.is_empty() else "Враги    %d / %d"%[game.alive_count(),game.foes.size()],line.get_center(),18,IVORY)
 		words("Ур. %d"%game.town.level(),line.get_center()+Vector2(114,0),17,BLUE)
 	if quest:
 		var pin:Vector2=game.camera.unproject_position(game.keeper.position+Vector3.UP*2.39)
@@ -848,7 +851,17 @@ func battle():
 		var p:=Vector2(size.x*.5,120 if game.stage==3 else 53)
 		var px:=21 if touch else 19
 		if game.stage!=3 and BODY.get_string_size(game.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>size.x-752:p.y=141
-		if game.trail.active:p.y=139
+		if game.trail.active:
+			p.y=139
+			p.x+=66.
+			while px>16 and BODY.get_string_size(game.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>size.x-691:px-=1
+			if BODY.get_string_size(game.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>size.x-691:
+				var lines=game.wild.atlas
+				var block:=Rect2(374,102,size.x-605,72)
+				draw_colored_polygon(bevel(block,12),Color(INK,.78))
+				lines._two_lines(self,game.notice,block.get_center(),block.size.x-24.,17,IVORY)
+				controls()
+				return
 		var w:=BODY.get_string_size(game.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
 		var opacity:=clampf(game.notice_time*3.5,0,1)
 		var banner:=Rect2(p-Vector2(w*.5+23,20),Vector2(w+46,40))
@@ -940,6 +953,7 @@ func _draw():
 	elif game.arena14.active or game.page=="arena14":game.arena14.draw(self)
 	elif game.page=="legends14":game.legends14.paint(self)
 	elif game.heirs.handles(game.page):game.heirs.render(self)
+	elif game.page=="watch19":game.watch.draw(self)
 	elif game.page=="tracker":game.tracker.draw(self)
 	elif game.page=="settings16":game.display16.draw(game,self)
 	elif game.page=="growth":game.town.draw_growth(self)
@@ -953,6 +967,7 @@ func _draw():
 		game.assist.draw(self)
 		game.expedition.hud(self)
 		game.impact.hud(self)
+		game.action19.hud(self)
 		return
 	elif game.page=="vein14":game.markets14.draw(self)
 	elif game.page=="" and game.hunts14.active:game.hunts14.hud(self)
@@ -1019,3 +1034,5 @@ func _draw():
 			game.elements.hud(self)
 			game.relics.hud(self)
 			game.retinue.hud(self)
+			game.watch.hud(self)
+			game.action19.hud(self)

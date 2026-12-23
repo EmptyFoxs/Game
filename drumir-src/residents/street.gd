@@ -109,4 +109,4 @@ func populate(l,costume):
 	route.grids.clear()
 
 func tick(l,dt:float):
-	traffic.tick(l._pos(),l.target,dt)
+	traffic.tick(l._pos(),l.target,dt,l.g.watch.hour())

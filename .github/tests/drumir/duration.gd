@@ -83,6 +83,8 @@ func start():
 					else:moving+=1
 					frames+=1
 				game.step(HZ)
+				if t.can_touch():game.command("trail_use")
+				if game.page=="trail_case":game.command("trail_decide"+str((mission+job)%2))
 				tick+=1
 				if tick%240==0:await process_frame
 			if game.page=="dead" or tick>=max_frames or t.step!=part+1:
@@ -105,6 +107,7 @@ func start():
 			quit(1)
 			return
 		game.command("trail_claim")
+		if game.page=="trail_council":game.command("trail_verdict"+str(job))
 		print("%02d  %-25s  %6.2f s  total %7.2f s  hp %d  kills %3d  split "%[mission+1,t.Story.JOURNEYS[mission].name,(frames-initial)*HZ,frames*HZ,game.hp,t.kills],splits)
 		await process_frame
 	print("Seconds by phase, hostile ",fighting*HZ," traverse ",moving*HZ," transition ",transitions*HZ," total without transitions ",(moving+fighting)*HZ)

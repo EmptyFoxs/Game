@@ -17,6 +17,8 @@ func timber(kind:String)->ArrayMesh:
 	match kind:
 		"water","oil":_cask(m,kind=="water")
 		"crate":_crate(m)
+		"powder","rime":_cache(m,kind=="rime")
+		"crystal":m.gem(Vector3.ZERO,.063,.35,Color("98edf998"))
 		"door":_door(m)
 		"fence":_fence(m)
 		"chip":m.box(Vector3.ZERO,Vector3(.07,.47,.092),PLANK[2])
@@ -96,3 +98,38 @@ func _door(m):
 			m.box(Vector3(0,y,s*.083),Vector3(1.526,.122,.102),IRON)
 			for j:float in [-1.,0.,1.]:m.gem(Vector3(j*.57,y,s*.14),.041,.068,BRASS)
 		m.arc(Vector3(.406,.734,s*.15),.112,0,TAU,.041,BRASS,.068,12)
+
+# Both props read from above. Copper X and a bright fuse on the powder
+# crock, three hexagonal points and a frost rune on the shattered geode.
+func _cache(m,rime:bool):
+	var tint:=Color("9deaff90") if rime else Color("ff4a3086")
+	var casing:=Color("396990") if rime else Color("91372e")
+	m.drum(-.046,.23,.47,.525,DARK,8)
+	m.drum(.18,.37,.49,.468,casing,8)
+	m.drum(.5,.086,.519,.529,IRON,8)
+	m.drum(.572,.064,.521,.496,tint,8)
+	if rime:
+		m.drum(.64,.12,.43,.328,Color("4bb8ea92"),8)
+		for j in 3:
+			var a:=TAU*j/3.+.24
+			var base:=Vector3(sin(a)*.249,.0,cos(a)*.249)
+			var h:=.225+.114*j
+			m.drum(.57,h,.176,.151,Color("73ceef"),6,base)
+			m.drum(.57+h,.266,.151,.005,tint,6,base)
+		m.gem(Vector3(0,1.067,0),.191,.872,Color("b8f5ffa1"))
+	else:
+		m.drum(.63,.332,.49,.403,casing,8)
+		m.drum(.962,.107,.416,.41,IRON,8)
+		m.drum(1.034,.058,.402,.393,DARK,8)
+		for side in [-1,1]:
+			m.beam(Vector3(-.25,1.09,.25*side),Vector3(.25,1.09,-.25*side),.093,tint)
+		m.drum(1.114,.105,.099,.085,BRASS,8)
+		m.beam(Vector3(0.,1.183,0.),Vector3(.164,1.365,0.),.062,Color("f9d179"))
+		m.gem(Vector3(.164,1.365,0.),.083,.177,tint)
+	for i in 4:
+		var a:=TAU*i/4.+PI/8.
+		var v:=Vector3(sin(a),0,cos(a))
+		var w:=Vector3(-v.z,0,v.x)
+		for s in [-1,1]:
+			m.beam(v*.465+Vector3.UP*.206+w*.129*s,v*.465+Vector3.UP*.487-w*.129*s,.057,tint)
+		if rime:m.beam(v*.466+Vector3.UP*.164,v*.466+Vector3.UP*.485,.065,tint)

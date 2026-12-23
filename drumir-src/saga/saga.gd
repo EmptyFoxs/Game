@@ -2,6 +2,9 @@ extends RefCounted
 
 const BOOK=preload("res://saga/volumes.gd")
 const ROOMS={"inn":"Таверна","castle":"Замок","temple":"Храм","market":"Рынок","forge":"Кузница","house":"Дом","cellar":"Подвал"}
+const PATHS=preload("res://chapters/promises.gd").PATHS
+const DEEDS=preload("res://chapters/promises.gd").DEEDS
+const NOTES=preload("res://chapters/letters.gd").NOTES
 const BOND=BOOK.STEPS
 const TOTAL=9*BOOK.STEPS
 var g
@@ -22,13 +25,29 @@ var receipt:=false
 var awarded:=false
 var main_count:=0
 var count:int:
-	get:return trace_count if tracing else main_count
+	get:return trace_count if tracing else (oath_count if oath else main_count)
 	set(value):
 		if tracing:trace_count=value
+		elif oath:oath_count=value
 		else:main_count=value
 var state:=0
 # 0 = direct route, 1 = scouting, 2 = dispatch, 3 = scouting complete.
 var scout:=0
+
+# Cross-volume promises add routes without overwriting a partial hunt.
+# A deed is an extra, unrewarded decision after a trial, before the receipt.
+var oath:=false
+var oath_count:=0
+var used_paths:={}
+var deeds:={}
+var passed:=false
+var legacy_trial:=false
+
+func _reset_paths():
+	oath=false
+	oath_count=0
+	passed=false
+	legacy_trial=false
 
 # The extra lead has its own objective. Changing leads never consumes a
 # puzzle move, overwrites a scouting dispatch or resets a partial hunt.
@@ -43,6 +62,7 @@ const RIFT=130
 var view:="shelf"
 var selected:=0
 var diary:=0
+var postscript:=0
 var message:=""
 var suggested:=-1
 var return_page:=""
@@ -62,16 +82,26 @@ func fresh():
 	main_count=0
 	scout=0
 	traces.clear()
+	deeds.clear()
+	used_paths.clear()
+	_reset_paths()
 	_reset_trace()
 	state=0
 	view="shelf"
 	selected=0
 	diary=0
+	postscript=0
 	return_page=""
 	_clear_tip()
 
 func write(cfg:ConfigFile):
-	cfg.set_value("saga","edition",10)
+	cfg.set_value("saga","edition",19)
+	cfg.set_value("saga","oath",oath)
+	cfg.set_value("saga","oath_count",oath_count)
+	cfg.set_value("saga","deeds",deeds.duplicate())
+	cfg.set_value("saga","paths",used_paths.duplicate())
+	cfg.set_value("saga","passed",passed)
+	cfg.set_value("saga","legacy_trial",legacy_trial)
 	cfg.set_value("saga","imported",imported.duplicate())
 	cfg.set_value("saga","old_paid",old_paid)
 	cfg.set_value("saga","pending",pending.duplicate())
@@ -104,6 +134,7 @@ func _advance():
 	if not pending.is_empty() and not finished() and pending[0]==current():
 		count=clampi(pending[1],0,needed())
 		if BOOK.SCOUT.has(current()) and count<needed():scout=clampi(pending[2],0,3)
+		legacy_trial=ready()
 		state=trials.restored(encounter(),pending[3]) if ready() else trials.initial(encounter())
 		pending=[]
 
@@ -157,12 +188,28 @@ func read_save(cfg:ConfigFile):
 		for i in saved:
 			if i is int and i>=0 and i<answers.size() and saved[i] is int and saved[i] in [0,1]:
 				traces[i]=saved[i]
+	var remembered=cfg.get_value("saga","deeds",{})
+	if remembered is Dictionary:
+		for i in remembered:
+			if i is int and i<answers.size() and DEEDS.has(i) and remembered[i] is int and remembered[i] in [0,1]:
+				deeds[i]=remembered[i]
+	var paths=cfg.get_value("saga","paths",{})
+	if paths is Dictionary:
+		for i in paths:
+			if i is int and i<answers.size() and paths[i] is int and paths[i]>=0 and paths[i]==promise(i):
+				used_paths[i]=paths[i]
 	receipt=not answers.is_empty() and is_same(cfg.get_value("saga","receipt",false),true)
 	awarded=receipt and is_same(cfg.get_value("saga","awarded",false),true)
 	active=(receipt or not finished()) and is_same(cfg.get_value("saga","active",false),true)
 	if not receipt and not finished():
 		count=clampi(_integer(cfg,"count"),0,needed())
 		if BOOK.SCOUT.has(current()) and not ready():scout=clampi(_integer(cfg,"scout"),0,3)
+		if scout==0 and not ready() and promise(current())>=0:
+			oath=is_same(cfg.get_value("saga","oath",false),true)
+			if oath:oath_count=clampi(_integer(cfg,"oath_count"),0,1)
+		# A mid-puzzle 0.18 save keeps its active puzzle until the receipt.
+		legacy_trial=ready() and (_integer(cfg,"edition")<19 or is_same(cfg.get_value("saga","legacy_trial",false),true))
+		passed=ready() and scout!=2 and not legacy_trial and (DEEDS.has(current()) or mirror_detour()) and is_same(cfg.get_value("saga","passed",false),true)
 		state=trials.restored(encounter(),_integer(cfg,"state")) if ready() else trials.initial(encounter())
 
 		trace_count=clampi(_integer(cfg,"trace_count"),0,trace_needed())
@@ -191,7 +238,39 @@ func encounter()->Array:
 	if scout==2:
 		var order:Array=BOOK.SCOUT[current()]
 		return ["runes",order[2],order[3],order[4],""]
-	return scene(current())
+	var i:=current()
+	var base:=scene(i)
+	if legacy_trial:return base
+	if passed:
+		if DEEDS.has(i):return ["deed"]+DEEDS[i]
+		return base
+	if base[0] in ["lights","bridge"] or i in [3,10,34,40,155,201,260] or mirror_detour():
+		var memory:=0
+		# Stable input only: changing a secondary lead cannot change the puzzle.
+		if oath:memory=1+promise(i)
+		elif i>0:memory=answers[0]*2
+		if i>=240 and deeds.has(239):memory+=deeds[239]
+		return ["ordeal",i,(i*5+floori(i/7.)+memory)%56]
+	return base
+
+func mirror_detour()->bool:
+	return current()==210 and oath and promise(210)==0
+
+func promise(i:int)->int:
+	if not PATHS.has(i):return -1
+	var source:int=PATHS[i][0]
+	if source<0:return deeds.get(-source,-1)
+	if source>=answers.size():return -1
+	return answers[source]
+
+func path(i:int)->Array:
+	var side:=promise(i)
+	return [] if side<0 else PATHS[i][1+side]
+
+func memory_of(i:int)->String:
+	var source:int=PATHS[i][0]
+	var choice:=promise(i)
+	return DEEDS[-source][1+2*choice] if source<0 else scene(source)[1+2*choice]
 
 func lead(i:int)->Array:
 	return BOOK.TRAILS[book(i)][i%BOOK.STEPS]
@@ -215,6 +294,9 @@ func _reset_trace():
 func goal()->Array:
 	if tracing:return trace_goal(current())
 	var objective:Array=BOOK.CHAPTERS[current()][3]
+	if oath:
+		var route:String=path(current())[0]
+		return ["room",objective[1],route] if ROOMS.has(route) else [route,objective[1]]
 	if scout>0:return ["room",objective[1],BOOK.SCOUT[current()][0]]
 	return objective
 
@@ -322,6 +404,12 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if used_paths.has(i):return "«"+memory_of(i)+"»  ·  "+path(i)[1]
+	if i==212 and "trail" in g and g.trail!=null:
+		if g.trail.ending()>=0:return "У завала Тень тоже ждала моего ответа. Восьмой удар. Теперь я знаю, кто стучал."
+		match g.trail.choice(0):
+			0:return "Точно так отзывался рельс у кузнеца. Поднесу к стеклу обломок железа."
+			1:return "Восемь. Гнол из шахты учил меня отвечать через трубы."
 	if not BOOK.ECHO.has(i):return ""
 	var pair:Array=BOOK.ECHO[i]
 	return pair[1+answers[pair[0]]]
@@ -351,6 +439,24 @@ func epilogue()->String:
 	if answers.back()==0:return line+" Сквозь стекло слышны голоса родных."
 	return line+" В Ясном городе открывается первая общая станция связи."
 
+# No fabricated deeds on imported saves. Main vows always exist after 270.
+func last_letter()->String:
+	var line:=""
+	match postscript:
+		1:
+			line="Синий шнур, который ты искал, завязан на нашем почтовом ящике. Мама сама научила меня этому узлу." if answers[0]==0 else "На старой копии журнала проступило твоё имя. Пишу его на первом мешке с почтой."
+			line+=" В убежище уже некуда складывать посылки. Приноси ещё." if bond()==0 else " Ветераны залатали крышу поста. Отсюда видно обе дороги."
+			if used_paths.has(29):line+=" Привет тебе от гонца с арены."
+		2:
+			line="Твой часовой снова дежурит на стене. Когда ему скучно, он выстукивает по камню имена своих." if answers[140]==0 else "Мы научились плести узел прядильщика. Теперь даже дети откроют лаз изнутри."
+			if deeds.has(155):line+=" На площади раскупают медные кольца. Ловчих с тех пор не видели." if deeds[155]==0 else " Телеги с клетками по сей день ищут брод."
+			line+=" Видели бы вы Саблезуба. Отрастил живот и спит у воды." if used_paths.has(155) else ""
+		3:
+			line="Это я, та самая девочка с листком. Узнаешь адрес? Внизу, где жила Мира, я открыла почту." if answers[200]==0 else "Из амбара мы вышли втроём. Вчера по голосу нашли четвёртого. Он попросил написать тебе."
+			if deeds.has(212):line+=" Тень научилась отвечать на стук. Иногда мы с ней меняемся местами." if deeds[212]==0 else " Тень пришла сама. Теперь может идти туда, куда выберет."
+			line+=" У окна ждут твои родные. Им первым я прочту твои письма." if answers[269]==0 else " Теперь твои письма читают на каждой станции."
+	return line
+
 func reward(i:int,choice:int)->String:
 	var items:=[]
 	if choice==0:items.append("2 льна")
@@ -370,10 +476,11 @@ func _clear_tip():
 	suggested=-1
 
 func _prepare():
+	_reset_paths()
 	_reset_trace()
 	count=0
 	scout=0
-	state=0 if finished() else trials.initial(scene(current()))
+	state=0 if finished() else trials.initial(encounter())
 	_clear_tip()
 
 func _show_page():
@@ -442,9 +549,19 @@ func signal_event(kind:String,region:int,extra:String):
 	if g.page!="saga":
 		g.note(short_goal(),3.0)
 
+func _complete():
+	if DEEDS.has(current()) or mirror_detour():
+		passed=true
+		state=0
+		_clear_tip()
+		g.save_game()
+	else:_resolve()
+
 func _resolve(choice:=-1):
 	var i:=current()
 	if decision in [0,1]:traces[i]=decision
+	if oath:used_paths[i]=promise(i)
+	_reset_paths()
 	_reset_trace()
 	answers.append(choice)
 	receipt=true
@@ -470,11 +587,29 @@ func _play(n:int):
 	var type:String=e[0]
 	_clear_tip()
 	match type:
+		"deed":
+			if n in [0,1]:
+				deeds[current()]=n
+				_resolve()
+			return
+		"ordeal":
+			var board=trials.ordeal
+			var to:int=board.move(e,state,n)
+			if to==board.WON:
+				_complete()
+				return
+			if to==board.BLOCKED:
+				message=board.DANGERS[book(current())]
+				return
+			if board.hint(e,to)<0:
+				message="Этот ход отрежет путь к цели. Попробуй иначе."
+				return
+			state=to
 		"vow":
 			if n in [0,1]:_resolve(n)
 			return
 		"read":
-			if n==0:_resolve()
+			if n==0:_complete()
 			return
 		"mind":
 			if n==e[3]:_resolve()
@@ -546,7 +681,8 @@ func _chapter_command(action:String):
 			if not ready():g.saga_route(goal()[0],goal()[1],detail())
 		return
 	if not ready():
-		if action in ["scout","fight"] and BOOK.SCOUT.has(current()):
+		if (action=="scout" and BOOK.SCOUT.has(current())) or (action=="oath" and promise(current())>=0) or (action=="fight" and (oath or scout==1)):
+			oath=action=="oath"
 			scout=1 if action=="scout" else 0
 			state=trials.initial(encounter())
 			_clear_tip()
@@ -596,6 +732,7 @@ func command(cmd:String)->bool:
 					if action=="forward" and diary+1<selected*BOOK.STEPS+completed(selected):diary+=1
 				"ending":
 					if action=="repeat":view="confirm"
+					elif action=="postscript" and finished():postscript=(postscript+1)%4
 				"confirm":
 					if action=="again" and finished():
 						var high_water:=paid
