@@ -32,6 +32,17 @@ func photograph(label:String):
 			check(shot.save_png(folder+"/"+label+"_"+str(q)+".png")==OK,"capture "+label)
 			pictures+=1
 
+func inspect_view(label:String,hour:=12):
+	game.elements.props.step(.016)
+	var anchor:Vector3=game.hero.position+Vector3(0.,.7,-1.7)
+	game.camera.position=anchor+Vector3(6.,8.15,10.5)
+	game.camera.look_at(anchor)
+	game.watch.elapsed=fposmod(hour*20.-192.-game.wild.travel_time,480.)
+	game.watch.tick(.001)
+	await photograph(label+"_%02d"%hour)
+	game.quality=0
+	game.tune_rendering()
+
 func go():
 	seed(78)
 	game=load("res://world.tscn").instantiate()
@@ -101,6 +112,36 @@ func go():
 		game.camera.position=p+Vector3(6.,8.15,10.5)
 		game.camera.look_at(p)
 		await photograph("bridge_12")
+	if group.begins_with("rooms"):
+		var start:=int(group.substr(5))*9
+		for r in range(start,start+9):
+			for kind in game.locals.ROOMS:
+				seed(113+r)
+				game.locals.enter(r,kind,0)
+				check(game.locals.kind==kind and game.locals.region==r,"room "+kind)
+				await inspect_view("%s%02d"%[kind,r])
+	if group=="depth":
+		var plan=load("res://delves/hollows.gd").new()
+		for r in 36:
+			for level in range(1,plan.floors(r)):
+				seed(113+r)
+				game.locals.enter(r,"dungeon",level)
+				check(game.locals.kind=="dungeon" and game.locals.level==level,"lower floor")
+				await inspect_view("lower%02d-%d"%[r,level])
+		for walk in game.folio.Book.WALKS.size():
+			game.locals.enter(0,"memory",walk)
+			check(game.locals.kind=="memory" and game.locals.level==walk,"walk")
+			await inspect_view("walk%02d"%walk)
+		for idx in [0,2,3]:
+			game.quest_taken=idx!=0
+			game.spawn_stage(idx)
+			await inspect_view("abbey%02d"%idx)
+		game.spawn_stage(0,false,true)
+		await inspect_view("trail")
+		game.town.last_position=Vector2(17.,0.)
+		game.spawn_stage(0,true)
+		for hour in [6,12,18,22]:
+			await inspect_view("eastgate",hour)
 	game.queue_free()
 	await process_frame
 	await process_frame

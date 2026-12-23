@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 where=Path(os.environ['LIGHTING_OUT'])
 category=os.environ['LIGHTING_KIND']
-expected={'city':72,'land':72,'dungeon':37}[category]
+expected={'city':72,'land':72,'dungeon':37,'depth':76,**{'rooms'+str(k):63 for k in range(4)}}[category]
 files=sorted(where.glob('*_0.png'))
 assert len(files)==expected,(len(files),expected)
 def values(path):

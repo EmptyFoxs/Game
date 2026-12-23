@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [land, city, dungeon]
+        kind: [land, city, dungeon, depth, rooms0, rooms1, rooms2, rooms3]
     env:
       LIGHTING_KIND: ${{ matrix.kind }}
       LIBGL_ALWAYS_SOFTWARE: "1"
@@ -51,7 +51,7 @@ jobs:
           "$RUNNER_TEMP/measure/bin/python" .github/tests/drumir/check_light.py
           if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/lighting.log"; then exit 1; fi
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: failure()
         with:
           name: frames-${{ matrix.kind }}
           path: ${{ runner.temp }}/lighting
