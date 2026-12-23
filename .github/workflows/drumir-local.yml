@@ -10,39 +10,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - name: Prepare matching Godot export templates
-        shell: bash
+      - name: Prepare Android API 36 compile platform for local Godot
         run: |
           set -euo pipefail
-          mkdir -p export/templates export/tools/lib export/tools/lib64
-          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o templates.tpz
-          echo '1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  templates.tpz' | sha512sum -c
-          unzip -qj templates.tpz templates/version.txt 'templates/android_*.apk' 'templates/web_nothreads_*.zip' -d export/templates
-          curl -fsSL --retry 3 https://raw.githubusercontent.com/godotengine/godot/4.8-stable/LICENSE.txt -o export/templates/LICENSE.txt
-          curl -fsSL --retry 3 https://raw.githubusercontent.com/godotengine/godot/4.8-stable/COPYRIGHT.txt -o export/templates/COPYRIGHT.txt
-      - name: Prepare AOSP package inspection tools for offline signing
-        shell: bash
-        run: |
-          set -euo pipefail
-          bt="$ANDROID_HOME/build-tools/36.1.0"
-          if [[ ! -f "$bt/apksigner" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.1.0'; fi
-          cp "$bt"/{apksigner,aapt2,zipalign,source.properties} export/tools/
-          cp "$bt"/NOTICE* export/tools/ || true
-          cp "$bt/lib/apksigner.jar" export/tools/lib/
-          cp -L "$bt"/lib64/libc++*.so* export/tools/lib64/ || true
-          (cd export && find templates tools -type f -print0 | sort -z | xargs -0 sha256sum | tee SHA256SUMS)
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36'; fi
+          cd "$ANDROID_HOME"
+          tar -cf "$RUNNER_TEMP/android36.tar" platforms/android-36/{android.jar,build.prop,source.properties,package.xml} platform-tools/{adb,source.properties,NOTICE.txt}
+          sha256sum "$RUNNER_TEMP/android36.tar"
       - uses: actions/upload-artifact@v7
         with:
-          name: Drumir-local-4.8
-          path: export
-          retention-days: 1
-          compression-level: 1
-      - name: Headless browser for local WebGL regression
-        run: |
-          npx -y playwright@1.56.1 install chromium --only-shell
-          tar -C "$HOME/.cache/ms-playwright" -cf headless.tar $(cd "$HOME/.cache/ms-playwright" && ls -d chromium_headless_shell-*)
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Drumir-headless
-          path: headless.tar
+          name: Drumir-API36
+          path: ${{ runner.temp }}/android36.tar
           retention-days: 1
