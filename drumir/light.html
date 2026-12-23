@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1416">
-<meta name="description" content="Сравни графику «Ретро», «Средняя» и «Ультра» на одних и тех же сценах «Эха Друмира». Интерактивное превью графики к выпуску 0.22.0.">
+<meta name="description" content="Сравни графику «Ретро», «Средняя» и «Ультра» на одних и тех же сценах «Эха Друмира». Версия 0.22.0 для Android и браузера.">
 <title>Свет Друмира · Сравнение графики</title>
 <link rel="icon" href="index.icon.png">
 <style>
@@ -95,7 +95,7 @@ select{background:#142529;border:1px solid #60736c;color:#f4e6cc;border-radius:4
 .playmore{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:25px;gap:16px;padding-top:20px}
 .playmore p{max-width:810px}.playmore a{white-space:nowrap}
 .over{margin-bottom:7px} .label{letter-spacing:.01em}
-#plan{margin-top:26px}h2{margin:0 0 24px}.bar{min-height:52px}
+#plan{margin-top:26px}#plan a{color:var(--gold);text-decoration:underline;text-underline-offset:4px}h2{margin:0 0 24px}.bar{min-height:52px}
 #caption{max-width:750px}.actions button{min-width:88px}
 @media(max-width:1050px){.expand span{display:none}.choose button{padding-inline:10px}.expand{min-width:42px;justify-content:center}.mast p{font-size:15px}}
 @media(max-width:850px){.mast p{width:100%;max-width:none}.mast{margin:20px 0 14px;gap:8px}.playmore{align-items:start;flex-direction:column}.bar{gap:12px}.choose{gap:5px}.modes{gap:8px}.modes small{display:none}.actions button{min-width:0}.top{gap:15px}header{height:60px}}
@@ -103,7 +103,7 @@ select{background:#142529;border:1px solid #60736c;color:#f4e6cc;border-radius:4
 @media(orientation:landscape) and (max-height:510px){main{width:98%}.modes{width:96%;margin:0 auto 5px}.modes small{display:block}.tools{margin:4px 0}.choose button{padding-inline:8px;min-height:34px}select{min-height:33px;font-size:14px;padding-block:2px}.expand{min-height:36px;min-width:40px}#stage:not(.wide) .frame{width:min(100%,calc((100dvh - 90px)*1.7778));aspect-ratio:16/9}.bar{margin-top:9px}.demo{padding:6px 11px}}
 </style><body>
 <header><a class="brand" href="./"><svg viewBox="0 0 36 42" aria-hidden="true"><path d="M18 1 32 19 18 41 4 19Z M18 6 22 18 31 19 22 21 18 35 14 21 5 19 14 18Z M18 12v16"/></svg>Эхо Друмира</a><div class="top"><a href="./">К игре</a><a class="demo" href="try-light.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 12 5 21Z"/></svg>Проба в 3D</a></div></header><main>
-<section class="mast"><div><div class="over">Превью графики · 0.22.0</div><h1>Свет <em>Друмира</em></h1></div>
+<section class="mast"><div><div class="over">Сравнение графики · 0.22.0</div><h1>Свет <em>Друмира</em></h1></div>
 <p>Выбери место и два режима. Потяни разделитель пальцем или мышью. Для сравнения теней открой «Тени».</p></section>
 <div class="tools"><div id="places" class="choose" role="group" aria-label="Выбери место"></div>
 <button class="expand" id="expand" aria-label="Развернуть сравнение"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg><span>Во весь экран</span></button></div>
@@ -127,14 +127,14 @@ select{background:#142529;border:1px solid #60736c;color:#f4e6cc;border-radius:4
 
 <div class="playmore"><p>Кадры сняты с одной точки в Godot. Чтобы проверить тени в движении, запусти пробу с временным героем. На выбор доступны 36 областей, их города и подземелья.</p>
 <a id="visit" class="demo" href="try-light.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 12 5 21Z"/></svg>Попробовать в 3D</a></div>
-<section id="plan"><div class="over">План на 0.22.0</div><h2>Что меняется в графике</h2>
+<section id="plan"><div class="over">Обновление 0.22.0</div><h2>Как выбрать режим графики</h2>
 <div class="plans"><div><h3>Ретро</h3><p>Знакомые модели и материалы с облегчённой отрисовкой. Уменьшены ореолы фонарей и яркость белых поверхностей. Подойдёт для долгой игры от батареи.</p></div>
 <div><h3>Средняя</h3><p>Под предметами видны мягкие тени. Вблизи появляются полевые цветы и трава. На светлых досках, льду и камне сохраняется рисунок поверхности.</p></div>
 <div><h3>Ультра</h3><p>Объёмные наплечники и застёжки, тканевый узор, камни с мхом, более тонкая хвоя и листва. На переправе у каждой доски появились края и крепления.</p></div></div>
 <h3 style="margin-top:28px">Тени настраиваются отдельно</h3>
-<p>В пробе открой «Пауза» → «Экран и управление» → «Динамические тени». В режиме «Умеренно» тени видны ближе к герою, «Полные» охватывают дальние объекты. «Выкл.» оставляет небольшую тень под ногами. Автонастройка и экономия заряда могут временно снизить качество.</p>
-<p style="margin-top:16px">Это экспериментальная версия. Перед выпуском предстоит проверить нагрев и частоту кадров на телефонах. Установленная 0.21.0 остаётся без изменений.</p></section>
-</main><footer><small>EmptyFoxs · Превью 0.22.0</small><a href="legends.html#legacy">Что вошло в 0.21.0 →</a></footer>
+<p>В игре открой «Пауза» → «Экран и управление» → «Динамические тени». В режиме «Умеренно» тени видны ближе к герою, «Полные» охватывают дальние объекты. «Выкл.» оставляет небольшую тень под ногами. Автонастройка и экономия заряда могут временно снизить качество.</p>
+<p style="margin-top:16px"><a href="./">Играть в браузере</a> · <a href="android.html">Скачать для Android</a></p></section>
+</main><footer><small>EmptyFoxs · Эхо Друмира 0.22.0</small><a href="legends.html#legacy">Что вошло в 0.22.0 →</a></footer>
 <script>
 const scenes=[
  ['hero','Герой','Сравни наплечники мага, швы на ткани, застёжку на груди и наручи. За спиной героя меняется кладка ворот.','square'],

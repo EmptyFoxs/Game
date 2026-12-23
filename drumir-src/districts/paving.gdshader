@@ -111,8 +111,12 @@ void fragment() {
 		c=mix(c,vec3(.202,.384,.081)*(.847+ground.g+.296*sun),.72*(1.-road));
 	} else if (district==11 || district==25) {
 		float drift=sin(world.y*4.27+ground.r*4.+sin(world.x*2.96));
-		c+=vec3(.168,.17,.13)*smoothstep(.1,.96,drift)*(1.-road);
+		c+=vec3(.105,.12,.099)*smoothstep(.1,.96,drift)*(1.-road);
 	}
+	// Preserve cold highlights without bleaching ice and the glazed squares.
+	float peak=max(c.r,max(c.g,c.b));
+	float surplus=max(peak-.48,0.);
+	c*=1.-(surplus-surplus/(1.+surplus*1.88))/max(peak,.001);
 	ALBEDO = c*(1.-.536*layout.g);
 	AO=1.-.436*layout.g;
 	ROUGHNESS = .946-road*(.147+tile.r*.161);

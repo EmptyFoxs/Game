@@ -35,5 +35,5 @@ void fragment() {
 		light+=.34*rim;
 	}
 	ALBEDO=light;
-	ALPHA=min(.68,alpha);
+	ALPHA=min(.48,alpha*.86);
 }

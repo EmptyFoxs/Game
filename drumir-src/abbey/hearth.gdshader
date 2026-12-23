@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode blend_add,depth_draw_never,unshaded,cull_disabled,fog_disabled;
 uniform sampler2D turbulence:repeat_enable,filter_linear;
+uniform float glow22=0.8;
 uniform float offset=0.0;
 void vertex(){
  vec3 wp=MODEL_MATRIX[3].xyz;
@@ -20,6 +21,6 @@ void fragment(){
  float tinder=smoothstep(.27,.55,body);
  float core=smoothstep(.58,1.08,body);
  float falloff=smoothstep(.01,.167,p.y)*(1.-smoothstep(.75,1.,p.y));
- ALPHA=falloff*tinder;
+ ALPHA=falloff*tinder*glow22;
  ALBEDO=mix(vec3(1.34,.214,.025),vec3(1.68,.94,.36),core);
 }

@@ -24,5 +24,5 @@ void fragment(){
     float d = dot(v,v);
     float r = max(0.,1.-d);
     ALBEDO = tint;
-    ALPHA = pool>.5 ? r*r*.215 : r*r*(.086 + .56/(1.+33.*d));
+    ALPHA = pool>.5 ? r*r*.165 : r*r*(.054 + .38/(1.+33.*d));
 }

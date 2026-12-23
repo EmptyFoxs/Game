@@ -2,7 +2,10 @@ extends RefCounted
 
 # Adapt the render workload only. Movement, cooldowns and physics keep their clock.
 const VIEWS=["Обычный","Ближе","Дальше","Крупный","Обзор"]
-const PRESETS=["Ретро","Баланс","Высокая"]
+const PRESETS=["Ретро","Средняя","Ультра"]
+const SHADOWS=["Выкл.","Умеренно","Полные"]
+var shadow_mode:=1
+var lighting=preload("res://light22/lighting.gd").new()
 const DETAIL=["Полная","Средняя","Лёгкая"]
 const GOLD=Color("d2b37d")
 const TEAL=Color("8fdbcb")
@@ -18,6 +21,7 @@ var poor:=0
 var settle:=2.
 
 func read_save(cfg:ConfigFile,quality:int):
+	shadow_mode=clampi(int(cfg.get_value("game","shadow_mode22",2 if cfg.get_value("game","shadow",true) else 0)),0,2)
 	rate=30 if cfg.get_value("game","frame_cap",30 if quality==0 else 60)==30 else 60
 	battery=is_same(cfg.get_value("game","battery",false),true)
 	adaptive=is_same(cfg.get_value("game","adaptive",true),true)
@@ -25,6 +29,7 @@ func read_save(cfg:ConfigFile,quality:int):
 
 func write(cfg:ConfigFile):
 	cfg.set_value("game","frame_cap",rate)
+	cfg.set_value("game","shadow_mode22",shadow_mode)
 	cfg.set_value("game","adaptive",adaptive)
 	cfg.set_value("game","battery",battery)
 
@@ -46,6 +51,10 @@ func detail(base:int)->int:
 	if battery:return 0
 	return maxi(0,base-tier)
 
+func effective_shadows()->int:
+	if battery or tier>=2:return 0
+	return mini(shadow_mode,1) if tier==1 else shadow_mode
+
 func configure(g):
 	# Preserve a sharp HUD even when dropping the scale of the 3D pass.
 	var view:Viewport=g.get_viewport()
@@ -58,8 +67,8 @@ func configure(g):
 	view.scaling_3d_scale=scale
 	view.msaa_3d=Viewport.MSAA_DISABLED if q==0 or tier>0 or (OS.has_feature("web") and q==1) else Viewport.MSAA_2X
 	Engine.max_fps=target()
-	g.sun.shadow_enabled=g.shadows and not battery and tier<2
-	g.sun.directional_shadow_max_distance=[26.,40.,47.][q]
+	g.shadows=shadow_mode>0
+	lighting.apply(g,q,effective_shadows())
 	g.wild.scenery.quality=q
 	g.wild.scenery.update_detail(g.wild.chunks)
 
@@ -100,6 +109,7 @@ func command(g,cmd:String)->bool:
 		"settings16_reset":
 			g.quality=1
 			g.shadows=true
+			shadow_mode=1
 			g.zoom_mode=0
 			g.zoom_to=g.ZOOM[0]
 			rate=60
@@ -129,11 +139,11 @@ func draw(g,h):
 	h.words("Режим игры   ·   %d кадр/с"%target(),c+Vector2(553,-304),21,TEAL,h.BODY,1.)
 	h.words("Детализация   ·   "+DETAIL[2-detail(g.quality)],c+Vector2(553,-272),17,MUTED,h.BODY,1.)
 	var step:=Vector2(0,113)
-	_row(h,left,"quality","Графика","Пейзаж и детализация эффектов",PRESETS[g.quality],false)
+	_row(h,left,"quality","Графика","Модели, материалы и окружение",PRESETS[g.quality],false)
 	_row(h,right,"settings16_fps","Частота кадров","Лимит без экономии заряда","%d кадр/с"%rate,false)
 	_row(h,left+step,"settings16_auto","Автонастройка","Снижает нагрузку при падении FPS","Вкл." if adaptive else "Выкл.",adaptive)
 	_row(h,right+step,"settings16_battery","Экономия заряда","30 кадров в секунду и меньше деталей","Вкл." if battery else "Выкл.",battery)
-	_row(h,left+step*2,"shadows","Динамические тени","Зависят от доступной мощности","Вкл." if g.shadows else "Выкл.",g.shadows)
+	_row(h,left+step*2,"shadows","Динамические тени","Сейчас — "+SHADOWS[effective_shadows()],SHADOWS[shadow_mode],shadow_mode>0)
 	_row(h,right+step*2,"zoom","Камера","Расстояние до героя",VIEWS[g.zoom_mode],false)
 	_row(h,left+step*3,"sound","Звук","Музыка и звуки мира","Выкл." if g.muted else "Вкл.",not g.muted)
 	_row(h,right+step*3,"touch16_open","Кнопки боя","Размер, положение и видимость","Настроить",true)

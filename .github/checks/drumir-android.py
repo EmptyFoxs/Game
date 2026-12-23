@@ -1,4 +1,4 @@
-"""Create a 0.20.0 hero and verify the hero and equipped passive survive the in-place update."""
+"""Create a 0.21.0 hero and verify the hero and equipped passive survive the in-place update."""
 from pathlib import Path
 import subprocess
 import sys
@@ -120,6 +120,19 @@ def guard_dialogue(f):
             and f.button((f.cx - 920 / 3, f.height - 99), 290))
 
 
+def shadow_control(f):
+    return f.cx - 120, f.cy + 56
+
+
+def display_settings(f, enabled):
+    # Back and Touch controls stay gold independent of the graphics preset.
+    # Inspect the selected value, not the device-dependent adaptive tier.
+    return (f.button((f.cx + 440, f.cy + 292), 230)
+            and f.button((f.cx + 451, f.cy + 169), 182)
+            and f.bronze_tab((f.cx - 120, f.cy - 170))
+            and f.button(shadow_control(f), 182) == enabled)
+
+
 def run():
     assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
     adb("shell", "wm", "size", "540x960")
@@ -134,10 +147,10 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 28)
+    install_and_launch("previous.apk", 29)
     create_hero("previous")
     # Check the existing hero without clearing application data.
-    install_and_launch("game.apk", 29)
+    install_and_launch("game.apk", 30)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -249,9 +262,19 @@ def run():
     tap(chart, chart.close_chart)
     world = screen("back-in-world", Frame.roam)
     tap(world, (world.width - 57, 51))
-    screen("pause", Frame.pause)
+    pause = screen("pause", Frame.pause)
+    # An upgraded hero starts with full shadows. Switch off, then to moderate.
+    tap(pause, (pause.cx - 128, pause.cy + 84))
+    settings = screen("shadows-migrated", lambda f: display_settings(f, True))
+    tap(settings, shadow_control(settings))
+    disabled = screen("shadows-off", lambda f: display_settings(f, False))
+    tap(disabled, shadow_control(disabled))
+    moderate = screen("shadows-moderate", lambda f: display_settings(f, True))
+    tap(moderate, (moderate.cx + 440, moderate.cy + 292))
+    screen("pause-after-shadows", Frame.pause)
+    print("PASS Android display settings: shadows enabled, disabled, enabled again")
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.20.0 -> 0.21.0, retained hero and passive across update and restart, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.21.0 -> 0.22.0, retained hero and passive across update and restart, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

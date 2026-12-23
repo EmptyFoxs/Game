@@ -1,0 +1,70 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D board : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D fibers : hint_normal, repeat_enable, filter_linear_mipmap;
+uniform sampler2D granite : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D grit : hint_normal, repeat_enable, filter_linear_mipmap;
+varying vec3 pos;
+varying vec3 axis;
+
+void vertex(){
+	pos=VERTEX;
+	axis=NORMAL;
+}
+void fragment(){
+	vec3 col=COLOR.rgb;
+	vec3 n=abs(axis);
+	vec2 uv=n.y>max(n.x,n.z)?pos.xz:(n.z>n.x?pos.xy:pos.zy);
+	float role=COLOR.a;
+	float metal=0.;
+	float polish=.72;
+	float occlusion=1.;
+	vec3 light=vec3(0.);
+	vec3 bump=vec3(0.);
+	if(role<.25){
+		// Sample the centre of a single photographed stave. The dark grooves
+		// between adjacent boards belong to physical gaps, not the texture.
+		vec2 wood=vec2(uv.x*.44,pos.y*.64);
+		if(role<.05){
+			float z=pos.z*(42./12.72)+21.;
+			float k=floor(z);
+			wood=vec2((mod(k*7.,9.)+fract(z)*.78+.11)/9.+.055,pos.x*.309+k*.381);
+			float edge=smoothstep(1.85,3.62,abs(pos.x));
+			float wear=1.-smoothstep(.15,1.09,abs(abs(pos.x)-.96));
+			occlusion=1.-edge*.39;
+			col*=mix(vec3(1.),vec3(.72,.85,.78),edge)*(1.+wear*.115);
+			polish=.71-wear*.23;
+		}else if(role<.15){
+			wood=vec2(uv.y*.37+.083,uv.x*.38);
+		}
+		vec3 grain=texture(board,wood).rgb;
+		vec2 fiber=texture(fibers,wood).rg-.5;
+		col*=clamp(.18+grain*(OUTPUT_IS_SRGB?2.48:9.6),vec3(.31),vec3(1.43));
+		bump=role<.05 ? vec3(fiber.y,0.,fiber.x)*1.05 : vec3(fiber.x,fiber.y,fiber.x)*.47;
+	}else if(role<.46){
+		float patina=texture(board,uv*1.415).r;
+		col*=.77+patina*.92;
+		polish=.31+patina*.18;
+		metal=role<.36?.75:.59;
+	}else if(role<.55){
+		float strand=sin((pos.z+pos.y+pos.x*.37)*152.);
+		col*=.94+.13*strand;
+		polish=.89;
+	}else if(role<.65){
+		vec3 surface=texture(granite,uv*.248).rgb;
+		vec2 grain=texture(grit,uv*.248).rg-.5;
+		col*=.252+surface*(OUTPUT_IS_SRGB?.802:1.53);
+		bump=n.y>.51 ? vec3(grain.x,0.,grain.y) : vec3(grain.x,grain.y,grain.x);
+		polish=.91-surface.r*.23;
+	}else if(role<.76){
+		polish=.21;
+		metal=.14;
+		light=col*.32;
+	}
+	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*bump);
+	ALBEDO=(OUTPUT_IS_SRGB?col*.93:col*col)*occlusion;
+	EMISSION=light;
+	METALLIC=metal;
+	ROUGHNESS=polish;
+	AO=occlusion;
+}

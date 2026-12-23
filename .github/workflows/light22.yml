@@ -1,0 +1,59 @@
+name: Друмир · Проверка освещения
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'preview/drumir-light22']
+    paths:
+      - 'drumir-src/**'
+      - '.github/checks/lighting/lighting22.gd'
+      - '.github/checks/lighting/check_light.py'
+      - '.github/workflows/light22.yml'
+permissions:
+  contents: read
+jobs:
+  exposure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [land, city, dungeon, depth, rooms0, rooms1, rooms2, rooms3]
+    env:
+      LIGHTING_KIND: ${{ matrix.kind }}
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GODOT_SILENCE_ROOT_WARNING: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/checks/lighting
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/lighting"
+          echo "LIGHTING_OUT=$RUNNER_TEMP/lighting" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/measure"
+          "$RUNNER_TEMP/measure/bin/pip" install --quiet pillow numpy
+      - name: Сравнить три режима в каждой области
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
+          xvfb-run -a -s '-screen 0 800x600x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 480x270 --disable-vsync --fixed-fps 60 --path drumir-src --script "$PWD/.github/checks/lighting/lighting22.gd" 2>&1 | tee "$RUNNER_TEMP/lighting.log"
+          "$RUNNER_TEMP/measure/bin/python" .github/checks/lighting/check_light.py
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/lighting.log"; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: frames-${{ matrix.kind }}
+          path: ${{ runner.temp }}/lighting
+          retention-days: 2
