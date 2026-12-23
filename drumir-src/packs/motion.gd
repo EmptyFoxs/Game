@@ -9,9 +9,18 @@ var g
 var look_ahead:=Vector2.ZERO
 var touching_wall:=false
 var helm:=Vector2.ZERO
+var route_speed:=0.
+var route_heading:=Vector2.ZERO
+var pivot:=0.
+var pivot_sign:=1.
+var planted:=Vector2.ZERO
 
 func setup(game):g=game
 func stop():
+	route_speed=0.
+	route_heading=Vector2.ZERO
+	pivot=0.
+	planted=Vector2.ZERO
 	look_ahead=Vector2.ZERO
 	helm=Vector2.ZERO
 	velocity=Vector2.ZERO
@@ -96,10 +105,83 @@ func _wall_target(target:Vector2)->Vector2:
 	touching_wall=true
 	return target.slide(blocked.normalized())
 
+# Thumb travel is measured in virtual pixels. The first 43 pixels past
+# the dead zone cover walking speed. Reserve the outside for running.
+func analog(radius:float)->float:
+	var x:=clampf((radius-10.)/78.,0.,1.)
+	return x*(.57+.43*x)
+
+# A foot turn costs lateral grip. The angle to the requested travel
+# direction decays at a bounded rate. A reversal brakes on its old line
+# instead, so a change of mind at a ledge cannot draw a semicircle.
+func _corner(intent:Vector2,speed:float,traction:float,dt:float)->Vector2:
+	var turn:=velocity.angle_to(intent)
+	var dot:=velocity.normalized().dot(intent.normalized())
+	if dot<-.68 or dot>.9999:return _drive(intent,0,speed,traction,1.,dt)
+	var stride:=clampf(velocity.length()/speed,0.,1.)
+	var swing:=lerpf(21.,13.,stride)*sqrt(traction)
+	var angle:=clampf(turn,-swing*dt,swing*dt)
+	var k:=absf(angle)/maxf(swing*dt,.00001)
+	var goal:=velocity.normalized().rotated(angle)
+	# Plant on the outside foot, then accelerate on the new heading.
+	var pace:=intent.length()*(1.-.33*stride*smoothstep(.22,1.92,absf(turn)))
+	var along:=_axis(velocity.length(),pace,speed*traction/(.086 if pace<velocity.length() else .074),dt)
+	velocity=goal*along.x
+	return goal.rotated(-angle*.5*k)*along.y
+
+# Autowalk has a separate scalar speed. It may ease into bends but can
+# never cut a nav corner or leak velocity back into the joystick.
+func route_step(axis:Vector2,speed:float,dt:float,left:float,following:=Vector2.ZERO)->Vector2:
+	if left<=.00001 or axis.is_zero_approx():
+		stop()
+		return Vector2.ZERO
+	if mode>=0:stop()
+	var heading:=axis.normalized()
+	if not route_heading.is_zero_approx() and route_heading.dot(heading)<.12:route_speed=minf(route_speed,speed*.46)
+	route_heading=heading
+	var exit_speed:=0.
+	if not following.is_zero_approx():
+		exit_speed=speed*lerpf(.27,1.,smoothstep(-.4,.94,heading.dot(following.normalized())))
+	var braking:=maxf(2.,speed*6.8)
+	var desired:=minf(speed,sqrt(exit_speed*exit_speed+2.*braking*left))
+	var leg:=_axis(route_speed,desired,braking if desired<route_speed else speed*7.4,dt)
+	route_speed=leg.x
+	if leg.y>=left:route_speed=exit_speed
+	return heading*minf(left,leg.y)
+
+# Combat aim is instantaneous. Outside attacks, the feet follow actual
+# displacement while the torso has a bounded yaw rate. Near PI lock the
+# chosen side until clear of the seam to avoid a left/right flicker.
+func turn_body(actor,heading:Vector2,dt:float,pace:float):
+	if heading.is_zero_approx():return
+	var target:=atan2(-heading.x,-heading.y)
+	var angle:=angle_difference(actor.rotation.y,target)
+	if absf(angle)>3.06:
+		angle=absf(angle)*pivot_sign
+	elif absf(angle)>.01:pivot_sign=signf(angle)
+	var limit:=lerpf(18.5,12.4,smoothstep(1.3,5.4,pace))
+	var goal:=clampf(angle/maxf(.0001,dt),-limit,limit)
+	if pivot*goal<0.:pivot=0.
+	pivot=move_toward(pivot,goal,dt*264.)
+	var amount:=signf(angle)*minf(absf(angle),absf(pivot*dt))
+	actor.rotation.y=wrapf(actor.rotation.y+amount,-PI,PI)
+	if absf(angle-amount)<.001:pivot=0.
+
+func brace_step(axis:Vector2,speed:float,dt:float)->Vector2:
+	var goal:=axis.limit_length(1.)*speed
+	var accel:=maxf(1.,speed*12.5)*grip(g.xz(g.hero.position))
+	var t:=minf(dt,planted.distance_to(goal)/accel)
+	var next:=planted.move_toward(goal,accel*dt)
+	var delta:=next*dt+(planted-next)*(.5*t)
+	planted=next
+	return delta
+
 func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 	if not manual:
 		stop()
 		return axis.limit_length(1.)*speed*dt
+	route_heading=Vector2.ZERO
+	route_speed=0.
 	var surface:=2 if g.wild.sail() else (1 if g.stable.is_mounted() else 0)
 	var target:=axis.limit_length(1.)*speed
 	if mode!=surface:
@@ -115,6 +197,13 @@ func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 	if touching_wall or velocity.is_zero_approx():target=_wall_target(target)
 	var reference:=maxf(speed,.1)
 	var traction:=1. if surface==2 else grip(g.xz(g.hero.position),surface==1)
+	if surface==0 and not touching_wall and velocity.length_squared()>.20 and target.length_squared()>.12:
+		var dot:=velocity.normalized().dot(target.normalized())
+		if dot>-.68 and dot<.9999:
+			var n:=clampi(ceili(dt*240.-.00001),1,24)
+			var foot_delta:=Vector2.ZERO
+			for i in n:foot_delta+=_corner(target,reference,traction,dt/n)
+			return foot_delta
 	# Reduce side grip on a larger hull, but preserve the responsive
 	# braking distance when the thumb releases the stick.
 	var rudder:=1.
@@ -273,7 +362,7 @@ func approach(f,request:Vector2,aim:Vector2,dt:float):
 		finish=finish.slide(lost.normalized())
 	f.stride=finish
 	var moving:=moved.length_squared()>.01*dt*dt
-	var axis:=aim if f.kind=="archer" else moved
+	var axis:Vector2=aim if f.kind=="archer" or (not moving and f.active) or before.distance_squared_to(g.xz(g.hero.position))<3.61 else moved
 	if axis.length_squared()>.0000001:
 		f.node.rotation.y=rotate_toward(f.node.rotation.y,atan2(-axis.x,-axis.y),dt*(7.5 if f.kind=="boss" else 11.))
 	f.node.pose(dt,"run" if moving else "idle",0.)

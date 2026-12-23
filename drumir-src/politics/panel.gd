@@ -97,6 +97,18 @@ func _map(h,l):
 				at=points[j]
 				nearest=distance
 		if nearest<INF:h.draw_dashed_line(at,points[i],RED,2.4,6.,true,true)
+	var lands=l.g.lands21
+	var trip:Dictionary=lands.trip
+	if not trip.is_empty() and points.has(trip.from) and points.has(trip.to):
+		var origin:Vector2=points[trip.from]
+		var finish:Vector2=points[trip.to]
+		var progress:=clampf(1.-float(trip.left)/lands.journey(trip.from,trip.to),0.,1.)
+		var tint:=JADE if trip.aid else WARM
+		h.draw_line(origin,finish,DARK,5.,true)
+		h.draw_dashed_line(origin,finish,tint,2.4,6.,true,true)
+		var cart:=origin.lerp(finish,progress)
+		h.draw_circle(cart,7.,DARK,true,-1,true)
+		h.draw_circle(cart,5.,tint,true,-1,true)
 	for i in points:
 		var p:Vector2=points[i]
 		var tint:Color=l.color(l.owner(i))
@@ -107,6 +119,10 @@ func _map(h,l):
 		h.gem(p,r+3,DARK)
 		h.gem(p,r,tint)
 		if l.allied(i):h.gem(p,r*.48,DARK)
+		if lands.towns.has(i):
+			var badge:=p+Vector2(r*.85,-r*.85)
+			h.gem(badge,6.,DARK)
+			h.gem(badge,4.,WARM)
 		if i==l.area:h.draw_circle(p,r+8.,h.HIGHLIGHT,false,2.5,true)
 		if l.zoom and (i>=27 or i==l.area):
 			var name_pos:=p+Vector2(0,25)
@@ -121,7 +137,14 @@ func _map(h,l):
 	elif l.member>=0:description+=" Возьми стены штурмом, чтобы город перешёл твоему клану."
 	else:description+=" После твоей победы город получит клан «%s». Вступи в клан, чтобы брать земли себе."%l.clan(l.attacker(i))
 	_side(h,l.w.hub_name(i),l.color(id),description,[l.clan(id)+"    ·    "+("Осада" if l.danger[i]>=2 else "Дозор"),"Гарнизон   %d/5     ·     Разрушения   %d%%"%[l.power(i),l.damage[i]]],l.emblem(id))
-	return "Коснись города на карте. Красное кольцо означает осаду, тёмная середина — союзников."
+	if not trip.is_empty():
+		var cargo:String="Обоз помощи" if trip.aid else "Торговый обоз"
+		var arrival:="граница закрыта" if lands.hostile(trip.from) or lands.hostile(trip.to) else "%d с до прибытия"%trip.left
+		return "%s   ·   %s → %s   ·   %s"%[cargo,l.w.hub_name(trip.from),l.w.hub_name(trip.to),arrival]
+	if lands.towns.has(i):
+		var t:Dictionary=lands.towns[i]
+		return "%s   ·   Дворов %d   ·   Запасов %d   ·   Казна %d   ·   %s"%[lands.state(i),t.homes,t.food,t.cash,lands.POLICIES[t.law]]
+	return "Коснись города. Красный круг означает осаду, тёмный центр — союз, золотая метка — грамоту."
 
 func _envoys(h,l):
 	for i in 8:
@@ -213,8 +236,9 @@ func paint(h,l):
 	u=((h.size-Vector2(1216,676))*.5).round()
 	h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("050910ed"))
 	h.draw_texture_rect(h.vignette,Rect2(Vector2.ZERO,h.size),false)
-	_txt(h,"Совет кланов",5,33,427,44,h.IVORY,true,0.)
-	_txt(h,l.clan(l.member),609,33,406,31,WARM,true)
+	_txt(h,"Совет кланов",5,33,287,42,h.IVORY,true,0.)
+	h.button("lands21","Земли",u+Vector2(374,33),155,false,55)
+	_txt(h,l.clan(l.member),669,33,396,31,WARM,true)
 	_txt(h,"Серебро   %d"%l.g.town.data.silver,1208,33,299,23,h.GOLD,false,1.)
 	for i in TABS.size():
 		bench._chip(h,"pol_tab_%d"%i,u+Vector2(120+i*244,99),Vector2(235,58),TABS[i],WARM,i==l.tab or l.tab==5 and i==2)

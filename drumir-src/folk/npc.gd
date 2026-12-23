@@ -35,6 +35,8 @@ var station:=""
 var _last_yaw:=0.
 var _bank:=0.
 var _advance:=0.
+var _across:=0.
+var _reach_stride:=STRIDE
 var _gaze:=0.
 var _welcome:=0.
 var _nod:=0.
@@ -43,6 +45,12 @@ var _task:=""
 var _slow:=0.
 var _anchors:=[Vector2.ZERO,Vector2.ZERO]
 var _planted:=[false,false]
+var _marked:=[false,false]
+var _last_heel:=[Vector2.ZERO,Vector2.ZERO]
+var _follow:=[false,false]
+var _swing_limit:=0.
+var _contact_yaw:=[0.,0.]
+var _twist:=[0.,0.]
 
 func attend(angle:float,visitor:bool,peer:bool,task:String):
     glance=clampf(angle,-.63,.63)
@@ -87,24 +95,40 @@ func _process(dt: float) -> void:
         dt=_slow
         _slow=0.
     var displacement:=position-_last
-    var distance:=displacement.length()/(_height*scale.z)
+    # Travel is horizontal even when a porter steps up onto a kerb.
+    # The direction is relative to the body, which can still face the
+    # player while the feet move sideways to let them pass.
+    var local:=Vector2(displacement.x,displacement.z).rotated(rotation.y)
+    local/=Vector2(scale.x,scale.z)*_height
+    var distance:=local.length()
     var turn:=angle_difference(_last_yaw,rotation.y)
     _last_yaw=rotation.y
     _last=position
-    if _first or distance>.7:
+    if _first or distance>.7 or dt<=0.:
         distance=0.
         turn=0.
         _planted.fill(false)
+        _marked.fill(false)
+        _follow.fill(false)
+        _twist.fill(0.)
+        _advance=0.
+        _across=0.
+        _gait=0.
         _first=false
     _time+=dt
     var travel:=distance if _walk else 0.
     # Walk backwards when yielding to the player. On a pivot the soles
     # lift with the turn but the swing must not extend along the street.
-    var pivot:=absf(turn)*.17
-    var advance:=displacement.normalized().dot(transform.basis.z.normalized()) if travel>0. else 0.
-    _advance=move_toward(_advance,advance,dt*10.)
+    var pivot:=absf(turn)*.63
+    # In a tight turn most of the stride is angular. Shorten the reach
+    # in the direction of travel so the outside boot can come around.
+    var direction:=local/maxf(pivot,travel) if travel>0. else Vector2.ZERO
+    _advance=move_toward(_advance,direction.y,dt*10.)
+    _across=move_toward(_across,direction.x,dt*12.)
+    _reach_stride=stride*(1.-.46*absf(_across)-.09*maxf(0.,-_advance))
     var pace:=maxf(travel,pivot)/maxf(dt,.001)
-    _phase=fposmod(_phase+maxf(travel,pivot)/stride,1.)
+    _swing_limit=dt*(3.25+1.17*minf(pace,2.4))
+    _phase=fposmod(_phase+maxf(travel,pivot)/_reach_stride,1.)
     _gait=move_toward(_gait,smoothstep(.015,.61,pace),dt*6.5)
     _bank=lerpf(_bank,clampf(turn/maxf(.001,dt),-4.,4.)*minf(1.,pace)*.027,1.-exp(-dt*7.))
     _gaze=move_toward(_gaze,glance,dt*3.2)
@@ -153,21 +177,53 @@ func _rot(index: int, x: float, y:=0., z:=0.) -> void:
 func _ankle(side:int,phase:float,sway:float)->Vector3:
     var hip:=.111 if side else -.111
     var t:=maxf(0.,phase*2.-1.)
-    var along:=(.25-phase+smoothstep(0.,1.,t))*stride*_gait*_advance
+    var step:=(.25-phase+smoothstep(0.,1.,t))*_reach_stride*_gait
+    var along:=step*_advance
     var lift:=sin(t*PI)*(.117+.022*cos(t*PI))*_gait
     var root:=Vector2(position.x,position.z)
-    var lateral:=-sway
-    if phase<.5 and _gait>.68:
-        var size:=Vector2(scale.x,scale.z)*_height
-        if not _planted[side]:
-            _anchors[side]=root+(Vector2(hip,along)*size).rotated(-rotation.y)
-        _planted[side]=true
-        var foot:Vector2=(_anchors[side]-root).rotated(rotation.y)/size
-        var weight:=smoothstep(.68,.98,_gait)*(1.-smoothstep(.44,.5,phase))
-        lateral+=clampf(foot.x-hip,-.10,.10)*weight
-        along=lerpf(along,clampf(foot.y,-.33,.33),weight)
-    else:_planted[side]=false
-    return Vector3(lateral,lift,along)
+    # Open the stance during a sidestep; never cross the supporting knee.
+    var lateral:=step*_across+signf(hip)*absf(_across)*.081
+    lateral=signf(hip)*clampf(signf(hip)*lateral,-.076,.233)
+    _twist[side]=0.
+    _planted[side]=false
+    if _gait<=0.:
+        _follow[side]=false
+        _marked[side]=false
+        return Vector3(-sway,0.,0.)
+    var size:=Vector2(scale.x,scale.z)*_height
+    var landing:=false
+    if _gait>.68 and (phase<.5 or (_marked[side] and phase<.65)):
+        if not _marked[side]:
+            landing=true
+            _contact_yaw[side]=rotation.y
+        _marked[side]=true
+        var foot:=Vector2(hip+lateral,along) if landing else Vector2((_anchors[side]-root).rotated(rotation.y)/size)
+        var weight:=smoothstep(.68,.98,_gait)*(1.-smoothstep(.5,.65,phase))
+        var twist:=angle_difference(rotation.y,_contact_yaw[side])
+        _twist[side]=clampf(twist,-.98,.98)*weight
+        var pinned:=signf(hip)*clampf(signf(hip)*foot.x,.029,.365)-hip
+        lateral=lerpf(lateral,pinned,weight)
+        along=lerpf(along,clampf(foot.y,-.421,.421),weight)
+        # A side-step can become a full turn while yielding to the hero.
+        # Lift the toe as the hip passes the old mark, avoiding a crossed
+        # knee or a long skid along the edge of the road.
+        var slip:=foot.distance_to(Vector2(hip+pinned,clampf(foot.y,-.421,.421)))
+        lift=maxf(lift,.074*smoothstep(0.,.062,slip))
+        _planted[side]=slip<.0001 and weight>.999
+    else:_marked[side]=false
+    var at:=root+(Vector2(hip+lateral,along)*size).rotated(-rotation.y)
+    if _follow[side] and (landing or not _planted[side]):
+        var limit:=_swing_limit*size.x
+        if _last_heel[side].distance_squared_to(at)>limit*limit:
+            at=_last_heel[side].move_toward(at,limit)
+            var actual:Vector2=(at-root).rotated(rotation.y)/size
+            lateral=signf(hip)*clampf(actual.x*signf(hip),.022,.38)-hip
+            along=clampf(actual.y,-.43,.43)
+            at=root+(Vector2(hip+lateral,along)*size).rotated(-rotation.y)
+    _last_heel[side]=at
+    _follow[side]=true
+    if landing:_anchors[side]=at
+    return Vector3(lateral-sway,lift,along)
 
 func _reach(foot:Vector3)->float:
     return .098+foot.y+sqrt(.8518*.8518-foot.x*foot.x-foot.z*foot.z)
@@ -185,7 +241,8 @@ func _leg(base:int,foot:Vector3,y:float):
     var toe:=foot.y*clampf(1.48-foot.z*7.,-.58,3.3)
     _rig.set_bone_pose_rotation(_bones[base],tilt*Quaternion(Vector3.RIGHT,thigh))
     _rot(base+1,shin)
-    _rig.set_bone_pose_rotation(_bones[base+2],Quaternion(Vector3.RIGHT,-thigh-shin)*tilt.inverse()*Quaternion(Vector3.RIGHT,toe))
+    var swivel:=Quaternion(Vector3.UP,_twist[0 if base==7 else 1])
+    _rig.set_bone_pose_rotation(_bones[base+2],Quaternion(Vector3.RIGHT,-thigh-shin)*tilt.inverse()*swivel*Quaternion(Vector3.RIGHT,toe))
 
 func _pose() -> void:
     var t:=_time
@@ -195,14 +252,14 @@ func _pose() -> void:
     var lean:=sin(_phase*TAU)*_gait
     var gesture:=smoothstep(.48,1.,sin(t*1.1))*(1.-_gait)
     var y:=.947-.003*breath*breath-_gait*(.018+.046*pow(cos(_phase*TAU),2.))
-    var sway:=-.022*lean
+    var sway:=-.022*lean+.018*_across*_gait
     var right:=_ankle(0,_phase,sway)
     var left:=_ankle(1,fposmod(_phase+.5,1.),sway)
     y=minf(y,minf(_reach(right),_reach(left)))
     _rig.set_bone_pose_position(_bones[0],Vector3(sway,y,0.))
     _leg(7,right,y)
     _leg(10,left,y)
-    _rot(1,.018*breath+.053*_gait,-.072*swing+.024*second,-.031*lean)
+    _rot(1,.018*breath+.053*_gait,-.072*swing+.024*second,-.031*lean-.069*_across*_gait)
     var pitch:=.03*breath
     var yaw:=.21*sin(.87*t)*(.52+.48*cos(.53*t))
     var arm_r:=.032*second+.305*swing

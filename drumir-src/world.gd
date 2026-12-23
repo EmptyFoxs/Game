@@ -131,6 +131,8 @@ var crafting=preload("res://crafting/crafting.gd").new()
 var bag=preload("res://packs/satchel.gd").new()
 var motion=preload("res://packs/motion.gd").new()
 var profiles=preload("res://profiles/roster.gd").new()
+const Crowd21=preload("res://crowds21/flanks.gd")
+var lands21=preload("res://lands21/lands.gd").new()
 var politics=preload("res://politics/council.gd").new()
 var castbook=preload("res://portraits/cast.gd").new()
 var siege=preload("res://sieges/siege.gd").new()
@@ -177,7 +179,7 @@ func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
-	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.setup(self)
+	for service in [profiles,life,lands21,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.setup(self)
 	load_profile()
 	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
 	tune_rendering()
@@ -210,7 +212,7 @@ func load_profile():
 	has_save=false
 	quest_taken=false
 	gift=-1
-	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.fresh()
+	for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.fresh()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path)==OK:
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
@@ -231,7 +233,7 @@ func load_profile():
 			wild.read_save(cfg)
 			# Timed recipes must see the passive duration bonus during restore.
 			guild17.read_save(cfg)
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.read_save(cfg)
+			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -294,6 +296,7 @@ func _settle(victory:bool):
 
 func menu_back()->bool:
 	if page=="workshop" and gear.temper.opened:gear.command("gear_back")
+	elif page=="lands21":lands21.back()
 	elif page=="watch19":panel("")
 	elif legacy20.handles(page):legacy20.back()
 	elif heirs.handles(page):heirs.back()
@@ -472,7 +475,7 @@ func save_game():
 		paths.write(config)
 		gear.write(config)
 		wild.write(config)
-		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.write(config)
+		for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -606,6 +609,7 @@ func make_actor(kind:String,p:Vector2):
 
 func spawn_enemy(kind:String,x:float,z:float):
 	var unit=make_actor(kind,Vector2(x,z))
+	if is_instance_valid(hero):unit.ground_height=hero.ground_height
 	var health={"knight":89,"archer":70,"boss":695}[kind]
 	var f={"node":unit,"kind":kind,"hp":health,"maximum":health,"clock":0.0,
 		"wind":0.0,"duration":1.0,"attack":0,"dir":Vector2.DOWN,"dead":false,
@@ -745,8 +749,8 @@ func panel(name:String):
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	# The journal and full-screen ledgers cover the scene. Avoid drawing
 	# the entire city behind a book on battery-limited mobile devices.
-	visible=not legacy20.handles(name) and not heirs.handles(name) and name not in ["watch19","touch16","settings16","growth","tracker","adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
-	get_tree().paused=legacy20.handles(page) or heirs.handles(page) or atlas15.is_menu(page) or page.begins_with("trail_") or page in ["watch19","touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
+	visible=not legacy20.handles(name) and not heirs.handles(name) and name not in ["lands21","watch19","touch16","settings16","growth","tracker","adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
+	get_tree().paused=legacy20.handles(page) or heirs.handles(page) or atlas15.is_menu(page) or page.begins_with("trail_") or page in ["lands21","watch19","touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
 	hud.queue_redraw()
 
 func command(cmd:String,skill_axis:=Vector2.ZERO):
@@ -760,6 +764,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 	if wild.harvest.active() and cmd not in ["pause","sound","title"]:return
 	sound.play("ui")
 	if resolving:return
+	if lands21.command(cmd):return
 	if legacy20.command(cmd):return
 	if watch.command(cmd):return
 	if heirs.command(cmd):return
@@ -865,7 +870,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			paths.fresh()
 			gear.fresh()
 			wild.fresh()
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.fresh()
+			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")
@@ -1400,7 +1405,9 @@ func update_hero(dt:float):
 	if locals.active:travel=locals.drive(dt,travel)
 	if travel.length_squared()>.00001:destination=null
 	if destination!=null:
-		if xz(hero.position).distance_to(destination)<.1:destination=null
+		if xz(hero.position).distance_to(destination)<.08:
+			destination=null
+			motion.route_speed=0.
 		else:travel=direction_to(xz(hero.position),destination)
 	if state in ["idle","run"]:
 		if (buffer>0. or attack_held) and not wild.sail():
@@ -1419,18 +1426,25 @@ func update_hero(dt:float):
 					if wild.active or locals.hostile():speed*=trail.ai.footing()
 					speed*=1.+crafting.speed()
 				if hero.sneaking:speed*=.63
-				var delta:Vector2=motion.walk(travel,speed,dt,manual)
-				if destination!=null:delta=delta.limit_length(start.distance_to(destination))
+				var delta:Vector2
+				if destination!=null and not wild.active and not stable.is_mounted():
+					delta=motion.route_step(travel,speed,dt,start.distance_to(destination))
+				else:
+					delta=motion.walk(travel,speed,dt,manual)
+					if destination!=null:delta=delta.limit_length(start.distance_to(destination))
 				move_unit(hero,delta)
 				var actual:=xz(hero.position)-start
 				motion.steer(delta,actual)
 				if actual.length_squared()>.0000001:
 					face=actual.normalized()
-					hero.rotation.y=lerp_angle(hero.rotation.y,atan2(-face.x,-face.y),1.-exp(-dt*(13. if wild.sail() else 31.)))
+					if wild.sail() or stable.is_mounted():
+						hero.rotation.y=lerp_angle(hero.rotation.y,atan2(-face.x,-face.y),1.-exp(-dt*(13. if wild.sail() else 31.)))
+					else:motion.turn_body(hero,face,dt,actual.length()/maxf(dt,.00001))
 				if actual.length_squared()>.0000001:state="run"
 	var active:=state in ["dodge","attack","block"]
+	if state!="block":motion.planted=Vector2.ZERO
 	if active:
-		motion.stop()
+		if state!="block" or motion.mode>=0:motion.stop()
 		var old:=phase
 		phase=minf(1.,phase+dt/length_sec)
 		if state=="dodge":
@@ -1453,6 +1467,8 @@ func update_hero(dt:float):
 				min_pace=relics.tempo(min_pace,hero_hit)
 				slow=lerpf(.81,min_pace,weight)
 			var step_by:Vector2=travel.limit_length(1)*dt*5.12*build.pace()*slow
+			if state=="block":
+				step_by=motion.brace_step(travel,5.12*build.pace()*slow,dt)
 			if state=="attack" and hero_hit.has("carry"):
 				step_by=motion.commit(step_by,hero_hit.carry,old*length_sec,dt)
 			move_unit(hero,step_by)
@@ -1824,6 +1840,9 @@ func update_foe(f,dt:float):
 		sound.play("boss")
 	if impact.over_edge(f):return
 	motion.foe(f,dt)
+	p=xz(f.node.position)
+	dist=p.distance_to(h)
+	dir=p.direction_to(h)
 	if f.wind>0. or f.stun>0.:f.stride=Vector2.ZERO
 	f.cool-=dt
 	if f.stun>0:
@@ -1839,20 +1858,12 @@ func update_foe(f,dt:float):
 		return
 	var reach:=2.25 if boss else (SHOT_RANGE if archer else 1.59)
 	var allowed:bool=clear_path(p,h,.14)
-	if dist<=reach and f.cool<=0 and allowed:
+	if dist<=reach and f.cool<=0 and allowed and Crowd21.turn(self,f,p,h):
 		f.stride=Vector2.ZERO
 		windup(f,dir)
 		return
 	if wild.active and wild.packs.pursue(f,dt,p,h,reach,allowed):return
-	var walk:=Vector2.ZERO
-	if dist>reach*.93 or not allowed:walk=direction_to(p,h,body_radius(f.node))
-	elif archer and dist<3.1 and f.cool>.4:walk=-dir*.56
-	var spacing:=1.5 if boss else 1.03
-	if dist<spacing:walk-=dir*minf((spacing-dist)*3,1)
-	for other in foes:
-		if other==f or other.dead:continue
-		var delta:=p-xz(other.node.position)
-		if delta.length()<1.08:walk+=delta.normalized()*(1.08-delta.length())*1.65
+	var walk:=Crowd21.approach(self,f,p,h,reach,allowed,dt)
 	var speed:float=3.7 if boss and boss_enraged else (2.92 if boss else f.speed)
 	var request:=walk.limit_length(1)*speed if walk.length_squared()>.0049 else Vector2.ZERO
 	motion.approach(f,request,dir,dt)

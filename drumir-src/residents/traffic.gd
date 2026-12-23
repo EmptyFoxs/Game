@@ -9,10 +9,14 @@ const STOP:=2.65
 const TURN:=4.2
 const STEER:=[.45,-.45,.92,-.92,1.36,-1.36,1.74,-1.74]
 var crowd:=[]
+var hero_at:=Vector2.INF
+var hero_speed:=Vector2.ZERO
 var nav=preload("res://journey/navigation.gd").new()
 
 func clear():
 	crowd.clear()
+	hero_at=Vector2.INF
+	hero_speed=Vector2.ZERO
 	nav.grids.clear()
 	nav.walls.clear()
 
@@ -25,6 +29,8 @@ func add(plan:Dictionary,actor,site:Dictionary,pace:float,uid:int,pause:float):
 	site.pos=origin
 	plan.merge({"actor":actor,"site":site,"key":site.key,"pause":pause,"look":look,
 		"next":0,"pace":pace,"uid":uid,"speed":0.,"station":0,"escape":Vector2.ZERO,"back":Vector2.INF,
+		"velocity":Vector2.ZERO,"heading":Vector2.ZERO,"plan":Vector2.ZERO,"intent":Vector2.ZERO,
+		"shelter":Vector2.INF,"give_way":0.,
 		"salute":0.,"cool":.57*(uid%5),"peer":Vector2.ZERO,"distance":0.,"visits":0,"jam":0.,"nearest":INF,"detour":PackedVector2Array()})
 	crowd.append(plan)
 
@@ -38,13 +44,13 @@ func _safe(w:Dictionary,at:Vector2,p:Vector2,hero:Vector2)->bool:
 
 func _step(w:Dictionary,p:Vector2,goal:Vector2,hero:Vector2,delta:Vector2,steering:bool)->Vector2:
 	var next:=p+delta
-	if _safe(w,next,p,hero) and nav.valid(next,RADIUS):
+	if _safe(w,next,p,hero) and nav.clear(p,next,RADIUS):
 		if not steering or nav.clear(next,goal,RADIUS):return next
 	# Walk on the right when approaching head-on. If there is a stall on
 	# that side try the other side. Never cut the next corner through a wall.
 	for angle in STEER:
 		var offset:=p+delta.rotated(angle)
-		if _safe(w,offset,p,hero) and nav.valid(offset,RADIUS) and nav.clear(offset,goal,RADIUS):
+		if _safe(w,offset,p,hero) and nav.clear(p,offset,RADIUS) and nav.clear(offset,goal,RADIUS):
 			return offset
 	return p
 
@@ -97,37 +103,108 @@ func _reroute(w:Dictionary,p:Vector2):
 		w.detour=route
 		break
 
+# When both sides of a single-file opening are solid, the lower priority
+# walker backs out to the nearest free shoulder. The normal route resumes
+# from the entrance of the passage, not through the side of the wall.
+func _make_room(w:Dictionary,p:Vector2,axis:Vector2,hero:Vector2)->bool:
+	if not w.detour.is_empty() or w.give_way>0. or w.back!=Vector2.INF:return false
+	w.give_way=.46
+	var side:=axis.orthogonal()
+	if nav.clear(p,p+side*.78,RADIUS) or nav.clear(p,p-side*.78,RADIUS):return false
+	for j in 10:
+		var step:=p-axis*(.42+.42*j)
+		if not nav.clear(p,step,RADIUS):break
+		if not _safe(w,step,p,hero):continue
+		for sign_ in [1.,-1.]:
+			var shoulder:Vector2=step+side*(.98*sign_)
+			if not nav.clear(step,shoulder,RADIUS) or not _safe(w,shoulder,step,hero):continue
+			w.detour=PackedVector2Array([step,shoulder,step])
+			w.shelter=shoulder
+			w.nearest=INF
+			w.jam=0.
+			return true
+	return false
+
+# Compare both planned velocities from the same frame. The closest point
+# in the next 0.9 s is used only for steering, never for a position warp.
+func _crossing(offset:Vector2,relative:Vector2)->float:
+	var closing:=-offset.dot(relative)
+	if closing<=0.:return 0.
+	var seconds:=closing/maxf(.001,relative.length_squared())
+	if seconds>.9:return 0.
+	var closest:=(offset+relative*seconds).length_squared()
+	return (1.-smoothstep(.18,1.,closest))*(1.-smoothstep(.26,.9,seconds))
+
 func _drive(w:Dictionary,hero:Vector2,target:String,dt:float):
 	var actor=w.actor
+	w.give_way=maxf(.0,w.give_way-dt)
 	var p:Vector2=w.site.pos
 	var dest:Vector2=w.points[w.next] if w.detour.is_empty() else w.detour[0]
-	var moving_away:=hero.distance_squared_to(p)<.76*.76
-	if moving_away and w.back==Vector2.INF:w.back=p
-	if not moving_away and w.back!=Vector2.INF and nav.clear(p,dest,RADIUS):w.back=Vector2.INF
-	var goal:Vector2=w.back if w.back!=Vector2.INF else dest
 	var hero2:=p.distance_squared_to(hero)
 	var following:bool=target==w.key and hero2<25.
-	var greet:bool=(hero2<3.24 or following) and nav.clear(p,hero,.001)
+	# Reserve space on the rider's line before contact, including at a
+	# market stall. The speaker still stops on a directed approach.
+	var passing:bool=hero_speed.length_squared()>4.41 and not following
+	var threat:=hero
+	if passing and hero2<25.:
+		var eta:=(p-hero).dot(hero_speed)/hero_speed.length_squared()
+		if eta>0. and eta<.8:
+			var projected:=hero+hero_speed*eta
+			if projected.distance_squared_to(p)<1. and nav.clear(hero,p,.01):threat=projected
+	var gap:=p.distance_to(threat)
+	var moving_away:=gap<(.88 if threat!=hero else .76)
+	if moving_away and w.back==Vector2.INF:
+		var post:Vector2=w.stops[w.station]
+		w.back=post if w.on_shift and p.distance_squared_to(post)<.09 and nav.clear(p,post,RADIUS) else p
+	# A displaced shopkeeper should return to the counter before opening
+	# the next route, even when the ordinary stop timer has elapsed.
+	var return_to_post:bool=w.on_shift and w.back!=Vector2.INF and w.back.distance_squared_to(w.stops[w.station])<.09
+	if not moving_away and not return_to_post and w.back!=Vector2.INF and nav.clear(p,dest,RADIUS):w.back=Vector2.INF
+	var goal:Vector2=w.back if w.back!=Vector2.INF else dest
+	var greet:bool=(following or (hero2<3.24 and not passing)) and nav.clear(p,hero,.001)
 	actor.distant=hero2>200.
 	w.cool=maxf(0.,w.cool-dt)
 	w.salute=maxf(0.,w.salute-dt)
 	if not greet and w.pause>0.:w.pause=maxf(0.,w.pause-dt)
-	var waiting:bool=greet or w.pause>0.
+	var stand_clear:bool=threat!=hero and w.escape!=Vector2.ZERO and not moving_away
+	var waiting:bool=greet or (w.pause>0. and not return_to_post) or stand_clear
 	var direction:=p.direction_to(goal)
 	var length:=p.distance_to(goal)
-	var face:Vector2=hero-p if greet else (w.look if waiting else direction)
+	var face:Vector2=hero-p if greet or stand_clear else (w.look if waiting else direction)
 	var yielding:=0.
 	if moving_away:
-		direction=_sidestep(w,p,hero,dest)
+		direction=_sidestep(w,p,threat,dest)
 		face=hero-p
 	elif not waiting:w.escape=Vector2.ZERO
 	var correction:=Vector2.ZERO
+	if passing and hero2<13. and not waiting and not moving_away:
+		# Brake on the edge of an imminent crossing. A sharp turn here
+		# would send the walker backwards while their body still faces on.
+		yielding=_crossing(hero-p,hero_speed-w.intent)*.94
 	for other in crowd:
 		if other.uid==w.uid:continue
 		var d:Vector2=other.site.pos-p
 		var range2:=d.length_squared()
 		if range2>4.84:continue
 		var ahead:=d.dot(direction)
+		if not waiting and not moving_away and ahead>.005:
+			var risk:=_crossing(d,other.intent-w.intent)
+			if risk>.06:
+				var opposite:bool=direction.dot(other.plan)<-.62
+				if opposite and w.uid>other.uid and ahead<1.88 and _make_room(w,p,direction,hero):
+					dest=w.detour[0]
+					goal=dest
+					direction=p.direction_to(goal)
+					length=p.distance_to(goal)
+					correction=Vector2.ZERO
+					break
+				if not opposite:
+					# At a crossing the walker on the right has priority.
+					# A stable ID decides only genuinely collinear ties.
+					var cross:=d.dot(direction.orthogonal())
+					var defer:bool=cross<-.08 or (absf(cross)<=.08 and w.uid>other.uid)
+					yielding=maxf(yielding,risk*(.94 if defer else .16))
+					correction+=direction.orthogonal()*risk*(1. if cross<.0 else -1.)*(.44 if defer else .18)
 		if not waiting and not moving_away and ahead>.005 and ahead<1.78:
 			var side:=direction.orthogonal()
 			var across:=d.dot(side)
@@ -144,6 +221,11 @@ func _drive(w:Dictionary,hero:Vector2,target:String,dt:float):
 			w.peer=d
 	if not waiting and not moving_away:
 		direction=(direction+correction.limit_length(1.5)).normalized()
+		# Never snap a running body onto a new axis in a single frame.
+		if w.speed>.15 and not w.heading.is_zero_approx() and not direction.is_zero_approx():
+			var turn:float=w.heading.angle_to(direction)
+			var eased:Vector2=w.heading.rotated(clampf(turn,-TURN*dt*1.35,TURN*dt*1.35))
+			if absf(turn)<1.50 and nav.clear(p,p+eased*.11,RADIUS):direction=eased
 		face=direction
 	var yaw:float=actor.rotation.y
 	var desired:=atan2(face.x,face.y) if face.length_squared()>.001 else yaw
@@ -151,7 +233,7 @@ func _drive(w:Dictionary,hero:Vector2,target:String,dt:float):
 	var max_turn:=TURN*(1.12 if w.pace>1.3 else 1.)
 	var speed_goal:=0.
 	if moving_away:
-		speed_goal=minf(1.23,sqrt(2.*STOP*(.80-sqrt(hero2))))
+		speed_goal=minf(1.42,sqrt(2.*STOP*((.91 if threat!=hero else .80)-gap)))
 	elif not waiting:
 		var corner:=0.
 		if length<1.1 and w.detour.is_empty() and not goal in w.stops:
@@ -160,13 +242,18 @@ func _drive(w:Dictionary,hero:Vector2,target:String,dt:float):
 		speed_goal=minf(w.pace,sqrt(corner*corner+2.*STOP*length))
 		speed_goal*=(1.-yielding)*(1.-smoothstep(.48,1.7,turning))
 	var accelerating:bool=speed_goal>w.speed
-	w.speed=move_toward(w.speed,speed_goal,dt*(1.42+.3*w.pace if accelerating else STOP))
-	var step:float=w.speed*dt if moving_away else minf(length,w.speed*dt)
+	var rate:float=1.42+.3*w.pace if accelerating else STOP
+	if threat!=hero and (moving_away or stand_clear):rate=4.2
+	var old_speed:float=w.speed
+	w.speed=move_toward(old_speed,speed_goal,dt*rate)
+	var ramp:=minf(dt,absf(speed_goal-old_speed)/rate)
+	var step:float=w.speed*dt+.5*ramp*(old_speed-w.speed)
+	if not moving_away:step=minf(length,step)
 	var q:=p
 	if step>.00001:
 		var delta:=direction*step
 		if waiting and not moving_away:
-			delta=(hero.direction_to(p) if w.escape!=Vector2.ZERO else p.direction_to(goal))*step
+			delta=(threat.direction_to(p) if w.escape!=Vector2.ZERO else p.direction_to(goal))*step
 		q=_step(w,p,goal,hero,delta,w.escape!=Vector2.ZERO or moving_away or not correction.is_zero_approx())
 		if q==p:
 			w.escape=Vector2.ZERO
@@ -174,6 +261,8 @@ func _drive(w:Dictionary,hero:Vector2,target:String,dt:float):
 		else:
 			w.distance+=p.distance_to(q)
 			if not waiting and not moving_away:desired=atan2(q.x-p.x,q.y-p.y)
+	w.velocity=(q-p)/maxf(.001,dt)
+	w.heading=p.direction_to(q)
 	actor.rotation.y=rotate_toward(yaw,desired,dt*max_turn)
 	var glance:Vector2=w.peer if w.salute>0. and not greet else face
 	var gaze:=angle_difference(actor.rotation.y,atan2(glance.x,glance.y)) if not glance.is_zero_approx() else 0.
@@ -196,10 +285,16 @@ func _drive(w:Dictionary,hero:Vector2,target:String,dt:float):
 		w.nearest=INF
 		w.jam=0.
 		if w.back!=Vector2.INF:
+			if return_to_post:w.speed=0.
 			w.back=Vector2.INF
 			return
 		if not w.detour.is_empty():
 			w.detour.remove_at(0)
+			if goal==w.shelter:
+				w.shelter=Vector2.INF
+				w.speed=0.
+				w.pause=1.76
+				w.look=p-q
 			return
 		w.next=(w.next+1)%w.points.size()
 		var stop:int=w.stops.find(goal)
@@ -222,15 +317,24 @@ func _shift(w:Dictionary,hour:float):
 	elif not night and hour>=14. and hour<16. and not market:post=0
 	if not w.has("day_pace"):w.day_pace=w.pace
 	w.pace=w.day_pace*(1.21 if guard and night else (1.11 if night else 1.))
-	if post==w.station and w.site.pos.distance_squared_to(w.stops[post])<.09:
+	w.on_shift=post==w.station
+	if w.on_shift and w.site.pos.distance_squared_to(w.stops[post])<.09:
 		w.pause=maxf(w.pause,.36)
 
 func tick(hero:Vector2,target:String,dt:float,hour:=10.):
 	# Keep acceleration and contact distances stable across slow frames.
+	if dt<=0.:return
+	var movement:=hero-hero_at
+	if not hero_at.is_finite() or movement.length_squared()>16.:hero_speed=Vector2.ZERO
+	else:hero_speed=hero_speed.lerp((movement/dt).limit_length(10.),1.-exp(-dt*13.))
+	hero_at=hero
 	var parts:=clampi(ceili(dt/.05),1,6)
 	var step:=minf(.05,dt/parts)
 	for j in parts:
 		for w in crowd:
-			if is_instance_valid(w.actor):
-				_shift(w,hour)
-				_drive(w,hero,target,step)
+			_shift(w,hour)
+			var dest:Vector2=w.points[w.next] if w.detour.is_empty() else w.detour[0]
+			w.plan=w.site.pos.direction_to(dest)
+			w.intent=w.velocity.lerp(w.plan*(w.pace if w.pause<=0. else 0.),.56)
+		for w in crowd:
+			if is_instance_valid(w.actor):_drive(w,hero,target,step)

@@ -263,8 +263,9 @@ func drag(id:int,pos:Vector2):
 			stick_base=pos-axis.normalized()*96.
 		var magnitude:=clampf((axis.length()-9.)/78.,0.,1.)
 		# A wider middle range for lining up with a door or a resource.
-		if game.wild.active or game.in_city or (game.locals.active and not game.locals.hostile()):
-			magnitude*=.64+.36*magnitude
+		if not game.wild.sail() and not game.stable.is_mounted():
+			magnitude=game.motion.analog(axis.length())
+		else:magnitude*=.64+.36*magnitude
 		stick=axis.normalized()*magnitude
 		game.move_dir=game.screen_dir(stick)
 	elif gestures.has(id):
@@ -530,8 +531,9 @@ func modal(page:String):
 		"oath":"Отшельник","lore":"Шахтёрская азбука","sheet":"Персонаж",
 		"victory":"Надсмотрщик пал","perks":"Выбери дар","prologue":"Лес у Ясного города","letter":"Один в ответ"}
 	if page=="pause" and game.legacy20.enabled():
-		words("Пауза",c+Vector2(-139,-210),50,IVORY,TITLE)
-		button("legacy20","Наследие",c+Vector2(125,-210),246,true,64)
+		words("Пауза",c+Vector2(-217,-210),38,IVORY,TITLE)
+		button("legacy20","Наследие",c+Vector2(-26,-210),207,false,64)
+		button("lands21","Земли",c+Vector2(188,-210),189,true,64)
 	else:words(titles.get(page,"Пауза"),c+Vector2(0,-210),54,IVORY,TITLE)
 	linework(c+Vector2(0,-157),199)
 	match page:
@@ -756,6 +758,12 @@ func controls():
 		draw_circle(p,99,Color(INK,.29),true,-1,true)
 		draw_circle(p,94,Color(IVORY,.46),false,2,true)
 		for n in range(4):gem(p+Vector2.from_angle(n*PI*.5)*94,5,Color(IVORY,.76))
+		if stick_id!=-20 and not game.wild.sail() and not game.stable.is_mounted():
+			var run:bool=stick.length()>.45
+			var edge:Color=GOLD if run else Color("8bddcf")
+			draw_arc(p,86.,-PI*.5,-PI*.5+TAU*stick.length(),52,edge,4.,true)
+			if not game.touchpad.minimal and stick.length()>.04 and p.y>138.:
+				words("Крадёшься" if game.hero.sneaking else ("Бег" if run else "Шаг"),p+Vector2(0,-118),19,edge,BODY)
 		var knob:=p+stick*69
 		draw_circle(knob,39,Color(INK,.58),true,-1,true)
 		draw_circle(knob,38,Color(GOLD,.9),false,2,true)
@@ -961,6 +969,7 @@ func _draw():
 	elif game.page=="touch16":game.touchpad.draw(self)
 	elif game.arena14.active or game.page=="arena14":game.arena14.draw(self)
 	elif game.page=="legends14":game.legends14.paint(self)
+	elif game.page=="lands21":game.lands21.draw(self)
 	elif game.legacy20.handles(game.page):game.legacy20.draw(self)
 	elif game.heirs.handles(game.page):game.heirs.render(self)
 	elif game.page=="watch19":game.watch.draw(self)

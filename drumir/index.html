@@ -48,6 +48,8 @@ nav a,#guide-open{min-height:44px;display:inline-flex;align-items:center}
 @media(max-height:420px) and (orientation:landscape){#intro{padding-block:4px}main{padding:0}main>small{display:none}h1{font-size:38px;margin-block:3px}p{margin:6px 0 10px}#msg{margin-top:6px}progress{margin:7px 0}.guide-body{grid-template-columns:1.15fr 1fr;padding:14px;gap:14px}#guide header{padding:5px 16px}#guide ol{font-size:14px;gap:9px}}
 @media (max-width:350px) and (orientation:portrait){main{margin-top:0;padding:12px 0}main>small{font-size:10px}h1{font-size:46px;margin:12px 0}p{margin:8px 0 16px}#msg{margin-top:8px}#guide-open{font-size:13px}}
 @media(max-height:420px) and (orientation:landscape){#guide .hint{padding:7px 14px;font-size:13px}#guide ol{line-height:1.35}.guide-body{padding-block:10px}}
+#compare-link{display:inline-flex;align-items:center;gap:8px;font-size:14px;min-height:44px;color:#ffe0a6;margin-top:8px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#c0945277}#compare-link:hover{color:white}
+@media (orientation:landscape) and (max-height:430px){#compare-link{margin-top:0;min-height:36px;font-size:13px}#msg:empty{display:none}#intro main p{margin-block:5px 8px}#intro main h1{font-size:37px}}
 </style>
 </head>
 <body>
@@ -59,6 +61,7 @@ nav a,#guide-open{min-height:44px;display:inline-flex;align-items:center}
 <header><h2 id="guide-title">Первые шаги в Друмире</h2><form method="dialog"><button id="guide-close" aria-label="Закрыть подсказку" autofocus>×</button></form></header>
 <div class="guide-body">
 <ol>
+<li>В городе нажми <b>«Пауза» → «Земли» → «Стройка»</b>. На первую постройку нужны 6 серебра, 1 руда и 1 древесина. Для ходьбы слегка отклони стик. Чтобы побежать, тяни дальше.</li>
 <li>Открой <b>«Пауза» → «Наследие»</b>. В «Спутниках» выбери красного медведя Гумунгуса и нажми «Призыв и приказы».</li>
 <li>Коснись <b>задания слева</b> и открой «Сюжет». Выбери «За завалом» и нажми «К стражу». Чтобы свернуть с пути, сдвинь стик.</li>
 <li>У восточных ворот нажми <b>«Кампания · За завалом»</b> над разговором, затем «Принять поручение». Выйди за город. У золотого фонаря выбери «Войти в проход».</li>
@@ -71,21 +74,22 @@ nav a,#guide-open{min-height:44px;display:inline-flex;align-items:center}
 </ol>
 <a class="chart" href="map.png?v=0121" target="_blank" rel="noopener"><img src="map.png?v=0121" alt="Карта мира с 36 областями Друмира" width="1152" height="648" loading="lazy">Открыть карту целиком ↗︎</a>
 </div>
-<p class="hint">Герои из 0.19.0 остаются в своих ячейках. У браузера и Android свои прохождения.</p>
+<p class="hint">Герои из 0.20.0 остаются в своих ячейках. У браузера и Android свои прохождения.</p>
 </dialog>
 <main>
-<small>НАСЛЕДИЕ ГЕРОЯ · Android 0.20.0</small>
+<small>ЗЕМЛИ ДРУМИРА · Android 0.21.0</small>
 <h1>Эхо <span>Друмира</span></h1>
-<p><strong>Тень запоминает твои удары.</strong> Научи её ловить врага в рывке или закрывать тебя от первого удара.</p>
-<div id="actions"><button id="start" type="button">Играть</button><a class="pill" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.20.0/Echo-Drumir-0.20.0.apk">Скачать APK</a></div>
+<p><strong>У ворот ждёт первый обоз.</strong> Продай груз на дальнем рынке или отправь припасы союзникам, пока стены города ещё держатся.</p>
+<div id="actions"><button id="start" type="button">Играть</button><a class="pill" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.21.0/Echo-Drumir-0.21.0.apk">Скачать APK</a></div>
+<a href="light.html" id="compare-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" width="21" height="21" aria-hidden="true"><path d="M12 1v22M9 4H2v16h7M15 4h7v16h-7M8 9l-3 3 3 3M16 9l3 3-3 3"/></svg>Сравнить графику · превью 0.22.0</a>
 <progress id="progress" max="100" value="0" hidden></progress>
 <div id="msg" role="status">Для игры поверни телефон горизонтально.</div>
 </main>
-<footer><span>Android 0.20.0</span><a href="legends.html#legacy">Что нового в игре</a><a href="android.html">Запасная ссылка на APK</a></footer>
+<footer><span>Android 0.21.0</span><a href="legends.html#legacy">Что нового в игре</a><a href="android.html">Запасная ссылка на APK</a></footer>
 </section>
 <noscript>Включи JavaScript для запуска игры.</noscript>
 <script src="index.js"></script>
-<script src="files.js?v=0200"></script>
+<script src="files.js?v=0210"></script>
 
-<script src="launch.js?v=0200"></script>
+<script src="launch.js?v=0210"></script>
 </body></html>

@@ -58,6 +58,21 @@ var _thigh: float
 var _shin: float
 var _last_pos := Vector3.ZERO
 var _stride_phase := .87
+# A planted foot belongs to the terrain while the body turns above it.
+# The two anchors include the sole heading and survive speed changes.
+var _planted:=[false,false]
+var _released:=[false,false]
+var _anchors:=PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
+var _heading:=PackedFloat32Array([0.,0.])
+var _under_way:=[false,false]
+var _swing_time:=PackedFloat32Array([0.,0.])
+var _foot_dt:=0.
+var _space:=Transform3D.IDENTITY
+var _inverse:=Transform3D.IDENTITY
+var _yaw:=0.
+var _pivot:=0.
+var _pivot_phase:=.28
+var _pivot_weight:=0.
 var _speed:=0.
 var _pitch:=0.
 var _turn:=0.
@@ -176,6 +191,11 @@ func setup(kind: String) -> void:
 	finishing=false
 	_taking_step=false
 	_walking=false
+	_clear_support()
+	_pivot=0.
+	_pivot_weight=0.
+	_last_yaw=rotation.y
+	_last_pos=position
 	_gait_weight=0.
 	_lift=0.
 	_slope=Vector2.ZERO
@@ -329,6 +349,9 @@ func cast_origin() -> Vector3:
 	return socket * (BOLT if _kind == "archer" else RUNE)
 
 func _select_clip(state: String, chain: int, _is_magic: bool) -> String:
+	# The hermit has an idle upper-body track only. Drive the legs from
+	# displacement without asking the animation player for a missing clip.
+	if _kind=="hermit":return "Idle"
 	if state == "idle":
 		if _kind in ["hero","hermit"]:
 			return "Idle"
@@ -370,19 +393,24 @@ func _advance_stride(delta: float, state: String) -> String:
 		_measure(delta,"idle",was_moving,0.)
 		return state if strafe else "idle"
 	_taking_step = true
-	var speed := distance / (delta * _model.scale.z)
+	# Measure the step along the actual travel axis. A broad dwarf moving
+	# sideways and a scaled skeleton both have a different local metre.
+	var local_motion:Vector3=(basis*_model.basis).inverse()*motion
+	var local_distance:=local_motion.length()
+	_locomotion=local_motion.normalized()
+	var speed := local_distance/delta
 	_walking = speed < (2.23 if _walking else 1.9)
 	_measure(delta,state,was_moving,speed)
 	var step_size:=sqrt(_model.scale.y/_model.scale.z)
 	var stride:=clampf(.55+speed*.484,.78,3.58)*step_size
 	stride*=1.-_crouch*.18
+	stride*=1.-.22*smoothstep(.22,.97,absf(_locomotion.x))-.09*maxf(0.,-_locomotion.z)
 	if not was_moving:
 		_stride_phase = .87
 		_stride = stride
 	else:
 		_stride = lerpf(_stride, stride, 1.0 - exp(-delta * 15.0))
-	_locomotion = (_model.basis.inverse() * (basis.inverse() * motion)).normalized()
-	var next := _stride_phase + distance / (_stride * _model.scale.z)
+	var next := _stride_phase + local_distance / _stride
 	stepped = floori(next * 2.0) != floori(_stride_phase * 2.0)
 	_stride_phase = fposmod(next, 1.0)
 	return state
@@ -409,6 +437,16 @@ func _measure(delta:float,state:String,was_moving:bool,velocity:float):
 	# Angular velocity leads the shoulders. Cloth follows on a longer decay.
 	var turn:=angle_difference(_last_yaw,rotation.y)
 	_last_yaw=rotation.y
+	# A turn on the spot is a separate stance change. It cannot emit
+	# running footfalls, start a new walk cycle or alter attack timing.
+	if state=="idle" and not _seated and delta>0. and absf(turn)<1.12:
+		var spin:=clampf(turn/maxf(delta,.001),-5.,5.)
+		_pivot=lerpf(_pivot,spin*.2,1.-exp(-delta*15.))
+		_pivot_weight=move_toward(_pivot_weight,smoothstep(.18,1.53,absf(spin)),delta*8.)
+		_pivot_phase=fposmod(_pivot_phase+absf(turn)/1.78,1.)
+	else:
+		_pivot=0.
+		_pivot_weight=0.
 	if _seated or delta<=0. or state=="dead":
 		_speed=0.
 		_turn=0.
@@ -454,6 +492,12 @@ func _balance():
 	var breath:=.014*breathing*(1.-_gait_weight)
 	_offset_rotation(_chest,Vector3(breath,_turn*.086-.061*sin(rhythm)*load,.036*cos(rhythm)*load)*chest_weight)
 	_offset_rotation(_head,Vector3(-lean*.65-breath*.45,_turn*.08,_turn*.078))
+	if _pivot_weight>0.:
+		_offset_rotation(_chest,Vector3(0.,_pivot*.11,0.))
+		_offset_rotation(_head,Vector3(0.,_pivot*.15,0.))
+	if _kind=="hermit" and _state=="run":
+		_offset_rotation(_arm_l,Vector3(-.2*cos(rhythm)*load,0.,0.))
+		_offset_rotation(_arm_r,Vector3(.2*cos(rhythm)*load,0.,0.))
 	if _kind=="hero" and _state=="run":
 		# A running guard braces the shield. A mage holds the staff closer
 		# to vertical. Hip and shoulder changes never affect a committed hit.
@@ -462,19 +506,90 @@ func _balance():
 		_offset_rotation(_arm_l,Vector3(-.073*swing,0.,brace*run))
 		_offset_rotation(_arm_r,Vector3(-.073*swing,0.,-brace*run))
 
-func _sole(roll:float)->Quaternion:
+func _sole(roll:float,yaw:=0.)->Quaternion:
 	var up:=Vector3(-_slope.x,1.,-_slope.y).normalized()
-	return Quaternion(Vector3.UP,up)*Quaternion(Vector3.RIGHT,2.374+roll)
+	return Quaternion(Vector3.UP,up)*Quaternion(Vector3.UP,yaw)*Quaternion(Vector3.RIGHT,2.374+roll)
 
 func _conform_idle(leg:PackedInt32Array,pelvis:Transform3D):
 	var ankle:=_rig.get_bone_global_pose(leg[2]).origin
 	ankle.y=.119+clampf(_slope.dot(Vector2(ankle.x,ankle.z)),-.147,.147)
 	_solve_leg(leg,pelvis,ankle,_sole(0.),maxf(_crouch,smoothstep(.003,.18,_slope.length())))
 
+func _clear_support():
+	_planted.fill(false)
+	_released.fill(false)
+	_under_way.fill(false)
+
+func _frame_support(dt:float):
+	_foot_dt=dt
+	_space=_rig.global_transform
+	_inverse=_space.affine_inverse()
+	_yaw=atan2(_space.basis.z.x,_space.basis.z.z)
+
+# Pin the horizontal ankle and sole heading at the instant of contact.
+# Reproject the same mark into the live skeleton, including model scale.
+# A rapid reversal can exceed the knee's reach. In that case unweight
+# that foot until its next swing rather than dragging it across the body.
+func _support(i:int,want:Vector3,hip:Vector3,stance:bool,lift:float)->Vector3:
+	if not stance:
+		_planted[i]=false
+		_released[i]=false
+	if _planted[i]:
+		var ankle:=_inverse*_anchors[i]+Vector3.UP*lift
+		if (ankle.distance_squared_to(hip)<=.866*.866 and ankle.x*(1. if i==0 else -1.)>.012
+				and absf(angle_difference(_yaw,_heading[i]))<.98):
+			return ankle
+		_planted[i]=false
+		_released[i]=true
+	# Ease the free foot away from its old mark. On a sharp cut the
+	# desired point can jump to the opposite side of the rig in one
+	# frame. Limit the shoe, never the character or the weapon sockets.
+	var mark:=_space*(want-Vector3.UP*lift)
+	if _under_way[i]:
+		_swing_time[i]+=_foot_dt
+		var rate:=3.6 if _state=="idle" else 3.1+2.31*_speed
+		rate=lerpf(1.8,rate,smoothstep(0.,.052,_swing_time[i]))
+		var from:=_anchors[i]
+		from.y=mark.y
+		if from.distance_squared_to(mark)<1.44:
+			mark=from.move_toward(mark,rate*_space.basis.y.length()*_foot_dt)
+		_heading[i]=rotate_toward(_heading[i],_yaw,_foot_dt*8.6)
+	else:
+		_heading[i]=_yaw
+		_swing_time[i]=.1
+		_under_way[i]=true
+	if stance and not _released[i]:
+		if ground_height.is_valid():
+			var ground:float=ground_height.call(Vector2(mark.x,mark.z))
+			var surface:=ground+.119*_space.basis.y.length()
+			if absf(surface-mark.y)<.13:mark.y=surface
+		_planted[i]=true
+		_swing_time[i]=0.
+	_anchors[i]=mark
+	return _inverse*mark+Vector3.UP*lift
+
+func _orientation(i:int,roll:float)->Quaternion:
+	return _sole(roll,angle_difference(_yaw,_heading[i]) if _under_way[i] else 0.)
+
+func _pivot_feet(pelvis:Transform3D):
+	for i in 2:
+		var leg:=_legs[i]
+		var phase:=fposmod(_pivot_phase+.5*i,1.)
+		var lift:=.105*pow(sin(PI*maxf(0.,2.*phase-1.)),2.)
+		var ankle:=_rig.get_bone_global_pose(leg[2]).origin
+		ankle.x=clampf(ankle.x,-.225,.225)
+		ankle.z*=.62
+		ankle.y=.119+lift+clampf(_slope.dot(Vector2(ankle.x,ankle.z)),-.12,.12)
+		var hip:=pelvis*_rig.get_bone_pose_position(leg[0])
+		ankle=_support(i,ankle,hip,phase<.5,lift)
+		_solve_leg(leg,pelvis,ankle,_orientation(i,.99*lift),_pivot_weight)
+
 # During stance the ankle travels by the distance actually covered by the
 # body. A cubic return preserves its velocity at take-off and landing.
-func _plant_leg(leg: PackedInt32Array, phase: float, pelvis: Transform3D, sprint: float) -> void:
-	var half_step:=minf(_stride*.277,.322)
+func _plant_leg(i:int, phase: float, pelvis: Transform3D, sprint: float) -> void:
+	var leg:=_legs[i]
+	var lateral:=smoothstep(.26,.97,absf(_locomotion.x))
+	var half_step:=minf(_stride*.277,lerpf(.322,.15,lateral))
 	var stance:=half_step*2./_stride
 	var swing:=clampf((phase-stance)/(1.-stance),0.,1.)
 	var forward:=half_step-phase*_stride
@@ -494,14 +609,14 @@ func _plant_leg(leg: PackedInt32Array, phase: float, pelvis: Transform3D, sprint
 		roll-=.087*sin(PI*minf(1.,contact*4.8))
 		lift+=absf(roll)*.133
 	var hip:=pelvis*_rig.get_bone_pose_position(leg[0])
-	var ankle:=Vector3(_rig.get_bone_rest(leg[0]).origin.x,.119+lift,0.)+_locomotion*forward
-	if _kind=="hero":
-		var side:=signf(_rig.get_bone_rest(leg[0]).origin.x)
-		ankle.x=side*clampf(side*ankle.x,.048,.36)
-		ankle.z+=pelvis.origin.z
-	else:ankle.x=clampf(ankle.x,hip.x-.08,hip.x+.08)
+	var side:=1. if i==0 else -1.
+	var ankle:=Vector3(side*(.104+.091*lateral),.119+lift,0.)+_locomotion*forward
+	ankle.x=side*clampf(side*ankle.x,.045,.36)
+	if _kind=="hero":ankle.z+=pelvis.origin.z
 	ankle.y+=clampf(_slope.dot(Vector2(ankle.x,ankle.z)),-.147,.147)
-	_solve_leg(leg,pelvis,ankle,_sole(roll),_gait_weight)
+	if _state=="run" and _taking_step:
+		ankle=_support(i,ankle,hip,phase<stance,lift)
+	_solve_leg(leg,pelvis,ankle,_orientation(i,roll),_gait_weight)
 
 func _solve_leg(leg:PackedInt32Array,pelvis:Transform3D,ankle:Vector3,sole:Quaternion,weight:float):
 	var hip:=pelvis*_rig.get_bone_pose_position(leg[0])
@@ -541,8 +656,12 @@ func _ground_feet(delta: float, moving: bool) -> void:
 		var tilt := maxf(0.0, back.get_euler().x - .08)
 		_rig.set_bone_pose_rotation(_spine, back * Quaternion(Vector3.RIGHT, -tilt * _gait_weight))
 	_balance()
+	var pivoting:=_state=="idle" and _pivot_weight>0. and _gait_weight==0.
+	if pivoting or (_state=="run" and moving):_frame_support(delta)
+	else:_clear_support()
 	if _gait_weight <= 0.0:
-		if _state=="idle" and not _seated and (_crouch>0. or not _slope.is_zero_approx()):
+		if pivoting:_pivot_feet(_rig.get_bone_global_pose(_hips))
+		elif _state=="idle" and not _seated and (_crouch>0. or not _slope.is_zero_approx()):
 			var resting:=_rig.get_bone_global_pose(_hips)
 			for leg in _legs:_conform_idle(leg,resting)
 		return
@@ -555,8 +674,8 @@ func _ground_feet(delta: float, moving: bool) -> void:
 		pelvis.y = lerpf(pelvis.y, height - _rig.get_bone_pose_position(_root).y, _gait_weight)
 		_rig.set_bone_pose_position(_hips, pelvis)
 	var frame := _rig.get_bone_global_pose(_hips)
-	_plant_leg(_legs[0], _stride_phase, frame, sprint)
-	_plant_leg(_legs[1], fposmod(_stride_phase + .5, 1.0), frame, sprint)
+	_plant_leg(0, _stride_phase, frame, sprint)
+	_plant_leg(1, fposmod(_stride_phase + .5, 1.0), frame, sprint)
 
 func react_to_hit(heavy := false,force:=Vector2.ZERO,guarded:=false) -> void:
 	if creature:

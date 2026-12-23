@@ -2,6 +2,8 @@ extends RefCounted
 
 # One live fight per loaded courtyard. The world owns hero combat and enemy
 # weapon sweeps. This controller handles the siege objectives and other units.
+const Reserve=preload("res://lands21/intervention.gd")
+var reserve21:=-1
 const Fortress=preload("res://sieges/fortress.gd")
 const Overlay=preload("res://sieges/orders.gd")
 const GREEN=Color("78e4c2")
@@ -87,7 +89,7 @@ func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	_late=false
 	following=true
 	var extra:=18. if fort.style in ["keep","clock","ice"] else .0
-	gate_max=111.+power*16.+extra+(30.*g.domain.ranks[0] if personal else 0.)
+	gate_max=111.+power*16.+extra+g.lands21.walls(i)+(30.*g.domain.ranks[0] if personal else 0.)
 	gate_hp=gate_max
 	# Progression increases resistance, with a ceiling for low-level story
 	# protagonists. Guard strength always matters, even at matching levels.
@@ -116,7 +118,9 @@ func start():
 	g.sound.play("boss")
 	fort.tick(.0,p,.0,.0)
 	support.deploy(self)
+	g.lands21.deploy(self)
 func unload():
+	reserve21=-1
 	active=false
 	for ally in squad:
 		ally.target={}
@@ -562,7 +566,8 @@ func command(cmd:String)->bool:
 	if _ended:return true
 	var key:=cmd.substr(6)
 	if tide.command(self,key):return true
-	if key=="support":support.use(self)
+	if key=="reserve21":Reserve.use(self)
+	elif key=="support":support.use(self)
 	elif key=="order":
 		following=not following
 		g.note("Отряд следует за героем" if following else ("Отряд у ворот" if phase==0 else "Отряд защищает знамя"),1.7)

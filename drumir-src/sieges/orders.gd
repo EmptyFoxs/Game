@@ -135,6 +135,8 @@ func _orders(s,h):
 	var engine_text:="Дать залп" if g.locals.near("engine") else "К баллисте"
 	if s.fire_wait>.0:engine_text="Залп · %.1f с"%s.fire_wait
 	h.button("siege_engine",engine_text,Vector2(x,128),204.,false,54.)
+	if s.reserve21>=0 and not s._ended:
+		h.button("siege_reserve21",g.lands21.ORDERS[s.reserve21],Vector2(x-216.,194),200.,true,54.)
 	if living>0:
 		var order:="К воротам" if s.phase==0 else "К знамени"
 		if not s.following:order="За мной"

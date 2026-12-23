@@ -84,6 +84,12 @@ func place(parent,center:Vector2,state:Dictionary):
 		_patch(_circle(Vector2.ZERO,17),Color("202330"),origin,.029)
 		for shape in paths(state.emblem):_patch(shape,state.color.lightened(.3),origin+Vector3.BACK*.01*sign_z,.025)
 		if state.siege:_patch(PackedVector2Array([Vector2(-1,.03),Vector2(-1,.24),Vector2(.1,.24),Vector2(.1,.03)]),Color("ee373b"),top+Vector3.BACK*.015*sign_z,1.)
+	# One gold-edged pennon per built level, on the same batched mesh.
+	for n in state.get("development",0):
+		var pennant:=top+Vector3(.06,-.2-.34*n,0)
+		var pin:=PackedVector2Array([Vector2(0,0),Vector2(.59,.04),Vector2(.43,.15),Vector2(.59,.27),Vector2(0,.27)])
+		_patch(pin,gold,pennant,1.)
+		_patch(pin,Color("65d9c0") if n%2==0 else state.color,pennant+Vector3(0,-.038,.012),.72)
 	tools.generate_normals()
 	node.mesh=tools.commit()
 	tools=null

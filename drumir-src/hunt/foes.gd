@@ -114,6 +114,9 @@ func warn(fx, f) -> void:
 		fx.burn(g.xz(f.node.position),f.dir,3.55 if f.hunt.role=="frost" else 2.92,2,t,f.hunt.color if f.hunt.role=="frost" else Color("ffba76"))
 
 func tick(f, dt: float) -> void:
+	# If the previous step led straight into a cast or a stun, its desired
+	# movement is no longer live once that animation releases the actor.
+	f.erase("step21")
 	if f.dead or not f.has("hunt") or g.grace>0.0 or g.hp<=0: return
 	var h: Dictionary = f.hunt
 	h.delay -= dt

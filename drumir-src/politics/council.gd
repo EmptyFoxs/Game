@@ -157,7 +157,7 @@ func allied(i:int)->bool:
 	return id>=0 and (id==member or treaties[id]==1)
 func power(i:int)->int:
 	if not _valid(i):return 1
-	return clampi(guard[i]+rank(owner(i),0)-damage[i]/40,1,5)
+	return clampi(guard[i]+rank(owner(i),0)+g.lands21.strength(i)-damage[i]/40,1,5)
 func attacker(i:int)->int:
 	var chosen:=-1
 	var best:=INF
@@ -175,15 +175,15 @@ func attacker(i:int)->int:
 
 func presentation(i:int)->Dictionary:
 	var id:=owner(i)
-	return {"siege":_valid(i) and danger[i]>=2,"clan":clan(id),"color":color(id),"damage":damage[i] if _valid(i) else 0,"owner":id,"emblem":emblem(id)}
+	return {"siege":_valid(i) and danger[i]>=2,"clan":clan(id),"color":color(id),"damage":damage[i] if _valid(i) else 0,"owner":id,"emblem":emblem(id),"development":g.lands21.used(i),"buildings":g.lands21.buildings(i)}
 func subsidy(i:int)->int:
 	if not _valid(i):return 0
 	var id:=owner(i)
 	var result:int=rank(id,1)+2 if id==member else treaties[id]
-	return result-int(danger[i]>=2)-damage[i]/50
+	return result-int(danger[i]>=2)-damage[i]/50+g.lands21.subsidy(i)
 func tariff(i:int)->int:
 	if not _valid(i):return 0
-	return int(danger[i]>=2)+damage[i]/40+int(treaties[owner(i)]==-1)-int(allied(i))
+	return int(danger[i]>=2)+damage[i]/40+int(treaties[owner(i)]==-1)-int(allied(i))+g.lands21.duty(i)
 func rumor(i:int)->String:
 	if not _valid(i):return ""
 	if danger[i]>=2:return "На дороге видели разведку. "+clan(attacker(i))+" собирают войско."
@@ -246,12 +246,14 @@ func siege_result(i:int,won:bool,defense:bool):
 	var outcome:="Удержали крепость" if defense else "Штурм отражён"
 	if owner(i)!=old:outcome="Смена власти"
 	_news("%s · %s. Владелец — %s. Разрушения %d%%."%[w.hub_name(i),outcome,clan(owner(i)),damage[i]])
+	g.lands21.aftermath(i,won,defense,owner(i)!=old)
 	g.realm.blockade(i,owner(i)!=old)
 	if won:signal_event("siege",i,"victory")
 	_mark(i)
 
 func signal_event(kind:String,i:int,_detail:String=""):
 	if not g.has_save or not _valid(i):return
+	g.lands21.event(kind,i)
 	if kind=="contract":
 		_relation(owner(i),1)
 		damage[i]=maxi(0,damage[i]-5)
@@ -285,6 +287,7 @@ func _front():
 			text="Ворота пали. Теперь правит клан «%s»."%clan(rival)
 		damage[i]=mini(100,damage[i]+20)
 		if owner(i)!=incumbent:g.watch.loss(i)
+		g.lands21.aftermath(i,false,true,owner(i)!=incumbent)
 		danger[i]=0
 	g.realm.turn_tick(i,owner(i)!=incumbent)
 	_news(w.hub_name(i)+" · "+text)
@@ -294,6 +297,7 @@ func _front():
 
 func tick(dt:float):
 	if not g.has_save or not g.page.is_empty() or g.hp<=0 or dt<=0.:return
+	g.lands21.tick(dt)
 	elapsed+=dt
 	if elapsed>=PERIOD:
 		elapsed=fmod(elapsed,PERIOD)

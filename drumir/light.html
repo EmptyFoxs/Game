@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1416">
+<meta name="description" content="Сравни две версии света и детализации в одной и той же сцене «Эха Друмира». Интерактивное превью графики к выпуску 0.22.0.">
+<title>Свет Друмира · Сравнение графики</title>
+<link rel="icon" href="index.icon.png">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#091012;--gold:#e5c290;--pale:#f9f1df;--line:#ac926152;--soft:#b6c7c3}
+body{margin:0;color:var(--pale);font:16px/1.55 system-ui,sans-serif;background:radial-gradient(ellipse at 63% -20%,#28453e99,transparent 58%),var(--ink)}
+main,header,footer{width:min(1216px,92%);margin:auto}
+header,footer,.mast,.tools,.choose,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:74px;border-bottom:1px solid var(--line)}
+a{color:inherit;text-decoration:none}
+button{color:inherit;font:inherit;cursor:pointer;background:transparent;border:0;padding:0;touch-action:manipulation}
+header a,.expand,footer a,#more{display:inline-flex;align-items:center;min-height:44px;gap:10px;font-size:14px;color:var(--gold)}
+.brand{font:23px Georgia,serif;color:#f1ddba}
+svg{display:block;width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.55;flex:none;stroke-linecap:round;stroke-linejoin:round}
+.brand svg{height:36px;width:32px}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;margin:0;line-height:1.06}
+.mast{margin:36px 0 25px;align-items:end;gap:28px}
+h1{font-size:clamp(43px,6.3vw,82px);letter-spacing:-.043em}
+h1 em{color:var(--gold);font-weight:400}
+.over{display:flex;align-items:center;gap:11px;color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:.19em;font-weight:650;margin-bottom:12px}
+.over:before{content:"";width:6px;height:6px;transform:rotate(45deg);background:var(--gold)}
+p{color:var(--soft);margin:0}
+.mast p{width:min(41%,400px);font-size:16px;padding-bottom:4px}
+.choose{justify-content:flex-start;gap:8px;flex-wrap:wrap}
+.choose button,.actions button{min-height:42px;padding:8px 17px;border-radius:4px;border:1px solid #769e942e;background:#142124;color:#ccdad6;font-size:14px}
+.choose button[aria-pressed=true]{color:#ffdc9e;background:#302a22;border-color:#c79b61}
+.choose button:hover,.actions button:hover{border-color:var(--gold);color:var(--pale)}
+.tools{margin:0 0 13px}
+button:focus-visible,a:focus-visible{outline:2px solid #90f0e2;outline-offset:3px}
+#stage{position:relative}
+.frame{--split:50%;position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#132122;box-shadow:0 22px 60px #0005;border:1px solid #987848;isolation:isolate;border-radius:5px;user-select:none;touch-action:pan-y}
+.frame img{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.line{position:absolute;pointer-events:none;left:var(--split);top:0;bottom:0;background:#fff2c6;width:2px;box-shadow:0 0 12px #070d18;transform:translateX(-1px)}
+.knob{display:grid;place-items:center;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:53px;height:53px;border-radius:50%;border:2px solid #fff3cd;background:#0a1a1bdb;box-shadow:0 4px 21px #020508ad;color:#fff4d8}
+.knob svg{width:30px;height:30px}
+#split{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.frame:focus-within .knob{outline:3px solid #fff8cc91;outline-offset:4px}
+.label{position:absolute;z-index:1;pointer-events:none;top:16px;padding:7px 14px;border:1px solid #f5e1b54d;background:#071011d9;border-radius:3px;color:#fff6e2;font-size:13px;font-weight:600;letter-spacing:.03em}
+.past{left:16px}.future{right:16px;color:#ffdf9e}
+#wait{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#0b1417ea;padding:6px 16px;border-radius:3px;text-align:center;color:#fff}
+.bar{margin:17px 0 0;align-items:start;gap:24px}
+#caption{max-width:730px}
+.actions{display:flex;gap:6px}
+.actions button{padding:7px 14px;min-width:64px;font-size:13px;white-space:nowrap}
+#plan{border-block:1px solid var(--line);margin:42px 0 0;padding:35px 0 42px}
+h2{font-size:clamp(31px,4.2vw,50px);margin-bottom:26px;letter-spacing:-.03em}
+h3{font-size:24px;color:var(--gold);margin-bottom:13px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:4.8%}
+.plans p{font-size:15px;line-height:1.65}
+footer{padding:22px 0 48px;flex-wrap:wrap}
+small{font-size:13px;color:var(--soft)}
+#close{display:none}
+#stage.wide{position:fixed;inset:0;z-index:10;background:#040708;display:grid;place-items:center}
+#stage.wide .frame{width:min(100vw,177.7778dvh);border:0;border-radius:0}
+#stage.wide #close{display:grid;position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:16px;place-items:center;width:44px;height:44px;border:1px solid #faf1d590;border-radius:50%;background:#030d10cf}
+body.expanded{overflow:hidden}
+@media(max-width:850px){
+.mast{align-items:flex-start;flex-direction:column;gap:12px;margin:26px 0 16px}.mast p{width:100%;font-size:15px}
+.plans{grid-template-columns:1fr;gap:21px}.bar{flex-direction:column-reverse;gap:14px}
+header{height:60px}.brand{font-size:19px}.expand span{display:none}.expand{justify-content:center;min-width:44px}
+.choose{gap:5px}.choose button{font-size:13px;min-height:38px;padding:7px 10px}.tools{margin-bottom:10px;gap:4px}
+.knob{width:42px;height:42px}.knob svg{width:26px}.label{top:9px;font-size:11px;padding:5px 9px}.past{left:9px}.future{right:9px}
+}
+@media(max-width:570px){
+#stage:not(.wide){margin-inline:-4.3%}
+#stage:not(.wide) .frame{aspect-ratio:1.26;border-inline:none;border-radius:0}
+.plans p,#caption{font-size:14px}.actions{width:100%}.actions button{flex:1}
+#plan{padding-top:27px;margin-top:27px}.over{letter-spacing:.15em;font-size:10px}
+}
+@media(orientation:landscape) and (max-height:510px){.mast,header{display:none}.tools{margin:4px 0 5px;gap:4px}.expand{justify-content:center;min-width:42px}.expand span{display:none}.choose{gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.choose button{font-size:13px;white-space:nowrap;min-height:36px;padding:7px 11px}main{width:96%}#stage:not(.wide) .frame{width:min(100%, calc((100dvh - 60px)*1.7777));margin:auto;aspect-ratio:16/9}.label{top:10px;font-size:12px;padding:5px 9px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><svg viewBox="0 0 36 42" aria-hidden="true"><path d="M18 1 32 19 18 41 4 19Z M18 6 22 18 31 19 22 21 18 35 14 21 5 19 14 18Z M18 12v16"/></svg>Эхо Друмира</a><a href="./">К игре <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></header>
+<main>
+<section class="mast"><div><div class="over">Превью графики · 0.22.0</div><h1>Свет <em>Друмира</em></h1></div>
+<p>Передвинь разделитель пальцем или мышью. Слева — нынешний вид мира, справа — прототип. Оба кадра сняты в Godot с одной точки.</p></section>
+<div class="tools"><div id="places" class="choose" role="group" aria-label="Выбери место"></div>
+<button class="expand" id="expand" aria-label="Развернуть сравнение"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg><span>Во весь экран</span></button></div>
+<section id="stage" aria-label="Сравнение графики"><div class="frame" id="frame">
+<img src="v21/square-after.webp" alt="" id="after" width="1440" height="810">
+<img src="v21/square-before.webp" alt="" id="before" width="1440" height="810">
+<div class="label past">Было</div><div class="label future">Станет · 0.22</div>
+<div class="line"><div class="knob"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m11 10-6 6 6 6m10-12 6 6-6 6M16 8v16"/></svg></div></div>
+<input type="range" min="0" max="100" step="1" value="50" id="split" aria-label="Доля исходной графики слева" aria-describedby="caption">
+<div id="wait" role="status" hidden></div></div>
+<button id="close" aria-label="Свернуть сравнение"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></section>
+<div class="bar"><p id="caption" aria-live="polite"></p><div class="actions" role="group" aria-label="Режим сравнения">
+<button data-n="100">Было</button><button data-n="50">Поровну</button><button data-n="0">Станет</button></div></div>
+<noscript>Для сравнения кадров включи JavaScript.</noscript>
+<section id="plan"><div class="over">План на 0.22.0</div><h2>Как изменится мир</h2>
+<div class="plans"><div><h3>Свет и расстояние</h3><p>Добавим мягкие тени там, где предметы соприкасаются с землёй. Вдали появится дымка, а свет фонарей и солнца получит мягкое свечение. В план входит освещение всех 36 областей.</p></div>
+<div><h3>Земля под ногами</h3><p>Вблизи камеры станут заметнее трава, отдельные цветы и мелкие детали камня. Для лесов, побережья и сухих земель подберём разные растения. Дороги и входы должны оставаться хорошо видны.</p></div>
+<div><h3>Графика на телефоне</h3><p>Новые эффекты сначала проверим в режиме «Высокая». В «Балансе» сократим дальность мелких деталей, в «Ретро» сохраним простой свет. Итоговое качество будет зависеть от частоты кадров и нагрева на Android.</p></div></div>
+</section>
+</main><footer><small>EmptyFoxs · Экспериментальная графика для 0.22.0</small><a href="legends.html#legacy">Что вошло в 0.21.0 →</a></footer>
+<script>
+const scenes=[
+['square','Ясный город','Посмотри на стык бочек и мостовой. Тени подчёркивают основание предметов, а тёплый свет отделяет каменную кладку от прохладных теней.'],
+['wood','Огород','Вокруг огорода появилась трава с полевыми цветами. Сравни тени на грядках и лёгкую дымку за костром.'],
+['forest','Лесная тропа','Посмотри, как свет проходит между кронами. Пучки травы обрамляют тропу и оставляют свободным проход между деревьями.'],
+['shore','Пенный причал','Сравни тени под навесами и на настиле возле паруса. Вдоль торговых рядов появились пучки сухой травы.'],
+['cliffs','Каньон','На красной земле вокруг указателя заметны пучки сухой травы. Сравни, как дымка меняет цвет грунта вдали.'],
+['abbey','Переправа','На подходе к мосту видны цветы и сухие травы. Присмотрись к доскам настила и теням под ногами противников.']
+];
+const find=id=>document.getElementById(id);
+let request=0;
+function render(value){
+ const v=Math.max(0,Math.min(100,Math.round(value)));
+ find('split').value=v;find('split').setAttribute('aria-valuetext',v+'% было, '+(100-v)+'% станет');
+ find('frame').style.setProperty('--split',v+'%');
+ document.querySelector('.past').hidden=v<18;
+ document.querySelector('.future').hidden=v>72;
+}
+const range=find('split');
+range.addEventListener('input',()=>render(+range.value));
+for(const button of document.querySelectorAll('[data-n]'))button.onclick=()=>render(+button.dataset.n);
+function atPoint(e){const r=range.getBoundingClientRect();render(100*(e.clientX-r.left)/r.width)}
+range.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();range.setPointerCapture(e.pointerId);range.focus({preventScroll:true});atPoint(e)});
+range.addEventListener('pointermove',e=>{if(range.hasPointerCapture(e.pointerId))atPoint(e)});
+function load(src){const im=new Image();im.src=src;return im.decode().then(()=>im)}
+async function choose(i){
+ const [id,title,desc]=scenes[i], token=++request;
+ const status=find('wait');status.hidden=false;status.textContent='Загружаем виды…';
+ try{
+  const images=await Promise.all(['before','after'].map(key=>load('v21/'+id+'-'+key+'.webp')));
+  if(token!==request)return;
+  ['before','after'].forEach((key,n)=>{find(key).src=images[n].src;find(key).alt=title+(n?' в прототипе':' с текущей графикой')});
+  Array.from(find('places').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  find('caption').textContent=desc;status.hidden=true;render(50);
+ }catch(e){if(token===request)status.textContent='Кадр не загрузился. Повтори выбор.'}
+}
+scenes.forEach((v,i)=>{let b=document.createElement('button');b.textContent=v[1];b.onclick=()=>choose(i);find('places').append(b)});
+function wide(isWide){
+ find('stage').classList.toggle('wide',isWide);document.body.classList.toggle('expanded',isWide);
+ document.querySelector('header').inert=find('plan').inert=document.querySelector('footer').inert=isWide;
+ for(const node of document.querySelectorAll('.tools,.actions'))node.inert=isWide;
+ (isWide?range:find('expand')).focus({preventScroll:true});
+}
+find('expand').onclick=()=>wide(true);find('close').onclick=()=>wide(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('expanded'))wide(false)});
+choose(0);
+</script>
+</body></html>

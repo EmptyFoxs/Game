@@ -308,15 +308,18 @@ func tick(dt:float):
 			return
 		travel=p.direction_to(route[0])
 	var speed:float=g.stable.ground_speed(4.7)
-	var delta:Vector2=g.motion.walk(travel,speed,dt,route.is_empty())
-	if not route.is_empty():delta=delta.limit_length(p.distance_to(route[0]))
+	var delta:Vector2
+	if route.is_empty():delta=g.motion.walk(travel,speed,dt,true)
+	else:
+		var after:=route[0].direction_to(route[1]) if route.size()>1 else Vector2.ZERO
+		delta=g.motion.route_step(travel,speed,dt,p.distance_to(route[0]),after)
 	var end:=slide(p,delta,.345)
 	g.motion.steer(delta,end-p)
 	g.state="idle"
 	if end.distance_squared_to(p)>.0000001:
 		g.state="run"
 		g.face=p.direction_to(end)
-		g.hero.rotation.y=lerp_angle(g.hero.rotation.y,atan2(-g.face.x,-g.face.y),minf(1,dt*19))
+		g.motion.turn_body(g.hero,g.face,dt,p.distance_to(end)/maxf(.00001,dt))
 		g.hero.position=g.floor_pos(end)
 	elif not route.is_empty():
 		stop()

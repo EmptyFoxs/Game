@@ -222,6 +222,9 @@ func storage():
 	g.queue_free()
 	await process_frame
 	setup()
+	# Let deferred city resources finish initializing before teardown.
+	await process_frame
+	await process_frame
 	check(g.has_save and book.role==0 and book.style==3 and book.rank()==5 and book.trio and book.finish,"cold start")
 	check(not book.ward and not book.swapped and book.shot==0.,"no live combat state persisted")
 	var bad=ConfigFile.new()
@@ -242,7 +245,9 @@ func run():
 	melee()
 	shades()
 	await storage()
+	book=null
 	g.queue_free()
+	await process_frame
 	await process_frame
 	print("LEGACY20 ",checks," checks, ",errors.size()," failures ",errors)
 	quit(int(not errors.is_empty()))

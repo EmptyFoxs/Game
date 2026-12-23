@@ -1,4 +1,4 @@
-extends "res://wild/places/atelier.gd"
+extends "res://lands21/gate.gd"
 
 # A self-contained, replaceable decoration. Only this one surface changes
 # after a siege, an ownership change, or a repair. No navigation rebuild.
@@ -54,6 +54,7 @@ func banner(state:Dictionary,castle:Transform3D,board:Vector2,hall:bool)->ArrayM
 				if i%2==0:
 					rod(Vector3(x,.23,19.468),Vector3(x+.893,1.876,19.876),.103,BEAM)
 					rod(Vector3(x+.893,.23,19.468),Vector3(x,1.876,19.876),.103,BEAM)
+	improvements(state.get("buildings",Vector3i.ZERO),dye)
 	return finish()
 
 func _standard():

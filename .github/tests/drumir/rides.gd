@@ -40,7 +40,13 @@ func handling(surface:int):
 		for i in hz:
 			d+=m.walk(Vector2.RIGHT,v,dt,true)
 			check(m.velocity.length()<v+.001,"No diagonal boost"+tag)
-		check(absf(d.y+v*.5*skid)<.001 and absf(d.x-v*(1.-ramp*.5))<.001,"Bounded turn"+tag)
+		if surface==0:
+			# On foot the new plant-and-turn model traces an arc, not a
+			# coasting hull. Reference path at 5.12 m/s, integrated at
+			# 240 Hz with 13–21 rad/s and a 33% maximum corner slowdown.
+			check(d.distance_to(Vector2(4.889935,-.332367))<.001,"Foot arc"+tag)
+		else:
+			check(absf(d.y+v*.5*skid)<.001 and absf(d.x-v*(1.-ramp*.5))<.001,"Bounded turn"+tag)
 		d=Vector2.ZERO
 		for i in hz:d+=m.walk(Vector2.LEFT,v,dt,true)
 		check(absf(d.x+v*(1.-1.5*brake-.5*ramp))<.001,"Brake before reversing"+tag)

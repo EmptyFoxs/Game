@@ -5,6 +5,7 @@ extends RefCounted
 const FLYING:=["moth","owl","ray","drake","lantern","jelly","prism","shade"]
 const HEAVY:=["tortoise","ember","bison","boar","treant","marsh"]
 const QUICK:=["lynx","frost","mantis","scout","stalker","stag","cobra"]
+const Crowd=preload("res://crowds21/flanks.gd")
 const Ranges=preload("res://wild/packs/ranges.gd")
 
 static func bind(g,f:Dictionary):
@@ -28,7 +29,13 @@ static func bind(g,f:Dictionary):
 static func suggest(g,f:Dictionary,dt:float,v:Vector2):
 	if f.has("pack") and f.pack.has("velocity"):
 		f.pack.sidestep+=v
-	else:g.move_unit(f.node,v*dt)
+	elif f.has("pack"):
+		# Stand-alone encounter actors without a live pack driver.
+		g.move_unit(f.node,v*dt)
+	else:
+		# A tactical sidestep joins the ordinary acceleration budget.
+		# A second move_unit here would bypass braking and add speed.
+		f.step21=f.get("step21",Vector2.ZERO)+v
 
 static func stop(a:Dictionary):
 	a.velocity=Vector2.ZERO
@@ -123,12 +130,8 @@ static func pursue(g,f:Dictionary,dt:float,p:Vector2,hero:Vector2,reach:float,cl
 	var a:Dictionary=f.pack
 	var d:=p.distance_to(hero)
 	var dir:=p.direction_to(hero)
-	var walk:=Vector2.ZERO
+	var walk:=Crowd.approach(g,f,p,hero,reach,clear,dt)
 	var archer:bool=f.kind=="archer"
-	if d>reach*.93 or not clear:walk=g.direction_to(p,hero,g.body_radius(f.node))
-	elif archer and d<3.1 and f.cool>.4:walk=-dir*.56
-	var space:float=.52+a.footprint
-	if d<space:walk-=dir*minf((space-d)*3.,1.)
 	var wish:Vector2=walk*f.speed+a.sidestep+Ranges.steer(f,p,hero,d)
 	if a.role=="stag" and f.cool>.4 and d<2.2:wish=-dir*2.67
 	# Losing a partner breaks formation briefly. An archer falls back;
