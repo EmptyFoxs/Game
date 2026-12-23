@@ -230,6 +230,22 @@ void fragment(){
     bed *= 1.-.23*damp;
     rough = mix(rough,.17,puddle);
     n *= 1.-.55*puddle;
+    // Shallow hollows reflect the sky. Each spatial cell has its own rain
+    // clock. The second wave trails behind the expanding first crest.
+    if(rainfall>.055 && snow<.28 && lava<.1) {
+        vec2 cell=p*1.52;
+        vec2 id=floor(cell);
+        float seed=fract(52.982*fract(dot(id,vec2(.06711056,.00583715))));
+        vec2 rel=fract(cell)-.5+.098*vec2(sin(seed*74.),cos(seed*42.));
+        float distance_to_drop=length(rel);
+        float age=fract(TIME*(1.15+.61*seed)+seed*31.);
+        float d=distance_to_drop-.385*age;
+        float crest=(1.-smoothstep(.002,.029,abs(d)))+.58*(1.-smoothstep(.002,.023,abs(d+.089)));
+        float strength=crest*(1.-age)*smoothstep(.02,.19,age)*max(puddle,wet*rainfall);
+        n+=rel/max(distance_to_drop,.01)*strength*.35;
+        glow+=vec3(.19,.29,.35)*strength;
+        bed=mix(bed,bed*vec3(.62,.85,.96)+vec3(.015,.056,.089),puddle*.85);
+    }
     float shade = texture(contact,local/48.+.5).r;
     vec3 ambient = mix(vec3(.76,.81,.9),vec3(1.08,1.05,.97),smoothstep(.18,.78,broad));
     vec3 atmosphere=mix(vec3(.68,.76,.87),vec3(1.08,1.04,.99),sunbreak);

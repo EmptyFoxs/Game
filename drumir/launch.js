@@ -44,7 +44,7 @@ start.onclick=async()=>{
       onExit:()=>{location.replace('../')}});
     await Promise.all([
       engine.init('index').then(()=>{core=1;update()}),
-      downloadParts('packs',66919372,'d3f77ab677a5de89c580d74a9874ade802aa8c655aaf45eab29e595f0eb8c921',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
+      downloadParts('packs',68732240,'2d7a7a3a7d010683d8ab27b8a0e47837749ac426a8685785223bc069f70f808f',v=>{pack=v;update()}).then(b=>engine.preloadFile(b,'index.pck'))
     ]);
     await engine.start();
     if(guideDialog.open)guideDialog.close();

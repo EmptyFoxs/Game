@@ -10,25 +10,29 @@ var stamps:=0
 var until:=PackedFloat32Array()
 var surface:=ShaderMaterial.new()
 
-func setup(parent:Node3D):
-	name="Hoofprints"
+func setup(parent:Node3D,sole:=0):
+	name="Footprints" if sole==1 else "Hoofprints"
 	parent.add_child(self)
 	top_level=true
 	global_transform=Transform3D.IDENTITY
+	extra_cull_margin=1.
 	cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var data:=[]
 	data.resize(Mesh.ARRAY_MAX)
 	var points:=PackedVector3Array()
 	var uv:=PackedVector2Array()
-	for layer in 2:
+	for layer in 3:
+		var span:=Vector2(.14,.21) if sole==1 else Vector2(.12,.14)
+		if layer==2:span=Vector2(.45,.45)
 		for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,-1),Vector2(1,1),Vector2(-1,1)]:
-			points.append(Vector3(corner.x*.12,float(layer),corner.y*.14))
+			points.append(Vector3(corner.x*span.x,float(layer),corner.y*span.y))
 			uv.append(corner)
 	data[Mesh.ARRAY_VERTEX]=points
 	data[Mesh.ARRAY_TEX_UV]=uv
 	var stamp:=ArrayMesh.new()
 	stamp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
 	surface.shader=preload("res://mounts/prints.gdshader")
+	surface.set_shader_parameter("sole",sole)
 	material_override=surface
 	multimesh=MultiMesh.new()
 	multimesh.transform_format=MultiMesh.TRANSFORM_3D

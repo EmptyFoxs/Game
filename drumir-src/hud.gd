@@ -102,7 +102,7 @@ func _process(_delta):
 					auto_dir=Vector2.ZERO
 	# Static sheets refresh on input, panel switch or resize. World indicators
 	# and animated menus retain frame-rate updates.
-	if game.page not in ["pause","settings16","touch16","help","sheet","growth","confirm","prologue","letter"]:
+	if game.page not in ["legacy20","classes20","shadow20","pause","settings16","touch16","help","sheet","growth","confirm","prologue","letter"]:
 		queue_redraw()
 
 func _input(event):
@@ -315,6 +315,7 @@ func aim_guide():
 		var base:=origin
 		var col:=BLUE if echo else HIGHLIGHT
 		if echo:
+			if game.legacy20.can_swap():continue
 			var spot=game.echo_pos(d)
 			if spot==null:continue
 			base=spot
@@ -528,7 +529,10 @@ func modal(page:String):
 	var titles={"pause":"Пауза","help":"Управление","confirm":"Новая игра","dead":"Поражение",
 		"oath":"Отшельник","lore":"Шахтёрская азбука","sheet":"Персонаж",
 		"victory":"Надсмотрщик пал","perks":"Выбери дар","prologue":"Лес у Ясного города","letter":"Один в ответ"}
-	words(titles.get(page,"Пауза"),c+Vector2(0,-210),54,IVORY,TITLE)
+	if page=="pause" and game.legacy20.enabled():
+		words("Пауза",c+Vector2(-139,-210),50,IVORY,TITLE)
+		button("legacy20","Наследие",c+Vector2(125,-210),246,true,64)
+	else:words(titles.get(page,"Пауза"),c+Vector2(0,-210),54,IVORY,TITLE)
 	linework(c+Vector2(0,-157),199)
 	match page:
 		"prologue":
@@ -566,7 +570,7 @@ func modal(page:String):
 			button("oath","Вернуться",c+Vector2(0,209),335,true,65)
 		"sheet":
 			var b=game.build
-			words(b.hero_name+"    ·    "+b.RACES[b.race]+"    ·    "+b.JOBS[b.job],c+Vector2(0,-111),29,HIGHLIGHT,TITLE)
+			words(b.hero_name+"    ·    "+b.RACES[b.race]+"    ·    "+b.JOBS[b.job]+("    ·    "+game.legacy20.title() if game.legacy20.role>=0 else ""),c+Vector2(0,-111),27,HIGHLIGHT,TITLE)
 			for i in 5:
 				words(b.LABELS[i],c+Vector2(-408,-46+i*45),23,IVORY,BODY,0.0)
 				words(str(b.stats[i]),c+Vector2(-144,-46+i*45),25,BLUE,BODY,1.0)
@@ -598,7 +602,7 @@ func modal(page:String):
 				"По стику или взгляду. Чары за 8 маны, без маны — искра." if game.build.job==1 else "Бей в сторону наклона стика или туда, куда смотришь.",
 				"Парируй перед попаданием. Защита действует только спереди.",
 				"Перекат в момент удара усилит ответный удар на 50%.",
-				"Стоит рядом и повторяет твои атаки за последние 3 секунды.",
+				"Повторяет удары за %d с. Тактика в меню «Наследие»."%int(game.legacy20.memory()),
 				"Зелье восстанавливает до 74 единиц здоровья.",
 				"Укажи цель. Через полсекунды ударит по площади."]
 			for i in range(rows.size()):
@@ -690,7 +694,8 @@ func desktop_skills():
 		var hot:=slot.grow_individual(4,4,4,22).has_point(hover)
 		var pressed:=held.values().has(i)
 		var cd:float=game.powder_cd if i==5 else game.cooldown[i]
-		var unavailable:bool=cd>0 or (i==4 and game.potions==0)
+		var swap:bool=i==3 and game.legacy20.can_swap()
+		var unavailable:bool=not swap and (cd>0 or (i==4 and game.potions==0))
 		var edge:=HIGHLIGHT if hot or pressed else Color("ad8650")
 		draw_colored_polygon(bevel(slot.grow(3),6),Color("050505"))
 		draw_texture_rect(ART[attack_icon() if i==0 else (8 if i==5 else i)],slot.grow(-4 if pressed else -1),false)
@@ -705,7 +710,7 @@ func desktop_skills():
 			var tag:=p+Vector2(19,-18)
 			draw_circle(tag,11,Color(INK,.94),true,-1,true)
 			words(str(game.potions),tag,16,GOLD)
-		var key:String=SHORTCUTS[i]
+		var key:String=SHORTCUTS[i]+(" · Обмен" if swap else "")
 		if i==5 and not game.powder_mark.is_empty():
 			var queued:bool=game.powder_mark.has("next_dir")
 			key+=" · Ждёт" if queued else " · Летит"
@@ -764,7 +769,8 @@ func controls():
 		var t:float=game.powder_cd if i==5 else game.cooldown[i]
 		var airborne:bool=i==5 and not game.powder_mark.is_empty()
 		var queued:bool=airborne and game.powder_mark.has("next_dir")
-		var ready:bool=t<=0 and not (i==4 and game.potions==0) and not (i==3 and game.history.is_empty())
+		var swap:bool=i==3 and game.legacy20.can_swap()
+		var ready:bool=swap or (t<=0 and not (i==4 and game.potions==0) and not (i==3 and game.history.is_empty()))
 		if over_enemy(i):
 			# Keep the touch hitbox and cooldown feedback, reveal the enemy behind the icon.
 			var region:=Rect2(p-Vector2.ONE*r,Vector2.ONE*(2*r))
@@ -776,7 +782,7 @@ func controls():
 			var mark:String=["Удар","Блок","Шаг","Тень","Зелье","Порох"][i]
 			if i==0:mark=["Меч","Посох","Рапира"][game.build.job]
 			if i==4:mark=str(game.potions)+" шт."
-			if t>0:mark="%.1f"%t
+			if t>0:mark="Обмен" if swap else "%.1f"%t
 			if airborne:mark="Ждёт" if queued else "Летит"
 			draw_colored_polygon(bevel(Rect2(tag-Vector2(32,12),Vector2(64,24)),5),Color(INK,.77))
 			words(mark,tag,16,IVORY)
@@ -788,7 +794,10 @@ func controls():
 				var tag:=p+Vector2(0,r+2.)
 				draw_colored_polygon(bevel(Rect2(tag-Vector2(42,11),Vector2(84,22)),5),Color("071316e6"))
 				words(caption,tag,15,GOLD if airborne else IVORY)
-		else:medallion(p,r,attack_icon() if i==0 else i,(BLUE if i==3 else GOLD) if ready else Color("576272"))
+		else:medallion(p,r,attack_icon() if i==0 else i,(game.legacy20.color() if i==3 else GOLD) if ready else Color("576272"))
+		if swap:
+			draw_circle(p,r+2,Color("dcacff"),false,3.,true)
+			words("Обмен",p+Vector2(0,r-4),17,IVORY)
 		if not ready:
 			draw_circle(p,r,Color(INK,.75),true,-1,true)
 			if t>0:
@@ -952,6 +961,7 @@ func _draw():
 	elif game.page=="touch16":game.touchpad.draw(self)
 	elif game.arena14.active or game.page=="arena14":game.arena14.draw(self)
 	elif game.page=="legends14":game.legends14.paint(self)
+	elif game.legacy20.handles(game.page):game.legacy20.draw(self)
 	elif game.heirs.handles(game.page):game.heirs.render(self)
 	elif game.page=="watch19":game.watch.draw(self)
 	elif game.page=="tracker":game.tracker.draw(self)

@@ -8,10 +8,12 @@ var mode:=-1
 var g
 var look_ahead:=Vector2.ZERO
 var touching_wall:=false
+var helm:=Vector2.ZERO
 
 func setup(game):g=game
 func stop():
 	look_ahead=Vector2.ZERO
+	helm=Vector2.ZERO
 	velocity=Vector2.ZERO
 	mode=-1
 	touching_wall=false
@@ -30,6 +32,42 @@ func _axis(v:float,target:float,rate:float,dt:float)->Vector2:
 	var end:=move_toward(v,target,dt*rate)
 	var t:=minf(dt,absf(target-v)/rate)
 	return Vector2(end,end*dt+(v-end)*.5*t)
+
+# Weather only affects outdoor ground. A spill belongs to one side of a
+# wall. Keep the slipperiest material instead of multiplying overlapping
+# patches until the stick cannot stop the hero.
+func grip(p:Vector2,mounted:=false)->float:
+	var amount:=1.
+	if g.wild.active:
+		var weather=g.wild.climate
+		amount-=clampf(weather._wet*(.13 if mounted else .11)+weather._snow*(.18 if mounted else .21),0.,.24)
+	for pool in g.elements.pools:
+		if pool.kind not in ["water","oil","ice"] or not g.elements._inside(pool.p,p,pool.r):continue
+		if pool.kind=="ice":return .19
+		amount=minf(amount,.53 if pool.kind=="oil" else .82)
+	return amount
+
+# The reins and rudder have a limited slew rate at cruising speed. Slew
+# the requested direction, then let the existing lateral grip solve the
+# actual velocity. A deliberate reversal still brakes in a straight line.
+func _steer_drive(target:Vector2,surface:int,dt:float)->Vector2:
+	if surface==0 or touching_wall or target.is_zero_approx() or velocity.length_squared()<4. or g.stable.momentum<=.04:
+		helm=Vector2.ZERO
+		return target
+	var request:=target.normalized()
+	if helm.is_zero_approx():helm=velocity.normalized()
+	if request.dot(velocity.normalized())<-.79:
+		helm=Vector2.ZERO
+		return target
+	var loaded:=smoothstep(.04,1.,g.stable.momentum)
+	var limit:float=lerpf(17.,8.5,loaded) if surface==1 else lerpf(15.,7.8-.8*g.stable.ship,loaded)
+	var arc:=limit*dt
+	var sweep:=clampf(helm.angle_to(request),-arc,arc)
+	helm=helm.rotated(sweep).normalized()
+	# When the helm settles halfway through this tick only the first
+	# half should be curved. Integrate the mean heading over both parts.
+	var fraction:=absf(sweep)/maxf(arc,.000001)
+	return helm.rotated(-sweep*.5*fraction)*target.length()
 
 # After contact, accelerate along the wall instead of braking the tangent
 # every frame as if the stick requested a sharp turn. Check the surface
@@ -65,6 +103,7 @@ func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 	var surface:=2 if g.wild.sail() else (1 if g.stable.is_mounted() else 0)
 	var target:=axis.limit_length(1.)*speed
 	if mode!=surface:
+		helm=Vector2.ZERO
 		touching_wall=false
 		# At a bank carry only the component pointed along the new course.
 		# Combat, menus and automatic travel still start from rest.
@@ -75,18 +114,27 @@ func walk(axis:Vector2,speed:float,dt:float,manual:bool)->Vector2:
 		mode=surface
 	if touching_wall or velocity.is_zero_approx():target=_wall_target(target)
 	var reference:=maxf(speed,.1)
-	var traction:=1.
-	if surface==1:
-		# Wet ground softens sharp course corrections, never forward speed.
-		traction-=.13*clampf(g.wild.climate._wet+.6*g.wild.climate._snow,0.,1.)
+	var traction:=1. if surface==2 else grip(g.xz(g.hero.position),surface==1)
 	# Reduce side grip on a larger hull, but preserve the responsive
 	# braking distance when the thumb releases the stick.
-	if surface!=2:traction*=g.elements.grip(g.xz(g.hero.position))
 	var rudder:=1.
 	if surface==2:
 		rudder-=.095*clampi(g.stable.ship,0,2)
 	elif surface==1:
 		rudder-=.1*smoothstep(.6,1.,g.stable.momentum)
+	# Integrate the curved leg in small arcs. Coast, footing and straight
+	# lines keep the cheaper closed-form solution, including on mobile.
+	if surface>0 and not touching_wall and g.stable.momentum>.04 and not target.is_zero_approx() and velocity.length_squared()>=4.:
+		var count:=clampi(ceili(dt*240.-.00001),1,16) if velocity.normalized().dot(target.normalized())<.99999 else 1
+		var delta:=Vector2.ZERO
+		for i in count:
+			var heading:=_steer_drive(target,surface,dt/count)
+			delta+=_drive(heading,surface,reference,traction,rudder,dt/count)
+		return delta
+	helm=Vector2.ZERO
+	return _drive(target,surface,reference,traction,rudder,dt)
+
+func _drive(target:Vector2,surface:int,reference:float,traction:float,rudder:float,dt:float)->Vector2:
 	var brake:float=reference*traction/STOP[surface]
 	if target.length_squared()<.000001:
 		var coasting:=_axis(velocity.length(),0.,brake,dt)
@@ -156,6 +204,12 @@ func steer(requested:Vector2,actual:Vector2):
 	var loss:=requested-actual
 	if loss.length_squared()<.00000004:return
 	touching_wall=true
+	# Spend only the lost *normal* portion of a mount's run-up. Grazing a
+	# tree keeps most of the gallop. A head-on impact cannot bank a burst.
+	if mode>0 and velocity.dot(loss)>0.:
+		helm=Vector2.ZERO
+		var normal:=loss.normalized().dot(velocity.normalized())
+		g.stable.momentum*=sqrt(maxf(0.,1.-normal*normal))
 	if actual.length_squared()<.00000001:
 		velocity=Vector2.ZERO
 		return
@@ -188,9 +242,12 @@ func kick(dir:Vector2,heavy:bool,guard:bool):
 func _integrate(unit,v:Vector2,drag:float,dt:float)->Vector2:
 	var speed:=v.length()
 	if speed<.02:return Vector2.ZERO
+	var origin:Vector2=g.xz(unit.position)
+	# A tumbling combatant digs in before a sideways skid can become a
+	# permanent slide. Apply this to both hero and enemies, including ice.
+	drag*=lerpf(.43,1.,grip(origin))
 	var t:=minf(dt,speed/drag)
 	var next:=v.move_toward(Vector2.ZERO,drag*t)
-	var origin:Vector2=g.xz(unit.position)
 	var step:Vector2=(v+next)*.5*t
 	g.move_unit(unit,step)
 	var missing:Vector2=step-(g.xz(unit.position)-origin)
@@ -205,7 +262,7 @@ func approach(f,request:Vector2,aim:Vector2,dt:float):
 	var v:Vector2=f.get("stride",Vector2.ZERO)
 	var braking:=v.dot(request-v)<0.
 	var accel:float=(32. if braking else 23.)*(.74 if f.kind=="boss" else 1.)
-	accel*=g.elements.grip(before)
+	accel*=grip(before)
 	var finish:=v.move_toward(request,dt*accel)
 	var t:=minf(dt,v.distance_to(request)/accel)
 	var step:=finish*dt+(v-finish)*(.5*t)
@@ -266,7 +323,10 @@ func foe(f,dt:float):
 # Exchange only the closing velocity normal to the contact. No extra hit
 # points are lost to collisions and a heavy boss cannot be pushed along.
 func transfer(a,b,n:Vector2):
-	if a==g.hero or b==g.hero:return
+	if a==g.hero or b==g.hero:
+		if a==g.hero:_bump(b,n)
+		else:_bump(a,-n)
+		return
 	var src
 	var dst
 	for unit in g.foes:
@@ -285,6 +345,26 @@ func transfer(a,b,n:Vector2):
 		if f.kind!="boss":
 			f.stun=maxf(f.stun,.18)
 			load_guard(f,.16)
+
+# Only external impulses participate. Walking into a foe cannot stunlock
+# it. The shield braces against incoming momentum inside the frontal arc.
+func _bump(other,n:Vector2):
+	if g.hp<=0. or g.state=="dodge" or g.wild.sail():return
+	for f in g.foes:
+		if f.node!=other:continue
+		var closing:float=(recoil-f.shove).dot(n)
+		if closing<2.8:return
+		var braced:bool=g.state=="block" and g.face.dot(n)>.4
+		var self_inv:=.84*(1.-.4*clampf(g.armor_bonus,0.,.85))*(.24 if braced else 1.)
+		var foe_inv:=mob_inverse(f)
+		var impulse:=n*((1.08 if not braced else 1.24)*closing/(self_inv+foe_inv))
+		recoil-=impulse*self_inv
+		f.shove+=impulse*foe_inv
+		if foe_inv>0.:
+			f.stun=maxf(f.stun,.23 if braced else .12)
+			load_guard(f,.26 if braced else .12)
+		if braced:g.sparks(g.xz(g.hero.position)+n*.36,Color("ffe1a3"))
+		return
 # Wild animals already have a body mass for pursuit. Use it on impact as
 # well. The arena and ordinary combatants retain their familiar weights.
 func mass(f)->float:

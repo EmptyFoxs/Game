@@ -104,4 +104,5 @@ func render(h):
 		_fit(h,brief,p.x+125,p.y+73,407,tint,h.BODY,20,0.)
 		h.words("›",p+Vector2(549,51),37,tint)
 	h.button("heirs_back","Назад",o+Vector2(125,622),250,false,65)
-	_fit(h,"Закрепи цель в журнале, чтобы видеть её на карте.",o.x+1172,o.y+622,875,PALE,h.BODY,21,1.)
+	h.button("legacy20","Наследие героя",o+Vector2(963,622),424,true,65)
+	_fit(h,"Спутники, классы, Тень и оружие",o.x+505,o.y+622,442,PALE,h.BODY,20)

@@ -1,4 +1,4 @@
-"""Create a 0.18.0 hero and verify an in-place update with a fresh season, then persist a new hero."""
+"""Create a 0.19.0 hero and verify the hero and equipped passive survive the in-place update."""
 from pathlib import Path
 import subprocess
 import sys
@@ -134,12 +134,10 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 26)
+    install_and_launch("previous.apk", 27)
     create_hero("previous")
-    # No OS data wipe. The creator must appear even with a populated 0.18 roster.
-    install_and_launch("game.apk", 27)
-    create_hero("new-season")
-    launch()
+    # Check the existing hero without clearing application data.
+    install_and_launch("game.apk", 28)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -150,7 +148,7 @@ def run():
         tap(title, resume(title))
         return screen(prefix+"-city", Frame.city)
 
-    city = continue_hero("new-season")
+    city = continue_hero("updated")
     # Open the watch through the clock in town and verify the two column layout.
     def watch_panel(f):
         return (f.bronze_tab((f.cx+408, f.cy-262))
@@ -200,9 +198,9 @@ def run():
     tap(track_story, track_story.close_tracker)
     city = screen("after-journal", Frame.city)
     tap(city, city.skill_book)
-    selected = screen("new-season-path", Frame.trait_tab)
+    selected = screen("updated-path", Frame.trait_tab)
     tap(selected, selected.passives)
-    saved = screen("new-season-passive", Frame.trait_set)
+    saved = screen("updated-passive", Frame.trait_set)
     tap(saved, saved.kits)
     kits = screen("kit-selector", lambda f: f.kit_page(0))
     tap(kits, kits.enable_second)
@@ -253,7 +251,7 @@ def run():
     tap(world, (world.width - 57, 51))
     screen("pause", Frame.pause)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.18.0 -> 0.19.0, empty starting roster, new hero and passive after restart, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.19.0 -> 0.20.0, retained hero and passive across update and restart, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

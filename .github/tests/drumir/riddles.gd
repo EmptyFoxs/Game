@@ -57,6 +57,7 @@ class TouchProbe:
 		extends Node
 		var page := "trail_lock"
 		var arena14:={"active":false}
+		var legacy20=preload("res://legacy20/book.gd").new()
 		var heirs=preload("res://heirs/hub.gd").new()
 		var trail = preload("res://chronicle/trail.gd").new()
 		var latest := ""

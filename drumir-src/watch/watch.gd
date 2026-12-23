@@ -49,6 +49,8 @@ func unload():
 	if not sun_state.is_empty():
 		g.sun.light_color=sun_state[0]
 		g.sun.light_energy=sun_state[1]
+		g.sun.basis=sun_state[2]
+		g.sun.sky_mode=sun_state[3]
 		sun_state=[]
 	break_cover()
 
@@ -143,10 +145,16 @@ func tick(dt:float):
 	sight_delay=maxf(0.,sight_delay-dt)
 	if sight_delay==0.:suspicion=maxf(0.,suspicion-dt*.72)
 	if local():
-		if sun_state.is_empty():sun_state=[g.sun.light_color,g.sun.light_energy]
-		var dark:=1.-smoothstep(-.18,.25,-cos(hour()*TAU/24.))
-		g.sun.light_color=sun_state[0].lerp(Color("909acf"),dark*.81)
+		if sun_state.is_empty():sun_state=[g.sun.light_color,g.sun.light_energy,g.sun.basis,g.sun.sky_mode]
+		var angle:=hour()*TAU/24.
+		var height:=-cos(angle)
+		var dark:=1.-smoothstep(-.18,.25,height)
+		var gold:=smoothstep(-.19,.06,height)*(1.-smoothstep(.06,.47,height))
+		g.sun.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		g.sun.rotation_degrees=Vector3(-22.-21.*absf(height),-51.+66.*sin(angle-TAU*.4),0.)
+		g.sun.light_color=sun_state[0].lerp(Color("7895e9"),dark).lerp(Color("ff9856"),gold*.81)
 		g.sun.light_energy=sun_state[1]*(1.-.61*dark)
+		if g.in_city and is_instance_valid(g.town.root):g.town.root.daylight(dark,gold,g.detail_quality(),dt)
 	if local() or g.wild.active:streets.tick(self,dt)
 
 func merchant()->Vector2:

@@ -6,6 +6,8 @@ uniform sampler2D crease : repeat_enable, filter_linear_mipmap;
 uniform sampler2D seal : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D softer : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D rock : source_color, repeat_enable, filter_linear_mipmap;
+uniform float dusk = 0.;
+uniform float sunset = 0.;
 varying vec3 world;
 void vertex(){
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
@@ -50,5 +52,10 @@ void fragment(){
 	ROUGHNESS=clamp(attr.g*.82-.16*wet-bronze*.14,.26,.95);
 	METALLIC=max(max(bronze,band),inlay)*.5;
 	SPECULAR=.38+.21*wet;
+	// The bronze zodiac catches the last sunlight. At night the astrolabe
+	// at the centre projects a slow travelling reflection across the rings.
+	float lit=max(band,max(inlay,bronze));
+	float sweep=pow(max(0.,dot(p/max(.05,r),vec2(cos(TIME*.55),sin(TIME*.55)))),8.);
+	EMISSION=lit*(vec3(.17,.067,.012)*sunset+vec3(.029,.143,.178)*dusk*(.36+1.23*sweep));
 	AO=ao*attr.r;
 }

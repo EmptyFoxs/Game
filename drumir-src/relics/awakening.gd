@@ -1,4 +1,4 @@
-extends "res://workshop/outfit.gd"
+extends "res://arms20/ornaments.gd"
 
 # Shapes are built once per form in the weapon's local frame and follow the
 # animated grip. No changes to the blade sockets, reach, or the original mesh.
@@ -7,23 +7,29 @@ const FLARE:=[Color("72e6ff"),Color("ff658f"),Color("cda4ff")]
 const CORE:=[Color("204571"),Color("892451"),Color("633693")]
 const HALO:=[Color("ffce7a"),Color("8effd3"),Color("d2b4ff")]
 
-func wear(body,level:int,oath:int):
+func wear(body,level:int,oath:int,route:=0,eater:=false):
 	if not is_instance_valid(body) or not is_instance_valid(body._rig):return
 	var rig:Skeleton3D=body._rig
 	var old=rig.get_node_or_null(MOUNT)
 	var job:int=body._job
-	var key:=Vector3i(job,level,oath if level==3 else 0)
+	var key:=Vector3i(job,level,(oath if level==3 else 0)+3*route+9*int(eater))
+	# Replace the conventional guard, never layer two guards on the grip.
+	var workshop=rig.get_node_or_null("EquippedPiece0")
+	if workshop:workshop.visible=route==0 or level<=0
 	if old and (level==0 or old.get_meta("design")!=key):
 		old.free()
 		old=null
 	if level<=0 or job<0:return
 	var color:Color=FLARE[job] if level<3 else HALO[oath].lerp(FLARE[job],.40)
+	if route>0:color=tint(route,eater)
 	body._garb["Edge"].albedo_color=CORE[job].lerp(color,.16+.11*level)
 	body._garb["Rune"].emission=color
 	body._garb["Rune"].albedo_color=color
 	if is_instance_valid(body._stave_light):body._stave_light.light_color=color
 	if old:return
-	if not cache.has(key):
+	if route>0:
+		cache[key]=legendary(job,route,level,eater)
+	elif not cache.has(key):
 		light=Color("cbdfed") if level<3 else HALO[oath]
 		mid=CORE[job]
 		gem=color

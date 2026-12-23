@@ -60,8 +60,9 @@ func draw(m,h):
 	h.grad(Rect2(Vector2.ZERO,h.size),Color("2d2020") if bear else Color("123334"),Color("080e14"),true)
 	h.draw_texture_rect(h.vignette,Rect2(Vector2.ZERO,h.size),false)
 	h.words("Спутники",o+Vector2(0,32),50,h.IVORY,h.TITLE,0.)
-	h.button("ret15_dead","Некромантия",o+Vector2(434,31),218,not bear,55)
-	h.button("ret15_bear","Гумунгус",o+Vector2(682,31),218,bear,55)
+	h.button("ret15_dead","Некромантия",o+Vector2(347,31),218,not bear,55)
+	h.button("ret15_bear","Гумунгус",o+Vector2(592,31),218,bear,55)
+	h.button("ret15_bond","Узы",o+Vector2(852,31),226,m.g.bonds20.away[i]>0,55)
 	h.button("ret15_back","Назад",o+Vector2(1102,31),178,false,55)
 	var pane:=Rect2(o+Vector2(0,88),Vector2(422,508))
 	h.draw_colored_polygon(h.bevel(pane,16),Color("10191fec"))
@@ -104,6 +105,7 @@ func draw(m,h):
 	fit(h,SPECIAL[i],right+Vector2(0,121),710,23,c)
 	h.draw_line(right+Vector2(0,151),right+Vector2(716,151),Color(c,.4),1.2,true)
 	var act:String="Оставить в лагере" if active else ("Позвать" if owned else ("Призвать · бесплатно" if m.gift() else "Оправа · 8 серебра") if bear else "Поднять · 20 маны")
+	if m.g.bonds20.away[i]>0:act="Спутник ушёл"
 	h.button("ret15_call",act,right+Vector2(176,207),348,not active,64)
 	var wallet:String="%d серебра   ·   %d руды"%[m.g.town.data.silver,m.g.gear.stock(0)] if bear else "Мана   %d / %d"%[floori(m.g.mana),floori(m.g.max_mana)]
 	fit(h,wallet,right+Vector2(538,207),325,22,c,false,.5)

@@ -43,10 +43,15 @@ var prop=null
 var glow:=0.
 var sniffing:=false
 var stuck:=0.
+var velocity:=Vector2.ZERO
 
-func setup(game):g=game
+func setup(game):
+	g=game
+	g.bonds20.setup(game)
 
 func _release():
+	velocity=Vector2.ZERO
+	g.bonds20.arc=preload("res://frontier/aid.gd").new()
 	if is_instance_valid(actor):
 		actor.hide()
 		if not actor.is_queued_for_deletion():actor.queue_free()
@@ -69,6 +74,7 @@ func enter():
 
 func fresh():
 	enter()
+	g.bonds20.fresh()
 	active=-1
 	picked=0
 	order=0
@@ -116,12 +122,14 @@ func read_save(cfg):
 	ward=_num(cfg,"ward",0,60)*.1
 	ready=_num(cfg,"ready",0,60)*.1
 	shots=_num(cfg,"shots",0,2)
+	g.bonds20.read_save(cfg)
 
 func write(cfg):
 	var data:={"traces":traces,"roster":roster,"active":active,"picked":picked,"order":order if order!=3 else 0,
 		"trust":trust,"armor":armor,"xp":xp.duplicate(),"names":names.duplicate(),"dens":trail.dens.duplicate(),
 		"ward":ceili(ward*10.),"ready":ceili(ready*10.),"shots":shots}
 	for k in data:cfg.set_value("retinue",k,data[k])
+	g.bonds20.write(cfg)
 
 func owned(i:int)->bool:return i>=0 and i<=BEAR and (roster&(1<<i))!=0
 func essence(i:int)->bool:return i>=0 and i<BEAR and (traces&(1<<i))!=0
@@ -146,6 +154,7 @@ func sniff_label()->String:
 	return trail.label(self)
 
 func event(kind:String,_region:int,_detail:String):
+	g.bonds20.event(kind,_detail)
 	if active>=0 and kind in ["siege","boss"]:earn(3)
 
 func earn(n:int):
@@ -156,11 +165,15 @@ func earn(n:int):
 		g.ring(g.xz(actor.position),1.2,AMBER,.82)
 		g.floating.append({"p":g.xz(actor.position),"text":label(active)+"  ·  Ур. %d"%rank(active),"life":1.5,"color":AMBER})
 	if active==BEAR and old!=rank(active):trust=mini(6,trust+1)
+	if old<2 and rank(active)>=2 and g.bonds20.done(active):g.bonds20.awaken(active)
 
 func fallen(f):
 	if not g.has_save or g.arena14.active or g.hunts14.active:return
 	g.souls17.fallen(f)
-	if active>=0 and order!=2 and is_instance_valid(actor) and actor.visible:earn(3 if f.kind=="boss" else 1)
+	if active>=0 and order!=2 and is_instance_valid(actor) and actor.visible and not _hidden():
+		earn(3 if f.kind=="boss" else 1)
+		if order==1:g.bonds20.progress("assault")
+		if g.watch.night():g.bonds20.progress("night")
 	if f.kind=="boss" or f.node.creature!=null:return
 	var role:String=f.get("hunt",{}).get("role","archer" if f.kind=="archer" else "worker")
 	var i:=ROLES.find(role)
@@ -177,7 +190,7 @@ func _commit(s:String):
 	g.hud.queue_redraw()
 
 func _change(i:int):
-	if active==i:return
+	if active==i or (i>=0 and not g.bonds20.can_join(i)):return
 	_release()
 	active=i
 	order=0
@@ -185,7 +198,13 @@ func _change(i:int):
 	ready=maxf(ready,1.)
 	shots=0
 
+func _absent(i:int)->bool:
+	if g.bonds20.can_join(i):return false
+	note=label(i)+" ждёт примирения. Выбери «Узы»."
+	return true
+
 func _call():
+	if _absent(picked):return
 	if active==picked:
 		_change(-1)
 		_commit("Спутник ждёт в лагере. Призови его снова в любое время.")
@@ -211,7 +230,7 @@ func _call():
 	_commit(label(active)+" рядом. Охраняет тебя." if active==BEAR or not _street() else "Стража заметит нежить. Покинь город или оставь спутника в лагере.")
 
 func _feed():
-	if not owned(BEAR):return
+	if not owned(BEAR) or _absent(BEAR):return
 	if trust>=6:
 		note="Гумунгус тебе безоговорочно доверяет. Сохрани угощение."
 		return
@@ -224,7 +243,7 @@ func _feed():
 	_commit("Гумунгус ткнулся носом в ладонь. Доверие %d из 6. Попроси взять след в открытом мире."%trust)
 
 func _forge():
-	if not owned(BEAR):return
+	if not owned(BEAR) or _absent(BEAR):return
 	if armor>=3:
 		note="Комплект Винипура собран. Шлем, наплечники и клинки на лапах."
 		return
@@ -248,7 +267,7 @@ func _prop_near():
 	return g.elements.nearest_prop(g.xz(g.hero.position),4.5)
 
 func _sniff():
-	if not owned(BEAR):return
+	if not owned(BEAR) or _absent(BEAR):return
 	_change(BEAR)
 	var p=_prop_near()
 	if p!=null:
@@ -268,7 +287,19 @@ func back():
 	if g.hud.creator.keyboard.active:
 		g.hud.creator.keyboard.cancel()
 		return
+	if parent=="bonds20":g.bonds20._select(picked)
 	g.panel(parent)
+
+func issue(i:int,stance:int):
+	if not owned(i) or _absent(i) or stance not in [0,1,2]:return
+	_change(i)
+	order=stance
+	trail.clear()
+	prop=null
+	victim={}
+	beat=0.
+	if stance==2:missiles.clear()
+	_commit(label(active)+"   ·   "+ORDERS[order])
 
 func command(cmd:String)->bool:
 	if g.page=="ret15" and g.hud.creator.keyboard.active and cmd.begins_with("nk:"):
@@ -306,15 +337,10 @@ func command(cmd:String)->bool:
 		"ret15_food":_feed()
 		"ret15_gear":_forge()
 		"ret15_sniff":_sniff()
-		"ret15_order0","ret15_order1","ret15_order2":
-			if owned(picked):
-				_change(picked)
-				order=cmd.right(1).to_int()
-				trail.clear()
-				prop=null
-				victim={}
-				beat=0.
-				_commit(label(active)+"   ·   "+ORDERS[order])
+		"ret15_bond":
+			if parent!="bonds20":g.legacy20.previous=parent
+			g.bonds20.open()
+		"ret15_order0","ret15_order1","ret15_order2":issue(picked,cmd.right(1).to_int())
 	g.hud.queue_redraw()
 	return true
 
@@ -354,6 +380,7 @@ func _spawn(p:Vector2):
 	else:
 		actor=g.make_actor("archer" if active in [ARCHER,SHAMAN] else "knight",p)
 		actor.name="BoundGnoll"
+		actor.ground_height=g.hero.ground_height
 		g.trail.ai.crests.dress(actor,ROLES[active],0,COLOR)
 		# A unique spectral finish, without mutating the enemies' shared skins.
 		var tint:=StandardMaterial3D.new()
@@ -364,6 +391,7 @@ func _spawn(p:Vector2):
 		if DisplayServer.get_name()!="headless":
 			for mesh in actor._parts:mesh.material_overlay=tint
 		actor.scale=Vector3.ONE*.89
+	g.bonds20.dress(actor,active)
 	glow=.52
 	g.ring(p,1.03,AMBER if active==BEAR else COLOR,.65)
 	g.aim(actor,g.face)
@@ -380,10 +408,12 @@ func absorb(amount:float,source)->float:
 	if active<0 or order not in [0,3] or ward>0. or amount<=1. or not is_instance_valid(actor) or not actor.visible or _hidden() or _street():return amount
 	var p:Vector2=g.xz(actor.position)
 	var hero:Vector2=g.xz(g.hero.position)
-	if p.distance_to(hero)>3.35 or not g.clear_path(p,hero,.03):return amount
+	if p.distance_to(hero)>3.35 or not line(p,hero,.03):return amount
 	var taken:=mini(floori(amount-1.),roundi(amount*_share()))
 	if taken<1:return amount
 	ward=_delay()
+	taken=mini(floori(amount-1.),taken+g.bonds20.shield(amount))
+	g.bonds20.progress("ward")
 	blocking=.46
 	if source is Dictionary and is_instance_valid(source.get("node")):
 		g.aim(actor,p.direction_to(g.xz(source.node.position)))
@@ -396,38 +426,47 @@ func absorb(amount:float,source)->float:
 func _viable(f)->bool:
 	return not f.is_empty() and not f.dead and f.active and is_instance_valid(f.node) and not f.node.is_queued_for_deletion() and f.node.visible and not f.get("veiled",false) and not f.get("pack",{}).get("returning",false)
 
+func line(a:Vector2,b:Vector2,r:float)->bool:
+	return g.clear_path(a,b,r) and g.elements.props.obstruction(a,b,r)==null
+
 func _target(hero:Vector2,here:Vector2)->Dictionary:
-	if _street() or g.keeper!=null or order==2 or g.grace>0. or g.wild.harvest.active():return {}
+	if _street() or g.watch.sneaking or g.keeper!=null or order==2 or g.grace>0. or g.wild.harvest.active():return {}
 	if g.wild.active and hero.distance_to(g.wild.center(g.wild.region(hero)))<g.wild.packs.SAFE:return {}
-	var dist:=8.8 if order==1 else 6.5
+	var reach:=8.8 if order==1 else 6.5
 	var best:={}
+	var dist:=INF
 	for f in g.foes:
-		if not _viable(f) or not f.active:continue
+		if not _viable(f):continue
 		var q:Vector2=g.xz(f.node.position)
 		var d:=hero.distance_to(q)
-		if d>dist or not g.clear_path(here,q,.06):continue
-		var score:=d-(1.6 if f.wind>0. else 0.)
+		if d>reach or not line(here,q,.06):continue
+		var score:float=d-10.*g.bonds20.priority(f)
 		if score<dist:
 			best=f
 			dist=score
 	return best
 
-func _hit(f,p:Vector2,n:float):
-	if not _viable(f):return
+func _hit(f,p:Vector2,n:float,distance:=0.)->bool:
+	if not _viable(f) or g.watch.sneaking:return false
 	# Leave perfect-dodge and stagger finishers for the player's weapon.
-	if g.counter_time>0. or f.get("breach",0.)>0.:return
+	if g.counter_time>0. or f.get("breach",0.)>0.:return false
 	var q:Vector2=g.xz(f.node.position)
+	var wounded:bool=f.hp<f.maximum*.5
 	if active==4 and f.wind>0.:n*=2.
-	if active==0:g.motion.load_guard(f,.16)
-	if active==BEAR and armor>=3:g.motion.load_guard(f,.19)
 	n=g.souls17.resonate(active,f,n)
+	n=g.bonds20.power(f,n,distance)
 	g.damage_foe(f,n,p.direction_to(q))
+	if not f.dead:
+		if active==0:g.motion.load_guard(f,.16)
+		if active==BEAR and armor>=3:g.motion.load_guard(f,.19)
+	g.bonds20.landed(f,distance,wounded)
 	g.sparks(q,AMBER if active==BEAR else COLOR)
+	return true
 
 func _swing(f,p:Vector2):
 	if not _viable(f):return
 	var q:Vector2=g.xz(f.node.position)
-	if not g.clear_path(p,q,.04):return
+	if not line(p,q,.04):return
 	var power:float=[8.,8.,7.,7.,8.,7.,9.][active]+(rank(active)-1)*1.12
 	if active==BEAR:power+=armor*2.+trust*.42
 	if order==1:power*=1.22
@@ -436,7 +475,7 @@ func _swing(f,p:Vector2):
 		shots=(shots+1)%3
 		var volley:=shots==0 and active==ARCHER
 		for a:float in ([-.27,0.,.27] if volley else [0.]):
-			missiles.append({"p":p,"d":p.direction_to(q).rotated(a),"life":.58,"power":power if a==0. else power*.7,
+			missiles.append({"p":p,"origin":p,"d":p.direction_to(q).rotated(a),"life":.58,"power":power if a==0. else power*.7,
 				"heal":active==SHAMAN and shots==0})
 		g.sound.play("arrow" if active==ARCHER else "crystal")
 	elif p.distance_to(q)<(2.17 if active==BEAR else 1.83):
@@ -448,7 +487,7 @@ func _flight(dt:float):
 		var a:Dictionary=missiles[i]
 		a.life-=dt
 		var next:Vector2=a.p+a.d*dt*14.
-		if a.life<=0. or not g.clear_path(a.p,next,.03):
+		if a.life<=0. or g.watch.sneaking or not g.clear_path(a.p,next,.03):
 			missiles.remove_at(i)
 			continue
 		var hit:={}
@@ -459,17 +498,23 @@ func _flight(dt:float):
 			if t<first:
 				first=t
 				hit=f
-		if not hit.is_empty():
-			_hit(hit,a.p,a.power)
-			if a.heal and g.hp>0.:
+		var barrier=g.elements.props.obstruction(a.p,next,.04)
+		if barrier!=null and barrier.t<=first:
+			missiles.remove_at(i)
+		elif not hit.is_empty():
+			var landed:=_hit(hit,a.p,a.power,a.origin.distance_to(g.xz(hit.node.position)))
+			if landed and a.heal and g.hp>0.:
 				g.hp=minf(g.max_hp,g.hp+ceilf(g.max_hp*.05))
 				g.ring(g.xz(g.hero.position),1.14,COLOR,.55)
+				g.bonds20.progress("heal")
 			missiles.remove_at(i)
 		else:a.p=next
 
 func _move(p:Vector2,goal:Vector2,dt:float,hero:Vector2)->Vector2:
 	var distance:=p.distance_to(goal)
-	if distance<.135:return p
+	if distance<.095:
+		velocity=Vector2.ZERO
+		return p
 	var speed:=6.1 if active==3 else (4.66 if active==BEAR else 5.16)
 	if p.distance_to(hero)>3.6:speed=8.5
 	if order==3 and prop==null:speed=3.15
@@ -488,10 +533,21 @@ func _move(p:Vector2,goal:Vector2,dt:float,hero:Vector2)->Vector2:
 			else:seek=g.direction_to(p,goal,.31)
 		dir=seek
 	else:route_cd=0.
-	var by:=dir*minf(dt*speed,distance)
+	# Limit acceleration and brake before a stop. A blocked normal cannot
+	# build up speed that bursts out when the companion turns a corner.
+	var accel:=24. if active==BEAR else (45. if active==3 else 32.)
+	var target:=dir*minf(speed,sqrt(2.*accel*distance))
+	var previous:=velocity
+	velocity=previous.move_toward(target,accel*dt)
+	var ramp:=minf(dt,previous.distance_to(target)/accel)
+	var by:=(velocity*dt+(previous-velocity)*(.5*ramp)).limit_length(distance)
 	var q:Vector2=g.town.slide(p,by,.31) if g.in_city else g.slide(p,by,.31)
 	if not g.in_city:q=g.elements.block(actor,q)
-	if g.wild.active and not g.wild.data.land(q):return p
+	if g.wild.active and not g.wild.data.land(q):
+		velocity=Vector2.ZERO
+		return p
+	var lost:=by-(q-p)
+	if lost.length_squared()>.0000001 and velocity.dot(lost)>0.:velocity=velocity.slide(lost.normalized())
 	return q
 
 func _follow(hero:Vector2,here:Vector2,dt:float):
@@ -523,8 +579,20 @@ func _follow(hero:Vector2,here:Vector2,dt:float):
 		if order==1:
 			goal=q
 			approach=range_m-.09
+			# Scouts and stalkers take an open flank. A wall or prop
+			# forces a direct approach rather than a turn through cover.
+			if active in [3,4] and hero.distance_to(q)>1.3:
+				var side:=hero.direction_to(q).orthogonal()*(1. if active==3 else -1.)
+				var flank:=q+side*.97
+				if line(here,flank,.31) and line(flank,q,.05):
+					goal=flank
+					approach=.12
 		else:
-			goal=hero+hero.direction_to(q)*minf(1.64,hero.distance_to(q)*.54)
+			var toward:=hero.direction_to(q)
+			goal=hero+toward*minf(1.64,hero.distance_to(q)*.54)
+			if active in [ARCHER,SHAMAN]:
+				var side:=hero+toward.orthogonal()*1.34
+				if line(here,side,.31) and line(side,q,.07):goal=side
 		if attack and ready<=0. and beat<=0.:
 			victim=foe
 			beat=.001
@@ -535,6 +603,7 @@ func _follow(hero:Vector2,here:Vector2,dt:float):
 		heading=here.direction_to(trail.target)
 		approach=.3
 	if beat>0.:
+		velocity=Vector2.ZERO
 		var before:=beat
 		beat+=dt/(.67 if active==BEAR else .55)
 		if _viable(victim):heading=here.direction_to(g.xz(victim.node.position))
@@ -542,7 +611,9 @@ func _follow(hero:Vector2,here:Vector2,dt:float):
 		actor.pose(dt,"attack",minf(1.,beat))
 		if before<.66 and beat>=.66:
 			if prop!=null:
-				if g.elements.bear_smash(here,1.8):g.note("Гумунгус расчистил проход")
+				if g.elements.bear_smash(here,1.8):
+					g.bonds20.progress("smash")
+					g.note("Гумунгус расчистил проход")
 				prop=null
 				order=0
 			elif _viable(victim):_swing(victim,here)
@@ -552,6 +623,7 @@ func _follow(hero:Vector2,here:Vector2,dt:float):
 		return
 	var q:=here
 	if here.distance_to(goal)>approach:q=_move(here,goal,dt,hero)
+	else:velocity=Vector2.ZERO
 	var moving:=q.distance_to(here)>.001
 	if not moving and q.distance_to(hero)>3.55 and not attack:stuck+=dt
 	else:stuck=0.
@@ -564,6 +636,7 @@ func _follow(hero:Vector2,here:Vector2,dt:float):
 	actor.pose(dt,pose,1.-blocking/.46 if pose=="block" else 0.)
 
 func step(dt:float):
+	g.bonds20.arc.update(dt)
 	ward=maxf(.0,ward-dt)
 	ready=maxf(.0,ready-dt)
 	if active<0 or g.hp<=0. or not g.has_save:return
@@ -577,6 +650,7 @@ func step(dt:float):
 	var here:Vector2=g.xz(actor.position)
 	if here.distance_to(hero)>11. or stuck>2.2:
 		actor.position=g.hero.position
+		velocity=Vector2.ZERO
 		here=hero
 		stuck=0.
 		route_cd=0.
@@ -618,5 +692,12 @@ func hud(h):
 	if k>=0 and alarm<0.:
 		for j in 3:h.gem(p+Vector2(-11+j*11,-16),3.9,hue if j<g.souls17.pulses[active] else hue.darkened(.63))
 	ui.fit(h,caption,p+Vector2(6,0),135,17,c,false,.5)
+	if alarm<0. and g.bonds20.evolved(active):
+		var b=g.bonds20
+		for j in b.interval(active):
+			var at:=p+Vector2(41+j*12,-17)
+			var hue20:Color=b.Mantle.TINT[b.route[active]]
+			h.gem(at,5.5,Color("07131b"))
+			h.gem(at,4.,hue20 if j<b.charge[active] else hue20.darkened(.62))
 	if order==0:h.draw_line(p+Vector2(-72,15),p+Vector2(-72+144.*clampf(1.-ward/_delay(),0.,1.),15),c,1.7,true)
 	h.zones["ret15_open" if alarm<0. else "ret15_recall"]=touch

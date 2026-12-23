@@ -30,9 +30,12 @@ var riposte:=0.
 var ward:=0.
 var embers:Array=[]
 
-func setup(game):g=game
+func setup(game):
+	g=game
+	g.arms20.setup(game)
 
 func fresh():
+	g.arms20.fresh()
 	mirror.close()
 	for key in LIMITS:set(key,0)
 	previous=""
@@ -48,8 +51,10 @@ func read_save(cfg:ConfigFile):
 		if v is int and v>=0 and v<=LIMITS[key]:set(key,v)
 	if level()==0:active=0
 	if level()<3:named=0
+	g.arms20.read_save(cfg)
 
 func write(cfg:ConfigFile):
+	g.arms20.write(cfg)
 	for key in LIMITS:cfg.set_value("relics",key,get(key))
 
 func level()->int:
@@ -59,7 +64,7 @@ func level()->int:
 
 func live()->int:return level() if active else 0
 
-func name_of()->String:return FORMS[g.build.job]
+func name_of()->String:return g.arms20.EPITHET if g.arms20.eater() else FORMS[g.build.job]
 
 func rarity(slot:int,id:int)->int:
 	# Tier I/II/III already changes stats and appearance in the forge.
@@ -72,9 +77,10 @@ func label(slot:int,rank:int)->String:
 	return RARITY[rank] if slot==0 else ADJECTIVES[rank]
 
 func dress(body,clear:=false):
-	art.wear(body,0 if clear else live(),named)
+	art.wear(body,0 if clear else live(),named,0 if clear else g.arms20.form(),not clear and g.arms20.eater())
 
 func enter():
+	g.arms20.enter()
 	embers.clear()
 	riposte=0.
 	ward=0.
@@ -98,6 +104,7 @@ func fallen(f):
 	f.soul_claimed=true
 	var boss:bool=f.kind=="boss"
 	_credit(4 if boss else 1,int(boss))
+	g.arms20.fallen(f)
 	if _full(2):g.cooldown[2]=maxf(0.,g.cooldown[2]-.45)
 	if live()>0:
 		g.hp=minf(g.max_hp,g.hp+4.)
@@ -109,6 +116,7 @@ func fallen(f):
 			"age":0.,"side":1. if embers.size()%2==0 else -1.})
 
 func step(dt:float):
+	g.arms20.step(dt)
 	riposte=maxf(0.,riposte-dt)
 	ward=maxf(0.,ward-dt)
 	for i in range(embers.size()-1,-1,-1):
@@ -138,6 +146,7 @@ func _force(chain:int,echo:bool,grip:int)->float:
 
 func blade(hit:Dictionary,f,chain:int,echo:bool,amount:float)->float:
 	amount*=_force(chain,echo,hit.get("grip",0))
+	amount=g.arms20.impact(f,amount,chain==2,echo,false)
 	if live()<2:return amount
 	if g.build.job==2 and f.hp*2.<=f.maximum:amount*=1.18
 	if g.build.job==0 and not echo:
@@ -156,6 +165,7 @@ func bolt(amount:float,chain:int,echo:bool,weak:bool,grip:=-1)->float:
 	return amount*_force(chain,echo,grip)
 
 func guard(amount:float)->float:
+	amount=g.arms20.guard(amount)
 	if _full(1) and g.hp<.4*g.max_hp:amount*=.85
 	if ward>0. and amount>0.:
 		ward=0.
@@ -190,6 +200,7 @@ func _embers(h):
 
 func hud(h):
 	if not is_instance_valid(g.hero) or g.hp<=0:return
+	g.arms20.hud(h)
 	if not embers.is_empty():_embers(h)
 	if ward<=0. and riposte<=0.:return
 	# Timed sigils follow the hero's feet, clear of the action buttons.
@@ -212,7 +223,7 @@ func close():
 func _preview():
 	if not is_instance_valid(mirror.view):return
 	mirror.show_gear(g,g.gear._models,g.gear.worn)
-	art.wear(mirror.doll,3 if preview else live(),named)
+	art.wear(mirror.doll,3 if preview else live(),named,g.arms20.form(),g.arms20.eater())
 	mirror.doll._enamel()
 	mirror.view.render_target_update_mode=SubViewport.UPDATE_ONCE
 
@@ -224,7 +235,7 @@ func back()->bool:
 	return true
 
 func _open():
-	if not g.has_save or g.hp<=0 or g.page not in ["atlas15","workshop","bag","sheet"]:return
+	if not g.has_save or g.hp<=0 or g.page not in ["atlas15","workshop","bag","sheet","arms20"]:return
 	previous=g.page
 	if previous=="workshop":g.gear.close()
 	g.panel("rel15")

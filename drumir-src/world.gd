@@ -90,6 +90,9 @@ var display16=preload("res://options/display.gd").new()
 var touchpad=preload("res://input/touchpad.gd").new()
 var assist=preload("res://convenience/assist.gd").new()
 var watch=preload("res://watch/watch.gd").new()
+var legacy20=preload("res://legacy20/book.gd").new()
+var bonds20=preload("res://bonds20/bonds.gd").new()
+var arms20=preload("res://arms20/legacy.gd").new()
 var tracker=preload("res://journal/tracker.gd").new()
 var heirs=preload("res://heirs/hub.gd").new()
 var souls17=preload("res://heirs/souls.gd").new()
@@ -174,7 +177,7 @@ func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
-	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker,heirs,watch]:service.setup(self)
+	for service in [profiles,life,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.setup(self)
 	load_profile()
 	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
 	tune_rendering()
@@ -207,7 +210,7 @@ func load_profile():
 	has_save=false
 	quest_taken=false
 	gift=-1
-	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch]:service.fresh()
+	for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.fresh()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path)==OK:
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
@@ -228,7 +231,7 @@ func load_profile():
 			wild.read_save(cfg)
 			# Timed recipes must see the passive duration bonus during restore.
 			guild17.read_save(cfg)
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch]:service.read_save(cfg)
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -292,6 +295,7 @@ func _settle(victory:bool):
 func menu_back()->bool:
 	if page=="workshop" and gear.temper.opened:gear.command("gear_back")
 	elif page=="watch19":panel("")
+	elif legacy20.handles(page):legacy20.back()
 	elif heirs.handles(page):heirs.back()
 	elif page=="tracker":tracker.back()
 	elif page=="touch16":touchpad.back(self)
@@ -468,7 +472,7 @@ func save_game():
 		paths.write(config)
 		gear.write(config)
 		wild.write(config)
-		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch]:service.write(config)
+		for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -735,12 +739,14 @@ func panel(name:String):
 	if page=="talents" and name!="talents":paths.close_editor()
 	hud.release_all()
 	if page!="" and name=="":display16.restart()
+	if page=="arms20" and name!="arms20":arms20.close()
+	if page=="bonds20" and name!="bonds20":bonds20.close()
 	page=name
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	# The journal and full-screen ledgers cover the scene. Avoid drawing
 	# the entire city behind a book on battery-limited mobile devices.
-	visible=not heirs.handles(name) and name not in ["watch19","touch16","settings16","growth","tracker","adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
-	get_tree().paused=heirs.handles(page) or atlas15.is_menu(page) or page.begins_with("trail_") or page in ["watch19","touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
+	visible=not legacy20.handles(name) and not heirs.handles(name) and name not in ["watch19","touch16","settings16","growth","tracker","adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
+	get_tree().paused=legacy20.handles(page) or heirs.handles(page) or atlas15.is_menu(page) or page.begins_with("trail_") or page in ["watch19","touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
 	hud.queue_redraw()
 
 func command(cmd:String,skill_axis:=Vector2.ZERO):
@@ -754,6 +760,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 	if wild.harvest.active() and cmd not in ["pause","sound","title"]:return
 	sound.play("ui")
 	if resolving:return
+	if legacy20.command(cmd):return
 	if watch.command(cmd):return
 	if heirs.command(cmd):return
 	if cmd=="gear_open" and page=="tracker":return
@@ -858,7 +865,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			paths.fresh()
 			gear.fresh()
 			wild.fresh()
-			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch]:service.fresh()
+			for service in [life,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")
@@ -1049,7 +1056,7 @@ func echo_pos(d:Vector2):
 	var here:=xz(hero.position)
 	for delta in [d*.72+d.orthogonal()*.79,d*.72-d.orthogonal()*.79,d*.87,-d*.83]:
 		var spot:Vector2=here+delta
-		if not clear_path(here,spot,.30):continue
+		if not legacy20.clear(here,spot,.30) or (wild.active and not wild.data.land(spot)):continue
 		var free:=true
 		for f in foes:
 			if not f.dead and not f.get("veiled",false) and spot.distance_to(xz(f.node.position))<body_radius(f.node)+.14:
@@ -1061,13 +1068,14 @@ func echo_pos(d:Vector2):
 func summon(d:Vector2):
 	if ghost!=null:return
 	if history.is_empty():
-		note("Тень запоминает удары за последние 3 секунды")
+		note("Сначала атакуй. Тень помнит удары за %d с"%int(legacy20.memory()))
 		return
 	var spot=echo_pos(d)
 	if spot==null:
 		note("Для Тени нет места. Отступи на шаг")
 		return
 	cooldown[3]=8. if gift==1 else 12.
+	legacy20.begin()
 	ghost_frames=history.duplicate(true)
 	var start:float=ghost_frames[0].time
 	var angle:float=ghost_frames[0].face.angle_to(d)
@@ -1081,11 +1089,13 @@ func summon(d:Vector2):
 	aim(ghost,d)
 	var aura:=ShaderMaterial.new()
 	aura.shader=preload("res://actors/spirit.gdshader")
+	aura.set_shader_parameter("tint",legacy20.color())
+	aura.set_shader_parameter("power",float(legacy20.rank()-1)*.25)
 	for part in ghost.find_children("*","MeshInstance3D",true,false):
 		if part.name!="Contact":
 			part.material_override=aura
 			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring(spot,1.25,Color("68fbff"),.44)
+	ring(spot,1.25,legacy20.color(),.44)
 	sound.play("echo")
 
 func heal_flask():
@@ -1113,6 +1123,9 @@ func action(i:int,axis:=Vector2.ZERO):
 		return
 	if i==5:
 		powder(axis)
+		return
+	if i==3 and legacy20.can_swap():
+		legacy20.swap()
 		return
 	if i<0 or i>=cooldown.size() or cooldown[i]>0:return
 	if i==4:
@@ -1196,7 +1209,7 @@ func blade_sweep(unit,hit:Dictionary,d:Vector2,chain:int,echo:bool,t:float):
 	var tint:=Color("c0e8fa") if chain!=2 else Color("ffe193")
 	if echo:
 		power*=1. if gift==1 else .72
-		tint=Color("55ffe1")
+		tint=legacy20.color()
 	var life:=.078 if build.job==2 else .098
 	effects.append({"type":"steel","a":before,"b":blade,"life":life,"max":life,"color":tint})
 	var travel:=maxf(before[1].distance_to(blade[1]),before[0].distance_to(blade[0]))
@@ -1218,6 +1231,7 @@ func blade_sweep(unit,hit:Dictionary,d:Vector2,chain:int,echo:bool,t:float):
 			hit.victims.append(f.node)
 			var amount:float=paths.blade_damage(f,chain,echo,power)
 			amount=relics.blade(hit,f,chain,echo,amount)
+			amount=legacy20.strike(f,amount,echo,hit)
 			damage_foe(f,amount*(1.24 if gift==0 else 1.),off.normalized(),chain==2,point)
 			paths.stagger(f,chain,echo)
 			if gift==2:hp=minf(max_hp,hp+4.5)
@@ -1257,6 +1271,8 @@ func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false,grip:=-1):
 	if elements.bolt(p,hand,is_echo,heavy,close):return
 	if close!=null:
 		damage=paths.instinct.bolt_power(paths,close,damage,is_echo,weak)
+		damage=arms20.impact(close,damage,heavy,is_echo,weak)
+		damage=legacy20.strike(close,damage,is_echo,{})
 		damage_foe(close,damage,dir,heavy)
 		paths.on_bolt(close,damage,is_echo,weak)
 		if gift==2:hp=minf(max_hp,hp+4.5)
@@ -1265,7 +1281,7 @@ func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false,grip:=-1):
 	if not clear_path(p,hand):
 		sparks(p,Color("eec8ff"))
 		return
-	bolts.append({"p":hand,"h":origin.y,"dir":dir,"left":9.2,"damage":damage,"echo":is_echo,"heavy":heavy,"weak":weak})
+	bolts.append({"p":hand,"h":origin.y,"dir":dir,"left":9.2,"damage":damage,"echo":is_echo,"heavy":heavy,"weak":weak,"serial20":legacy20.serial})
 	ring(hand,.45 if weak else .65,Color("b094ed"),.26)
 
 # Ray vs expanded circle gives the first impact, even inside a single tick.
@@ -1305,6 +1321,8 @@ func update_spells(dt:float):
 			continue
 		if victim!=null:
 			bolt.damage=paths.instinct.bolt_power(paths,victim,bolt.damage,bolt.echo,bolt.weak)
+			bolt.damage=arms20.impact(victim,bolt.damage,bolt.heavy,bolt.echo,bolt.weak)
+			bolt.damage=legacy20.strike(victim,bolt.damage,bolt.echo,bolt)
 			damage_foe(victim,bolt.damage,bolt.dir,bolt.heavy)
 			paths.on_bolt(victim,bolt.damage,bolt.echo,bolt.weak)
 			if gift==2:hp=minf(max_hp,hp+4.5)
@@ -1355,6 +1373,7 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null,execution:=f
 	shake=.105 if strong else .045
 	sound.play("hit")
 	if f.hp<=0:
+		if execution:legacy20.execute()
 		f.dead=true
 		f.clock=0
 		paths.instinct.kill(paths)
@@ -1373,7 +1392,8 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null,execution:=f
 func update_hero(dt:float):
 	action19.cooldown=maxf(0.,action19.cooldown-dt)
 	hero.sneaking="watch" in self and watch.sneaking and (wild.active or trail.active or locals.active) and not wild.sail() and not stable.is_mounted()
-	while not history.is_empty() and elapsed-history.front().time>3.0:history.pop_front()
+	legacy20.shot=maxf(0.,legacy20.shot-dt)
+	while not history.is_empty() and elapsed-history.front().time>legacy20.memory():history.pop_front()
 	motion.tick(dt)
 	update_powder(dt)
 	var travel:=move_dir
@@ -1450,7 +1470,7 @@ func update_hero(dt:float):
 
 func dismiss():
 	if is_instance_valid(ghost):
-		ring(xz(ghost.position),1.1,Color("82f7ff"),.36)
+		ring(xz(ghost.position),1.1,legacy20.color(),.36)
 		ghost.queue_free()
 	ghost=null
 	ghost_frames.clear()
@@ -1467,11 +1487,13 @@ func update_ghost(dt:float):
 		ghost.pose(dt,"idle",0)
 		return
 	if not frame.has("hit"):
+		legacy20.focus(frame)
 		frame.hit=start_hit(frame.get("weak",false))
 		frame.hit.grip=frame.get("grip",0)
 		aim(ghost,frame.face)
 
 	var t:=clampf((echo_time-frame.time)/frame.duration,0.,1.)
+	legacy20.lunge(frame,t)
 	ghost.pose(dt,"attack",t,frame.combo,frame.cast)
 	strike_pose(ghost,frame.hit,frame.face,frame.combo,frame.cast,t,frame.duration,true)
 	if t>=1. or (ghost_frames.size()>1 and echo_time>=ghost_frames[1].time and frame.hit.done):
@@ -1495,7 +1517,8 @@ func _mote(kind:String,p:Vector2,r:float,color:Color,life:float):
 	m.max=life
 	effects.append(m)
 
-func parry():
+func parry(source=null):
+	legacy20.parry(source)
 	paths.on_parry()
 	relics.parry()
 	sound.play("parry")
@@ -1509,6 +1532,7 @@ func parry():
 func evade():
 	if state!="dodge" or phase>.54 or counter_time>0:return
 	counter_time=2.2
+	legacy20.evade()
 	impact.focus()
 	paths.instinct.dodge(paths)
 	var p:=xz(hero.position)
@@ -1531,7 +1555,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 	var guarded:=state=="block" and not smash and face.dot(incoming)>.32
 	if guarded:
 		if phase<=.50 and source!=null:
-			parry()
+			parry(source)
 			var heavy=source.kind=="boss"
 			source.stun=.62 if heavy else 1.25
 			source.wind=0.0
@@ -1547,6 +1571,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 	motion.kick(incoming,smash,guarded)
 	amount=maxf(1.,roundf(amount*(1.-clampf(armor_bonus,0.,.85))))
 	amount=retinue.absorb(amount,source)
+	amount=legacy20.absorb(amount)
 	if amount<=0.:return
 	action19.cancel()
 	impact.break_cast(smash)
@@ -1567,6 +1592,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 		hud.release_all()
 
 func reset_combat():
+	legacy20.reset()
 	action19.reset()
 	assist.clear()
 	impact.reset()
@@ -1681,7 +1707,7 @@ func update_arrows(dt:float):
 					a.life=1.18
 					a.speed=15.5
 					a.dir=-a.dir
-					parry()
+					parry(a.source)
 				else:
 					if state=="block" and face.dot(-a.dir)>.32 and a.source.kind=="archer":impact.lodge(a.dir)
 					take_hit((12 if a.source.kind=="archer" else 17)*a.source.get("mult",1.),null,false,-a.dir)

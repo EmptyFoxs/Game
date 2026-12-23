@@ -27,6 +27,7 @@ var notice:=""
 var error:=false
 var salon:=Salon.new()
 var steed
+var footprints
 var model_id:=-1
 var model_tier:=-1
 var cooldown:=0.
@@ -38,6 +39,8 @@ func setup(game):g=game
 
 func fresh():
 	salon.close()
+	if is_instance_valid(footprints):footprints.queue_free()
+	footprints=null
 	if steed and is_instance_valid(steed.mount):steed.mount.queue_free()
 	steed=null
 	saddle=0
@@ -152,6 +155,32 @@ func pose(_dt:float)->bool:
 	if g.state not in ["idle","run"]:cooldown=1.1
 	return g.wild.sail() or is_mounted() or (g.state=="run" and not g.wild.data.land(g.wild.pos()))
 
+# The actor's stride clock follows the solved displacement. Sample the
+# planted ankle after IK, including sidesteps, instead of stamping a trail
+# at a fixed interval under the body, even when blocked at a tree.
+func _steps(dt:float,id:int,distance:float):
+	if is_instance_valid(footprints) and footprints.get_parent()!=g.wild.root:footprints=null
+	if is_instance_valid(footprints):footprints.advance(dt)
+	var h=g.hero
+	if id!=0 or dt<=0. or distance<=.0001 or h._seated or not h.stepped or h._legs.size()<2:return
+	var leg:PackedInt32Array=h._legs[0 if h._stride_phase<.5 else 1]
+	var ankle:Vector3=h._rig.global_transform*h._rig.get_bone_global_pose(leg[2]).origin
+	var p:Vector2=g.xz(ankle)
+	if not g.wild.data.land(p):return
+	if not is_instance_valid(footprints):
+		footprints=preload("res://mounts/prints.gd").new()
+		footprints.setup(g.wild.root,1)
+	var wet:float=g.wild.climate._wet
+	var snow:float=g.wild.climate._snow
+	for pool in g.elements.pools:
+		if pool.kind=="water" and g.elements._inside(pool.p,p,pool.r):wet=1.
+	var forward:Vector2=g.xz(-h.basis.z)
+	var right:Vector2=g.xz(h.basis.x)
+	var slope:=Basis.from_euler(Vector3(atan(incline(p,forward)),0.,atan(incline(p,right))))
+	var sole:=Transform3D(h.basis*slope,g.floor_pos(p,.022))
+	var strength:=minf(8.,distance/dt)*(.38 if h.sneaking else 1.)
+	footprints.strike(sole,strength,wet,snow)
+
 func tick(dt:float):
 	if not g.wild.active:return
 	if dt==0.:cooldown=0.
@@ -182,6 +211,7 @@ func tick(dt:float):
 		if momentum==0.:heading=Vector2.ZERO
 	previous=here
 	last_mode=id
+	_steps(0. if reset else dt,id,distance)
 	if steed and (not is_instance_valid(steed.mount) or steed.mount.get_parent()!=g.wild.root):
 		steed=null
 	if id==0 or id>=3:

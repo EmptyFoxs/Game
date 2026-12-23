@@ -7,6 +7,7 @@ const PAVING := preload("res://city/paving.gdshader")
 const FLAME := preload("res://abbey/hearth.gdshader")
 var solids: Array[Rect2] = []
 var material := ShaderMaterial.new()
+var floor_material := ShaderMaterial.new()
 var focus := Vector2(17, 0)
 var lamps: Array[OmniLight3D] = []
 var elapsed := 0.0
@@ -14,7 +15,7 @@ var elapsed := 0.0
 func _ready():
 	var blocks = DISTRICT.instantiate()
 	solids.assign(blocks.get_meta("solid_bounds"))
-	var paving := ShaderMaterial.new()
+	var paving := floor_material
 	paving.shader = PAVING
 	paving.set_shader_parameter("paver", preload("res://abbey/stone/monastery_stone_floor_diff.webp"))
 	paving.set_shader_parameter("nmap", preload("res://abbey/stone/monastery_stone_floor_nor_gl.webp"))
@@ -112,4 +113,48 @@ func _process(dt):
 		lamp.visible = power>.002
 		if lamp.visible:
 			var flicker := 1.+.103*sin(elapsed*5.25+float(i))
-			lamp.light_energy = float(lamp.get_meta("energy"))*power*flicker
+			lamp.light_energy = float(lamp.get_meta("energy"))*power*flicker*lerpf(.65,1.32,twilight)
+
+# One draw call for windblown leaves. Lower tiers can suppress it entirely.
+var leaves:MultiMeshInstance3D
+var dust:=ShaderMaterial.new()
+var twilight:=0.
+var previous_focus:=Vector2.ZERO
+var gust:=0.
+func autumn():
+	var field:=MultiMesh.new()
+	field.transform_format=MultiMesh.TRANSFORM_3D
+	field.use_custom_data=true
+	var quad:=QuadMesh.new()
+	dust.shader=preload("res://city/leaves.gdshader")
+	quad.material=dust
+	field.mesh=quad
+	field.instance_count=108
+	field.custom_aabb=AABB(Vector3(-37,-1,-34),Vector3(74,8,68))
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=417
+	for i in field.instance_count:
+		field.set_instance_transform(i,Transform3D.IDENTITY)
+		field.set_instance_custom_data(i,Color(rng.randf(),rng.randf(),rng.randf(),rng.randf()))
+	leaves=MultiMeshInstance3D.new()
+	leaves.multimesh=field
+	leaves.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(leaves)
+	previous_focus=focus
+
+func daylight(dark:float,gold:float,detail:int,dt:float):
+	if leaves==null and detail>0:autumn()
+	twilight=dark
+	material.set_shader_parameter("dusk",dark)
+	floor_material.set_shader_parameter("dusk",dark)
+	floor_material.set_shader_parameter("sunset",gold)
+	if not leaves:return
+	leaves.visible=detail>0
+	if not leaves.visible:return
+	leaves.multimesh.visible_instance_count=108 if detail>=2 else 60
+	gust=move_toward(gust,clampf(focus.distance_to(previous_focus)/maxf(.001,dt*3.6),0.,1.),dt*4.)
+	previous_focus=focus
+	dust.set_shader_parameter("breeze",gust)
+	dust.set_shader_parameter("focus",focus)
+	dust.set_shader_parameter("time_of_day",elapsed)
+	dust.set_shader_parameter("dusk",dark)

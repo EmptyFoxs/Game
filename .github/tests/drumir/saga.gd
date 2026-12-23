@@ -18,6 +18,7 @@ class Expedition:
 	var saga=Saga.new()
 	var page:=""
 	var arena14:={"active":false}
+	var legacy20=preload("res://legacy20/book.gd").new()
 	var heirs=preload("res://heirs/hub.gd").new()
 	var hunts14:={"active":false}
 	var build:={"hero_name":"Константин Чернов"}

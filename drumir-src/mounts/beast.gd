@@ -49,7 +49,7 @@ func build(parent:Node3D,kind:int,upgrade:int):
 	parent.add_child(mount)
 	if ground.is_valid():
 		prints=preload("res://mounts/prints.gd").new()
-		prints.setup(mount)
+		prints.setup(mount,2 if stag else 0)
 	_barrel()
 	_bridle()
 	_leather()

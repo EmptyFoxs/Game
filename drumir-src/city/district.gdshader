@@ -5,6 +5,7 @@ uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D plank : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D pores : source_color, repeat_enable, filter_linear_mipmap;
+uniform float dusk = 0.;
 uniform vec2 focus = vec2(17.,0.);
 varying vec3 world;
 varying vec3 axis;
@@ -88,11 +89,16 @@ void fragment() {
 		metal=.25;
 		depth=.27;
 	} else if (mat<4.5) {
-		glow=tint*(1.9+.3*sin(TIME*3.86+p.z)+.31*cos(TIME*3.02+p.x));
+		glow=tint*(.70+dusk*.66)*(1.9+.3*sin(TIME*3.86+p.z)+.31*cos(TIME*3.02+p.x));
 	} else if (mat<5.5) {
 		rough=.18;
 		metal=.26;
-		glow=tint*patina*.62;
+		// Thin lead lattice across stained glass. Dusk lights the panes from within.
+		vec2 stained=vec2(uv.x*3.8,uv.y*3.1);
+		float lead=min(abs(fract(stained.x+stained.y)-.5),abs(fract(stained.x-stained.y)-.5));
+		float glass=smoothstep(.012,.065,lead);
+		color*=.26+.74*glass;
+		glow=mix(tint*patina*.44,vec3(1.,.42,.09)*(.99+.22*sin(uv.y*3.)),dusk)*glass;
 	} else if (mat<6.5) {
 		color=tint*mix(.79,1.25,wear);
 	} else if (mat<7.5) {

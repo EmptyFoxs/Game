@@ -5,6 +5,7 @@ var life=preload("res://wild/wildlife.gd").new()
 var boat:Node3D
 var ocean:MeshInstance3D
 var wake
+var spray
 var last_pos:=Vector2.ZERO
 var mode:=false
 var style:ShaderMaterial
@@ -19,6 +20,7 @@ func build(parent:Node3D):
 	vessel=null
 	boat=null
 	wake=null
+	spray=null
 	ocean=MeshInstance3D.new()
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(155,155)
@@ -46,6 +48,8 @@ func _launch(g):
 	boat=vessel.boat
 	wake=preload("res://mounts/trail.gd").new()
 	wake.setup(boat,Ship.BEAM[hull],Ship.LENGTH[hull],style.get_shader_parameter("grain"))
+	spray=preload("res://mounts/spray.gd").new()
+	spray.setup(boat)
 	last_pos=g.wild.pos()
 
 func update(g,pos:Vector2,sailing:bool,dt:float):
@@ -75,6 +79,7 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 			if is_instance_valid(boat):
 				vessel.dock()
 				wake.erase()
+				spray.reset()
 				boat.hide()
 			g.hero.pose(0.,"idle",0.)
 			g.note("Суша   ·   Судно у берега",1.3)
@@ -88,6 +93,7 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 	if dt<=0. or distance>maxf(1.,25.*dt):
 		distance=0.
 		wake.erase()
+		spray.reset()
 		vessel.dock()
 	var speed:=distance/maxf(dt,.001)
 	var storm:float=clampf(g.wild.climate._rain+.69*g.wild.climate._snow,0.,1.)
@@ -95,5 +101,6 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 	boat.transform=g.hero.transform*motion
 	var keel:=boat.basis.z
 	style.set_shader_parameter("keel",Vector4(pos.x,pos.y,keel.x,keel.z))
-	wake.advance(dt,pos,forward,vessel.force,storm)
+	wake.advance(dt,pos,forward,vessel.force,storm,vessel.heel/Ship.BANK[hull])
+	spray.advance(g,vessel,dt,pos,distance,forward)
 	g.hero.sit(dt,motion.translated_local(Ship.SEAT),false,vessel.steering,vessel.force)

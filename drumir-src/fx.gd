@@ -177,6 +177,7 @@ func _process(dt: float) -> void:
 				game.visual14.paint(arcana,e,reduced)
 		game.visual14.status(arcana,reduced)
 		game.elements.paint(arcana,reduced)
+		game.legacy20.paint(arcana,reduced)
 		arcana.finish()
 		if not game.powder_mark.is_empty():
 			burn(game.powder_mark.target,Vector2.DOWN,game.POWDER_RADIUS,1,game.powder_mark.time/game.POWDER_FLIGHT,Color("ffcb69"))
