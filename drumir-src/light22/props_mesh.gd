@@ -1,0 +1,300 @@
+extends "res://signs/metalwork.gd"
+# Vertex alpha selects a finish in the shared material. A complete deck,
+# railing, barrel or stretch of road is one surface on WebGL.
+const X=Vector3.RIGHT
+const Y=Vector3.UP
+const Z=Vector3.BACK
+const IRON=Color("63737a4c")
+const BLACK=Color("373b424c")
+const BRONZE=Color("c4834266")
+const BRASS=Color("efb56766")
+const CORD=Color("d1ae7880")
+const HEMP=Color("bb824b80")
+const OAK=Color("ac795033")
+const BEAM=Color("89543819")
+const STONE=Color("92929299")
+const PAVE=Color("a29d9399")
+const SLATE=Color("54677299")
+const TIN=Color("72b4b966")
+var rng:=RandomNumberGenerator.new()
+
+func build(key:String,finish:Material)->ArrayMesh:
+	rng.seed=2237
+	match key:
+		"BridgeBoards":_deck()
+		"Footbridge":_balustrade()
+		"water","oil":_cask(key=="water")
+		"City":_city()
+	var data:=[]
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX]=v
+	data[Mesh.ARRAY_NORMAL]=ns
+	data[Mesh.ARRAY_COLOR]=cs
+	var result:=ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	result.surface_set_material(0,finish)
+	return result
+
+# Top face and a mitred chamfer. Cull hidden undersides of flush paving.
+func _slab(p:Vector3,sx:float,sz:float,depth:float,cut:float,col:Color,b:=Basis.IDENTITY):
+	var x:=b.x*(sx*.5-cut)
+	var z:=b.z*(sz*.5-cut)
+	var w:=b.x*sx*.5
+	var d:=b.z*sz*.5
+	quad(p-x-z,p-x+z,p+x+z,p+x-z,col)
+	var top:=[p-x-z,p-x+z,p+x+z,p+x-z]
+	var edge:=p-b.y*minf(cut,depth*.72)
+	var rim:=[edge-w-d,edge-w+d,edge+w+d,edge+w-d]
+	var lift:=b.y*(depth-minf(cut,depth*.72))
+	for i in 4:
+		var j:=(i+1)%4
+		quad(top[i],rim[i],rim[j],top[j],col.lightened(.084))
+		if depth>cut*1.6:quad(rim[i],rim[i]-lift,rim[j]-lift,rim[j],col.darkened(.33))
+
+func _peg(p:Vector3,r:float,h:float,col:Color):
+	drum(0.,h,r,r*.73,col,6,p)
+
+func _deck():
+	# Butt joints alternate between the three longitudinal stringers.
+	for x:float in [-3.42,-1.16,1.16,3.42]:
+		box(Vector3(x,-.398,0.),Vector3(.34,.397,12.85),BEAM)
+	var dz:=12.72/42.
+	for i in 42:
+		var z:float=(i-20.5)*dz
+		var left:=-rng.randf_range(3.68,3.84)
+		var right:=rng.randf_range(3.68,3.84)
+		var join:=1.16 if (i%5 in [0,2,4]) else -1.16
+		var h:=rng.randf_range(-.007,.001)
+		var cut:=rng.randf_range(.012,.019)
+		for pair:Vector2 in [Vector2(left,join-.009),Vector2(join+.009,right)]:
+			var tint:Color=Color("c7997300").darkened(rng.randf_range(.018,.211))
+			if i%12==4:tint=Color("96684800")
+			_slab(Vector3((pair.x+pair.y)*.5,h,z),pair.y-pair.x,dz-rng.randf_range(.006,.015),.211,cut,tint)
+			for end:float in [pair.x+.119,pair.y-.119]:
+				var pin:=Vector3(end,h-.001,z+rng.randf_range(-.025,.025))
+				_peg(pin,.032,.011,BLACK)
+	# Service straps across the ends. Oxidized bronze and iron alternate.
+	for sign_x:float in [-1.,1.]:
+		for j in 7:
+			var z:=(j-3)*1.81
+			var p:=Vector3(sign_x*3.172,.051,z)
+			_slab(p,.26,1.791,.171,.028,OAK)
+			for off:float in [-.63,.63]:
+				var k:=p+Z*off
+				box(k,Vector3(.289,.041,.164),IRON)
+				_peg(k+Y*.019,.05,.026,BRONZE)
+		# Windblown amber leaves caught against the sill.
+		for i in 79:
+			var p:=Vector3(sign_x*rng.randf_range(2.43,3.),.008,rng.randf_range(-6.3,6.3))
+			var stem:=X.rotated(Y,rng.randf()*TAU)*rng.randf_range(.051,.118)
+			var side:=stem.cross(Y)*.42
+			var tint:Color=[Color("edab37"),Color("bc5a22"),Color("d2984d"),Color("9d7731")][i%4]
+			tri(p-stem,p+stem,p+side+Y*.024,tint)
+			tri(p-stem,p-side+Y*.017,p+stem,tint.darkened(.23))
+
+# Sweep a continuous polygonal strand along a curved centreline. Use a
+# constant section frame for each loop so there is no twist at the joint.
+func _strand(path:PackedVector3Array,r:float,col:Color,ref:Vector3,n:=6):
+	var previous:=PackedVector3Array()
+	for i in path.size():
+		var normal:=path[maxi(i-1,0)].direction_to(path[mini(i+1,path.size()-1)])
+		var a:=normal.cross(ref).normalized()*r
+		var b:=normal.cross(a)
+		var ring:=PackedVector3Array()
+		for j in n:ring.append(path[i]+a*cos(j*TAU/n)+b*sin(j*TAU/n))
+		if i:
+			for j in n:
+				var k:=(j+1)%n
+				quad(previous[j],previous[k],ring[k],ring[j],col)
+		previous=ring
+
+func _rope(p:Vector3,q:Vector3,r:float,sag:float):
+	var cord:=PackedVector3Array()
+	for i in 15:
+		var t:=i/14.
+		cord.append(p.lerp(q,t)-Y*(4.*sag*t*(1.-t)))
+	_strand(cord,r,HEMP,X,6)
+	var braid:=PackedVector3Array()
+	if r<.04:return
+	for i in 43:
+		var t:=i/42.
+		var turn:=t*TAU*8.
+		braid.append(p.lerp(q,t)-Y*(4.*sag*t*(1.-t))+(X*cos(turn)+Y*sin(turn))*r*.86)
+	_strand(braid,r*.43,CORD,X,4)
+
+func _knot(p:Vector3,side:float):
+	var twist:=PackedVector3Array()
+	for i in 37:
+		var t:=i/36.
+		twist.append(p+ray(t*TAU*3.25)*.204+Y*(t-.5)*.241)
+	_strand(twist,.039,CORD,Y,5)
+	var tail:=p+X*side*.205
+	_strand(PackedVector3Array([tail-Z*.118-Y*.096,tail+X*side*.079+Z*.072+Y*.117,tail+X*side*.069+Z*.112-Y*.074,tail+Z*.151-Y*.298]),.034,HEMP,Z)
+
+func _balustrade():
+	for side:float in [-1.,1.]:
+		var last:=Vector3.ZERO
+		for j in 7:
+			var p:=Vector3(3.61*side,0.,(j-3)*1.87)
+			var chief:=j in [0,3,6]
+			var top:=1.19 if chief else 1.04
+			drum(-2.57,top+2.57,.214,.178,OAK,12,p)
+			drum(.034,.193,.231,.218,IRON,12,p)
+			drum(.041,.032,.235,.235,BRONZE,12,p)
+			drum(.204,.036,.22,.225,BRONZE,12,p)
+			drum(.413,.095,.208,.208,BLACK,12,p)
+			drum(top-.079,.096,.206,.214,IRON,12,p)
+			drum(top+.017,.036,.224,.22,BRONZE,12,p)
+			drum(top+.053,.091,.222,.113,IRON,12,p)
+			_peg(p+Y*(top+.144),.1,.055,BRASS)
+			for i in 6:gem(p+ray(i*TAU/6.)*.214+Y*.139,.039,.083,BRASS)
+			_knot(p+Y*.837,side)
+			if j:
+				_rope(last+Y*.847,p+Y*.847,.047,.172)
+				_rope(last+Y*.448,p+Y*.448,.032,.111)
+				beam(last-Y*.381,p-Y*1.77,.207,BEAM)
+				beam(p-Y*.381,last-Y*1.77,.19,BEAM)
+				# Short seizing binds the two ropes at midspan.
+				var center:=p.lerp(last,.5)
+				beam(center+Y*.325,center+Y*.701,.048,HEMP)
+				for y:float in [.338,.676]:drum(y-.063,.126,.071,.071,CORD,8,center)
+			last=p
+
+func _cask(water:bool):
+	var enamel:=Color("36d9ffb3") if water else Color("ff963ab3")
+	var paint:=Color("175c7066") if water else Color("87411f66")
+	# Tapered staves, sunk head, iron hoops and brass clasps. The dark
+	# internal wall seals the seams even when viewed from below.
+	drum(0.,1.09,.395,.395,BLACK,18)
+	var profile:=[Vector2(.407,.004),Vector2(.454,.259),Vector2(.478,.537),Vector2(.455,.84),Vector2(.405,1.108)]
+	for i in 18:
+		var c:Color=OAK.lightened(rng.randf_range(.01,.23))
+		var a:=ray((i-.48)*TAU/18.)
+		var b:=ray((i+.48)*TAU/18.)
+		for j in 4:
+			var lo:Vector2=profile[j]
+			var hi:Vector2=profile[j+1]
+			quad(a*lo.x+Y*lo.y,b*lo.x+Y*lo.y,b*hi.x+Y*hi.y,a*hi.x+Y*hi.y,c)
+	# The two middle hoops carry an enamel inlay all the way round.
+	for band:Vector2 in [Vector2(.061,.436),Vector2(.279,.472),Vector2(.55,.493),Vector2(.828,.471),Vector2(1.045,.435)]:
+		var r:=band.y
+		var h:=band.x
+		drum(h-.047,.094,r,r,paint if h==.55 else IRON,24)
+		drum(h-.053,.015,r-.004,r+.004,BRONZE,24)
+		drum(h+.038,.015,r+.004,r-.004,BRASS,24)
+		if h==.55:drum(h-.022,.044,r+.005,r+.005,enamel,24)
+		for j in 8:
+			var n:=ray(j*TAU/8.+.19)
+			gem(n*r+Y*h,.022,.047,BRASS)
+	for j in 4:
+		var n:=ray(j*PI*.5)
+		var mount:=n*.498+Y*.55
+		var basis:=Basis(Y,j*PI*.5)*Basis(Z,PI*.25)
+		box(mount,Vector3(.205,.205,.054),BRONZE,basis)
+		box(mount+n*.033,Vector3(.163,.163,.035),paint,basis)
+		gem(mount+n*.049,.072,.178,enamel)
+	# Two hinged lifting rings, curving away from the shoulder.
+	for side:float in [-1.,1.]:
+		var anchor:=X*side*.48+Y*.836
+		var loop:=PackedVector3Array()
+		for j in 17:
+			var a:=TAU*j/16.
+			loop.append(anchor+Z*sin(a)*.109+(Y-X*side*.27)*(cos(a)-1.)*.109)
+		_strand(loop,.019,BRONZE,X)
+		gem(anchor,.056,.115,BRASS)
+	drum(1.1,.022,.405,.399,OAK,24)
+	drum(1.114,.025,.378,.369,BRONZE,24)
+	drum(1.139,.006,.34,.34,paint,24)
+	drum(1.145,.007,.295,.295,enamel,24)
+	drum(1.152,.006,.258,.258,BLACK,24)
+	if water:
+		var p:=Y*1.16
+		drum(1.158,.011,.11,.109,enamel,16,-Z*.049)
+		tri(p-X*.105-Z*.012,p+Z*.186,p+X*.105-Z*.012,enamel)
+	else:
+		for side:float in [-1.,1.]:box(Vector3(side*.074,1.166,0.),Vector3(.061,.015,.291),enamel)
+	_peg(Vector3(.229,1.126,.254),.061,.047,BRASS)
+
+# A staggered stone course on the twelve faces of each eastern gate tower.
+# Keep the relief close to the existing wall and below its first cornice.
+func _tower(x:float,z:float,r:float):
+	var center:=Vector3(x,0.,z)
+	var span:=r*2.*sin(PI/12.)
+	for j in 12:
+		var basis:=Basis(Y,(j+.5)*TAU/12.)
+		var n:=basis.z
+		for row in 5:
+			var count:=2 if row%2 else 1
+			for k in count:
+				var p:=center+n*(r*cos(PI/12.)+.012)+Y*(.298*(row+.5))+basis.x*span*((k+.5)/count-.5)
+				var stone:Color=STONE.darkened(rng.randf_range(.0,.16)) if row>0 else SLATE
+				_slab(p+n*.019,span/count-.009,.283,.077,.025,stone,basis*Basis(X,PI*.5))
+		box(center+n*r*cos(PI/12.)+Y*1.53,Vector3(span+.015,.089,.133),STONE,basis)
+
+func _city():
+	for p:Vector3 in [Vector3(15.95,0.,-4.41),Vector3(19.4,0.,-4.08)]:
+		_trade_cask(p,1.)
+		_trade_cask(p+Vector3(-.152,0.,.697),.74)
+		_trade_cask(p+Vector3(.587,0.,.236),.92)
+	# The circular bronze astrolabe and the gold road borders of the
+	# original market stay visible. Start each stone run beyond that disk.
+	for arm in 4:
+		var basis:=Basis(Y,arm*PI*.5)
+		var length:float=[17.81,24.,14.46,22.9][arm]
+		for row in 8:
+			var x:float=(row-3.5)*.568
+			var start:=sqrt(5.84*5.84-x*x)
+			var edge:=row in [0,7]
+			var k:=0
+			while start<length-.12:
+				var w:=minf(length-start,(.53 if row%2 and k==0 else rng.randf_range(.87,1.24)))
+				var p:=basis*Vector3(x,rng.randf_range(.001,.009),start+w*.5)
+				var tint:=PAVE.darkened(rng.randf_range(.0,.181)) if not edge else SLATE.lightened(rng.randf_range(.015,.11))
+				_slab(p,w-.014,.553,.031,.019,tint,basis*Basis(Y,PI*.5))
+				if edge and k%3==0:
+					_slab(p+Y*.012,.212,.212,.011,.013,BRONZE,basis*Basis(Y,PI*.25))
+					_slab(p+Y*.017,.136,.136,.009,.008,TIN,basis*Basis(Y,PI*.25))
+					_peg(p+Y*.017,.033,.012,BRASS)
+				start+=w
+				k+=1
+	_tower(24.18,-4.74,2.04)
+	_tower(24.18,4.21,1.61)
+	# Alternating corner stones on the buildings facing the main street.
+	for building:Vector3 in [Vector3(14.316,19.604,-5.353),Vector3(6.826,12.034,-5.018)]:
+		for x:float in [building.x,building.y]:
+			for i in 10:
+				var p:=Vector3(x,.862+.32*i,building.z+.021)
+				var w:=.418 if i%2 else .331
+				_slab(p,w,.304,.115,.023,STONE.lightened(.035 if i%2 else .175),Basis(X,PI*.5))
+		var width:=building.y-building.x
+		# The arched entrance occupies the three central bays.
+		for k in [0,1,5,6]:
+			var p:=Vector3(building.x+width*(k+.5)/7.,.295,building.z+.022)
+			_slab(p,width/7.-.016,.548,.091,.029,STONE.darkened(rng.randf_range(.0,.16)),Basis(X,PI*.5))
+
+# The trade casks beside the smithy are baked into several immutable
+# district meshes. Fit a coopered skin around the existing nine-sided hulls.
+func _trade_cask(p:Vector3,s:float):
+	var profile:=[Vector2(.319,.015),Vector2(.353,.136),Vector2(.399,.51),Vector2(.354,.853),Vector2(.303,.981)]
+	for i in 15:
+		var tint:=OAK.darkened(rng.randf_range(.0,.27))
+		var a:=ray((i-.481)*TAU/15.)
+		var b:=ray((i+.481)*TAU/15.)
+		for j in 4:
+			var lo:Vector2=profile[j]
+			var hi:Vector2=profile[j+1]
+			quad(p+(a*lo.x+Y*lo.y)*s,p+(b*lo.x+Y*lo.y)*s,p+(b*hi.x+Y*hi.y)*s,p+(a*hi.x+Y*hi.y)*s,tint)
+	for ring:Vector2 in [Vector2(.105,.366),Vector2(.512,.409),Vector2(.884,.362)]:
+		drum((ring.x-.037)*s,.074*s,ring.y*s,ring.y*s,IRON,16,p)
+		drum((ring.x+.027)*s,.013*s,(ring.y+.004)*s,(ring.y+.004)*s,BRONZE,16,p)
+		for i in 5:
+			var pos:=p+(Y*ring.x+ray(i*TAU/5.+.16)*ring.y)*s
+			var along:=ray(i*TAU/5.+.16)
+			var w:=Y.cross(along)*.024*s
+			var h:=Y*.023*s
+			quad(pos-w,pos-h,pos+w,pos+h,BRASS)
+	drum(.94*s,.056*s,.343*s,.334*s,BRONZE,16,p)
+	drum(.993*s,.012*s,.299*s,.299*s,BEAM.lightened(.23),16,p)
+	for i in [-1,0,1]:
+		box(p+(X*.135*i+Y*1.005)*s,Vector3(.011,.009,.578-.077*absf(i))*s,BLACK)
+	_peg(p+(X*.134+Z*.107+Y*1.009)*s,.051*s,.033*s,BRONZE)

@@ -1,0 +1,50 @@
+extends RefCounted
+var post:MeshInstance3D
+var mat:ShaderMaterial
+var decor=preload("res://light22/props.gd").new()
+var gear=preload("res://light22/hero.gd").new()
+var nature=preload("res://light22/biome.gd").new()
+var owner_id:=0
+var last:=-1
+
+func apply(g,detail:int,level:int):
+	var s:DirectionalLight3D=g.sun
+	s.shadow_enabled=level>0
+	s.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL if level==1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	s.directional_shadow_max_distance=24. if level==1 else [26.,40.,47.][detail]
+	s.shadow_normal_bias=.75 if detail==0 else .95
+	s.shadow_bias=.024 if detail==0 else .035
+	if not is_instance_valid(g.hero):return
+	if not is_instance_valid(post):
+		post=MeshInstance3D.new()
+		post.name="MaterialContrast"
+		var plane:=QuadMesh.new()
+		plane.size=Vector2(2.,2.)
+		mat=ShaderMaterial.new()
+		mat.shader=preload("res://light22/surface.gdshader")
+		mat.render_priority=-128
+		plane.material=mat
+		post.mesh=plane
+		post.extra_cull_margin=3000.
+		post.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(post)
+	post.visible=detail>0
+	mat.set_shader_parameter("detail",.25 if detail==1 else .43)
+	mat.set_shader_parameter("taps",0 if level==0 else (4 if level==1 else (7 if detail==1 else 14)))
+	gear.apply(g,detail==2)
+	if last==detail and owner_id==g.hero.get_instance_id():return
+	# A billboard close to the camera could cover the image with an additive halo.
+	# Reduce the alpha at the light itself, before transparent geometry is drawn.
+	for parent in [g.abbey, g.town.root]:
+		if not is_instance_valid(parent):continue
+		for node in parent.get_children():
+			if not (node is MeshInstance3D and node.mesh is QuadMesh):continue
+			var m=node.mesh.material
+			if m is StandardMaterial3D and m.blend_mode==BaseMaterial3D.BLEND_MODE_ADD:
+				m.albedo_color=Color(1.,1.,1.,.19 if detail>0 else .54)
+			if node.material_override is ShaderMaterial and node.material_override.shader==preload("res://abbey/hearth.gdshader"):
+				node.material_override.set_shader_parameter("glow22",.65 if detail>0 else .81)
+	owner_id=g.hero.get_instance_id()
+	last=detail
+	decor.apply(g,detail==2)
+	nature.apply(g,detail>0)

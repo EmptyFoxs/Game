@@ -140,6 +140,7 @@ func _valid_fields(fields:Dictionary)->bool:
 					if not x is bool:return false
 				elif key not in ["button_size","reach","rise"] or not x is int or x not in range(3):return false
 			if section=="game" and key in ["adaptive","battery"] and not x is bool:return false
+			if section=="game" and key=="shadow_mode22" and (not x is int or x<0 or x>2):return false
 			if section=="game" and key=="frame_cap" and (not x is int or x not in [30,60]):return false
 			if section=="hunts14" and (key!="trophies" or not x is int or x<0 or x>7):return false
 			if section=="district":

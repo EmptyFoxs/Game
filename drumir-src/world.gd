@@ -223,6 +223,7 @@ func load_profile():
 		zoom_to=ZOOM[zoom_mode]
 		quality=clampi(cfg.get_value("game","quality",1),0,2)
 		display16.read_save(cfg,quality)
+		shadows=display16.shadow_mode>0
 		touchpad.read_save(cfg)
 		has_save=build.read_save(cfg)
 		if has_save:
@@ -358,6 +359,7 @@ func turn_preview(radians:float):
 func preview_build():
 	hero.outfit(draft.race,draft.job,draft.dye)
 	gear.clear_preview()
+	display16.lighting.gear.apply(self,detail_quality()==2)
 	turn_preview(0)
 	update_portrait()
 
@@ -421,7 +423,7 @@ func setup_lighting():
 	sun.rotation_degrees=Vector3(-34,-51,0)
 	sun.light_color=Color("ffd699")
 	sun.light_energy=.86
-	sun.shadow_enabled=shadows and not display16.battery
+	sun.shadow_enabled=display16.effective_shadows()>0
 	sun.shadow_opacity=.9
 	sun.shadow_bias=.024
 	sun.shadow_normal_bias=.75
@@ -663,6 +665,10 @@ func close_gear():
 	gear.close()
 	panel(gear_return)
 
+func sync_lighting22(unit):
+	if is_instance_valid(unit) and unit==hero and is_inside_tree():
+		display16.lighting.apply(self,detail_quality(),display16.effective_shadows())
+
 func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	watch.unload()
 	hunts14.unload()
@@ -732,6 +738,7 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	camera_target=hero.position
 	hero.pose(.01,"idle",0)
 	for service in [expedition,retinue,elements,realm,relics]:service.enter()
+	sync_lighting22.call_deferred(hero)
 
 func panel(name:String):
 	if name!="":wild.harvest.cancel()
@@ -918,7 +925,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			sound.set_enabled(not muted)
 			save_game()
 		"shadows":
-			shadows=not shadows
+			display16.shadow_mode=(display16.shadow_mode+1)%3
 			tune_rendering()
 			save_game()
 		"title":
