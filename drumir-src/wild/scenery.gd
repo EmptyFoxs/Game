@@ -315,8 +315,8 @@ func _surface(parent:Node3D) -> void:
 	parent.add_child(floor_node)
 	_tideline(parent)
 
-func _style(tree:bool)->ShaderMaterial:
-	var key := _zone*2+int(tree)+(24 if _area==15 else 0)
+func _style(tree:bool,spruce:=false)->ShaderMaterial:
+	var key := _zone*2+int(tree)+(24 if _area==15 else 0)+(48 if spruce else 0)
 	if _styles.has(key): return _styles[key]
 	var look := ShaderMaterial.new()
 	look.shader = SCATTER
@@ -329,6 +329,8 @@ func _style(tree:bool)->ShaderMaterial:
 	look.set_shader_parameter("flowers",FLOWERS[_zone])
 	look.set_shader_parameter("zone",_zone)
 	look.set_shader_parameter("tree",tree)
+	look.set_shader_parameter("spruce",spruce)
+	look.set_shader_parameter("ultra_foliage",quality==2)
 	look.set_shader_parameter("blackwood",_area==15)
 	_styles[key] = look
 	return look
@@ -336,7 +338,10 @@ func _style(tree:bool)->ShaderMaterial:
 # Only decorative batches are culled. Terrain, silhouettes and interactable
 # objects always retain their original visibility and collision rules.
 func _detail(node:MultiMeshInstance3D,key:String):
-	if key in ["Blossoms","Brush","Meadow"]:
+	if key in TREES and node.material_override is ShaderMaterial:
+		# Cached materials also serve the cells streamed in after a quality switch.
+		node.material_override.set_shader_parameter("ultra_foliage",quality==2)
+	elif key in ["Blossoms","Brush","Meadow"]:
 		node.visibility_range_end=[31.,40.,54.][quality]
 		node.extra_cull_margin=.31
 	elif key=="Drift":
@@ -361,7 +366,7 @@ func _commit(parent:Node3D) -> void:
 		var node := MultiMeshInstance3D.new()
 		node.name = key
 		node.multimesh = batch
-		node.material_override = _style(key in TREES)
+		node.material_override = _style(key in TREES,key=="Spruce")
 		_detail(node,key)
 		if key in SMALL:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

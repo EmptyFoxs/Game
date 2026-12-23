@@ -14,7 +14,7 @@ void vertex() {
 	VERTEX = mix(VERTEX,anchor-vec3(0.,.35,0.),smoothstep(13.,16.35,distance(anchor.xz,walker)));
 	pos = VERTEX;
 	axis = NORMAL;
-	tint = vec4(COLOR.rgb*INSTANCE_CUSTOM.rgb,INSTANCE_CUSTOM.a);
+	tint = vec4(max(COLOR.rgb,vec3(.54))*max(INSTANCE_CUSTOM.rgb,vec3(.24,.215,.18)),INSTANCE_CUSTOM.a);
 }
 void fragment() {
 	vec3 w = abs(normalize(axis));

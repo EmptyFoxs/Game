@@ -34,6 +34,8 @@ var cursor:=Vector2(INF,INF)
 var tiles:={}
 var meshes:Array[MultiMesh]=[]
 var flora:=ShaderMaterial.new()
+var greens:=ShaderMaterial.new()
+var climate_index:=-1
 var stone:=ShaderMaterial.new()
 var rng:=RandomNumberGenerator.new()
 var planter:Mesh
@@ -51,6 +53,8 @@ func start(game):
 	medium=game.detail_quality()==1
 	low_budget=medium or OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	flora.shader=Plant
+	greens.shader=Plant
+	greens.set_shader_parameter("leaves",true)
 	stone.shader=Mineral
 	stone.set_shader_parameter("cliff",preload("res://abbey/stone/mossy_rock_diff.webp"))
 	stone.set_shader_parameter("relief",preload("res://abbey/stone/mossy_rock_nor_gl.webp"))
@@ -59,7 +63,7 @@ func start(game):
 	for i in models.size():
 		var inst:=MultiMeshInstance3D.new()
 		inst.name=["Grass","Stubble","Herbs","Flowers","Boulders","Scree"][i]
-		inst.material_override=flora if i<STONE else stone
+		inst.material_override=greens if i<BLOOM else (flora if i==BLOOM else stone)
 		inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i==STONE or (i in [LEAF,BLOOM] and not low_budget) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		inst.extra_cull_margin=.36
 		add_child(inst)
@@ -91,6 +95,13 @@ func _process(delta:float):
 func update_focus():
 	var focus:Vector2=g.xz(g.hero.position)
 	flora.set_shader_parameter("walker",focus)
+	greens.set_shader_parameter("walker",focus)
+	var zone:int=w.biome(w.region(focus)) if open_world else 0
+	if climate_index!=zone:
+		climate_index=zone
+		for i in 2:
+			var tone:Color=FLORA[zone][i]
+			greens.set_shader_parameter("base_tone" if i==0 else "tip_tone",Vector3(tone.r,tone.g,tone.b))
 	stone.set_shader_parameter("walker",focus)
 	var dirty:=false
 	if open_world and (w.last_cell!=get_meta("last_cell",Vector2i(-999,-999)) or chunks_seen.size()!=w.chunks.size()):

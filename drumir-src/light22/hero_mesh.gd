@@ -70,7 +70,7 @@ func _shell(kind:String, side:float, a:float, v:float) -> Vector3:
 	var fold := cos(8.*a) if mage else cos(4.*a)
 	var relief := fold*(9. if mage else 3.)*sin(PI*v)
 	var arch := sin(PI*v)
-	var height := 162. + arch*33. - 73.*v*v + relief
+	var height := 155. + arch*26. - 73.*v*v + relief
 	var depth := (204. if mage else 174.) + 26.*arch - 42.*v*v + relief
 	var drop := (89. if mage else 67.)*v*v
 	var y := 76. + height*top - drop
@@ -95,7 +95,9 @@ func _shoulderguard(kind:String, side:float):
 			var u := _shell(kind,side,a+.002,v) - _shell(kind,side,a-.002,v)
 			var w := _shell(kind,side,a,v+.002) - _shell(kind,side,a,v-.002)
 			var n := u.cross(w).normalized()*side
-			_point(p,n,material,tone,LEATHER)
+			# The new shoulder slot carries seam coordinates in the tint channels.
+			var uv_tint:=Color(float(i)/SECTIONS,v,.5).linear_to_srgb()
+			_point(p,n,7 if material==CLOTH else (8 if material==STEEL else 9),tone,uv_tint)
 			edge.append(p)
 		tip.append(edge[-1])
 		if row > 0:

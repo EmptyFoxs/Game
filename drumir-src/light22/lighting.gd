@@ -15,6 +15,12 @@ func apply(g,detail:int,level:int):
 	s.shadow_normal_bias=.75 if detail==0 else .95
 	s.shadow_bias=.024 if detail==0 else .035
 	if not is_instance_valid(g.hero):return
+	# Roll off snow, water and enamel with the environmental filmic curve.
+	# Outdoor weather uses its own environment. Never leave the setting behind.
+	var env:Environment=g.camera.environment if g.camera.environment else g.get_world_3d().environment
+	if env:
+		var region_view:bool=g.wild.active or (g.locals.active and g.locals.kind=="city")
+		env.tonemap_white=(1.30 if detail==0 else 1.13) if region_view else 1.
 	if not is_instance_valid(post):
 		post=MeshInstance3D.new()
 		post.name="MaterialContrast"

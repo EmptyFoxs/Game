@@ -9,6 +9,8 @@ uniform vec3 foliage;
 uniform vec3 flowers;
 uniform int zone;
 uniform bool tree;
+uniform bool spruce;
+uniform bool ultra_foliage;
 uniform bool blackwood;
 varying vec3 world;
 varying vec3 tint;
@@ -45,6 +47,55 @@ void vertex(){
     vec2 delta = world.xz-eye.xz+(eye.y-world.y)*ray.xz/max(.18,ray.y);
     cutout = length(delta-vec2(-.12,.75));
 }
+// One UV triangle spans half a spray. The outer corner lies at 62%
+// along its spine. Measure the local width so tips round off before
+// reaching the straight polygon edges. No texture cards or alpha pass.
+float twig_hash(float v) {
+    float h=fract(v*.1031);
+    h*=h+33.33;
+    return fract(h*(h+h));
+}
+vec3 spray(float x,float y,float seed,float far_filter) {
+    float rim=max(.016,min(y*1.613,(1.-y)*2.632));
+    float reach=x/rim;
+    float sheath=.018+.067*(1.-y);
+    float midrib=1.-smoothstep(.002,sheath,x);
+    float phase=(y-x*(.204+.084*x))*(13.6+seed*3.1)+seed+.124*sin(18.*y+seed*6.);
+    float branch=twig_hash(floor(phase)+seed*127.);
+    float t=fract(phase)*2.-1.;
+    // The tips on each short stem curl towards the leader. Fine needles
+    // are filtered back into the spray before they become sub-pixel.
+    float tip=1.-t*t;
+    float teeth=fract(phase*3.17-x*3.38+branch);
+    float fibre=1.-abs(2.*teeth-1.);
+    float length_ratio=.57+.34*branch+.113*fibre;
+    float outline=length_ratio*(.34+.66*tip);
+    float coverage=outline-reach;
+    coverage=min(coverage,(fibre+.57-reach*.86)*.72);
+    coverage=mix(coverage,.764-reach,far_filter);
+    coverage=max(coverage,sheath-x);
+    float glint=(.65+.34*tip+.26*fibre)*(.86+.21*branch);
+    glint=mix(glint,.94,far_filter);
+    glint=mix(glint,.62+.27*y,midrib);
+    return vec3(coverage,glint,t*(1.-far_filter)*.23);
+}
+vec3 birch(float x,float y,float seed,float far_filter) {
+    float rim=max(.02,min(y*1.613,(1.-y)*2.632));
+    float reach=x/rim;
+    float line=(y-.218*x-.065*x*x)*(4.7+seed*.84)+seed;
+    float variation=twig_hash(floor(line)+seed*73.);
+    float side=2.*fract(line)-1.;
+    float q=clamp(reach/(.72+.28*variation),.0,1.);
+    // Pointed ovate leaves, with a raised midrib and small serrations.
+    float tooth=abs(fract(q*7.1+.43*abs(side))-.5);
+    float width=sqrt(max(0.,4.*q*(1.-q)))*(1.16-.33*q)+.088*tooth;
+    float coverage=min(width-abs(side),.72+.28*variation-reach);
+    coverage=mix(coverage,.79-reach,far_filter);
+    coverage=max(coverage,.083-.046*y-x);
+    float vein=1.-smoothstep(.0,.128,abs(side));
+    float shade=.76+.24*variation+.19*vein+.14*side+.07*tooth;
+    return vec3(coverage,mix(shade,.94,far_filter),side*.27*(1.-far_filter));
+}
 void fragment(){
     if (above_ground>.59 && cutout<3.86) {
         float grain = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
@@ -80,14 +131,28 @@ void fragment(){
         if(k>2.5){
             float x=clamp((k-3.)/.34,0.,1.);
             float y=UV.y;
-            float frond=abs(fract((y-x*.26)*6.37)-.5);
-            float edge=1.-abs(y*2.-1.);
-            if(x>.059 && (frond>.27+.13*edge-.14*x || x>edge*1.25+.04))discard;
             float rise=smoothstep(.86,4.83,above_ground);
             vec3 leaf = OUTPUT_IS_SRGB?mix(vec3(.82),foliage,.69):foliage;
-            c*=leaf*(.57+.56*rise)*(.82+.41*x+.22*y);
-            c=mix(c,c*skin*(OUTPUT_IS_SRGB?2.54:5.7),.29);
-            NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(a.x,.69,a.z));
+            if(ultra_foliage){
+                float seed=fract(dot(a,vec3(.814,2.651,4.317)));
+                float far_filter=smoothstep(.76,2.1,fwidth(y)*(spruce?26.:11.));
+                vec3 detail=spruce?spray(x,y,seed,far_filter):birch(x,y,seed,far_filter);
+                if(detail.x<0.) discard;
+                vec3 sunlit=mix(vec3(.66,.84,.81),vec3(1.10,1.04,.89),smoothstep(.04,.94,y+.18*x));
+                c*=mix(leaf,vec3(.81,1.,.89),.23)*sunlit*(.67+.42*rise);
+                c*=detail.y*(.89+.28*x+.13*y);
+                c*=mix(vec3(1.),skin*(OUTPUT_IS_SRGB?2.48:5.5),.145);
+                vec3 face=vec3(a.x,.73,a.z)+vec3(.63,.22,-.87)*detail.z;
+                NORMAL=normalize(mat3(VIEW_MATRIX)*face);
+                rough=.72;
+            }else{
+                float frond=abs(fract((y-x*.26)*6.37)-.5);
+                float edge=1.-abs(y*2.-1.);
+                if(x>.059 && (frond>.27+.13*edge-.14*x || x>edge*1.25+.04))discard;
+                c*=leaf*(.57+.56*rise)*(.82+.41*x+.22*y);
+                c=mix(c,c*skin*(OUTPUT_IS_SRGB?2.54:5.7),.29);
+                NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(a.x,.69,a.z));
+            }
             if(zone==11)c=mix(c,vec3(.69,.82,.96),.81*rise);
             float rim=clamp(.24*a.y+.32*a.x-.24*a.z+.52,0.,1.);
             c*=mix(vec3(.64,.74,.85),vec3(1.34,1.19,.86),rim);
