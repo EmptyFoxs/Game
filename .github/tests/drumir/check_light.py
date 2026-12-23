@@ -31,5 +31,10 @@ for q in (1,2):
     suspect=(d[:,q,0]-d[:,0,0]>7)|(d[:,q,1]>.6)|(d[:,q,2]-d[:,0,2]>1.5)|(d[:,q,4]>237)|(d[:,q,5]<7)
     for i in np.flatnonzero(suspect):print('REVIEW22',files[i].stem,q,d[i,q])
     assert d[:,q,5].min()>2, 'empty frame'
-    assert not (d[:,q,1]>5).any(), 'extensive clipping'
+    # Compare to absolute limits as well. A bright baseline must not mask a regression.
+    assert not (d[:,q,1]>.6).any(), 'extended near-white patches'
+    assert not (d[:,q,4]>237).any(), 'local overexposure'
+    assert not (d[:,q,2]>5).any(), 'overly bright frame'
+assert d[:,0,5].min()>2, 'empty retro frame'
+assert not (d[:,0,1]>2).any(), 'extended near-white patches in retro mode'
 print('EXPOSURE_OK',len(files)*3,'frames')

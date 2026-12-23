@@ -20,7 +20,7 @@ func apply(g,detail:int,level:int):
 	var env:Environment=g.camera.environment if g.camera.environment else g.get_world_3d().environment
 	if env:
 		var region_view:bool=g.wild.active or (g.locals.active and g.locals.kind=="city")
-		env.tonemap_white=(1.30 if detail==0 else 1.13) if region_view else 1.
+		env.tonemap_white=(2.25 if detail==0 else 1.13) if region_view else 1.
 	if not is_instance_valid(post):
 		post=MeshInstance3D.new()
 		post.name="MaterialContrast"
