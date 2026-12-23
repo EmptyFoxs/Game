@@ -10,15 +10,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - name: Prepare Android API 36 compile platform for local Godot
+      - name: Stage Godot Android CLI support for local build
         run: |
           set -euo pipefail
-          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36'; fi
           cd "$ANDROID_HOME"
-          tar -cf "$RUNNER_TEMP/android36.tar" platforms/android-36/{android.jar,build.prop,source.properties,package.xml} platform-tools/{adb,source.properties,NOTICE.txt}
-          sha256sum "$RUNNER_TEMP/android36.tar"
+          tar -chf "$RUNNER_TEMP/tools.tar" cmdline-tools/latest build-tools/36.1.0/{package.xml,aapt,aidl,d8,lib/d8.jar}
+          sha256sum "$RUNNER_TEMP/tools.tar"
       - uses: actions/upload-artifact@v7
         with:
-          name: Drumir-API36
-          path: ${{ runner.temp }}/android36.tar
+          name: Drumir-SDK
+          path: ${{ runner.temp }}/tools.tar
           retention-days: 1
