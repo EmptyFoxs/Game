@@ -6,7 +6,7 @@ on:
     paths:
       - 'drumir/android/**'
       - '.github/checks/drumir-android.py'
-      - '.github/workflows/drumir-emulator.yml'
+
 
 permissions:
   contents: read

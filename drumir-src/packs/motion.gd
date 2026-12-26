@@ -34,7 +34,7 @@ func reset():
 # reverse braking are independent of forward thrust. The exact integrals
 # include the remaining part of a frame after the desired speed is reached.
 const DRIVE:=[.074,.185,.225]
-const STOP:=[.045,.067,.104]
+const STOP:=[.045,.067,.086]
 const SIDE:=[.054,.117,.169]
 
 func _axis(v:float,target:float,rate:float,dt:float)->Vector2:

@@ -166,6 +166,7 @@ func blade_cover():
 	var hp:float=g.hp
 	for i in 4:
 		f.connected=false
+		f.arc25=.63
 		f.blade=PackedVector3Array([g.hero.position+Vector3.UP,g.hero.position+Vector3.UP*1.1])
 		g.incoming_sweep(f,.68)
 		check(f.connected,"hostile strike "+str(i))

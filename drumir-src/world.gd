@@ -2070,9 +2070,11 @@ func step(dt:float):
 		hunts14.tick(dt)
 		return
 	for f in foes:
-		if f.get("road19",false) and not f.active and not f.dead and not watch.sees(f,dt):
-			f.node.pose(dt,"idle",0.)
-			continue
+		if f.get("road19",false) and not f.active and not f.dead:
+			if not watch.sees(f,dt):
+				watch.listen(f,xz(f.node.position),xz(hero.position))
+				f.node.pose(dt,"idle",0.)
+				continue
 		if locals.active and not locals.engage(f,dt):continue
 		if wild.active and not wild.packs.engage(f,dt):continue
 		if (trail.active or wild.active or locals.active) and not f.dead:trail.ai.tick(f,dt)

@@ -106,6 +106,12 @@ func reach(f)->float:
 	if not a.story and f.level>g.town.level()+12:r=minf(r,3.4)
 	return r
 
+func listen(f,p:Vector2,hero:Vector2):
+	var heard:bool=g.state=="run" and not sneaking and p.distance_squared_to(hero)<=36.
+	if not heard:return
+	var turn:=p.direction_to(hero)
+	g.aim(f.node,turn)
+
 func sees(f,dt:float)->bool:
 	var p:Vector2=g.xz(f.node.position)
 	var q:Vector2=g.xz(g.hero.position)
