@@ -1,0 +1,41 @@
+name: Статичные кадры игры для сравнения 0.24
+on:
+  push:
+    branches: [ci/drumir-024-media-52009224072]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  frames:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            .github/checks/lighting
+      - name: Сверить кадры из одного прогона
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "c0bab3bdd61c8c4aa2755c31ac6b345b4cd94dd1"
+          test "$(gh run view 52009224072 --json headSha --jq .headSha)" = "c0bab3bdd61c8c4aa2755c31ac6b345b4cd94dd1"
+          gh run download 52009224072 --pattern "views24-*" -D "$RUNNER_TEMP/frames"
+          mkdir -p drumir/v24
+          for preset in before original retro medium high ultra; do
+            for shot in "$RUNNER_TEMP/frames/views24-$preset"/*-web.webp; do
+              name=$(basename "$shot" -web.webp)
+              cp "$shot" "drumir/v24/$preset-$name.webp"
+            done
+          done
+          sha256sum -c .github/checks/lighting/results24.sha256
+          test "$(ls drumir/v24 | wc -l)" -eq 72
+          git read-tree "c0bab3bdd61c8c4aa2755c31ac6b345b4cd94dd1"
+          git add -f --sparse -- drumir/v24
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "c0bab3bdd61c8c4aa2755c31ac6b345b4cd94dd1" -m 'Verified in-game comparison gallery · 0.24.0')
+          git push origin "$commit:refs/heads/pack/drumir-024-media-52009224072"
