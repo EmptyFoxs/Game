@@ -1,0 +1,53 @@
+name: Проверка публикации «Новый облик Друмира»
+on:
+  push:
+    branches: [ci/drumir-024-public-2ac97816c3da0fa70418bc85895f6e5934298966]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: Проверить тег, статус, публичные страницы, APK и двоичные части
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view drumir-0.24.0 -R EmptyFoxs/Game --json tagName,isDraft,isPrerelease,assets,url > "$RUNNER_TEMP/release.json"
+          jq -e '.isDraft==false and .isPrerelease==false and .tagName=="drumir-0.24.0" and (.assets|length)==1 and .assets[0].size==113456461' "$RUNNER_TEMP/release.json"
+          test "$(gh api repos/EmptyFoxs/Game/git/ref/tags/drumir-0.24.0 --jq '.object.sha')" = '2ac97816c3da0fa70418bc85895f6e5934298966'
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 4 'https://github.com/EmptyFoxs/Game/releases/download/drumir-0.24.0/Echo-Drumir-0.24.0.apk' -o release.apk
+          echo '2f684e1da375b8acba192e46f96be25ac4464d0fa6cedc451514c32cf93a0c39  release.apk' |sha256sum -c
+          python - <<'PY'
+          import urllib.request as net, time, json, hashlib, concurrent.futures
+          base='https://emptyfoxs.github.io/Game/drumir/'
+          def fetch(p,expected=None):
+              for n in range(12):
+                  try:
+                      with net.urlopen(base+p+('?build=0240' if n else ''),timeout=55) as f:
+                          d=f.read()
+                      if not expected or expected in d:return d
+                  except Exception:
+                      if n==11:raise
+                  time.sleep(12)
+              raise ValueError(p)
+          web=fetch('',b'0.24.0')
+          assert b'look.html' in web
+          for path,mark in [('look.html',b'id="range"'),('try-light.html',b'visit24'),('android.html',b'0.24.0'),('launch.js',b'70910764'),('v24/before-hero.webp',b'WEBP'),('v24/ultra-bank.webp',b'WEBP'),('v24/ink.webp',b'WEBP'),('index.wasm',b'\0asm')]:
+              print(path,len(fetch(path,mark)))
+          m=json.loads(fetch('files.js',b'0.24.0').decode().split('const drumirBuild = ')[1].split(';\n')[0])
+          for group in ('android','packs'):
+              a=m[group]
+              result=hashlib.sha256()
+              paths=[group+'/'+a['reuse'].get(str(i),'0.24.0')+'-%02d'%i for i in range(len(a['parts']))]
+              with concurrent.futures.ThreadPoolExecutor(max_workers=4) as t:
+                  for i,b in enumerate(t.map(fetch,paths)):
+                      assert hashlib.sha256(b).hexdigest()==a['parts'][i]
+                      result.update(b)
+              assert result.hexdigest()==a['sha256']
+              print(group,len(paths),a['sha256'])
+          print('PASS 0.24.0 public APK, site, gallery, Web and backup')
+          PY
