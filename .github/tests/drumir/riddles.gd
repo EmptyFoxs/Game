@@ -104,6 +104,17 @@ func begin():
 		h.size = viewport
 		for i in Lock.DATA.size():
 			h.game.trail.index=i
+			# In 0.23, only two of the first twelve seals are on the new
+			# path. A legacy save can still open any of the original 48.
+			var wants_lock:bool=i in [0,7] or i>=12
+			h.game.trail.living.legacy=-1
+			check(h.game.trail.has_seal()==wants_lock,"New seal schedule %d"%i)
+			if not wants_lock:
+				var checkpoint:=ConfigFile.new()
+				checkpoint.set_value("path","quest",i)
+				checkpoint.set_value("path","part",6)
+				h.game.trail.read_save(checkpoint)
+				check(h.game.trail.has_seal() and h.game.trail.step==6,"Legacy seal %d"%i)
 			h.game.trail.seal()
 			var old_saves:int=h.game.saves
 			var commands := ["lock_hint","lock_skip","lock_cancel","lock_reset","lock_hint"]

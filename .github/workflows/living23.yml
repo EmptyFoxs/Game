@@ -2,6 +2,9 @@ name: Эхо Друмира · 0.23 · Предварительная сборк
 on:
   push:
     branches: [feature/drumir-0.23]
+    # Only a game change needs a fresh test APK and its temporary key.
+    paths:
+      - 'drumir-src/**'
   workflow_dispatch:
 
 permissions:
@@ -73,7 +76,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          for suite in armor23 voices23 company23 letters23 city23 living23 regalia profiles lineage road18 chronicle19 trail_save; do
+          for suite in armor23 voices23 company23 letters23 city23 living23 regalia riddles profiles lineage road18 chronicle19 trail_save; do
             timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
               --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -Eq 'ERROR:|^ERROR|FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
