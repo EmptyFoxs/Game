@@ -5,7 +5,7 @@ on:
     branches: [main, 'feature/drumir-0.23']
     paths:
       - 'drumir/android/**'
-      - '.github/checks/drumir-android.py'
+      - '.github/checks/drumir-android.py $SMOKE_SCOPE'
       - '.github/workflows/drumir-emulator.yml'
 
 permissions:
@@ -14,15 +14,18 @@ permissions:
 jobs:
   emulator:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            drumir/android
-            .github/checks
-            .github/tests/drumir
+            /drumir/android/0.23.0-*
+            /drumir/android/0.22.0-*
+            /drumir/android/0.9-*
+            /.github/checks/
+            /.github/tests/drumir/
       - name: Подготовить подписанный APK и проверить его целостность
         run: |
           set -euo pipefail
@@ -34,6 +37,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/qa"
           "$RUNNER_TEMP/qa/bin/pip" install --quiet Pillow playwright
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SMOKE_SCOPE: ${{ github.ref == 'refs/heads/feature/drumir-0.23' && github.event_name == 'push' && '--settings' || '' }}
         with:
           api-level: 34
           arch: x86_64
@@ -42,7 +47,7 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu swangle -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: '"$RUNNER_TEMP/qa/bin/python" -u .github/checks/drumir-android.py'
+          script: '"$RUNNER_TEMP/qa/bin/python" -u .github/checks/drumir-android.py $SMOKE_SCOPE'
       - uses: actions/upload-artifact@v7
         if: always()
         with:

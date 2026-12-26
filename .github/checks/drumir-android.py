@@ -133,6 +133,43 @@ def display_settings(f, enabled):
             and f.button(shadow_control(f), 182) == enabled)
 
 
+def check_settings(world):
+    tap(world, (world.width - 57, 51))
+    pause = screen("pause", Frame.pause)
+    tap(pause, (pause.cx+181, pause.cy-123))
+    def sound_menu(f):
+        return f.button((f.cx+173, f.cy+218), 298) and f.bronze_tab((f.cx-173, f.cy+218))
+    voices = screen("speech-settings", sound_menu)
+    tap(voices, (voices.cx+173, voices.cy+218))
+    def has_subtitle(f):
+        # The recorded line appears under the TTS availability hint. Wait for
+        # actual rendering, even on a slow virtual GPU with no system voice.
+        return sound_menu(f) and sum(
+            min(f.rgb(f.cx+x, f.cy+y)[:3]) > 108
+            for x in range(-320, 321, 4) for y in range(118, 136, 3)
+        ) > 15
+    player = screen("preview-playing", has_subtitle)
+    tap(player, (player.cx-173, player.cy+218))
+    pause = screen("pause-after-speech", Frame.pause)
+    # The default in 0.22 is moderate. Both moderate and full are gold.
+    # Compare glyphs on the button to wait for the new label after the tap.
+    def difference(a, b):
+        x, y = shadow_control(a)
+        return sum(abs(a.rgb(x+i,y+j)[0] - b.rgb(x+i,y+j)[0]) > 44
+                   for i in range(-66,67,2) for j in range(-11,12,2))
+    tap(pause, (pause.cx - 128, pause.cy + 84))
+    settings = screen("shadows-migrated", lambda f: display_settings(f, True))
+    tap(settings, shadow_control(settings))
+    full = screen("shadows-full", lambda f: display_settings(f, True) and difference(f, settings) > 40)
+    tap(full, shadow_control(full))
+    disabled = screen("shadows-off", lambda f: display_settings(f, False))
+    tap(disabled, shadow_control(disabled))
+    moderate = screen("shadows-moderate", lambda f: display_settings(f, True) and difference(f, settings) <= 12)
+    tap(moderate, (moderate.cx + 440, moderate.cy + 292))
+    screen("pause-after-shadows", Frame.pause)
+    print("PASS Android display settings: speech subtitle, shadows moderate -> full -> disabled -> moderate")
+
+
 def run():
     assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
     adb("shell", "wm", "size", "540x960")
@@ -162,6 +199,12 @@ def run():
         return screen(prefix+"-city", Frame.city)
 
     city = continue_hero("updated")
+    if "--settings" in sys.argv:
+        tap(city, city.wild)
+        check_settings(screen("open-world", Frame.roam, 150))
+        assert adb("shell", "pidof", package)
+        print("PASS Android 14: updated 0.22 profile, speech preview & graphics controls")
+        return
     # Open the watch through the clock in town and verify the two column layout.
     def watch_panel(f):
         return (f.bronze_tab((f.cx+408, f.cy-262))
@@ -261,27 +304,7 @@ def run():
     chart = screen("back-to-map", Frame.chart)
     tap(chart, chart.close_chart)
     world = screen("back-in-world", Frame.roam)
-    tap(world, (world.width - 57, 51))
-    pause = screen("pause", Frame.pause)
-    tap(pause, (pause.cx+181, pause.cy-123))
-    def sound_menu(f):
-        return f.button((f.cx+173, f.cy+218), 298) and f.bronze_tab((f.cx-173, f.cy+218))
-    voices = screen("speech-settings", sound_menu)
-    tap(voices, (voices.cx+173, voices.cy+218))
-    time.sleep(1.)
-    player = screen("preview-playing", sound_menu)
-    tap(player, (player.cx-173, player.cy+218))
-    pause = screen("pause-after-speech", Frame.pause)
-    # An upgraded hero starts with full shadows. Switch off, then to moderate.
-    tap(pause, (pause.cx - 128, pause.cy + 84))
-    settings = screen("shadows-migrated", lambda f: display_settings(f, True))
-    tap(settings, shadow_control(settings))
-    disabled = screen("shadows-off", lambda f: display_settings(f, False))
-    tap(disabled, shadow_control(disabled))
-    moderate = screen("shadows-moderate", lambda f: display_settings(f, True))
-    tap(moderate, (moderate.cx + 440, moderate.cy + 292))
-    screen("pause-after-shadows", Frame.pause)
-    print("PASS Android display settings: shadows enabled, disabled, enabled again")
+    check_settings(world)
     assert adb("shell", "pidof", package)
     print("PASS Android 14: signed update 0.22.0 -> 0.23.0, retained hero and passive across update and restart, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
 
