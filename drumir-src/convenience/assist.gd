@@ -17,7 +17,7 @@ func _can_select(f:Dictionary)->bool:
 	if not is_instance_valid(f.node) or f.node.is_queued_for_deletion() or not f.node.is_visible_in_tree():return false
 	var a:Vector2=g.xz(g.hero.position)
 	var b:Vector2=g.xz(f.node.position)
-	return a.distance_squared_to(b)<=RANGE*RANGE and g.clear_path(a,b)
+	return a.distance_squared_to(b)<=RANGE*RANGE and g.clear_path(a,b) and g.elements.props.obstruction(a,b,.055)==null
 
 func current()->Dictionary:
 	if _target.is_empty():return {}

@@ -129,6 +129,8 @@ var gear_return:=""
 var residents=preload("res://residents/neighbors.gd").new()
 var crafting=preload("res://crafting/crafting.gd").new()
 var bag=preload("res://packs/satchel.gd").new()
+const Tempo=preload("res://packs/tempo25.gd")
+var tempo:=Tempo.new()
 var motion=preload("res://packs/motion.gd").new()
 var profiles=preload("res://profiles/roster.gd").new()
 const Crowd21=preload("res://crowds21/flanks.gd")
@@ -1173,6 +1175,10 @@ func action(i:int,axis:=Vector2.ZERO):
 		summon(d)
 		return
 	if state=="dodge":return
+	if siege.active or not in_city:
+		if not tempo.spend(i):
+			note("Выносливость восстанавливается",.8)
+			return
 	cast=false
 	face=d
 	phase=0.
@@ -1190,7 +1196,7 @@ func action(i:int,axis:=Vector2.ZERO):
 		state="dodge"
 		length_sec=.36
 		cooldown[i]=1.04
-		invulnerable=maxf(invulnerable,.29)
+		invulnerable=maxf(invulnerable,.25)
 		sound.play("roll")
 
 func start_hit(weak:=false)->Dictionary:
@@ -1270,6 +1276,10 @@ func blade_sweep(unit,hit:Dictionary,d:Vector2,chain:int,echo:bool,t:float):
 			var amount:float=paths.blade_damage(f,chain,echo,power)
 			amount=relics.blade(hit,f,chain,echo,amount)
 			amount=legacy20.strike(f,amount,echo,hit)
+			var side:Vector2=xz(f.node.position).direction_to(origin)
+			if chain!=2 and f.get("cover25",false) and f.dir.dot(side)>.56 and not echo:
+				motion.load_guard(f,.18)
+				amount*=.76
 			damage_foe(f,amount*(1.24 if gift==0 else 1.),off.normalized(),chain==2,point)
 			paths.stagger(f,chain,echo)
 			if gift==2:hp=minf(max_hp,hp+4.5)
@@ -1410,21 +1420,29 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null,execution:=f
 	impact_time=.075 if strong else .033
 	shake=.105 if strong else .045
 	sound.play("hit")
-	if f.hp<=0:
-		if execution:legacy20.execute()
-		f.dead=true
-		f.clock=0
-		paths.instinct.kill(paths)
-		guild17.fallen()
-		impact.launch(f,dir,strong)
-		if not arena14.active and not hunts14.active and not expedition.active:
-			frontier.kill(f)
-			retinue.fallen(f)
-			realm.fallen(f)
+	if f.hp<=0:remove_foe(f,dir,strong,execution)
+
+func remove_foe(f,dir:Vector2,strong:bool,execution:bool,surrender:=false):
+	if execution:legacy20.execute()
+	f.dead=true
+	f.clock=0.
+	paths.instinct.kill(paths)
+	guild17.fallen()
+	if surrender:
+		f.node.hide()
+	else:impact.launch(f,dir,strong)
+	if not arena14.active and not hunts14.active and not expedition.active:
+		frontier.kill(f)
+		retinue.fallen(f)
+		realm.fallen(f)
 		relics.fallen(f)
-		if wild.active:wild.packs.kill(f)
-		elif locals.active:locals.kill(f)
-		ring(p,1.15,Color("60c5f2"),.53)
+	if wild.active:wild.packs.kill(f)
+	elif locals.active:locals.kill(f)
+	var point:=xz(f.node.position)
+	if surrender:
+		floating.append({"p":point,"text":"Сдался","life":1.4,"color":Color("b5e7ac")})
+	else:
+		ring(point,1.15,Color("60c5f2"),.53)
 		sound.play("death")
 
 func update_hero(dt:float):
@@ -1603,15 +1621,20 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 	if source!=null:incoming=xz(hero.position).direction_to(xz(source.node.position))
 	var guarded:=state=="block" and not smash and face.dot(incoming)>.32
 	if guarded:
-		if phase<=.50 and source!=null:
+		if phase*length_sec<=Tempo.PARRY_WINDOW and source!=null:
 			parry(source)
 			var heavy=source.kind=="boss"
 			source.stun=.62 if heavy else 1.25
 			source.wind=0.0
 			damage_foe(source,44.0+(12.*paths.rank(1) if paths.active()==paths.BASTION else 0.),xz(hero.position).direction_to(xz(source.node.position)),true)
 			return
-		amount=ceilf(amount*.22)
-		sound.play("parry")
+		if tempo.absorb(amount):
+			amount=ceilf(amount*.22)
+			sound.play("parry")
+		else:
+			guarded=false
+			state="idle"
+			note("Защита пробита",.85)
 	hero.react_to_hit(smash,-incoming,guarded)
 	if paths.active()==paths.BASTION:amount*=1.-.04*paths.rank(0)
 	amount=paths.received(amount)*(1.-crafting.armor())*(1.-guild17.mitigation())
@@ -1641,6 +1664,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 		hud.release_all()
 
 func reset_combat():
+	tempo.reset()
 	legacy20.reset()
 	action19.reset()
 	assist.clear()
@@ -1792,6 +1816,7 @@ func windup(f,dir:Vector2):
 	f.wind=f.duration
 	f.connected=false
 	f.blade=PackedVector3Array()
+	f.arc25=0.
 
 func enemy_impact(f):
 	var p:=xz(f.node.position)
@@ -1817,37 +1842,38 @@ func enemy_impact(f):
 # The warning sector marks the outer limit. A moving blade must actually
 # intersect the player's capsule within that sector for direct damage.
 func incoming_sweep(f,t:float):
-	if t<.605 or t>.76:return
-	var blade:PackedVector3Array=f.node.blade_points()
+	var next:PackedVector3Array=f.node.blade_points()
 	var previous:PackedVector3Array=f.blade
-	f.blade=blade
-	if previous.is_empty():return
-	effects.append({"type":"steel","a":previous,"b":blade,"life":.103,"max":.103,"color":Color("ff965a")})
+	var span:=Tempo.sample_span(f.get("arc25",0.),t,Tempo.CLEAVE_BEGIN,Tempo.CLEAVE_END)
+	f.blade=next
+	f.arc25=t
+	if span.x<0. or next.size()!=2 or previous.size()!=2:return
+	var a:=PackedVector3Array([previous[0].lerp(next[0],span.x),previous[1].lerp(next[1],span.x)])
+	var b:=PackedVector3Array([previous[0].lerp(next[0],span.y),previous[1].lerp(next[1],span.y)])
+	effects.append({"type":"steel","a":a,"b":b,"life":.103,"max":.103,"color":Color("ff965a")})
 	if f.connected:return
 	var at:=xz(hero.position)
 	var p:=xz(f.node.position)
 	var off:=at-p
 	if off.length()>f.reach or off.normalized().dot(f.dir)<cos(1.18) or not clear_path(p,at):return
 	var boss:bool=f.kind=="boss"
-	var distance:=.68 if boss else .52
-	var steps:=clampi(ceili(previous[1].distance_to(blade[1])/.10),1,10)
+	var travel:=maxf(a[0].distance_to(b[0]),a[1].distance_to(b[1]))
+	var steps:=clampi(ceili(travel/.065),1,24)
 	for j in range(steps+1):
 		var u:=float(j)/steps
-		var a:=previous[0].lerp(blade[0],u)
-		var b:=previous[1].lerp(blade[1],u)
-		var near:=Geometry2D.get_closest_point_to_segment(at,xz(a),xz(b))
-		if near.distance_to(at)<=distance:
-			f.connected=true
-			var cover=elements.props.obstruction(p,at,.06)
-			if cover!=null:
-				elements.props.hit(cover.item,3 if boss else 1,off.normalized())
-				return
-			take_hit(27. if boss else 15.,f)
-			return
+		var contact_point=blade_contact(a[0].lerp(b[0],u),a[1].lerp(b[1],u),
+			hero.position,.38 if not boss else .48,1.83)
+		if contact_point==null:continue
+		f.connected=true
+		var cover=elements.props.obstruction(p,at,.06)
+		if cover!=null:elements.props.hit(cover.item,3 if boss else 1,off.normalized())
+		else:take_hit(27. if boss else 15.,f)
+		return
 
 func update_foe(f,dt:float):
 	f.clock+=dt
 	if f.dead:
+		if f.get("surrender25",false):return
 		if impact.tumble(f,dt):return
 		if f.clock<1.23:f.node.pose(dt,"dead",minf(f.clock,1))
 		if f.clock>1.48:
@@ -1891,12 +1917,20 @@ func update_foe(f,dt:float):
 		return
 	var reach:=2.25 if boss else (SHOT_RANGE if archer else 1.59)
 	var allowed:bool=clear_path(p,h,.14)
+	# Story fights and hunts own their own survival and reward rules.
+	if trail.active and trail.index==19 and trail.ford.route==3 and trail.kind=="boss" and not boss and not archer:
+		if f.hp<=f.maximum*.18 and boss_enraged and dist<2.6 and allowed and state=="block":
+			f.surrender25=true
+			f.hp=0.
+			remove_foe(f,Vector2.ZERO,false,false,true)
+			return
 	if dist<=reach and f.cool<=0 and allowed and Crowd21.turn(self,f,p,h):
 		f.stride=Vector2.ZERO
 		windup(f,dir)
 		return
 	if wild.active and wild.packs.pursue(f,dt,p,h,reach,allowed):return
 	var walk:=Crowd21.approach(self,f,p,h,reach,allowed,dt)
+	walk=Crowd21.order(self,f,p,h,walk,allowed)
 	var speed:float=3.7 if boss and boss_enraged else (2.92 if boss else f.speed)
 	var request:=walk.limit_length(1)*speed if walk.length_squared()>.0049 else Vector2.ZERO
 	motion.approach(f,request,dir,dt)
@@ -1990,6 +2024,7 @@ func step(dt:float):
 		impact_time-=dt
 		dt*=.19
 	elapsed+=dt
+	tempo.advance(dt,state not in ["attack","dodge","block"])
 	grace-=dt
 	counter_time=maxf(0.,counter_time-dt)
 	for i in cooldown.size():cooldown[i]=maxf(0,cooldown[i]-dt)
@@ -2069,6 +2104,7 @@ func _physics_process(dt:float):
 
 func _process(delta:float):
 	trail.speech.tick()
+	if page==trail.ford.PAGE:trail.ford.tick(trail,delta)
 	if page=="trail_film23":
 		trail.cinema.tick(trail,delta)
 		return

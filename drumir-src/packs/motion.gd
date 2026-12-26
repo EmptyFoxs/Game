@@ -34,7 +34,7 @@ func reset():
 # reverse braking are independent of forward thrust. The exact integrals
 # include the remaining part of a frame after the desired speed is reached.
 const DRIVE:=[.074,.185,.225]
-const STOP:=[.045,.065,.094]
+const STOP:=[.045,.067,.104]
 const SIDE:=[.054,.117,.169]
 
 func _axis(v:float,target:float,rate:float,dt:float)->Vector2:
@@ -69,7 +69,7 @@ func _steer_drive(target:Vector2,surface:int,dt:float)->Vector2:
 		helm=Vector2.ZERO
 		return target
 	var loaded:=smoothstep(.04,1.,g.stable.momentum)
-	var limit:float=lerpf(17.,8.5,loaded) if surface==1 else lerpf(15.,7.8-.8*g.stable.ship,loaded)
+	var limit:float=lerpf(17.,8.2,loaded) if surface==1 else lerpf(15.,7.4-.8*g.stable.ship,loaded)
 	var arc:=limit*dt
 	var sweep:=clampf(helm.angle_to(request),-arc,arc)
 	helm=helm.rotated(sweep).normalized()

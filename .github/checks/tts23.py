@@ -62,15 +62,19 @@ def visibility(raw):
     return struct.pack("<HHI", 3, 8, 8+len(payload))+payload
 
 
+def validate_manifest(data):
+    for item in ("android.intent.action.TTS_SERVICE", "io.github.emptyfoxs.drumir"):
+        if item.encode("utf-16-le") not in data:
+            raise ValueError("Missing offline Drumir package or text-to-speech service")
+    if "android.permission.INTERNET".encode("utf-16-le") in data:
+        raise ValueError("Unexpected Internet permission")
+
+
 if __name__ == "__main__":
     with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(sys.argv[2], "x") as dest:
         for info in source.infolist():
             data = source.read(info)
             if info.filename == "AndroidManifest.xml":
                 data = visibility(data)
-                for item in ("android.intent.action.TTS_SERVICE", "io.github.emptyfoxs.drumir"):
-                    if item.encode("utf-16-le") not in data:
-                        raise ValueError("Invalid offline game manifest")
-                if "android.permission.INTERNET".encode("utf-16-le") in data:
-                    raise ValueError("Unexpected Internet permission")
+                validate_manifest(data)
             dest.writestr(info, data)

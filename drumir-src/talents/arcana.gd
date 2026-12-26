@@ -173,7 +173,7 @@ func starlight(e:Dictionary,low:bool):
 			var angle:=arm*PI+t*6.-u*7.4
 			var q:=foot.lerp(top,u)+_radial(angle)*(.17+.27*bloom+.24*surge)*sin(u*PI)
 			var w:=.088 if charged else .046
-			_ray(prev,q,w,w,CYAN if charged else GOLD,power*.84)
+			_ray(prev,q,w,w,SUN if charged else GOLD,power*.84)
 			prev=q
 	# The eight-pointed compass is fixed to the impact, not to the screen.
 	var radius:=(.52+.86*(1.-pow(1.-t,5.)))*(1.12 if charged else 1.)

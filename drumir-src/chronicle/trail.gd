@@ -32,6 +32,7 @@ func route_name(i:int)->String:
 	return "Цена имени" if i==0 else Story.REGIONS[i+8]
 
 var voyage=preload("res://journeys23/voyage.gd").new()
+var ford=preload("res://ford25/ford.gd").new()
 var imprint=preload("res://imprint24/story.gd").new()
 var cinema=preload("res://cinema23/director.gd").new()
 var speech=preload("res://dub23/reader.gd").new()
@@ -111,6 +112,7 @@ var protection:=false
 func fresh():
 	living.fresh()
 	imprint.fresh()
+	ford.fresh()
 	voyage.fresh()
 	cinema.fresh()
 	speech.stop()
@@ -173,6 +175,7 @@ func read_save(cfg:ConfigFile):
 		if v is int and v in [0,1]:decisions[i]=v
 	living.read_save(cfg)
 	imprint.read_save(cfg)
+	ford.read_save(cfg)
 	voyage.read_save(cfg)
 	cinema.read_save(cfg)
 	restore(clampi(cfg.get_value("chronicle","route",0),0,3))
@@ -184,6 +187,7 @@ func read_save(cfg:ConfigFile):
 func write(cfg:ConfigFile):
 	living.write(cfg)
 	imprint.write(cfg)
+	ford.write(cfg)
 	voyage.write(cfg)
 	cinema.write(cfg)
 	company.write(cfg)
@@ -231,6 +235,7 @@ func back():
 	match g.page:
 		"trail_film23":cinema.skip(self)
 		"trail_imprint24","trail_archive24":imprint.back(self)
+		"trail_ford25":g.panel("trail_notes23" if ford.archive else "")
 		"trail_voyage":voyage.back(self)
 		"trail_dub23":speech.back(self)
 		"trail_company":company.back(self)
@@ -249,6 +254,7 @@ func back():
 func commit_answer(answer:int):
 	if answer not in [0,1] or not active or kind!="meet" or not can_touch() or choice(index)>=0:return
 	if index in [12,13,14,15] and not imprint.solved(index):return
+	if index in [16,17,18,19] and not ford.can_answer(index):return
 	decisions[index]=answer
 	if index<12:living.clues[index]=clampi(voices.clue,0,2)
 	g.panel("")
@@ -258,11 +264,13 @@ func commit_answer(answer:int):
 func meeting():
 	if index in [12,13,14,15]:
 		imprint.enter(self,index)
+	elif index in [16,17,18,19]:ford.enter(self)
 	else:
 		if index<12:voices.enter(self)
 		g.panel("trail_case")
 
 func command(cmd:String)->bool:
+	if ford.command(self,cmd):return true
 	if imprint.command(self,cmd):return true
 	if speech.command(self,cmd) or cinema.command(self,cmd) or voyage.command(self,cmd):return true
 	if g.page=="trail_film23" and cmd=="trail_back":
@@ -409,6 +417,9 @@ func seal(play_final:=true):
 	g.panel("trail_lock")
 
 func draw(h):
+	if g.page==ford.PAGE:
+		ford.draw(self,h)
+		return
 	if g.page in [imprint.PAGE,imprint.FILE]:
 		imprint.draw(self,h)
 		return
@@ -847,6 +858,7 @@ func draw_task(h,y:int):
 		var action:="Поговорить" if kind=="meet" else "Проверить знак № %d"%(nearby+1)
 		if kind=="meet" and index>=12 and Story.EVIDENCE.has(index):action="Осмотреть"
 		if kind=="meet" and index in [12,13,14,15]:action=imprint.NAMES[index-12]
+		if kind=="meet" and index in [16,17,18,19]:action=ford.NAMES[index-16]
 		if kind=="craft":action="Срезать узел"
 		if kind in living.DEVICES:action=LABEL[kind]
 		h.button("trail_use",action,h.size*.5+Vector2(0,93),304,true,60)
@@ -879,7 +891,7 @@ func _task_card(h,color:Color):
 	var plate:=Rect2(22,190,270,82)
 	h.draw_colored_polygon(h.bevel(plate,11),Color("0a1119dc"))
 	h.rim(plate,11,color,h.BRASS)
-	var tip:String=LABEL[kind]
+	var tip:String=LABEL.get(kind,"Подойди к метке")
 	var hint:="Одолей отряд"
 	if kind=="boss":
 		if not g.foes[0].dead:

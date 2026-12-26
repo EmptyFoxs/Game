@@ -111,7 +111,9 @@ func _inside(a:Vector2,b:Vector2,r:float)->bool:
 func _foes(p:Vector2,r:float)->Array:
 	var result:=[]
 	for f in g.foes:
-		if _live(f) and _inside(p,g.xz(f.node.position),r):result.append(f)
+		if not _live(f):continue
+		var at:Vector2=g.xz(f.node.position)
+		if _inside(p,at,r) and props.obstruction(p,at,.04)==null:result.append(f)
 	return result
 
 func _change(q,kind:String,duration:float):

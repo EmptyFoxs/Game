@@ -83,6 +83,19 @@ func stage(answer:int):
 			check(t.choice(t.index)==answer and t.step==start+1,"palace answer committed once")
 			visited+=1
 			return
+		if t.index in [16,17,18,19]:
+			check(g.page=="trail_ford25","ford interaction")
+			if t.index==19 and answer==0:
+				g.command("ford25_arm")
+				t.ford.tick(t,.81)
+				g.command("ford25_parry")
+			else:
+				var key:String={16:"mark",17:"witness",18:"letter_b",19:"flag"}[t.index]
+				g.command("ford25_"+key)
+			g.command("ford25_"+("a" if answer==0 else "b"))
+			check(t.choice(t.index)==answer and t.step==start+1,"ford answer committed")
+			visited+=1
+			return
 		check(g.page=="trail_case","case")
 		if t.index==0 and answer==0:
 			await screen("case",["trail_decide0","trail_decide1","trail_back"])

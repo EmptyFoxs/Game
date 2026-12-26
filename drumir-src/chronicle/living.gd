@@ -16,6 +16,8 @@ func trail_id(t)->int:
 
 func answer(t,i:int,option:int)->Array:
 	if i==1 and lead>0 and new_path(i):return TRAILS[(lead-1)*2+option]
+	if i==19 and t.ford.route in [1,2] and option==1:
+		return ["Снять колокол","escort","Смена вынесла колокол с настила."]
 	return t.Story.JOURNEYS[i].answers[option]
 
 const CASES=[
@@ -97,6 +99,7 @@ func steps(t)->Array:
 	# The length of an accepted chapter is fixed. Outcomes may change the
 	# action ahead of us, never the index of a checkpoint behind us.
 	if t.index in [12,13,14,15]:return t.imprint.road(t)
+	if t.index in [16,17,18,19]:return t.ford.road(t)
 	if not new_path(t.index):return t.Story.JOURNEYS[t.index].steps
 	match t.index:
 		0:return ["rescue","meet","fork","trace"]
@@ -123,6 +126,8 @@ func steps(t)->Array:
 
 func hint(t)->String:
 	if t.index in [12,13,14,15]:return t.imprint.direction(t)
+	var ford_hint:String=t.ford.hint(t)
+	if not ford_hint.is_empty():return ford_hint
 	if not new_path(t.index):return ""
 	if t.kind in DEVICES:return t.LABEL[t.kind]+"   ·   Подойди к метке"
 	if t.step==0:
@@ -316,3 +321,4 @@ func _notes(t,h,c:Vector2):
 	h.button("letters23","Письма",c+Vector2(107,225),201,true,62)
 	if page<2:h.button("note_next23","Дальше",c+Vector2(315,225),188,false,60)
 	elif t.progress(0)>=12:h.button("ink24_file","Оттиск",c+Vector2(315,225),188,false,60)
+	if page==2 and t.progress(0)>=20:h.button("ford25_archive","Право на отбой",c+Vector2(0,293),248,false,54)

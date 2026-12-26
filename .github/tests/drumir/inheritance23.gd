@@ -93,6 +93,28 @@ func run():
 				check(mem.coin==3 and mem.identified==ink.identified and mem.stroke==ink.stroke,"coin and quill")
 				check(mem.entry==watch+2 and mem.asked==ink.asked and mem.record==15,"entry, interviews and petition")
 				check(mem.post(after)==ink.post(copy) and after.living.ending(after)==watch,"previous history unchanged")
+				check(after.ford.route==0 and after.ford.bell==0 and after.ford.guard==0,"old save leaves ford open")
+				check(after.ford.living_witness(after)==(holder==3 or after.choice(13)==1),"prior witness")
+				for outcome in [1,2,3]:
+					after.ford.sign=1
+					after.ford.witness=1 if after.ford.living_witness(after) else 2
+					after.ford.letter=2
+					after.ford.route=outcome
+					after.ford.guard=outcome
+					after.ford.bell=1+posmod(outcome+post,2)
+					after.cinema.seen_mask=(1<<20)-1
+					after.index=20
+					after.write(played)
+					var updated=codec.decode(codec.encode(played))
+					check(updated!=null,"ford transfer")
+					if updated==null:continue
+					var loaded=t.get_script().new()
+					loaded.read_save(updated)
+					check(loaded.ford.route==outcome and loaded.ford.guard==outcome
+						and loaded.ford.bell==after.ford.bell and loaded.ford.letter==2,"ford outcomes persist")
+					check(loaded.letters.status==after.letters.status and loaded.imprint.lamp.custody==holder
+						and loaded.living.ending(loaded)==watch,"prior letters, proof and watch preserved")
+					check(loaded.cinema.seen_mask==(1<<20)-1,"twenty scenes")
 	check(histories.size()==40,"4 guard states x 5 mail outcomes x 2 parties")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
 	g.queue_free()

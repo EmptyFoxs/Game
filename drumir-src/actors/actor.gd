@@ -589,7 +589,10 @@ func _support(i:int,want:Vector3,hip:Vector3,stance:bool,lift:float)->Vector3:
 		if ground_height.is_valid():
 			var ground:float=ground_height.call(Vector2(mark.x,mark.z))
 			var surface:=ground+.119*_space.basis.y.length()
-			if absf(surface-mark.y)<.13:mark.y=surface
+			# Catch a kerb at touchdown without extending the leg past its reach.
+			var corrected:=Vector3(mark.x,surface,mark.z)
+			if absf(surface-mark.y)<.235 and (_inverse*corrected).distance_squared_to(hip)<.866*.866:
+				mark.y=surface
 		_planted[i]=true
 		_swing_time[i]=0.
 	_anchors[i]=mark

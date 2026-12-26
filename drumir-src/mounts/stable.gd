@@ -140,7 +140,8 @@ func cruising(axis:Vector2)->float:
 		speed*=lerpf(.73+.035*riding,1.,corner)
 		if sea:
 			# Look ahead along the course, not sideways when sailing by a cliff.
-			if w.data.land(p+d*3.8) or w.data.land(p+d*1.6):speed*=.72
+			if w.data.land(p+d*3.8):speed*=.86
+			if w.data.land(p+d*1.6):speed*=.84
 		else:
 			var gap:float=p.distance_to(w.center(w.region(p)))
 			speed*=lerpf(.78,1.,smoothstep(7.,17.,gap))

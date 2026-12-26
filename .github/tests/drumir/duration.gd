@@ -103,6 +103,11 @@ func start():
 					for key in script:game.command("ink24_"+key)
 					game.command("ink24_"+("a" if (mission+job)%2==0 else "b"))
 					actions+=script.size()+1
+				if game.page=="trail_ford25":
+					var key:String={16:"mark",17:"witness",18:"letter_b",19:"defend"}[mission]
+					game.command("ford25_"+key)
+					game.command("ford25_"+("a" if (mission+job)%2==0 else "b"))
+					actions+=2
 				if game.page=="trail_case":game.command("trail_decide"+str((mission+job)%2))
 				tick+=1
 				if tick%240==0:await process_frame

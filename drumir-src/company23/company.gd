@@ -81,7 +81,7 @@ func trust(t,i:int)->int:
 		if answer in [0,1]:score+=1 if answer==row[1] else -1
 	var value:=clampi(score,0,2)+int(requests[i]/3)
 	if i==1:
-		value=clampi(value+[0,1,-1,1][t.imprint.lamp.custody],0,4)
+		value=clampi(value+[0,1,-1,1][t.imprint.lamp.custody]-int(t.ford.witness==2),0,4)
 	return value
 
 func _seconds(t,i:int)->float:

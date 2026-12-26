@@ -306,7 +306,7 @@ func _draw() -> void:
 			glow(cam.unproject_position(e.to),43.,arcana.CYAN,flash*.68)
 		elif e.type=="starlight" and not cam.is_position_behind(e.to):
 			var k:=clampf(e.life/e.max,0.,1.)
-			glow(cam.unproject_position(e.to),84.,arcana.CYAN if e.charged else arcana.GOLD,k*k*.62)
+			glow(cam.unproject_position(e.to),84.,arcana.SUN if e.charged else arcana.GOLD,k*k*.62)
 			glow(cam.unproject_position(e.to),32.,PEARL,k)
 	for shot in game.bolts:
 		var head:=project(shot.p,shot.h)

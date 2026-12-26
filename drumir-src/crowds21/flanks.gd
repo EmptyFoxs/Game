@@ -154,3 +154,30 @@ static func approach(g,f:Dictionary,p:Vector2,hero:Vector2,reach:float,clear:boo
 				# A one-person door has no passing lane. Brake in file.
 				run*=smoothstep(r+.41,r+1.05,front)
 	return (run+force.limit_length(.85)).limit_length(1.)
+
+# A spare fighter can screen the archer. Keep this out of siege formations
+# and the pack movement solver, which already own their lanes.
+static func order(g,f:Dictionary,p:Vector2,hero:Vector2,request:Vector2,clear:bool)->Vector2:
+	f.cover25=false
+	if f.kind=="boss" or f.kind=="archer" or f.has("pack") or not clear or g.siege.active:return request
+	var to_hero:=p.direction_to(hero)
+	for pool in g.elements.pools:
+		if pool.kind=="burn" and p.distance_squared_to(pool.p)<pow(pool.r+.38,2.) and _room(g,p,p+p.direction_to(pool.p)*-.78,.33):
+			return -p.direction_to(pool.p)
+	if f.hp<=f.maximum*.25 and p.distance_to(hero)<2.6:
+		var retreat:=-to_hero
+		if _room(g,p,p+retreat*.65,.35):return retreat*.72
+	if g.state=="block" and to_hero.dot(-g.face)>.44 and p.distance_to(hero)<2.65:
+		var arc:=_pass(g,f,p,to_hero,-1.,.35)
+		if not arc.is_zero_approx():return (arc*.78+to_hero*.31).limit_length()
+	if f.kind!="knight" or f.cool<=.3 or p.distance_to(hero)<2.1:return request
+	for ally in g.foes:
+		if ally.kind!="archer" or not _present(ally) or ally.wind<=0.:continue
+		var shooter:Vector2=g.xz(ally.node.position)
+		if shooter.distance_squared_to(p)>8.4:continue
+		var seam:=shooter.lerp(hero,.33)+shooter.direction_to(hero).orthogonal()*.82
+		if seam.distance_to(hero)<1.95 or not _room(g,p,seam,.35):continue
+		f.cover25=true
+		f.dir=to_hero
+		return p.direction_to(seam)*clampf(p.distance_to(seam),0.,.82)
+	return request

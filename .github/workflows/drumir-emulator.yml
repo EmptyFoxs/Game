@@ -2,7 +2,7 @@ name: Эхо Друмира · Проверка APK на Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/drumir-0.24']
+    branches: [main, 'feature/drumir-0.25']
     paths:
       - 'drumir/android/**'
       - '.github/checks/drumir-android.py'

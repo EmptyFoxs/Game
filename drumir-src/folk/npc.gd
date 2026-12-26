@@ -140,7 +140,7 @@ func _process(dt: float) -> void:
     var travel:=distance if _walk else 0.
     # Walk backwards when yielding to the player. On a pivot the soles
     # lift with the turn but the swing must not extend along the street.
-    var pivot:=absf(turn)*.63
+    var pivot:=absf(turn)*lerpf(.54,.72,absf(_across))
     # In a tight turn most of the stride is angular. Shorten the reach
     # in the direction of travel so the outside boot can come around.
     var direction:=local/maxf(pivot,travel) if travel>0. else Vector2.ZERO

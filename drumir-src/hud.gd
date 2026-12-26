@@ -841,6 +841,12 @@ func battle():
 	words(hero_name,Vector2(99,38),name_px,IVORY,TITLE,0.0)
 	words("%d / %d"%[ceili(maxf(game.hp,0)),game.max_hp],Vector2(316,40),16,IVORY,BODY,1.0)
 	var y:=114
+	if game.tempo.stamina<99.9:
+		var meter:=Rect2(91,117,138,5)
+		draw_rect(meter,Color("44514e"))
+		meter.size.x*=game.tempo.stamina/game.tempo.CAPACITY
+		draw_rect(meter,Color("aad7a5"))
+		y+=17
 	if game.build.job==1 or game.paths.equipped(0):
 		draw_rect(Rect2(91,83,220,10),Color("181726"))
 		grad(Rect2(91,83,220*game.mana/game.max_mana,10),Color("5279c4"),Color("91dfff"))

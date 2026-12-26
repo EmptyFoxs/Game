@@ -206,6 +206,7 @@ func _conclusion(h, c: Vector2, complete: bool):
 	var lines: Array = ["На рассвете Ива сама выводит своё имя в книге дозора.", "Твоя тень отпускает камень. Теперь за стеной тихо."] if complete and t.route==0 else q.end
 	if not complete and t.living.new_path(t.index):
 		lines=t.living.wrap_up(t,lines)
+	if not complete and t.index==19 and t.ford.bell>0:lines=t.ford.outcome()
 	if not complete and t.index==15 and t.imprint.entry:
 		lines=["Из лат Эрда выпала береста. На ней дорога в Зелёный лес.",t.imprint.result(t,15)]
 	if complete and t.route==0 and t.ending()>=0:
