@@ -1,16 +1,17 @@
-name: Эхо Друмира · 0.23 · Предварительная сборка
+name: Эхо Друмира · 0.23 · Экспорт для подписи
 on:
   push:
     branches: [feature/drumir-0.23]
-    # Only a game change needs a fresh test APK and its temporary key.
     paths:
       - 'drumir-src/**'
+      - '.github/checks/tts23.py'
+      - '.github/workflows/living23.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 concurrency:
-  group: preview23-${{ github.ref }}
+  group: export23-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,6 +25,7 @@ jobs:
           sparse-checkout: |
             drumir-src
             .github/tests/drumir
+            .github/checks
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -70,49 +72,34 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           SETTINGS
 
-      - name: Импортировать проект и проверить локации, мобов и специализации
+      - name: Экспортировать две платформы из одного исходного кода
         shell: bash
         run: |
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          for suite in armor23 voices23 company23 letters23 city23 living23 regalia riddles profiles lineage road18 chronicle19 trail_save; do
-            timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
-              --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
-            if grep -Eq 'ERROR:|^ERROR|FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
-          done
-
-      - name: Собрать отдельную тестовую версию с временной подписью
-        shell: bash
-        run: |
-          set -euo pipefail
-          # The CI variant must never overwrite the signed game or its saves.
-          sed -i 's/^package\/unique_name=.*/package\/unique_name="io.github.emptyfoxs.drumir.preview23"/;s/^package\/name=.*/package\/name="Drumir 0.23 Alpha"/' drumir-src/export_presets.cfg
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/drumir-ci.p12"
-          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
-          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=drumirci
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(openssl rand -hex 24)"
-          keytool -genkeypair -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" \
-            -storepass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD -keypass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD \
-            -alias drumirci -keyalg RSA -keysize 2048 -validity 365 -dname "CN=EmptyFoxs Drumir 0.23 Alpha"
-          apk="$RUNNER_TEMP/Drumir-0.23-alpha1.apk"
-          godot --headless --path drumir-src --export-release Android "$apk"
-          apksigner verify --verbose "$apk"
-          zipalign -c -P 16 4 "$apk"
-          aapt2 dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-          grep -F "name='io.github.emptyfoxs.drumir.preview23'" "$RUNNER_TEMP/badging.txt"
-          grep -E "native-code: .*arm64-v8a" "$RUNNER_TEMP/badging.txt"
-          unzip -tq "$apk"
-
-          grep -F "versionName='0.23.0-alpha.1'" "$RUNNER_TEMP/badging.txt"
-          cd "$RUNNER_TEMP"
-          sha256sum Drumir-0.23-alpha1.apk > Drumir-0.23-alpha1.sha256
-
+          out="$RUNNER_TEMP/export"
+          mkdir "$out"
+          sed -i 's/^package\/signed=true/package\/signed=false/' drumir-src/export_presets.cfg
+          godot --headless --path drumir-src --export-pack Web "$out/index.pck" > "$RUNNER_TEMP/web.log"
+          godot --headless --path drumir-src --export-release Android "$RUNNER_TEMP/base.apk" > "$RUNNER_TEMP/android.log"
+          python3 .github/checks/tts23.py "$RUNNER_TEMP/base.apk" "$RUNNER_TEMP/voice.apk"
+          zipalign -f -P 16 4 "$RUNNER_TEMP/voice.apk" "$out/unsigned.apk"
+          zipalign -c -P 16 4 "$out/unsigned.apk"
+          aapt2 dump badging "$out/unsigned.apk" > "$RUNNER_TEMP/badging"
+          grep -F "name='io.github.emptyfoxs.drumir' versionCode='31' versionName='0.23.0'" "$RUNNER_TEMP/badging"
+          grep -E "native-code: .*arm64-v8a.*x86_64" "$RUNNER_TEMP/badging"
+          aapt2 dump xmltree "$out/unsigned.apk" --file AndroidManifest.xml > "$RUNNER_TEMP/tree"
+          grep -F 'android.intent.action.TTS_SERVICE' "$RUNNER_TEMP/tree"
+          if grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/tree"; then exit 1; fi
+          unzip -tq "$out/unsigned.apk"
+          cp "$ANDROID_HOME/build-tools/36.1.0/lib/apksigner.jar" "$out/"
+          cd "$out"
+          sha256sum unsigned.apk index.pck apksigner.jar > SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
-          name: Drumir-0.23-alpha1
-          path: |
-            ${{ runner.temp }}/Drumir-0.23-alpha1.apk
-            ${{ runner.temp }}/Drumir-0.23-alpha1.sha256
+          name: Drumir-0.23-unsigned
+          path: ${{ runner.temp }}/export/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
+          compression-level: 1

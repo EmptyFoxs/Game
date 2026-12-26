@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Эхо · Друмир"
-config/version="0.23.0-alpha.1"
+config/version="0.23.0"
 run/main_scene="res://world.tscn"
 config/features=PackedStringArray("4.8","Mobile")
 run/max_fps=60
@@ -10,6 +10,9 @@ config/icon="res://icon.png"
 boot_splash/bg_color=Color(0.03,0.05,0.07,1)
 boot_splash/image="res://icon.png"
 boot_splash/fullsize=false
+
+[audio]
+general/text_to_speech=true
 
 [display]
 window/size/viewport_width=1280
