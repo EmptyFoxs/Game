@@ -21,32 +21,15 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /drumir/android/0.23.0-00
             /drumir/android/0.23.0-01
             /drumir/android/0.23.0-02
             /drumir/android/0.23.0-03
             /drumir/android/0.23.0-04
-            /drumir/android/0.23.0-05
             /drumir/android/0.23.0-06
             /drumir/android/0.23.0-07
             /drumir/android/0.23.0-08
             /drumir/android/0.23.0-09
             /drumir/android/0.23.0-10
-            /drumir/android/0.23.0-11
-            /drumir/android/0.23.0-12
-            /drumir/android/0.23.0-13
-            /drumir/android/0.23.0-14
-            /drumir/android/0.23.0-15
-            /drumir/android/0.23.0-16
-            /drumir/android/0.23.0-17
-            /drumir/android/0.23.0-18
-            /drumir/android/0.23.0-19
-            /drumir/android/0.23.0-20
-            /drumir/android/0.23.0-21
-            /drumir/android/0.23.0-22
-            /drumir/android/0.23.0-23
-            /drumir/android/0.23.0-24
-            /drumir/android/0.23.0-25
             /drumir/android/0.24.0-00
             /drumir/android/0.24.0-05
             /drumir/android/0.24.0-11
@@ -64,15 +47,32 @@ jobs:
             /drumir/android/0.24.0-23
             /drumir/android/0.24.0-24
             /drumir/android/0.24.0-25
+            /drumir/android/0.25.0-00
+            /drumir/android/0.25.0-05
+            /drumir/android/0.25.0-11
+            /drumir/android/0.25.0-12
+            /drumir/android/0.25.0-13
+            /drumir/android/0.25.0-14
+            /drumir/android/0.25.0-15
+            /drumir/android/0.25.0-16
+            /drumir/android/0.25.0-17
+            /drumir/android/0.25.0-18
+            /drumir/android/0.25.0-19
+            /drumir/android/0.25.0-20
+            /drumir/android/0.25.0-21
+            /drumir/android/0.25.0-22
+            /drumir/android/0.25.0-23
+            /drumir/android/0.25.0-24
+            /drumir/android/0.25.0-25
             /.github/checks/
             /.github/tests/drumir/
       - name: Подготовить подписанный APK и проверить его целостность
         run: |
           set -euo pipefail
-          cat drumir/android/{0.23.0-00,0.23.0-01,0.23.0-02,0.23.0-03,0.23.0-04,0.23.0-05,0.23.0-06,0.23.0-07,0.23.0-08,0.23.0-09,0.23.0-10,0.23.0-11,0.23.0-12,0.23.0-13,0.23.0-14,0.23.0-15,0.23.0-16,0.23.0-17,0.23.0-18,0.23.0-19,0.23.0-20,0.23.0-21,0.23.0-22,0.23.0-23,0.23.0-24,0.23.0-25} > previous.apk
-          echo "e45c1e95d113291931bcd4aed269d5fd50e9745609e18854578a7623d4b75190  previous.apk" | sha256sum --check
-          cat drumir/android/{0.24.0-00,0.23.0-01,0.23.0-02,0.23.0-03,0.23.0-04,0.24.0-05,0.23.0-06,0.23.0-07,0.23.0-08,0.23.0-09,0.23.0-10,0.24.0-11,0.24.0-12,0.24.0-13,0.24.0-14,0.24.0-15,0.24.0-16,0.24.0-17,0.24.0-18,0.24.0-19,0.24.0-20,0.24.0-21,0.24.0-22,0.24.0-23,0.24.0-24,0.24.0-25} > game.apk
-          echo "2f684e1da375b8acba192e46f96be25ac4464d0fa6cedc451514c32cf93a0c39  game.apk" | sha256sum --check
+          cat drumir/android/{0.24.0-00,0.23.0-01,0.23.0-02,0.23.0-03,0.23.0-04,0.24.0-05,0.23.0-06,0.23.0-07,0.23.0-08,0.23.0-09,0.23.0-10,0.24.0-11,0.24.0-12,0.24.0-13,0.24.0-14,0.24.0-15,0.24.0-16,0.24.0-17,0.24.0-18,0.24.0-19,0.24.0-20,0.24.0-21,0.24.0-22,0.24.0-23,0.24.0-24,0.24.0-25} > previous.apk
+          echo "2f684e1da375b8acba192e46f96be25ac4464d0fa6cedc451514c32cf93a0c39  previous.apk" | sha256sum --check
+          cat drumir/android/{0.25.0-00,0.23.0-01,0.23.0-02,0.23.0-03,0.23.0-04,0.25.0-05,0.23.0-06,0.23.0-07,0.23.0-08,0.23.0-09,0.23.0-10,0.25.0-11,0.25.0-12,0.25.0-13,0.25.0-14,0.25.0-15,0.25.0-16,0.25.0-17,0.25.0-18,0.25.0-19,0.25.0-20,0.25.0-21,0.25.0-22,0.25.0-23,0.25.0-24,0.25.0-25} > game.apk
+          echo "16a068e5c72287e4af9fe7bad5e98a71deffcafc4ec3c44fd3b53e6f296c5d1a  game.apk" | sha256sum --check
           sudo chown "$(id -un)" /dev/kvm
           python3 -m venv "$RUNNER_TEMP/qa"
           "$RUNNER_TEMP/qa/bin/pip" install --quiet Pillow playwright

@@ -1,6 +1,6 @@
 # Эхо Друмира · План 0.23–0.27
 
-Редакция от 27 декабря 2026 года. [Стабильная версия 0.24.0](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.24.0) · [Кадры до и после](https://emptyfoxs.github.io/Game/drumir/look.html) · [Голоса](https://emptyfoxs.github.io/Game/drumir/living.html)
+Редакция от 27 декабря 2026 года. [Стабильная версия 0.25.0](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.25.0) · [Право на отбой](https://emptyfoxs.github.io/Game/drumir/legends.html#ford) · [Кадры до и после](https://emptyfoxs.github.io/Game/drumir/look.html) · [Голоса](https://emptyfoxs.github.io/Game/drumir/living.html)
 
 | Версия | Что должен почувствовать игрок | Как проверить |
 |---|---|---|

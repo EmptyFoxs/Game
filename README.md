@@ -1,6 +1,6 @@
 # Игры
 
-[Эхо Друмира 0.24.0 · Новый облик Друмира](https://emptyfoxs.github.io/Game/drumir/look.html) · [Играть](https://emptyfoxs.github.io/Game/drumir/) · [Android](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.24.0)
+[Эхо Друмира 0.25.0 · Цена войны](https://emptyfoxs.github.io/Game/drumir/legends.html#ford) · [Играть](https://emptyfoxs.github.io/Game/drumir/) · [Android](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.25.0)
 
 [Эхо Друмира · План обновлений 0.23–0.27 и ход разработки](DRUMIR_ROADMAP.md)
 

@@ -33,7 +33,7 @@ progress{width:100%;margin-top:13px;accent-color:var(--gold)}
 @media(orientation:landscape) and (max-width:560px){.setup{grid-template-columns:repeat(2,minmax(0,1fr))}select{min-height:44px}}
 @media(max-width:410px){.setup{grid-template-columns:minmax(0,1fr)}}
 </style></head>
-<body><main id="intro"><section><header><a href="look.html">← К сравнению</a><a href="./">К игре · 0.24.0 →</a></header>
+<body><main id="intro"><section><header><a href="look.html">← К сравнению</a><a href="./">К игре · 0.25.0 →</a></header>
 <h1>Пройтись по Друмиру</h1>
 <p>Проверь освещение в движении. Для смены режима во время игры открой <b>Пауза → Экран и управление</b>. Здесь у тебя временный герой. После закрытия страницы прогресс пробы исчезнет. Основное сохранение останется у тебя.</p>
 <div class="setup">
@@ -48,7 +48,7 @@ progress{width:100%;margin-top:13px;accent-color:var(--gold)}
 <button id="start">Запустить в 3D</button><progress id="meter" value="0" max="100" hidden></progress>
 <p id="msg" role="status">Первая загрузка занимает около 100 МБ. На телефоне поверни экран горизонтально. Чтобы выбрать другое место, обнови страницу.</p>
 </section></main><canvas id="canvas" tabindex="0" aria-label="Эхо Друмира, проба графики"></canvas>
-<script src="index.js"></script><script src="files.js?v=0240"></script>
+<script src="index.js"></script><script src="files.js?v=0250"></script>
 <script>
 const el=id=>document.getElementById(id),button=el('start'),msg=el('msg'),bar=el('meter'),place=el('place');
 const params=new URLSearchParams(location.search);

@@ -1,4 +1,4 @@
-"""Create a 0.23.0 hero and verify the hero and equipped passive survive the in-place update."""
+"""Create a 0.24.0 hero and verify the hero and equipped passive survive the in-place update."""
 from pathlib import Path
 import subprocess
 import sys
@@ -201,10 +201,10 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 31)
+    install_and_launch("previous.apk", 32)
     create_hero("previous")
     # Check the existing hero without clearing application data.
-    install_and_launch("game.apk", 32)
+    install_and_launch("game.apk", 33)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -323,7 +323,7 @@ def run():
     world = screen("back-in-world", Frame.roam)
     check_settings(world)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.23.0 -> 0.24.0, retained hero and passive across update and restart, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.24.0 -> 0.25.0, retained hero and passive across update and restart, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
 
 
 if __name__ == "__main__":
