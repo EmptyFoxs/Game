@@ -1,4 +1,4 @@
-"""Create a 0.21.0 hero and verify the hero and equipped passive survive the in-place update."""
+"""Create a 0.22.0 hero and verify the hero and equipped passive survive the in-place update."""
 from pathlib import Path
 import subprocess
 import sys
@@ -147,10 +147,10 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 29)
+    install_and_launch("previous.apk", 30)
     create_hero("previous")
     # Check the existing hero without clearing application data.
-    install_and_launch("game.apk", 30)
+    install_and_launch("game.apk", 31)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -263,6 +263,15 @@ def run():
     world = screen("back-in-world", Frame.roam)
     tap(world, (world.width - 57, 51))
     pause = screen("pause", Frame.pause)
+    tap(pause, (pause.cx+181, pause.cy-123))
+    def sound_menu(f):
+        return f.button((f.cx+173, f.cy+218), 298) and f.bronze_tab((f.cx-173, f.cy+218))
+    voices = screen("speech-settings", sound_menu)
+    tap(voices, (voices.cx+173, voices.cy+218))
+    time.sleep(1.)
+    player = screen("preview-playing", sound_menu)
+    tap(player, (player.cx-173, player.cy+218))
+    pause = screen("pause-after-speech", Frame.pause)
     # An upgraded hero starts with full shadows. Switch off, then to moderate.
     tap(pause, (pause.cx - 128, pause.cy + 84))
     settings = screen("shadows-migrated", lambda f: display_settings(f, True))
@@ -274,7 +283,7 @@ def run():
     screen("pause-after-shadows", Frame.pause)
     print("PASS Android display settings: shadows enabled, disabled, enabled again")
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.21.0 -> 0.22.0, retained hero and passive across update and restart, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
+    print("PASS Android 14: signed update 0.22.0 -> 0.23.0, retained hero and passive across update and restart, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
 
 
 if __name__ == "__main__":

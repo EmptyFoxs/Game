@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#091112">
+<meta name="description" content="Живые истории в «Эхе Друмира» 0.23. Послушай Миру и Мастера, расспроси свидетеля и загляни в районы новой кампании.">
+<title>Живые истории · Эхо Друмира 0.23</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#fff3dd;--ink:#091112;--gold:#ecc286;--soft:#b6c8c4;--mint:#91decb;--rule:#b7976157;--serif:Georgia,"Times New Roman",serif}
+body{margin:0;color:var(--paper);background:radial-gradient(ellipse 80% 650px at 74% 0,#24403999,transparent 85%),var(--ink);font:16px/1.65 system-ui,sans-serif}
+header,main,footer{width:min(1190px,91%);margin:auto}
+p,h1,h2,h3,figure,blockquote{margin:0}
+h1,h2,h3,blockquote,.brand{font-family:var(--serif);font-weight:400;text-wrap:balance}
+h1,h2{letter-spacing:-.037em}
+h1{font-size:clamp(75px,8.1vw,116px);line-height:.88;margin:.19em 0 .29em}
+h1 em{color:var(--gold);font-weight:400}
+h2{font-size:clamp(36px,4.2vw,56px);line-height:1.04;margin:12px 0 20px}
+h3{font-size:clamp(23px,2.3vw,30px);line-height:1.15}
+p{color:var(--soft);text-wrap:pretty}
+strong{color:var(--paper);font-weight:600}
+a,button,input,summary{touch-action:manipulation}
+button,a{font:inherit;color:inherit}
+a{text-decoration:none}
+button{background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--mint);outline-offset:5px}
+[hidden]{display:none!important}
+svg{width:21px;height:21px;flex:none;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+header,header a,nav,.links,.btn,.eyebrow,.controls,.track,footer,footer a{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:18px}
+header{min-height:76px;border-bottom:1px solid var(--rule)}
+header a,footer a{min-height:44px;color:var(--gold);gap:10px}
+header a:hover,footer a:hover,summary:hover,.again:hover{color:#fff3cb}
+.brand{font-size:24px;letter-spacing:-.02em;color:#f1ddba}
+.brand svg{width:32px;height:38px;color:var(--gold)}
+nav{gap:clamp(12px,3vw,36px);font-size:14px}
+nav svg{width:16px}
+nav a:last-child{padding-left:clamp(12px,3vw,36px);position:relative}
+nav a:last-child:before{content:"";position:absolute;left:0;height:18px;border-left:1px solid var(--rule)}
+.intro,.story,.start{display:grid;align-items:center;gap:6%}
+.intro{grid-template-columns:35fr 59fr;padding:clamp(40px,5vw,75px) 0}
+.eyebrow,.by{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.17em;color:var(--gold);line-height:1.6}
+.eyebrow{gap:12px}
+.eyebrow:before,.divider i,.places figcaption:before{content:"";width:6px;height:6px;flex:none;transform:rotate(45deg);background:var(--gold)}
+.lead{font-size:clamp(16px,1.38vw,19px);line-height:1.6;max-width:41ch}
+.links{gap:13px;margin-top:26px;flex-wrap:wrap}
+.btn{border:1px solid var(--rule);border-radius:4px;min-height:50px;padding:10px 22px;justify-content:center;gap:10px;color:var(--gold);font-size:15px;font-weight:600}
+.btn:hover,.choices button:hover{border-color:var(--gold);background:#eac0820c}
+.primary{color:#191812;background:linear-gradient(120deg,#f1d39f,#e7b877);border-color:transparent}
+.primary:hover{background:#ffdb9f}
+.primary svg{width:16px;fill:currentColor;stroke:none}
+.screen{position:relative;aspect-ratio:2.57;isolation:isolate;overflow:hidden;background:#172320}
+.screen img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:center 43%}
+.screen:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 38px #030b0c99;pointer-events:none}
+.player,.still{border:1px solid #bc955ea1;box-shadow:0 23px 54px #03090aa1;background:#0b1517}
+.player{min-width:0}
+.player figcaption{padding:19px clamp(17px,2.1vw,30px) 21px;background:linear-gradient(105deg,#18282a,#101d1f)}
+.controls{gap:17px}
+.play{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;flex:none;background:var(--gold);color:var(--ink)}
+.play svg{width:23px;height:23px;fill:currentColor;stroke:none}
+.play:hover{background:#ffe3aa}
+.transport{flex:1;min-width:0}
+.track{justify-content:space-between;gap:6px;font-size:14px;line-height:1.5}
+.track span:first-child{font-weight:600}
+.time{font-size:12px;font-variant-numeric:tabular-nums;color:var(--soft);white-space:nowrap}
+#seek{--played:0%;appearance:none;-webkit-appearance:none;width:100%;margin:1px 0 0;display:block;height:26px;background:linear-gradient(to right,var(--gold) 0 var(--played),#49605b var(--played) 100%) center/100% 3px no-repeat;cursor:pointer}
+#seek::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border:0;border-radius:50%;background:var(--gold)}
+#seek::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--gold)}
+#seek:disabled{opacity:.6}
+.line{border-top:1px solid #78968f35;margin-top:13px;padding-top:13px;display:flex;align-items:baseline;gap:12px;min-height:71px}
+.by{color:var(--mint);font-size:10px}
+#phrase{font:italic clamp(19px,1.62vw,23px)/1.3 var(--serif);color:var(--paper)}
+audio{display:block;width:100%}
+details{font-size:13px}
+summary,.again{cursor:pointer;color:var(--gold)}
+details p{margin-top:8px}
+.divider{display:flex;align-items:center;gap:17px}
+.divider:before,.divider:after{content:"";height:1px;flex:1;background:var(--rule)}
+.divider i{outline:1px solid var(--rule);outline-offset:4px}
+.story{grid-template-columns:49fr 45fr;padding:clamp(46px,6vw,85px) 0}
+.still figcaption{font:italic clamp(22px,2.2vw,30px)/1.3 var(--serif);padding:20px 24px;text-align:center}
+.still .by{display:block;font:600 11px/1.6 system-ui,sans-serif;letter-spacing:.16em;margin:10px auto 0}
+.story p+p{margin-top:15px}
+.inquiry{padding:32px clamp(20px,4vw,60px);border-block:1px solid var(--rule);display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;background:radial-gradient(ellipse at left,#27403970,transparent 90%)}
+.inquiry h3{margin:8px 0 11px}
+.inquiry p{font-size:15px}
+.choices{display:grid;gap:10px}
+.choices button{text-align:left;font-size:15px;line-height:1.5;min-height:50px;border:1px solid #c8a97470;border-radius:3px;color:#efd5a8;padding:11px 16px;display:flex;gap:15px;align-items:center}
+.choices button:before{content:"";border:1px solid currentColor;width:6px;height:6px;flex:none;transform:rotate(45deg)}
+.again{font-size:14px;min-height:44px}
+#reply{color:var(--paper)}
+.areas{margin:clamp(54px,7vw,98px) 0}
+.areas>p{max-width:78ch}
+.places{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.3vw,34px);margin:30px 0}
+.places img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--rule)}
+.places figcaption{display:flex;align-items:center;gap:12px;font:26px/1.3 var(--serif);color:var(--gold);margin:16px 0 7px}
+.places p{font-size:15px;line-height:1.6}
+.start{grid-template-columns:1fr 1fr;margin:clamp(40px,5vw,66px) 0}
+.start p+p{margin-top:15px}
+footer{border-top:1px solid var(--rule);font-size:14px;padding:14px 0 30px;color:var(--soft)}
+@media(max-width:980px){
+.intro{grid-template-columns:38fr 58fr;gap:4%}
+.btn{padding:10px 16px}
+h1{font-size:clamp(63px,8vw,82px)}
+.line{min-height:93px}
+.story{gap:5%;grid-template-columns:1fr 1fr}
+.places figcaption{font-size:22px}
+}
+@media(max-width:800px){
+header{min-height:62px}
+.brand{font-size:21px}
+.brand svg{height:32px;width:26px}
+.intro,.story,.start,.inquiry{grid-template-columns:1fr;gap:25px}
+.intro{padding:32px 0 38px}
+h1{font-size:clamp(44px,8.5vw,65px);margin:.3em 0 .35em}
+h1 br{display:none}
+.links{margin-top:18px}
+.lead{max-width:58ch}
+.line{min-height:73px}
+.story{padding:40px 0}
+.still{order:2}
+.still figcaption{padding:16px}
+.places{grid-template-columns:1fr;gap:28px}
+.places figure{display:grid;grid-template-columns:42fr 54fr;align-items:start;gap:0 4%}
+.places img{grid-row:1/3}
+.places figcaption{margin:0}
+.inquiry{gap:16px}
+.start{gap:20px}
+}
+@media(max-width:550px){
+header{gap:4px}
+header a{gap:7px}
+.brand{font-size:19px}
+nav a:not(:last-child),nav a:last-child:before{display:none}
+nav a:last-child{padding:0 2px;min-width:44px}
+.intro{gap:22px;padding:26px 0 32px}
+h1{font-size:clamp(36px,10.7vw,59px)}
+.eyebrow{font-size:10px;gap:10px;letter-spacing:.145em}
+p,.lead{font-size:15px}
+.links{gap:10px;flex-wrap:nowrap}
+.btn{padding-inline:12px;font-size:14px;min-height:46px;flex:1;white-space:nowrap}
+.player figcaption{padding:13px 14px}
+.controls{gap:12px}
+.play{height:45px;width:45px}
+.line{display:block;min-height:92px;padding-top:9px;margin-top:8px}
+.by{display:block;margin-bottom:3px}
+.track{font-size:13px}
+.time{font-size:11px}
+h2{font-size:35px;margin-bottom:16px}
+.still figcaption{font-size:21px}
+.places figure{display:block}
+.places figcaption{margin:12px 0 5px;font-size:25px}
+.areas{margin:40px 0}
+.inquiry{padding:20px 16px}
+footer{flex-wrap:wrap;gap:0;padding-top:20px;font-size:13px}
+}
+@media(max-width:350px){.btn{padding-inline:8px} .track span:first-child{font-size:12px} .time{font-size:10px} .links{gap:6px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><svg viewBox="0 0 36 42" aria-hidden="true"><path d="M18 1 32 19 18 41 4 19Z M18 6 22 18 31 19 22 21 18 35 14 21 5 19 14 18Z M18 12v16"/></svg>Эхо Друмира</a>
+  <nav aria-label="Навигация"><a href="#voices">Голоса</a><a href="#areas">Вылазки</a><a href="light.html">Графика</a><a href="./">Играть <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></nav>
+</header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <div>
+      <div class="eyebrow">Обновление 0.23 · Цена имени</div>
+      <h1 id="title">Живые <br><em>истории</em></h1>
+      <p class="lead">Мира пропала. Из трубы за завалом доносится её голос. Мастер семь раз ударяет молотком. Восьмой удар приходит снизу.</p>
+      <div class="links">
+        <a class="btn primary" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 12 5 21Z"/></svg>Играть</a>
+        <a class="btn" href="android.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Для Android</a>
+      </div>
+    </div>
+    <figure id="voices" class="player">
+      <div class="screen"><img src="v23/gate.webp" width="1280" height="720" fetchpriority="high" alt="Мастер удерживает балку над завалом. Гнол Мел прислушивается к голосу из трубы."></div>
+      <figcaption>
+        <audio controls preload="metadata" id="voice" src="v23/scene.mp3" aria-label="Сцена «За завалом»"><a href="v23/scene.mp3">Послушать первую сцену</a></audio>
+        <div class="controls" id="controls" hidden>
+          <button class="play" id="play" aria-label="Слушать первую сцену" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="symbol" d="M6 3 21 12 6 21Z"/></svg></button>
+          <div class="transport">
+            <div class="track"><span>Сцена «За завалом»</span><span class="time" id="clock">0:00 / 0:11</span></div>
+            <input id="seek" type="range" min="0" step="0.05" max="11.49" value="0" aria-label="Позиция в записи" disabled>
+          </div>
+        </div>
+        <div class="line"><span class="by" id="who">Мастер</span><span id="phrase">Отойдите от рельсов! Сейчас ещё раз пойдёт.</span></div>
+        <details><summary>Текст сцены</summary>
+          <p><strong>Мастер.</strong> Отойдите от рельсов! Сейчас ещё раз пойдёт.</p>
+          <p><strong>Мира.</strong> Если слышишь меня, стукни восемь раз.</p>
+          <p><strong>Мастер.</strong> Семь. Восьмой удар пришёл снизу. Кто там живой?</p>
+        </details>
+        <p id="unavailable" role="status" hidden>Не удалось воспроизвести запись. <a href="v23/scene.mp3"><u>Открыть аудио отдельно</u></a></p>
+      </figcaption>
+    </figure>
+  </section>
+  <div class="divider" aria-hidden="true"><i></i></div>
+  <section class="story" aria-labelledby="story-title">
+    <figure class="still">
+      <div class="screen"><img src="v23/captain.webp" width="1280" height="720" loading="lazy" alt="Капитан снимает шлем перед отцом у ворот казарм."></div>
+      <figcaption>«Я сниму шлем. Если он шагнёт ко мне, не бей».<span class="by">Капитан · Глава 12</span></figcaption>
+    </figure>
+    <div>
+      <div class="eyebrow">Сюжетная кампания</div>
+      <h2 id="story-title">Кого ждёт караул?</h2>
+      <p>Каждую ночь Капитан записывает в книгу имена тех, кто не вернулся. И каждую ночь они снова встают у ворот. Один из них — его отец.</p>
+      <p>В первых <strong>12 главах</strong> ты узнаешь, что связывает исчезновение Миры с этой присягой. Расспрашивай свидетелей, проверяй их слова и решай, кому доверять. От твоих решений зависит, какой из <strong>трёх исходов</strong> ждёт караул.</p>
+    </div>
+  </section>
+  <section class="inquiry" id="inquiry" aria-labelledby="inquiry-title" hidden>
+    <div>
+      <div class="eyebrow">Фрагмент допроса · Мастер</div>
+      <h3 id="inquiry-title">Откуда донёсся удар?</h3>
+      <p>«Я семь раз молотком бил. Потом гнол прижал ухо к трубе. У меня аж зубы свело от звона. А в ладони на рельсе — ничего».</p>
+    </div>
+    <div>
+      <div class="choices" id="choices">
+        <button type="button">Кто-то идёт к нам по рельсам.</button>
+        <button type="button">Из водоспуска ответили по трубе.</button>
+      </div>
+      <div id="answer" hidden>
+        <p id="reply" aria-live="polite" tabindex="-1"></p>
+        <button type="button" class="again" id="again">← Спросить иначе</button>
+      </div>
+    </div>
+  </section>
+  <section class="areas" id="areas" aria-labelledby="regions-title">
+    <div class="eyebrow">За городскими воротами</div>
+    <h2 id="regions-title">12 вылазок по 7 районов</h2>
+    <p>За одно прохождение ты увидишь <strong>84 эпизода</strong>. С учётом развилок в игре 119 вариантов эпизодов. Например, по следу Миры можно выйти к рыбной переправе или попасть в зеркальню и поймать вторую тень.</p>
+    <div class="places">
+      <figure><img src="v23/market.webp" width="1280" height="720" loading="lazy" alt="Торговые дома с цветными крышами на мощёных улицах у Холма."><figcaption>Подножие Холма</figcaption><p>Сверь колеи на весовой и выясни, почему возчик дважды продал один груз.</p></figure>
+      <figure><img src="v23/depth.webp" width="1280" height="720" loading="lazy" alt="Трубы, опоры и настил над каналами в копях."><figcaption>Копи</figcaption><p>Откуй камертон. В гулкой жиле спрятан второй голос, который может узнать Мел.</p></figure>
+      <figure><img src="v23/watch.webp" width="1280" height="720" loading="lazy" alt="Палатки караула и открытый двор рядом с казармами."><figcaption>Казармы</figcaption><p>Найди палочки барабанщика и узнай, почему ему не дали сыграть восьмой удар.</p></figure>
+    </div>
+    <p>В вылазках тебя ждут <strong>17 механик</strong> и <strong>41 допрос</strong>. Прокрадись мимо часовых, восстанови мост или повтори световой сигнал. Зацепка из разговора может изменить следующее задание.</p>
+  </section>
+  <div class="divider" aria-hidden="true"><i></i></div>
+  <section class="start" aria-labelledby="start-title">
+    <div>
+      <div class="eyebrow">Эхо Друмира · 0.23</div>
+      <h2 id="start-title">С чего начать</h2>
+      <p>В городе выбери <strong>Кампания → Идти к стражу</strong>.</p>
+      <div class="links"><a class="btn primary" href="./">Играть в браузере</a><a class="btn" href="android.html">Скачать APK</a></div>
+    </div>
+    <div>
+      <p><strong>Пауза → Озвучка</strong> открывает настройки голоса. Для сцен записаны 45 реплик с учётом всех финалов. Для Мастера, Миры, Жрицы и Капитана созданы четыре вымышленных голоса с помощью синтеза речи. Остальные диалоги читает русский голос устройства, если он установлен.</p>
+      <p><strong>Около 2–3 часов</strong> на основную кампанию — оценка по прохождениям ботов с поправкой на чтение и решение задач. Твой темп и выбор пути повлияют на время.</p>
+    </div>
+  </section>
+</main>
+<footer><span>EmptyFoxs · Эхо Друмира</span><a href="light.html">Сравнить графику →</a></footer>
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const audio = byId('voice'), play = byId('play'), seek = byId('seek');
+  const transcript = [...document.querySelectorAll('.player details p')].map(row => [
+    row.firstElementChild.textContent.slice(0,-1), row.lastChild.textContent.trim()
+  ]);
+  const time = n => '0:' + String(Math.floor(n)).padStart(2, '0');
+  function update() {
+    const t = audio.currentTime;
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      seek.max = audio.duration;
+      seek.disabled = false;
+    }
+    seek.value = t;
+    seek.style.setProperty('--played', (100*t/seek.max)+'%');
+    seek.setAttribute('aria-valuetext', time(t));
+    byId('clock').textContent = time(t) + ' / ' + time(Number(seek.max));
+    // The three voice clips are joined without additional pauses.
+    const line = transcript[t < 3.94 ? 0 : t < 7.25 ? 1 : 2];
+    byId('who').textContent = line[0];
+    byId('phrase').textContent = line[1];
+    const stopped = audio.paused || audio.ended;
+    play.setAttribute('aria-label', stopped ? 'Слушать первую сцену' : 'Пауза');
+    byId('symbol').setAttribute('d', stopped ? 'M6 3 21 12 6 21Z' : 'M5 4H10V20H5Z M14 4H19V20H14Z');
+  }
+  function failed() { byId('unavailable').hidden = false; }
+  if (audio.canPlayType('audio/mpeg')) {
+    audio.controls = false;
+    byId('controls').hidden = false;
+    for (const event of ['loadedmetadata','timeupdate','play','pause','ended','seeked']) {
+      audio.addEventListener(event, update);
+    }
+    audio.addEventListener('error', failed);
+    play.addEventListener('click', async () => {
+      byId('unavailable').hidden = true;
+      if (!audio.paused) { audio.pause(); return; }
+      if (audio.ended) audio.currentTime = 0;
+      try { await audio.play(); } catch (err) { if (err.name !== 'AbortError') failed(); }
+    });
+    seek.addEventListener('input', () => { audio.currentTime = Number(seek.value); update(); });
+    if (audio.error) failed();
+    update();
+  }
+  const answers = [
+    'Если бы по рельсам, я бы первый почуял. Попробуй сам. Под пальцами тихо, а в трубе опять звенит.',
+    'Видишь, как уши навострил? Знает, кто на том конце. Смотри, он выводит тебе когтем на пыли поворот трубы!'
+  ];
+  byId('inquiry').hidden = false;
+  const choices = byId('choices');
+  [...choices.children].forEach((button,i) => button.addEventListener('click', () => {
+    byId('reply').textContent = answers[i];
+    byId('answer').hidden = false;
+    choices.hidden = true;
+    byId('reply').focus({preventScroll:true});
+  }));
+  byId('again').addEventListener('click', () => {
+    choices.hidden = false;
+    byId('answer').hidden = true;
+    choices.firstElementChild.focus({preventScroll:true});
+  });
+})();
+</script>
+</body>
+</html>
