@@ -31,22 +31,22 @@ progress{width:100%;margin-top:13px;accent-color:var(--gold)}
 @media(max-width:500px){main{padding:10px}.setup{gap:10px}header{font-size:12px}p{font-size:14px}select{font-size:15px;padding-inline:6px}.auto{align-items:flex-start}}
 @media(orientation:landscape) and (max-height:540px){main{padding:6px 14px}section{width:100%;padding:12px 18px}header{margin-bottom:3px}.setup{grid-template-columns:repeat(3,1fr);gap:2px 12px}h1{font-size:26px}p,#msg{margin:5px 0;font-size:12px}.auto{padding:8px 0}select,button{min-height:37px;margin-top:0;font-size:14px}}
 </style></head>
-<body><main id="intro"><section><header><a href="light.html">← К сравнению</a><a href="./">К игре · 0.22.0 →</a></header>
+<body><main id="intro"><section><header><a href="look.html">← К сравнению</a><a href="./">К игре · 0.24.0 →</a></header>
 <h1>Пройтись по Друмиру</h1>
 <p>Проверь освещение в движении. Для смены режима во время игры открой <b>Пауза → Экран и управление</b>. Здесь у тебя временный герой. После закрытия страницы прогресс пробы исчезнет. Основное сохранение останется у тебя.</p>
 <div class="setup">
 <label>Место<select id="place"><option value="square">Ясный город</option><option value="bridge">Переправа</option><option value="forest">Лесная тропа</option><option value="land">Открытый мир</option><option value="city">Город</option><option value="dungeon">Подземелье</option></select></label>
 <label id="regionLabel">Область<select id="region"><option value="0">Ясный город</option><option value="1">Холм Гнолов</option><option value="2">Костяная крепость</option><option value="3">Потерянный город</option><option value="4">Зелёный лес</option><option value="5">Лесной замок</option><option value="6">Мрачная долина</option><option value="7">Фронтир</option><option value="8">Дикий лес</option><option value="9">Соляные топи</option><option value="10">Терракотовый каньон</option><option value="11">Крепость Серебро</option><option value="12">Рудники Эльдорадо</option><option value="13">Пещеры Арха</option><option value="14">Фритаун</option><option value="15">Тёмные земли</option><option value="16">Изначальный город</option><option value="17">Долина Страха</option><option value="18">Первохрам</option><option value="19">Мёртвые земли</option><option value="20">Склеп Хроноса</option><option value="21">Пенный причал</option><option value="22">Медная бухта</option><option value="23">Остров стекла</option><option value="24">Сад прилива</option><option value="25">Белый дозор</option><option value="26">Чёрный мыс</option><option value="27">Серый Бастион</option><option value="28">Замок Котов</option><option value="29">Каменный лес</option><option value="30">Цитадель Асмодея</option><option value="31">Южный замок</option><option value="32">Крепость Йаванны</option><option value="33">Нефритовый Столб</option><option value="34">Цитадель Стоединого</option><option value="35">Город Тысячи Статуй</option></select></label>
-<label>Герой<select id="job"><option value="0">Воин</option><option value="1" selected>Маг</option><option value="2">Дуэлянт</option></select></label>
+<label>Герой<select id="job"><option value="0">Страж</option><option value="1" selected>Чернокнижник</option><option value="2">Дуэлянт</option></select></label>
 <label>Время суток<select id="hour"><option value="6">Рассвет</option><option value="12" selected>Полдень</option><option value="18">Закат</option><option value="22">Ночь</option></select></label>
-<label>Графика<select id="quality"><option value="0">Ретро</option><option value="1" selected>Средняя</option><option value="2">Ультра</option></select></label>
+<label>Графика<select id="quality"><option value="0">Ретро</option><option value="1" selected>Средняя</option><option value="2">Высокая</option><option value="3">Ультра</option></select></label>
 <label>Динамические тени<select id="shadows"><option value="0">Выкл.</option><option value="1" selected>Умеренно</option><option value="2">Полные</option></select></label>
 </div>
 <label class="auto"><input type="checkbox" checked id="auto">Снизить нагрузку, если частота кадров упадёт</label>
 <button id="start">Запустить в 3D</button><progress id="meter" value="0" max="100" hidden></progress>
 <p id="msg" role="status">Первая загрузка занимает около 100 МБ. На телефоне поверни экран горизонтально. Чтобы выбрать другое место, обнови страницу.</p>
 </section></main><canvas id="canvas" tabindex="0" aria-label="Эхо Друмира, проба графики"></canvas>
-<script src="index.js"></script><script src="v22/loader.js"></script>
+<script src="index.js"></script><script src="files.js?v=0240"></script>
 <script>
 const el=id=>document.getElementById(id),button=el('start'),msg=el('msg'),bar=el('meter'),place=el('place');
 const params=new URLSearchParams(location.search);
@@ -61,28 +61,13 @@ function selectZone(){
  el('hour').parentElement.hidden=el('hour').disabled;
 }
 place.onchange=selectZone;selectZone();
-async function verifyBytes(data,digest){
- const sum=await crypto.subtle.digest('SHA-256',data);
- if(Array.from(new Uint8Array(sum),c=>c.toString(16).padStart(2,'0')).join('')!==digest) throw Error('Проверка файлов не прошла');
-}
-async function pack(progress){
+function pack(progress){
  const b=drumirBuild.packs;
- const [old,response]=await Promise.all([downloadParts('packs',b.bytes,b.sha256,progress),fetch('v22/scenes.bin?'+previewPatch.diff.slice(0,12))]);
- if(!response.ok)throw Error('Не удалось загрузить сцену');
- const extra=new Uint8Array(await response.arrayBuffer());
- await verifyBytes(extra,previewPatch.diff);
- const out=new Uint8Array(previewPatch.bytes);
- let pos=0;
- for(const [type,start,n] of previewPatch.ops){
-  out.set((type?extra:old).subarray(start,start+n),pos);
-  pos+=n;
- }
- await verifyBytes(out,previewPatch.hash);
- return out;
+ return downloadParts('packs',b.bytes,b.sha256,progress);
 }
 button.onclick=async()=>{
  if(!window.Engine||Engine.getMissingFeatures({threads:false}).length||!window.crypto?.subtle){msg.textContent='Нужны WebGL 2 и защищённое соединение. Можно вернуться к статичному сравнению.';return}
- window.lightPreview={zone:place.value+(el('region').disabled?'':el('region').value),job:+el('job').value,quality:+el('quality').value,shadows:+el('shadows').value,hour:+el('hour').value,automatic:el('auto').checked};
+ const visit=['visit24',place.value,el('region').value,el('job').value,el('hour').value,el('quality').value,el('shadows').value,el('auto').checked?'1':'0'];
  const url=new URL(location.href);
  for(const id of ['place','region','job','hour','quality','shadows'])url.searchParams.set(id,el(id).value);
  if(location.protocol==='https:')history.replaceState(null,'',url);
@@ -93,7 +78,7 @@ button.onclick=async()=>{
   let core=0,data=0;
   function update(){bar.value=Math.round(core*32+data*68);msg.textContent=bar.value>=100?'Подготовка места…':'Загрузка · '+bar.value+'%'}
   update();
-  const engine=new Engine({canvas:el('canvas'),canvasResizePolicy:2,executable:'index',args:['--main-pack','index.pck'],fileSizes:{'index.wasm':32012415},persistentPaths:[],focusCanvas:true,ensureCrossOriginIsolationHeaders:false,onProgress:(v,n)=>{if(n)core=Math.min(1,v/n);update()},onExit:()=>location.reload()});
+  const engine=new Engine({canvas:el('canvas'),canvasResizePolicy:2,executable:'index',args:['--main-pack','index.pck','--',...visit],fileSizes:{'index.wasm':32012415},persistentPaths:[],focusCanvas:true,ensureCrossOriginIsolationHeaders:false,onProgress:(v,n)=>{if(n)core=Math.min(1,v/n);update()},onExit:()=>location.reload()});
   await Promise.all([engine.init('index').then(()=>{core=1;update()}),pack(v=>{data=v;update()}).then(p=>engine.preloadFile(p,'index.pck'))]);
   await engine.start();
   document.body.classList.add('playing');el('intro').hidden=true;el('canvas').focus();
