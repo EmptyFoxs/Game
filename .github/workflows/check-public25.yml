@@ -1,0 +1,49 @@
+name: Проверка публичного выпуска «Цена войны»
+on:
+  push:
+    branches: [ci/drumir-025-public-e3c7fe39bf06c4da5061ef2b783d6a6f6da52778]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Проверить релиз, страницы и части двух сборок
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh release view drumir-0.25.0 -R EmptyFoxs/Game --json isDraft,isPrerelease,assets,tagName > release.json
+          jq -e '.isDraft==false and .isPrerelease==false and .tagName=="drumir-0.25.0" and (.assets|length)==1 and .assets[0].size==113477368' release.json
+          test "$(gh api repos/EmptyFoxs/Game/git/ref/tags/drumir-0.25.0 --jq '.object.sha')" = "e3c7fe39bf06c4da5061ef2b783d6a6f6da52778"
+          curl -fLsS --retry 4 https://github.com/EmptyFoxs/Game/releases/download/drumir-0.25.0/Echo-Drumir-0.25.0.apk -o release.apk
+          echo '16a068e5c72287e4af9fe7bad5e98a71deffcafc4ec3c44fd3b53e6f296c5d1a  release.apk' | sha256sum -c
+          python3 - <<'PY'
+          import hashlib,json,concurrent.futures
+          from urllib.request import urlopen
+          base="https://emptyfoxs.github.io/Game/drumir/"
+          def fetch(path):
+              with urlopen(base+path+"?verified=0250",timeout=55) as response:
+                  return response.read()
+          for name,mark in (("",b"0.25.0"),("legends.html",b'id="ford"'),("android.html",b"0.25.0"),
+              ("launch.js",b"70930272"),("look.html",b'id="range"'),("try-light.html",b"0250"),
+              ("index.wasm",bytes([0])+b"asm")):
+              assert mark in fetch(name),name
+          manifest=fetch("files.js").decode()
+          assert "'0.25.0'" in manifest
+          m=json.loads(manifest.split("const drumirBuild = ")[1].split(";\n")[0])
+          for group in ("packs","android"):
+              data=m[group]
+              checksum=hashlib.sha256()
+              chunks=[f"{group}/{data['reuse'].get(str(i),'0.25.0')}-{i:02}" for i in range(len(data["parts"]))]
+              with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+                  for sha,part in zip(data["parts"],pool.map(fetch,chunks)):
+                      assert hashlib.sha256(part).hexdigest()==sha
+                      checksum.update(part)
+              assert checksum.hexdigest()==data["sha256"]
+              print(group,len(chunks),checksum.hexdigest())
+          print("PASS public pages and both packages")
+          PY
