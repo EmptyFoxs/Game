@@ -147,7 +147,8 @@ func command(t,cmd:String)->bool:
 		"mark":
 			if t.index==16 and sign==0:
 				sign=1 if proof(t) else 2
-				say(t,"На правильном знаке белая кромка обращена к воде.")
+				say(t,"След иглы совпал. На правильном знаке белая кромка к воде." if sign==1
+					else "Рисунок перевёрнут. Уточни, какой край поднимал караул.")
 		"witness":
 			if t.index==17 and witness==0:
 				var survived:=living_witness(t)

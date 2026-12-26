@@ -81,8 +81,9 @@ func dodge(hz:int):
 		g.hero.position=Vector3.ZERO
 		g.move_dir=Vector2.UP.rotated(angle)
 		g.cooldown[2]=0.
+		g.tempo.reset()
 		g.action(2,Vector2.UP)
-		check(g.state=="dodge" and is_equal_approx(g.invulnerable,.29) and is_equal_approx(g.cooldown[2],1.04),"Recovery and protection")
+		check(g.state=="dodge" and is_equal_approx(g.invulnerable,.25) and is_equal_approx(g.cooldown[2],1.04),"Recovery and protection")
 		var travelled:=0.
 		for i in hz:
 			if g.state!="dodge":break
