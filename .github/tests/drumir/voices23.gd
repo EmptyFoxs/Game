@@ -129,6 +129,7 @@ func commit(proof:int):
 	g.hero.position=g.floor_pos(t.destination)
 	t.tick(.05)
 	await tap("trail_use")
+	if g.page=="trail_film23":g.command("film23_skip")
 	check(g.page=="trail_case" and voices.clue==0,"real witness")
 	if proof==1:
 		await tap(key("ask"))

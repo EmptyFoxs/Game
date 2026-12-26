@@ -58,6 +58,7 @@ func start():
 		game.command("talents")
 		game.command("talent_path"+str((route+job)%2))
 		game.command("talent_back")
+	t.voyage.classic=true # Measures the short encounters only.
 	var total:int=t.limit()-t.first()
 	print("class ",job," race ",race," hz ",1/HZ," gear ",best_gear," solve ",solved," sprint ",sprint)
 	var count:=0
@@ -92,6 +93,7 @@ func start():
 					for action in {"weigh":["1","2","check"],"knock":["short","short","long","send"],"trial":["fight"],"sluice":["01","12","20","clear"],"oath":["release"]}[t.kind]:
 						game.command("device23_"+action)
 						actions+=1
+				if game.page=="trail_film23":game.command("film23_skip")
 				if game.page=="trail_case":game.command("trail_decide"+str((mission+job)%2))
 				tick+=1
 				if tick%240==0:await process_frame

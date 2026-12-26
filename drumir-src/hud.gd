@@ -588,7 +588,8 @@ func modal(page:String):
 			var points:int=game.wild.trade.free_points()
 			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
-			words("%s    ·    %d FPS в игре    ·    %s"%[game.renderer,game.play_fps,version_label],c+Vector2(0,-123),18,BLUE)
+			words("%s  ·  %d FPS  ·  %s"%[game.renderer,game.play_fps,version_label],c+Vector2(-77,-123),17,BLUE)
+			button("dub23","Озвучка",c+Vector2(181,-123),142,false,51)
 			if game.trail.active:
 				button("company23","Спутники",c+Vector2(-170,-61),150,false,64)
 				button("resume","Дальше",c+Vector2(0,-61),164,true,67)

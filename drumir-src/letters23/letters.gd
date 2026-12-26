@@ -99,6 +99,12 @@ func _play(key:int)->bool:
 
 func _prefix()->String:return "letters23_%d_%d_"%[selected,status[selected]]
 
+func _read_aloud(t):
+	t.speech.stop()
+	if available(t,selected):
+		var mail:Dictionary=Mail.BUNDLE[selected]
+		t.speech.say(t," ".join(mail.text),"Мира")
+
 func command(t,cmd:String)->bool:
 	if not cmd.begins_with("letters23"):return false
 	var g=t.g
@@ -108,6 +114,7 @@ func command(t,cmd:String)->bool:
 			selected=_next()
 			_reset()
 			g.panel(PAGE)
+			_read_aloud(t)
 		return true
 	if g.page!=PAGE:return true
 	if cmd=="letters23_back":
@@ -117,6 +124,7 @@ func command(t,cmd:String)->bool:
 		if cmd=="letters23_read"+str(i):
 			selected=i
 			_reset()
+			_read_aloud(t)
 			g.hud.queue_redraw()
 			return true
 	if not available(t,selected) or not cmd.begins_with(_prefix()):return true
@@ -141,6 +149,7 @@ func command(t,cmd:String)->bool:
 			if action=="next" and selected<9:
 				selected+=1
 				_reset()
+				_read_aloud(t)
 	g.hud.queue_redraw()
 	return true
 

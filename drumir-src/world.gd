@@ -218,6 +218,7 @@ func load_profile():
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
 		saved_gift=cfg.get_value("story","gift",-1)
 		muted=cfg.get_value("game","muted",false)
+		trail.speech.read_save(cfg)
 		shadows=cfg.get_value("game","shadow",true)
 		zoom_mode=clampi(cfg.get_value("game","view",0),0,ZOOM.size()-1)
 		zoom_to=ZOOM[zoom_mode]
@@ -469,6 +470,7 @@ func save_game():
 	config.set_value("story","stage",checkpoint)
 	config.set_value("story","gift",saved_gift)
 	config.set_value("game","muted",muted)
+	trail.speech.write(config)
 	config.set_value("game","shadow",shadows)
 	if has_save:
 		if in_city and is_instance_valid(hero):town.last_position=xz(hero.position)
@@ -505,6 +507,7 @@ func walk_limit(v:Vector2,r:float)->float:
 	return RAIL-r
 
 func in_bounds(p:Vector2,r:=0.0)->bool:
+	if trail.voyage.active:return trail.voyage.inside(p,r)
 	if expedition.active:return expedition.valid(p,r)
 	if locals.active:return locals.valid(p,r)
 	if wild.active:return wild.inside(p)
@@ -512,6 +515,7 @@ func in_bounds(p:Vector2,r:=0.0)->bool:
 	return p.y>=-23.4+r-EPS and p.y<=19.55-r+EPS and absf(p.x)<=walk_limit(p,r)+EPS
 
 func clear_path(a:Vector2,b:Vector2,r:=0.0)->bool:
+	if trail.voyage.active:return trail.voyage.clear_path(a,b,r)
 	if expedition.active:return expedition.clear_path(a,b,r)
 	if locals.active:return locals.clear_path(a,b,r)
 	if wild.active:return wild.clear(a,b,r)
@@ -526,6 +530,7 @@ func clear_path(a:Vector2,b:Vector2,r:=0.0)->bool:
 	return true
 
 func slide(p:Vector2,delta:Vector2,r:float)->Vector2:
+	if trail.voyage.active:return trail.voyage.slide(p,delta,r)
 	if expedition.active:return expedition.slide(p,delta,r)
 	if locals.active:return locals.slide(p,delta,r)
 	if wild.active:return wild.slide(p,delta,r)
@@ -573,6 +578,7 @@ func separate_actors():
 			if rest>.001:move_unit(b,n*rest)
 
 func direction_to(pos:Vector2,to:Vector2,r:=.345)->Vector2:
+	if trail.voyage.active:return trail.voyage.towards(pos,to,r)
 	if expedition.active:return expedition.towards(pos,to,r)
 	if locals.active:return locals.towards(pos,to,r)
 	if wild.active:return wild.approach(pos,to,r)
@@ -741,7 +747,9 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	sync_lighting22.call_deferred(hero)
 
 func panel(name:String):
-	if page=="trail_case" and name!="trail_case":trail.voices.close()
+	if page=="trail_case" and name not in ["trail_case","trail_film23"]:trail.voices.close()
+	if page=="trail_film23" and name!="trail_film23":trail.cinema.clear(trail)
+	if page!=name:trail.speech.stop()
 	var device_view:bool=page=="trail_device" or name=="trail_device"
 	if name!="":wild.harvest.cancel()
 	motion.stop()
@@ -755,6 +763,14 @@ func panel(name:String):
 	if page=="arms20" and name!="arms20":arms20.close()
 	if page=="bonds20" and name!="bonds20":bonds20.close()
 	page=name
+	if page=="trail_map" and trail.index<trail.limit() and not trail.road.agreed and trail.road.near():
+		trail.speech.say(trail," ".join(trail.journal.introduction(trail)),trail.Story.JOURNEYS[trail.index].npc)
+	if page=="trail_case":
+		if trail.index<12:
+			if trail.voices.chapter==trail.index:trail.speech.say(trail,trail.voices._line,trail.voices._story.speaker)
+		elif trail.index<trail.TOTAL:
+			var scene:Dictionary=trail.Story.JOURNEYS[trail.index]
+			trail.speech.say(trail,scene.scene,scene.npc)
 	if device_view and trail.active and trail.kind in ["weigh","knock"]:update_camera(1.)
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	# The journal and full-screen ledgers cover the scene. Avoid drawing
@@ -925,6 +941,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 		"resume":panel("")
 		"sound":
 			muted=not muted
+			if muted:trail.speech.stop()
 			sound.set_enabled(not muted)
 			save_game()
 		"shadows":
@@ -984,6 +1001,8 @@ func next_stage():
 
 func _notification(what):
 	if not is_node_ready():return
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:trail.speech.focus(false)
+	if what==NOTIFICATION_APPLICATION_FOCUS_IN:trail.speech.focus(true)
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and page=="" and hp>0:panel("pause")
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		if menu_back():return
@@ -1941,7 +1960,7 @@ func step(dt:float):
 	# Expedition and campaign clocks measure actual unpaused time.
 	# Dodge dilation only changes the following world simulation.
 	play_time+=dt
-	if trail.active and hp>0:trail.seconds+=dt
+	if trail.active and hp>0 and not trail.voyage.replay:trail.seconds+=dt
 	dt=impact.tick(dt)
 	notice_time-=dt
 	red=maxf(red-dt,0)
@@ -2045,6 +2064,10 @@ func _physics_process(dt:float):
 	if page=="":step(dt)
 
 func _process(delta:float):
+	trail.speech.tick()
+	if page=="trail_film23":
+		trail.cinema.tick(trail,delta)
+		return
 	if page=="" and display16.sample(delta):tune_rendering()
 	var dt:=minf(.075,delta)
 	if page=="frontier":frontier.menu_tick(dt)

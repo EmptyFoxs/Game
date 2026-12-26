@@ -350,6 +350,7 @@ func talk(key:String):
 	if npcs.has(key):npcs[key].rotation.y=atan2(-g.face.x,-g.face.y)
 	g.sound.play("reply")
 	g.panel("talk")
+	g.trail.speech.say(g.trail," ".join(choices().text),speaker)
 
 func weapon()->String:
 	return ["Меч","Посох","Рапира"][g.build.job]
@@ -410,6 +411,8 @@ func choices()->Dictionary:
 				actions.append(["guard","К стражу"])
 	var voice:String=g.watch.voice(speaker)
 	if not voice.is_empty() and not text.is_empty():text[0]=voice
+	elif speaker=="guard" and g.trail.road.guard() and g.tracker.pin==g.tracker.Pin.TRAIL:
+		text=["Семеро остались под завалом. Я пересчитал их фонари.","Ты мне скажи, кто тогда стучит восьмым?"]
 	return {"text":text,"actions":actions}
 
 # One introductory job per hero. The first edge or lining is an

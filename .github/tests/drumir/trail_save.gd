@@ -66,6 +66,7 @@ func reload_save():
 
 func reach_next():
 	var t=game.trail
+	t.voyage.classic=true # Isolate the original checkpoint path.
 	var before:int=t.step
 	for f in game.foes:
 		if not f.dead:game.damage_foe(f,5000.,Vector2.UP)
@@ -76,6 +77,7 @@ func reach_next():
 		game.step(hz)
 		if t.can_touch():
 			await press("trail_use")
+			if game.page=="trail_film23":await press("film23_skip")
 			if game.page=="trail_case":
 				await snap("decision")
 				await press("trail_decide0")

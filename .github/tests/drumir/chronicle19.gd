@@ -68,6 +68,7 @@ func stage(answer:int):
 		if t.index==0 and answer==0:
 			await screen("witness",["trail_use","trail_go"])
 		g.command("trail_use")
+		if g.page=="trail_film23":g.command("film23_skip")
 		check(g.page=="trail_case","case")
 		if t.index==0 and answer==0:
 			await screen("case",["trail_decide0","trail_decide1","trail_back"])
@@ -125,6 +126,7 @@ func ending(choice:int):
 
 func book(answer:int):
 	t.fresh()
+	t.voyage.classic=true # New maps have their own spatial route test.
 	g.build.job=answer+1
 	for branch in 4:
 		if branch>0:

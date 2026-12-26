@@ -84,6 +84,14 @@ func trust(t,i:int)->int:
 func _seconds(t,i:int)->float:
 	return BASE_DELAY[i]*(1.-.085*trust(t,i))
 
+func _speak(t):
+	t.speech.stop()
+	if not unlocked(t,selected):return
+	var state:int=requests[selected]
+	var task:Array=V.REQUESTS[selected][mini(1,state/3)]
+	var part:String=task[4] if state in [2,5,6] else task[1]
+	t.speech.say(t,reaction(t,selected)+" "+part,name_of(selected))
+
 func back(t):
 	if t.g.page==PAGE:t.g.panel(previous)
 
@@ -102,6 +110,7 @@ func command(t,cmd:String)->bool:
 					selected=i
 					break
 		g.panel(PAGE)
+		_speak(t)
 		return true
 	if g.page!=PAGE:return true
 	message=""
@@ -112,6 +121,7 @@ func command(t,cmd:String)->bool:
 		if cmd=="company23_view"+str(i):
 			selected=i
 			camp.start()
+			_speak(t)
 			g.hud.queue_redraw()
 			return true
 	if not unlocked(t,selected):return true
@@ -126,6 +136,7 @@ func command(t,cmd:String)->bool:
 		g.hud.queue_redraw()
 		return true
 	if cmd=="company23_camp" and has(selected) and state in [1,4] and t.progress(0)>=36:
+		t.speech.stop()
 		camp.start(selected*2+state/3)
 		g.hud.queue_redraw()
 		return true
@@ -142,6 +153,8 @@ func command(t,cmd:String)->bool:
 		g.save_game()
 	elif cmd=="company23_talk%d_%d"%[selected,state] and state in [0,2,3,5]:
 		requests[selected]+=1
+		t.speech.stop()
+		if state==2:_speak(t)
 		if state%3==2:message="Доверие выросло. Помощь в пути доступна чаще."
 		elif not has(selected):message="Возьми спутника в отряд для этой просьбы."
 		g.save_game()

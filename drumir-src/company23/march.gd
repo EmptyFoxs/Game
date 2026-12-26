@@ -148,6 +148,8 @@ func move(t,party:Array,dt:float):
 		var n=m.node
 		var p:Vector2=g.xz(n.position)
 		var speed:Vector2=((goal-p)*3.4).limit_length(7.)
+		if t.voyage.active and not g.clear_path(p,goal,.4):
+			speed=g.direction_to(p,goal,.4)*minf(7.,p.distance_to(goal)*3.4)
 		for other in [g.hero,t.convoy]:
 			if not is_instance_valid(other):continue
 			var diff:Vector2=p-g.xz(other.position)

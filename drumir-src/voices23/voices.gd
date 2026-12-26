@@ -118,6 +118,7 @@ func command(t,cmd:String)->bool:
 	# Ignore late touches from a closed page or a previous exchange.
 	if chapter==t.index and t.g.page=="trail_case" and t.kind=="meet" and t.active and _options.has(cmd):
 		_say(t,_options[cmd][0])
+		t.speech.say(t,_line,_story.speaker)
 		t.g.hud.queue_redraw()
 	return true
 
@@ -198,4 +199,5 @@ func draw(t,h):
 		h.button("trail_decide"+str(i),answer[0],at,350,true,70)
 		var task:String=t.CRAFT[t.g.build.job] if answer[1]=="craft" else t.LABEL[answer[1]]
 		t.journal.fit(h,task,at+Vector2(0,65),19,351,JADE,h.BODY)
-	h.button("trail_back","Осмотреться",c+Vector2(-378,247),340,false,62)
+	h.button("trail_back","Назад",c+Vector2(-474,247),151,false,62)
+	h.button("film23_replay","Сцена",c+Vector2(-294,247),184,false,62)

@@ -97,7 +97,16 @@ func _route(h, rect: Rect2):
 	else:h.words("В пути   ·   "+_clock(),c+Vector2(0,151),18,DIM)
 	h.button("talents","Умения",c+Vector2(-width*.25-3,213),width*.5-6,false,53)
 	h.button("trail_memories","Решения",c+Vector2(width*.25+3,213),width*.5-6,false,53)
-	h.button("trail_back","Назад",c+Vector2(0,274),width,false,53)
+	if t.progress(0)>0 and not t.resume_trail and not t.active:
+		h.button("trail_back","Назад",c+Vector2(-width*.25-3,274),width*.5-6,false,53)
+		h.button("voy_routes","Вылазки",c+Vector2(width*.25+3,274),width*.5-6,false,53)
+	else:h.button("trail_back","Назад",c+Vector2(0,274),width,false,53)
+
+func introduction(path)->Array:
+	if path.index==2 and path.living.trail_id(path)>=0:
+		var route:Array=path.living.TRAILS[path.living.trail_id(path)]
+		return [route[2],route[4],"Всё, что случилось на весовой, ведёт к мастеру клейм."]
+	return Story.JOURNEYS[path.index].intro
 
 func _journal(h, c: Vector2, width: float):
 	var left := roundf(width * .32)
@@ -113,11 +122,7 @@ func _journal(h, c: Vector2, width: float):
 	fit(h,q.name,at+Vector2(0,-220),48,w,h.IVORY,h.TITLE)
 	h.linework(at+Vector2(0,-172), 173)
 	if t.road.agreed or t.road.near():
-		var intro:Array=q.intro
-		if t.index==2 and t.living.trail_id(t)>=0:
-			var route:Array=t.living.TRAILS[t.living.trail_id(t)]
-			intro=[route[2],route[4],"Всё, что случилось на весовой, ведёт к мастеру клейм."]
-		_lines(h,intro,at+Vector2(0,-124),w,23)
+		_lines(h,introduction(t),at+Vector2(0,-124),w,23)
 		fit(h,q.goal,at+Vector2(0,9),29,w,TEAL,h.TITLE)
 	else:
 		var who:String=NPC[q.npc]
@@ -221,6 +226,7 @@ func _conclusion(h, c: Vector2, complete: bool):
 		h.words(captions[i], p+Vector2(0,42), 18, DIM)
 	if complete:
 		h.button("notes23","Улики",c+Vector2(-343,-211),164,false,57)
+		if t.progress(0)>0 and not t.resume_trail and not t.active:h.button("voy_routes","Вылазки",c+Vector2(343,-211),164,false,57)
 		if t.road.next_route()!=t.route:h.button("trail_routes","Другие вести",c+Vector2(-326,213),211,false,68)
 		h.button("company23","Спутники",c+Vector2(-107,213),199,false,68)
 		h.button("trail_memories","Решения",c+Vector2(103,213),199,false,68)

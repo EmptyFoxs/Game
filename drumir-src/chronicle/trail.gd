@@ -31,6 +31,9 @@ func overall()->int:
 func route_name(i:int)->String:
 	return "Цена имени" if i==0 else Story.REGIONS[i+8]
 
+var voyage=preload("res://journeys23/voyage.gd").new()
+var cinema=preload("res://cinema23/director.gd").new()
+var speech=preload("res://dub23/reader.gd").new()
 var living=preload("res://chronicle/living.gd").new()
 var letters=preload("res://letters23/letters.gd").new()
 var company=preload("res://company23/company.gd").new()
@@ -106,6 +109,9 @@ var protection:=false
 
 func fresh():
 	living.fresh()
+	voyage.fresh()
+	cinema.fresh()
+	speech.stop()
 	company.fresh()
 	letters.fresh()
 	decisions.clear()
@@ -164,6 +170,8 @@ func read_save(cfg:ConfigFile):
 		var v=cfg.get_value("chronicle","answer_"+str(i),-1)
 		if v is int and v in [0,1]:decisions[i]=v
 	living.read_save(cfg)
+	voyage.read_save(cfg)
+	cinema.read_save(cfg)
 	restore(clampi(cfg.get_value("chronicle","route",0),0,3))
 	company.read_save(cfg)
 	letters.read_save(cfg)
@@ -172,6 +180,8 @@ func read_save(cfg:ConfigFile):
 
 func write(cfg:ConfigFile):
 	living.write(cfg)
+	voyage.write(cfg)
+	cinema.write(cfg)
 	company.write(cfg)
 	letters.write(cfg)
 	records[route]=snapshot()
@@ -193,6 +203,9 @@ func open_route(i:int):
 	g.panel("trail_final" if index>=limit() else ("trail_reward" if reward else "trail_map"))
 
 func set_area(enabled:bool):
+	cinema.clear(self)
+	speech.stop()
+	voyage.clear()
 	theatre23.clear()
 	company.clear()
 	active=enabled
@@ -212,6 +225,9 @@ func set_area(enabled:bool):
 
 func back():
 	match g.page:
+		"trail_film23":cinema.skip(self)
+		"trail_voyage":voyage.back(self)
+		"trail_dub23":speech.back(self)
 		"trail_company":company.back(self)
 		"trail_letters23":letters.back(self)
 		"trail_notes23":living.back(self)
@@ -226,6 +242,10 @@ func back():
 			else:command("trail_claim")
 
 func command(cmd:String)->bool:
+	if speech.command(self,cmd) or cinema.command(self,cmd) or voyage.command(self,cmd):return true
+	if g.page=="trail_film23" and cmd=="trail_back":
+		cinema.skip(self)
+		return true
 	if g.page=="trail_case" and index<12 and voices.command(self,cmd):return true
 	if company.command(self,cmd):return true
 	if letters.command(self,cmd):return true
@@ -359,7 +379,9 @@ func begin():
 	prepare()
 	g.note(stage_hint(Story.REGIONS[index/4]+"   ·   "+Story.JOURNEYS[index].name),3.)
 
-func seal():
+func seal(play_final:=true):
+	if play_final and voyage.enter(self):return
+	if play_final and not voyage.classic and cinema.outro(self):return
 	if not has_seal():
 		reward=true
 		skipped=false
@@ -370,6 +392,15 @@ func seal():
 	g.panel("trail_lock")
 
 func draw(h):
+	if g.page=="trail_film23":
+		cinema.draw(self,h)
+		return
+	if g.page=="trail_voyage":
+		voyage.draw(self,h)
+		return
+	if g.page=="trail_dub23":
+		speech.draw(self,h)
+		return
 	if g.page=="trail_letters23":
 		letters.draw(self,h)
 		return
@@ -454,6 +485,7 @@ func interact():
 	elif kind in living.DEVICES:
 		g.panel("trail_device")
 	elif kind=="meet":
+		if index<12 and not cinema.seen(self) and cinema.start(self):return
 		if index<12:voices.enter(self)
 		g.panel("trail_case")
 	elif kind=="listen":
@@ -620,6 +652,9 @@ func next_goal()->Vector2:
 
 func tick(dt:float):
 	company.tick(self,dt)
+	if voyage.active:
+		voyage.tick(self,dt)
+		return
 	if done:
 		trail_time-=dt
 		if trail_time<=0:advance()
@@ -776,6 +811,9 @@ func advance():
 	g.note(stage_hint(tips.get(kind,"")),3.6)
 
 func draw_task(h,y:int):
+	if voyage.active:
+		voyage.draw_task(self,h,y)
+		return
 	if step>=parts():return
 	var w:float=h.size.x
 	var title:String="Глава %02d   ·   "%(index-first()+1)+Story.REGIONS[index/4]
