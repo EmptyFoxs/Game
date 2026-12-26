@@ -43,7 +43,8 @@ func start():
     for i in t.TOTAL:
         t.index=i
         t.base=Vector2(0,14)
-        for k in t.PARTS:
+        t.route=0 if i<36 else 1+(i-36)/4
+        for k in t.parts():
             t.step=k
             for f in game.foes:f.node.free()
             for item in t.decorations:item.free()

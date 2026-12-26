@@ -194,13 +194,7 @@ func _gorget(kind:String):
 		_curve(root-Y*12,mid-Y*28,point-Y*15,3.,3.)
 		_bezel(root,34.,42.,17.)
 		if kind=="hero":
-			# Three overlapping lames curl over the shoulders.
-			for i in 3:
-				var a:=Vector3(s*(169+27*i),136-i*24,159)
-				var b:=Vector3(s*(362+42*i),295-i*62,20-i*36)
-				_vane(a,b,Vector3(-s*13,42,0),Z,STEEL if i!=1 else ENAMEL)
-				_rod(a,b,7.,2.)
-			_curve(Vector3(189*s,168,-82),Vector3(304*s,257,-44),Vector3(s*422,143,66),11.,4.)
+			_knight_lames(s)
 		elif kind=="mage":
 			# Stepped fan behind the cowl, distinct from a knight's pauldrons.
 			for i in 3:
@@ -217,6 +211,15 @@ func _gorget(kind:String):
 				_rod(p,p+Vector3(s*(13+j*2),-71+j*2,9),8.,4.,GOLD if j%2 else CLOTH)
 			_curve(Vector3(182*s,176,81),Vector3(307*s,237,89),Vector3(385*s,107,89),11.,7.)
 	_bezel(Vector3(0,12,237),48.,63.,28.)
+
+func _knight_lames(s:float):
+	# Three overlapping lames curl over the shoulders.
+	for i in 3:
+		var a:=Vector3(s*(169+27*i),136-i*24,159)
+		var b:=Vector3(s*(362+42*i),295-i*62,20-i*36)
+		_vane(a,b,Vector3(-s*13,42,0),Z,STEEL if i!=1 else ENAMEL)
+		_rod(a,b,7.,2.)
+	_curve(Vector3(189*s,168,-82),Vector3(304*s,257,-44),Vector3(s*422,143,66),11.,4.)
 
 func _shield():
 	# The kite is held sideways in the left socket. Its long axis is X.
@@ -401,13 +404,7 @@ func _humanoid(kind:String):
 			var q:=Vector3(s*(48+j*47),-103+23*j,206)
 			_rod(q,q+Y*25,17.,16.,GOLD)
 			_rod(q,q+Vector3(23*s,-91+j*11,23),18.,0.,SOFT,1.,BONE)
-		if kind=="archer":continue
-		for j in (4 if flag else 2):
-			var base:=Vector3(s*(242+j*28),182-j*18,61-j*31)*reach
-			var peak:=base+Vector3(s*(71+27*j),143-j*14,-38)*reach
-			_rod(base-Y*93,base,45.,37.,STEEL)
-			_rod(base,base+Y*23,46.,38.,GOLD)
-			_rod(base+Y*23,peak,34.,0.,SOFT,1.,BONE,6)
+		_hunter_kit(kind,s,reach)
 	_bezel(Vector3(0,-102,216),45.,64.,21.)
 	if kind=="archer":
 		# A leather quiver with separately fletched shafts behind the shoulder.
@@ -420,3 +417,13 @@ func _humanoid(kind:String):
 			var end:=toe+Vector3(148+19*i,213+16*i,-28)
 			_rod(toe,end,6.,5.,SOFT,1.,BONE,4)
 			_vane(end-Y*94-X*63,end,Vector3(-19,11,0),-Z,CLOTH)
+
+func _hunter_kit(kind:String,s:float,reach:float):
+	var flag:=kind=="boss"
+	if kind=="archer":return
+	for j in (4 if flag else 2):
+		var base:=Vector3(s*(242+j*28),182-j*18,61-j*31)*reach
+		var peak:=base+Vector3(s*(71+27*j),143-j*14,-38)*reach
+		_rod(base-Y*93,base,45.,37.,STEEL)
+		_rod(base,base+Y*23,46.,38.,GOLD)
+		_rod(base+Y*23,peak,34.,0.,SOFT,1.,BONE,6)

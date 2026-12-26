@@ -7,6 +7,7 @@ const LABELS = {"guard":"Страж", "merchant":"Мирра · торговка
 	"gravekeeper":"Смотритель", "herald":"Глашатай", "gate":"Восточные ворота"}
 const PLACES = {"guard":"Дозор", "merchant":"Рынок", "smith":"Кузница", "priest":"Храм",
 	"gravekeeper":"Кладбище", "herald":"Площадь", "gate":"Ворота"}
+const CityReturns=preload("res://city/returns23.gd")
 const Growth=preload("res://progression/growth.gd")
 const GrowthPage=preload("res://progression/panel.gd")
 const START = Vector2(17,0)
@@ -126,7 +127,8 @@ func set_area(city:bool):
 	speaker=""
 	reply=""
 	autosave=0.
-	if not city and is_instance_valid(root):
+	var changes:=CityReturns.state(g.trail) if city else []
+	if is_instance_valid(root) and (not city or root.get_meta("returns23")!=changes):
 		root.hide()
 		root.queue_free()
 		root=null
@@ -135,6 +137,7 @@ func set_area(city:bool):
 	if city and not is_instance_valid(root):
 		root=load("res://city/city.gd").new()
 		g.add_child(root)
+		CityReturns.new().install(root,changes)
 		setup_streets()
 	if is_instance_valid(root):
 		root.visible=city
@@ -327,6 +330,7 @@ func tick(dt:float):
 	g.hero.pose(dt,g.state,0)
 	if g.hero.stepped and g.state=="run":g.sound.play("step")
 	root.set_focus(end)
+	CityReturns.observe(root,g,end)
 	tick_citizens(dt,end)
 	autosave+=dt
 	if autosave>4. and end.distance_squared_to(last_position)>.2:

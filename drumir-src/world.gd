@@ -741,6 +741,8 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	sync_lighting22.call_deferred(hero)
 
 func panel(name:String):
+	if page=="trail_case" and name!="trail_case":trail.voices.close()
+	var device_view:bool=page=="trail_device" or name=="trail_device"
 	if name!="":wild.harvest.cancel()
 	motion.stop()
 	if name=="pause" and page=="":
@@ -753,6 +755,7 @@ func panel(name:String):
 	if page=="arms20" and name!="arms20":arms20.close()
 	if page=="bonds20" and name!="bonds20":bonds20.close()
 	page=name
+	if device_view and trail.active and trail.kind in ["weigh","knock"]:update_camera(1.)
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	# The journal and full-screen ledgers cover the scene. Avoid drawing
 	# the entire city behind a book on battery-limited mobile devices.
@@ -1886,6 +1889,11 @@ func update_camera(dt:float):
 		for f in foes:
 			if not f.dead and f.get("active",false) and f.has("eclipse"):spread=maxf(spread,10.)
 			if not f.dead and (not wild.active and not locals.active or f.active):spread=maxf(spread,hero.position.distance_to(f.node.position))
+	if page=="trail_device" and trail.active and trail.kind in ["weigh","knock"]:
+		var center:Vector3=trail.theatre23.focus()+Vector3.DOWN*.85+away*.62
+		camera.position=center+away*7.5+Vector3.UP*3.6
+		camera.look_at(center)
+		return
 	if page=="district" and locals.guide in ["companion","landmark"]:
 		var meet:bool=locals.guide=="companion"
 		var focus:Vector3=floor_pos(locals.sites.companion.pos) if meet else Vector3.ZERO

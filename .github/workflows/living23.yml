@@ -1,0 +1,115 @@
+name: Эхо Друмира · 0.23 · Предварительная сборка
+on:
+  push:
+    branches: [feature/drumir-0.23]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: preview23-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/tests/drumir
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Установить Godot 4.8 и шаблоны экспорта
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release=https://github.com/godotengine/godot/releases/download/4.8-stable
+          for file in Godot_v4.8-stable_linux.x86_64.zip Godot_v4.8-stable_export_templates.tpz; do
+            curl --fail --silent --show-error --location --retry 3 "$release/$file" -o "$file"
+          done
+          sha512sum --check <<'CHECKSUMS'
+          3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  Godot_v4.8-stable_linux.x86_64.zip
+          1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  Godot_v4.8-stable_export_templates.tpz
+          CHECKSUMS
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/data" >> "$GITHUB_ENV"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/config" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/cache" >> "$GITHUB_ENV"
+          templates="$RUNNER_TEMP/data/godot/export_templates/4.8.stable"
+          mkdir -p "$templates"
+          unzip -qj Godot_v4.8-stable_export_templates.tpz templates/version.txt \
+            'templates/android_*.apk' -d "$templates"
+
+      - name: Настроить Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$ANDROID_HOME/build-tools/36.1.0/apksigner" || ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0'
+          fi
+          echo "$ANDROID_HOME/build-tools/36.1.0" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/config/godot"
+          cat > "$RUNNER_TEMP/config/godot/editor_settings-4.8.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          SETTINGS
+
+      - name: Импортировать проект и проверить локации, мобов и специализации
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          for suite in armor23 voices23 company23 letters23 city23 living23 regalia profiles lineage road18 chronicle19 trail_save; do
+            timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
+              --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
+            if grep -Eq 'ERROR:|^ERROR|FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
+          done
+
+      - name: Собрать отдельную тестовую версию с временной подписью
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The CI variant must never overwrite the signed game or its saves.
+          sed -i 's/^package\/unique_name=.*/package\/unique_name="io.github.emptyfoxs.drumir.preview23"/;s/^package\/name=.*/package\/name="Drumir 0.23 Alpha"/' drumir-src/export_presets.cfg
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/drumir-ci.p12"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=drumirci
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" \
+            -storepass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD -keypass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD \
+            -alias drumirci -keyalg RSA -keysize 2048 -validity 365 -dname "CN=EmptyFoxs Drumir 0.23 Alpha"
+          apk="$RUNNER_TEMP/Drumir-0.23-alpha1.apk"
+          godot --headless --path drumir-src --export-release Android "$apk"
+          apksigner verify --verbose "$apk"
+          zipalign -c -P 16 4 "$apk"
+          aapt2 dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "name='io.github.emptyfoxs.drumir.preview23'" "$RUNNER_TEMP/badging.txt"
+          grep -E "native-code: .*arm64-v8a" "$RUNNER_TEMP/badging.txt"
+          unzip -tq "$apk"
+
+          grep -F "versionName='0.23.0-alpha.1'" "$RUNNER_TEMP/badging.txt"
+          cd "$RUNNER_TEMP"
+          sha256sum Drumir-0.23-alpha1.apk > Drumir-0.23-alpha1.sha256
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Drumir-0.23-alpha1
+          path: |
+            ${{ runner.temp }}/Drumir-0.23-alpha1.apk
+            ${{ runner.temp }}/Drumir-0.23-alpha1.sha256
+          if-no-files-found: error
+          retention-days: 30

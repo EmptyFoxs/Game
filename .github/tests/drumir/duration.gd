@@ -61,6 +61,8 @@ func start():
 	var total:int=t.limit()-t.first()
 	print("class ",job," race ",race," hz ",1/HZ," gear ",best_gear," solve ",solved," sprint ",sprint)
 	var count:=0
+	var scheduled:=0
+	var seals:=0
 	for mission in range(t.first(),t.limit()):
 		if t.index!=mission:
 			print("MAP ERROR ",game.page," ",t.index)
@@ -71,7 +73,9 @@ func start():
 		await process_frame
 		var splits:=[]
 		var initial:=frames
-		for part in 6:
+		scheduled+=t.parts()
+		if t.has_seal():seals+=1
+		for part in t.parts():
 			var start_frames:=frames
 			var max_frames:=int(105./HZ)
 			var tick:=0
@@ -84,6 +88,10 @@ func start():
 					frames+=1
 				game.step(HZ)
 				if t.can_touch():game.command("trail_use")
+				if game.page=="trail_device":
+					for action in {"weigh":["1","2","check"],"knock":["short","short","long","send"],"trial":["fight"],"sluice":["01","12","20","clear"],"oath":["release"]}[t.kind]:
+						game.command("device23_"+action)
+						actions+=1
 				if game.page=="trail_case":game.command("trail_decide"+str((mission+job)%2))
 				tick+=1
 				if tick%240==0:await process_frame
@@ -94,15 +102,15 @@ func start():
 			count+=1
 			splits.append(snappedf((frames-start_frames)*HZ,.01))
 			await process_frame
-		if game.page!="trail_lock":
+		if t.has_seal() and game.page!="trail_lock":
 			print("FAIL lock")
 			quit(1)
 			return
-		var commands=t.lock.solution_commands() if solved else ["lock_skip","lock_confirm"]
+		var commands=(t.lock.solution_commands() if solved else ["lock_skip","lock_confirm"]) if t.has_seal() else []
 		for cmd in commands:
 			game.command(cmd)
 			actions+=1
-		if game.page!="trail_reward" or t.skipped==solved:
+		if game.page!="trail_reward" or (t.has_seal() and t.skipped==solved):
 			print("FAIL claim ",game.page," ",commands)
 			quit(1)
 			return
@@ -112,7 +120,7 @@ func start():
 		await process_frame
 	print("Seconds by phase, hostile ",fighting*HZ," traverse ",moving*HZ," transition ",transitions*HZ," total without transitions ",(moving+fighting)*HZ)
 	print("DONE ",game.page," encounters ",count," wins ",t.index," puzzles ",t.solved," inputs ",actions," kills ",t.kills," simulation ",frames*HZ," s = ",floori(frames*HZ/60)," min ",snappedf(fmod(frames*HZ,60.),.01)," s  diff ",absf(t.seconds-frames*HZ))
-	var ok:bool=game.page=="trail_final" and count==total*6 and t.index==t.limit() and t.solved==(total if solved else 0) and absf(t.seconds-frames*HZ)<.001
+	var ok:bool=game.page=="trail_final" and count==scheduled and t.index==t.limit() and t.solved==(seals if solved else 0) and absf(t.seconds-frames*HZ)<.001
 	game.queue_free()
 	await process_frame
 	quit(0 if ok else 1)

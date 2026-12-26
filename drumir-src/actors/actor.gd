@@ -1,5 +1,6 @@
 extends Node3D
 
+const Rounded=preload("res://actors/rounded.gd")
 const Regalia=preload("res://actors/insignia.gd")
 const MODELS := {
 	"mage": preload("res://actors/mage.glb"),
@@ -114,6 +115,19 @@ var _metalwork: ShaderMaterial
 var _palette:=PackedColorArray()
 var _race:=-1
 
+# Switch only the existing skinned ornament surface. The base actor,
+# skeleton, dyes, hit effects and weapon sockets remain untouched.
+func _enter_tree():
+	if not is_in_group(&"armour23"):add_to_group(&"armour23")
+	refit_armour23()
+
+func refit_armour23():
+	if _race<0 or not is_instance_valid(_detail):return
+	if is_inside_tree() and get_tree().get_meta(&"rounded23",true) and _loadout in ["hero","mage","duelist","knight","archer"]:
+		_detail.mesh=Rounded.shape(_parts[0],_loadout,_race)
+	else:
+		_detail.mesh=Regalia.design(_parts[0],_loadout,_race)
+
 func _dress(race:int)->void:
 	if not is_instance_valid(_detail):
 		var source:=_parts[0]
@@ -132,7 +146,7 @@ func _dress(race:int)->void:
 		_race=-1
 	if _race!=race:
 		_race=race
-		_detail.mesh=Regalia.design(_parts[0],_loadout,race)
+		refit_armour23()
 
 func _enamel()->void:
 	# The workshop may change these colours after outfit() returns. Only

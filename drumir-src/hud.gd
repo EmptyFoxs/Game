@@ -589,7 +589,11 @@ func modal(page:String):
 			if points>0:words("Свободные очки в трактире   ·   %d"%points,c+Vector2(-274,169),17,GOLD)
 		"pause":
 			words("%s    ·    %d FPS в игре    ·    %s"%[game.renderer,game.play_fps,version_label],c+Vector2(0,-123),18,BLUE)
-			button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
+			if game.trail.active:
+				button("company23","Спутники",c+Vector2(-170,-61),150,false,64)
+				button("resume","Дальше",c+Vector2(0,-61),164,true,67)
+				button("notes23","Улики",c+Vector2(170,-61),150,false,64)
+			else:button("resume","Продолжить",c+Vector2(0,-61),492,true,67)
 			button("sound","Звук   "+("выкл." if game.muted else "вкл."),c+Vector2(-128,14),236,false,60)
 			button("growth","Рост героя",c+Vector2(128,14),236,false,60)
 			button("settings16","Экран и управление",c+Vector2(-128,84),236,false,60)

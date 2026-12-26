@@ -83,7 +83,7 @@ func reach_next():
 		if i%240==0:await process_frame
 	await frames(2)
 	check(t.step==before+1,"walk to objective "+str(before+1))
-	check(t.step==6 or (t.cleared and t.kind in t.QUIET) or game.alive_count()>0,"fresh stage")
+	check(t.step==t.parts() or (t.cleared and t.kind in t.QUIET) or game.alive_count()>0,"fresh stage")
 
 func start():
 	var wh:=OS.get_environment("SIZE").split("x")
@@ -165,7 +165,7 @@ func start():
 	check(game.wild.active and game.town.data.silver==coins,"reopened at entrance")
 	await press("world_use")
 	await press("trail_begin")
-	for part in range(1,6):await reach_next()
+	for part in range(1,game.trail.parts()):await reach_next()
 	check(game.page=="trail_lock","seal")
 	game.trail.back()
 	check(game.trail.lock.confirm,"Android back confirmation")

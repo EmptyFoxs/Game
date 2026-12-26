@@ -39,9 +39,9 @@ func screen(label:String,buttons:Array):
 func stage(answer:int):
 	var start:int=t.step
 	var chapter:Dictionary=t.Story.JOURNEYS[t.index]
-	var script_step:String=chapter.steps[start]
+	var script_step:String=t.steps23()[start]
 	check(t.kind in t.LABEL,"named stage")
-	if script_step=="fork":check(t.kind==chapter.answers[answer][1],"personal route")
+	if script_step=="fork":check(t.kind==t.living.answer(t,t.index,answer)[1],"personal route")
 	if script_step=="echo":
 		var echo:Array=t.Story.ECHOES[t.index]
 		check(t.kind==echo[answer+1][0],"old decision changed stage")
@@ -77,6 +77,16 @@ func stage(answer:int):
 		g.command("trail_decide"+str(answer))
 		g.command("trail_decide"+str(1-answer))
 		check(t.choice(t.index)==answer and t.step==start+1,"answer committed once")
+		visited+=1
+		return
+	if t.kind in t.living.DEVICES:
+		g.hero.position=g.floor_pos(t.destination)
+		t.tick(.05)
+		g.command("trail_use")
+		check(g.page=="trail_device","device opened")
+		var solution:Array={"weigh":["1","2","check"],"knock":["short","short","long","send"],"trial":["fight"],"sluice":["01","12","20","clear"],"oath":["release"]}[t.kind]
+		for action in solution:g.command("device23_"+action)
+		check(t.step==start+1 and g.page=="","device resolved")
 		visited+=1
 		return
 	if t.kind=="listen":
@@ -124,14 +134,15 @@ func book(answer:int):
 			check(t.index==i,"chapter")
 			t.road.ingress=g.wild.center(i/4)+t.road.ENTRY[i%4]
 			t.begin()
-			for k in 6:
+			for k in t.parts():
 				if t.step!=k:
 					check(false,"no skipped step")
 					return
 				await stage(answer)
-			check(g.page=="trail_lock","seal")
-			g.command("lock_skip")
-			g.command("lock_confirm")
+			if t.has_seal():
+				check(g.page=="trail_lock","seal")
+				g.command("lock_skip")
+				g.command("lock_confirm")
 			check(g.page=="trail_reward","claim")
 			var silver:int=g.town.data.silver+t.silver_reward()
 			if i==35:await ending(answer)
@@ -233,7 +244,7 @@ func run():
 			check(row[0]<i and row[1][0]!=row[2][0],"delayed consequence")
 		dilemmas[q.scene]=true
 	g.command("trail_map")
-	await screen("price",["talents","trail_memories","trail_begin","trail_back"])
+	await screen("price",["talents","trail_memories","trail_begin","trail_back","company23","notes23"])
 	g.command("trail_back")
 	await book(0)
 	await book(1)

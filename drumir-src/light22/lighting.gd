@@ -8,6 +8,10 @@ var owner_id:=0
 var last:=-1
 
 func apply(g,detail:int,level:int):
+	var tree:SceneTree=g.get_tree()
+	if tree and tree.get_meta(&"rounded23",true)!=(detail>0):
+		tree.set_meta(&"rounded23",detail>0)
+		tree.call_group(&"armour23",&"refit_armour23")
 	var s:DirectionalLight3D=g.sun
 	s.shadow_enabled=level>0
 	s.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL if level==1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS

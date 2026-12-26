@@ -79,10 +79,10 @@ func _route(h, rect: Rect2):
 	h.words("Кампания   ·   %d / 48"%t.overall(),c+Vector2(0,-222),19,TEAL)
 	var active:=0
 	if t.road.agreed:active=1
-	if t.step>0 or t.resume_trail:active=2 if t.step<6 else 3
+	if t.step>0 or t.resume_trail:active=2 if t.step<t.parts() else 3
 	var x:=rect.position.x+48.
-	var labels:=["Встреча","Дорога","Испытание","Печать"]
-	var details=[NPC[Story.JOURNEYS[t.index].npc],g.wild.hub_name(t.index/4),"Этапы   %d / 6"%t.step,"Награда за разгадку"]
+	var labels:=["Встреча","Дорога","Испытание","Печать" if t.has_seal() else "Развязка"]
+	var details=[NPC[Story.JOURNEYS[t.index].npc],g.wild.hub_name(t.index/4),"Этапы   %d / %d"%[t.step,t.parts()],"Награда за разгадку" if t.has_seal() else "Итог главы"]
 	for i in 4:
 		var dot:=Vector2(x,c.y-155+i*76)
 		var color:Color=h.HIGHLIGHT if active==i else TEAL if i<active else DIM
@@ -113,7 +113,11 @@ func _journal(h, c: Vector2, width: float):
 	fit(h,q.name,at+Vector2(0,-220),48,w,h.IVORY,h.TITLE)
 	h.linework(at+Vector2(0,-172), 173)
 	if t.road.agreed or t.road.near():
-		_lines(h,q.intro,at+Vector2(0,-124),w,23)
+		var intro:Array=q.intro
+		if t.index==2 and t.living.trail_id(t)>=0:
+			var route:Array=t.living.TRAILS[t.living.trail_id(t)]
+			intro=[route[2],route[4],"Всё, что случилось на весовой, ведёт к мастеру клейм."]
+		_lines(h,intro,at+Vector2(0,-124),w,23)
 		fit(h,q.goal,at+Vector2(0,9),29,w,TEAL,h.TITLE)
 	else:
 		var who:String=NPC[q.npc]
@@ -124,19 +128,21 @@ func _journal(h, c: Vector2, width: float):
 		_lines(h,[lead,place,who+" расскажет, куда ведёт след."],at+Vector2(0,-124),w,23)
 		fit(h,"Поручение ещё не принято",at+Vector2(0,9),28,w,DIM,h.TITLE)
 	fit(h,t.road.goal(),at+Vector2(0,54),22,w,h.HIGHLIGHT,h.BODY)
-	var label := "Печать памяти" if t.step >= 6 else "Этап %d из 6" % (t.step + 1)
+	var label:String=("Печать памяти" if t.has_seal() else "Развязка") if t.step>=t.parts() else "Этап %d из %d" % [t.step+1,t.parts()]
 	h.words(label, Vector2(x-99, y+104), 18, DIM)
-	for i in 7:
+	for i in t.parts()+1:
 		var dot := Vector2(x+19+i*26, y+104)
-		if i < 6:
+		if i < t.parts():
 			h.gem(dot, 7, h.GOLD if i == t.step else TEAL if i < t.step else h.BRASS)
 			if i > t.step:
 				h.gem(dot, 5, h.INK)
 		else:
-			h.draw_circle(dot, 9, h.GOLD if t.step == 6 else h.BRASS, false, 1.3, true)
-			h.gem(dot, 5, h.HIGHLIGHT if t.step == 6 else h.BRASS)
+			h.draw_circle(dot, 9, h.GOLD if t.step == t.parts() else h.BRASS, false, 1.3, true)
+			h.gem(dot, 5, h.HIGHLIGHT if t.step == t.parts() else h.BRASS)
 	_gift(h, Rect2(x-w*.5, y+142, w, 78))
-	h.button("trail_begin", t.road.label(), Vector2(x, y+267), 357, true, 66)
+	h.button("company23","Спутники",Vector2(x-w*.5+68,y+267),136,false,60)
+	h.button("trail_begin", t.road.label(), Vector2(x, y+267), minf(357,w-290), true, 66)
+	h.button("notes23","Улики",Vector2(x+w*.5-68,y+267),136,false,60)
 
 func _gift(h, r: Rect2):
 	var k: int = t.gift
@@ -188,30 +194,37 @@ func _conclusion(h, c: Vector2, complete: bool):
 	if complete and t.route==0 and t.ending()>=0:title=Story.ENDINGS[t.ending()][0]
 	fit(h,title,c+Vector2(0,-101),50,855,h.IVORY,h.TITLE)
 	var lines: Array = ["На рассвете Ива сама выводит своё имя в книге дозора.", "Твоя тень отпускает камень. Теперь за стеной тихо."] if complete and t.route==0 else q.end
+	if not complete and t.living.new_path(t.index):
+		lines=t.living.wrap_up(t,lines)
 	if complete and t.route==0 and t.ending()>=0:
 		lines=Story.ENDINGS[t.ending()].slice(2)
 	_lines(h, lines, c+Vector2(0,-48), 863, 24)
 	var effect:=""
 	if complete and t.route>0:effect=t.AID[t.route]
-	if not complete and t.choice(t.index)>=0:effect=q.answers[t.choice(t.index)][2]
+	if not complete and t.choice(t.index)>=0:effect=t.living.answer(t,t.index,t.choice(t.index))[2]
 	if not effect.is_empty():fit(h,effect,c+Vector2(0,32),21,860,TEAL,h.BODY)
 	else:h.linework(c+Vector2(0,39), 218)
 	var values: Array
 	var captions: Array
 	if complete:
-		values = [_clock(), str(t.kills), "%d / %d" % [t.solved,t.limit()-t.first()]]
+		values = [_clock(), str(t.kills), str(t.solved)]
 		captions = ["Время в пути", "Врагов побеждено", "Печатей разгадано"]
 	else:
 		values = ["+%d" % t.xp_reward(), "+%d" % t.silver_reward(), "—" if t.skipped else "+8"]
 		captions = ["Опыт", "Всего серебра", "Печать пропущена" if t.skipped else "Из них за печать"]
+		if not t.has_seal():
+			values[2]=str(t.living.count_clues(12))
+			captions[2]="Улик собрано"
 	for i in 3:
 		var p := c + Vector2((i-1)*252, 95)
 		h.words(values[i], p, 35, [TEAL, h.HIGHLIGHT, SILVER][i])
 		h.words(captions[i], p+Vector2(0,42), 18, DIM)
 	if complete:
-		if t.road.next_route()!=t.route:h.button("trail_routes","Другие вести",c+Vector2(-285,213),264,false,68)
-		h.button("trail_memories","Книга решений",c+Vector2(0,213),276,false,68)
-		h.button("trail_back","Назад",c+Vector2(285,213),264,true,68)
+		h.button("notes23","Улики",c+Vector2(-343,-211),164,false,57)
+		if t.road.next_route()!=t.route:h.button("trail_routes","Другие вести",c+Vector2(-326,213),211,false,68)
+		h.button("company23","Спутники",c+Vector2(-107,213),199,false,68)
+		h.button("trail_memories","Решения",c+Vector2(103,213),199,false,68)
+		h.button("trail_back","Назад",c+Vector2(321,213),211,true,68)
 	else:
 		h.button("trail_claim","Совет города" if t.index==35 else "Забрать и выйти",c+Vector2(0,213),384,true,68)
 
@@ -256,7 +269,7 @@ func _memories(h,c:Vector2):
 		if page*4+row>=ids.size():break
 		var i:int=ids[page*4+row]
 		var chapter:Dictionary=Story.JOURNEYS[i]
-		var selection:Array=chapter.answers[t.choice(i)]
+		var selection:Array=t.living.answer(t,i,t.choice(i))
 		var at:=c+Vector2(0,-161+row*93)
 		var arc:String=Story.REGIONS[i/4] if i>=36 else "Глава %02d"%(i+1)
 		fit(h,arc+"    ·    "+chapter.name+"    /    "+selection[0],at,25,width-80.,TEAL,h.BODY)
