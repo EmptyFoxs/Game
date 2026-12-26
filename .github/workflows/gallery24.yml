@@ -1,0 +1,74 @@
+name: Друмир · Эталонные виды 0.23 и 0.24
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/drumir-024-flame]
+    paths:
+      - 'drumir-src/**'
+      - '.github/checks/lighting/compare24.gd'
+      - '.github/workflows/gallery24.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJSON(github.ref == 'refs/heads/ci/drumir-024-flame' && '["high"]' || '["before","retro","medium","high","ultra","cost0","cost1","cost2","cost3"]') }}
+    env:
+      SAMPLE: ${{ matrix.sample }}
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GODOT_SILENCE_ROOT_WARNING: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/checks/lighting
+      - uses: actions/checkout@v7
+        if: matrix.sample == 'before'
+        with:
+          persist-credentials: false
+          ref: 21a0dd6399d52f2afee8e378715b9ec286aee900
+          path: prior
+          sparse-checkout: |
+            drumir-src
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Одинаковая камера, время, погода, положение и экспозиция
+        run: |
+          set -euo pipefail
+          scene=drumir-src
+          export SHOT_BENCH=no
+          size=1280x720
+          case "$SAMPLE" in
+            before) scene=prior/drumir-src; export SHOT_PRESET=2 ;;
+            retro) export SHOT_PRESET=0 ;;
+            medium) export SHOT_PRESET=1 ;;
+            high) export SHOT_PRESET=2 ;;
+            ultra) export SHOT_PRESET=3 ;;
+            cost*) export SHOT_BENCH=yes SHOT_PRESET="${SAMPLE:4}"; size=640x360 ;;
+          esac
+          export SHOT_OUTPUT="$RUNNER_TEMP/capture"
+          mkdir -p "$SHOT_OUTPUT"
+          godot --headless --path "$scene" --import > "$RUNNER_TEMP/import.log" 2>&1
+          xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution "$size" --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/compare24.gd" 2>&1 | tee "$SHOT_OUTPUT/metrics.txt"
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOT_OUTPUT/metrics.txt"; then exit 1; fi
+          grep 'FRAMES24 .* errors 0' "$SHOT_OUTPUT/metrics.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: views24-${{ matrix.sample }}
+          path: ${{ runner.temp }}/capture
+          retention-days: 3

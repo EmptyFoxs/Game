@@ -50,10 +50,10 @@ void fragment() {
 	float fresnel = 0.055 + 0.72 * grazing * grazing * grazing;
 	vec3 storm = mix(vec3(0.65, 0.76, 0.82), vec3(0.23, 0.35, 0.43), smoothstep(0.1, 0.85, reflection.y));
 	float glint = pow(max(dot(reflection, vec3(-0.508, 0.479, -0.716)), 0.0), 65.0);
-	vec3 light = storm * (fresnel + 0.38 * glint) * sky;
+	vec3 light = storm * (fresnel + 0.21 * glint) * sky;
 	vec2 torch = (abs(river + reflection.xz * (4.60 / max(0.20, reflection.y))) - vec2((river.x > 0.0 ? 4.85 : 3.85), 5.31)) * vec2(0.87, 1.06);
 	float flare = 1.0 / (1.0 + 3.8 * dot(torch, torch));
-	light += vec3(0.74, 0.42, 0.16) * flare * flare;
+	light += vec3(0.35, 0.20, 0.08) * flare * flare;
 
 	// Bubbles gather at the contact line and shear away in broken streaks.
 	float streaks = stream * 0.69 + ripple * 0.51 + chop * 0.48;
@@ -68,5 +68,5 @@ void fragment() {
 	ALBEDO = OUTPUT_IS_SRGB ? base : pow(base, vec3(2.2));
 	EMISSION = OUTPUT_IS_SRGB ? glow : pow(glow, vec3(2.2));
 	ROUGHNESS = mix(0.205 + wake * 0.08, 0.76, foam);
-	SPECULAR = mix(0.34, 0.18, foam);
+	SPECULAR = mix(0.24, 0.16, foam);
 }

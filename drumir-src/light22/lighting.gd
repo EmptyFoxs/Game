@@ -51,9 +51,9 @@ func apply(g,detail:int,level:int):
 			if not (node is MeshInstance3D and node.mesh is QuadMesh):continue
 			var m=node.mesh.material
 			if m is StandardMaterial3D and m.blend_mode==BaseMaterial3D.BLEND_MODE_ADD:
-				m.albedo_color=Color(1.,1.,1.,.19 if detail>0 else .54)
+				m.albedo_color=Color(1.,1.,1.,.115 if detail>0 else .19)
 			if node.material_override is ShaderMaterial and node.material_override.shader==preload("res://abbey/hearth.gdshader"):
-				node.material_override.set_shader_parameter("glow22",.65 if detail>0 else .81)
+				node.material_override.set_shader_parameter("glow22",.79 if detail>0 else .8)
 	owner_id=g.hero.get_instance_id()
 	last=detail
 	decor.apply(g,detail==2)
