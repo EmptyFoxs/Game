@@ -2,11 +2,11 @@ extends RefCounted
 
 # Adapt the render workload only. Movement, cooldowns and physics keep their clock.
 const VIEWS=["Обычный","Ближе","Дальше","Крупный","Обзор"]
-const PRESETS=["Ретро","Средняя","Ультра"]
+const PRESETS=["Ретро","Средняя","Высокая","Ультра"]
 const SHADOWS=["Выкл.","Умеренно","Полные"]
 var shadow_mode:=1
 var lighting=preload("res://light22/lighting.gd").new()
-const DETAIL=["Полная","Средняя","Лёгкая"]
+const DETAIL=["Лёгкая","Средняя","Высокая","Полная"]
 const GOLD=Color("d2b37d")
 const TEAL=Color("8fdbcb")
 const MUTED=Color("c7c7be")
@@ -14,6 +14,7 @@ var rate:=60
 var battery:=false
 var adaptive:=true
 var tier:=0
+var max_tier:=2
 var samples:=0
 var duration:=0.
 var good:=0
@@ -49,7 +50,7 @@ func target()->int:
 
 func detail(base:int)->int:
 	if battery:return 0
-	return maxi(0,base-tier)
+	return clampi(base-tier,0,PRESETS.size()-1)
 
 func effective_shadows()->int:
 	if battery or tier>=2:return 0
@@ -59,16 +60,18 @@ func configure(g):
 	# Preserve a sharp HUD even when dropping the scale of the 3D pass.
 	var view:Viewport=g.get_viewport()
 	var height:=maxi(1,DisplayServer.window_get_size().y)
+	max_tier=maxi(2,g.quality)
 	var q:int=detail(g.quality)
-	var budget:float=[720.,1080.,1440.][q]
+	var budget:float=[720.,1080.,1260.,1440.][q]
 	var scale:=minf(1.,budget/height) if OS.has_feature("android") or OS.has_feature("web") else 1.
-	if battery or tier==2:scale=minf(scale,.72)
+	if battery or tier>=2:scale=minf(scale,.72)
 	elif tier==1:scale=minf(scale,.87)
 	view.scaling_3d_scale=scale
 	view.msaa_3d=Viewport.MSAA_DISABLED if q==0 or tier>0 or (OS.has_feature("web") and q==1) else Viewport.MSAA_2X
 	Engine.max_fps=target()
 	g.shadows=shadow_mode>0
 	lighting.apply(g,q,effective_shadows())
+	if g.wild.active and g.wild.sea.style:g.wild.sea.style.set_shader_parameter("surface_detail",q)
 	g.wild.scenery.quality=q
 	g.wild.scenery.update_detail(g.wild.chunks)
 
@@ -86,7 +89,7 @@ func sample(dt:float)->bool:
 	poor=poor+1 if fps<target()*.81 else 0
 	good=good+1 if fps>=target()*.964 else 0
 	# Hysteresis avoids thrashing on a map transition or a one-off spell.
-	if poor>=2 and tier<2:
+	if poor>=2 and tier<max_tier:
 		tier+=1
 	elif good>=6 and tier>0:
 		tier-=1
@@ -137,9 +140,9 @@ func draw(g,h):
 	var right:=left+Vector2(571,0)
 	h.words("Экран и управление",left-Vector2(0,67),49,h.IVORY,h.TITLE,0.)
 	h.words("Режим игры   ·   %d кадр/с"%target(),c+Vector2(553,-304),21,TEAL,h.BODY,1.)
-	h.words("Детализация   ·   "+DETAIL[2-detail(g.quality)],c+Vector2(553,-272),17,MUTED,h.BODY,1.)
+	h.words("Детализация   ·   "+DETAIL[detail(g.quality)],c+Vector2(553,-272),17,MUTED,h.BODY,1.)
 	var step:=Vector2(0,113)
-	_row(h,left,"quality","Графика","Модели, материалы и окружение",PRESETS[g.quality],false)
+	_row(h,left,"quality","Графика","Фигуры, материалы и окружение",PRESETS[g.quality],false)
 	_row(h,right,"settings16_fps","Частота кадров","Лимит без экономии заряда","%d кадр/с"%rate,false)
 	_row(h,left+step,"settings16_auto","Автонастройка","Снижает нагрузку при падении FPS","Вкл." if adaptive else "Выкл.",adaptive)
 	_row(h,right+step,"settings16_battery","Экономия заряда","30 кадров в секунду и меньше деталей","Вкл." if battery else "Выкл.",battery)

@@ -1,10 +1,10 @@
 extends RefCounted
 
-const SetBuilder=preload("res://stage23/props.gd")
+const SetBuilder=preload("res://imprint24/props.gd")
 const Cast=preload("res://stage23/witness.gd")
 const Miner=preload("res://stage23/miner.gd")
 const Resident=preload("res://folk/npc.gd")
-const ROLES=["mason","merchant","smith","guard","priest","gravekeeper","mason","citizen","guard","herald","courier","guard"]
+const ROLES=["mason","merchant","smith","guard","priest","gravekeeper","mason","citizen","guard","herald","courier","guard","merchant","mason","priest","guard"]
 const WALKERS={"citizen":0,"courier":1,"mason":2}
 const YAW=.56
 var _set:Cast

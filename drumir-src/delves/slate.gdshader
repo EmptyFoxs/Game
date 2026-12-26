@@ -3,6 +3,7 @@ render_mode cull_disabled, fog_disabled, specular_schlick_ggx;
 
 // Geometry is built once on entry. The red/green/blue channels of the small
 // light field store local torch and mineral glows. Alpha stores contact shade.
+uniform int craft24=0;
 uniform sampler2D bricks : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D rock : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D floor_map : source_color, repeat_enable, filter_linear_mipmap;
@@ -134,6 +135,24 @@ void fragment(){
         body*=texture(rock,uv*.21).rgb*.39;
         specular=0.;
         depth=.36;
+    }
+    if(craft24>1 && (mat<.5 || (mat>6.5 && mat<7.5))) {
+        vec2 joints=uv*vec2(1.611,2.486)+slope*.037;
+        joints.x+=floor(joints.y)*.5;
+        vec2 f=fract(joints)-.5;
+        vec2 bevel=max(abs(f)-vec2(.381,.334),vec2(.0));
+        float seam=smoothstep(.063,.164,length(bevel*vec2(1.4,1.)));
+        float damp=smoothstep(.39,.6,texture(grain,p.xz*.159).r+.132*slope.x)*(1.-smoothstep(.08,.86,p.y));
+        float worn=cave?.28:1.;
+        body*=1.-.41*seam*worn-.21*damp;
+        slope+=bevel*sign(f)*3.35*worn;
+        depth=max(depth,.44);
+        rough=mix(rough,.33,damp);
+        specular+=.116*damp;
+        if(craft24==3 && !magma){
+            float moss=smoothstep(.51,.75,texture(grain,uv*.485).r+.22*slope.x);
+            body=mix(body,body*vec3(.56,1.34,1.14),moss*damp);
+        }
     }
     vec3 tangent=top || ns.z>ns.x ? vec3(1.,0.,0.) : vec3(0.,0.,1.);
     vec3 bitan=top ? vec3(0.,0.,1.) : vec3(0.,1.,0.);

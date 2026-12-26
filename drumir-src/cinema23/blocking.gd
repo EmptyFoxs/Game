@@ -38,25 +38,7 @@ func stage(t,ending:bool):
 	act=12+t.living.ending(t) if ending else t.index
 	pipes=t.choice(0)==1
 	diverted=t.living.drainage==1
-	contact=g.shadow_mesh
-	# Copy the cutaway material. The theatre continues to track the real hero.
-	if t.theatre23._surface:surface=t.theatre23._surface.duplicate()
-	else:
-		surface=ShaderMaterial.new()
-		surface.shader=preload("res://stage23/stage.gdshader")
-		surface.set_shader_parameter("planks",preload("res://abbey/wild/weathered_planks_diff.webp"))
-		surface.set_shader_parameter("rock",preload("res://abbey/stone/mossy_rock_diff.webp"))
-		surface.set_shader_parameter("relief",preload("res://abbey/stone/mossy_rock_nor_gl.webp"))
-	surface.set_shader_parameter("visitor",Vector3.ONE*100.)
-	hero=Hero.new()
-	add_child(hero)
-	hero.setup("hero")
-	hero.outfit(g.build.race,g.build.job,g.build.dye)
-	g.gear._models.dress(hero,g.gear.worn)
-	g.life.dress(hero)
-	g.relics.dress(hero)
-	g.display16.lighting.gear.apply(self,g.detail_quality()==2)
-	_shadow(hero)
+	_prepare_cast(t)
 	for id in CAST[act]:
 		var left:bool=id==CAST[act][0]
 		var role:="mason" if id==MASTER else "guard" if id==CAPTAIN else "priest"
@@ -86,6 +68,31 @@ func stage(t,ending:bool):
 			_person("watch"+str(j),"guard",Vector3((j-1.5)*1.07,0,-4.52),.045*(1.5-j))
 	_prop("back")
 	_layout()
+	_lights()
+
+func _prepare_cast(t):
+	var g=t.g
+	contact=g.shadow_mesh
+	# Copy the cutaway material. The theatre continues to track the real hero.
+	if t.theatre23._surface:surface=t.theatre23._surface.duplicate()
+	else:
+		surface=ShaderMaterial.new()
+		surface.shader=preload("res://stage23/stage.gdshader")
+		surface.set_shader_parameter("planks",preload("res://abbey/wild/weathered_planks_diff.webp"))
+		surface.set_shader_parameter("rock",preload("res://abbey/stone/mossy_rock_diff.webp"))
+		surface.set_shader_parameter("relief",preload("res://abbey/stone/mossy_rock_nor_gl.webp"))
+	surface.set_shader_parameter("visitor",Vector3.ONE*100.)
+	hero=Hero.new()
+	add_child(hero)
+	hero.setup("hero")
+	hero.outfit(g.build.race,g.build.job,g.build.dye)
+	g.gear._models.dress(hero,g.gear.worn)
+	g.life.dress(hero)
+	g.relics.dress(hero)
+	g.display16.lighting.gear.apply(self,g.detail_quality()>0)
+	_shadow(hero)
+
+func _lights():
 	light=OmniLight3D.new()
 	add_child(light)
 	light.light_color=Color("83dcd6")

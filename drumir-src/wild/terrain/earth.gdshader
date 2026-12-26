@@ -14,6 +14,7 @@ uniform sampler2D contact : repeat_disable, filter_linear;
 uniform bool town;
 uniform bool geological;
 uniform vec2 wash_center;
+uniform int craft24=0;
 uniform float road_cover = 1.;
 uniform float rainfall = 0.;
 varying float beach;
@@ -245,6 +246,24 @@ void fragment(){
         n+=rel/max(distance_to_drop,.01)*strength*.35;
         glow+=vec3(.19,.29,.35)*strength;
         bed=mix(bed,bed*vec3(.62,.85,.96)+vec3(.015,.056,.089),puddle*.85);
+    }
+    if(craft24>1){
+        vec2 slabs=p*vec2(1.44,2.21)+n*.085;
+        slabs.x+=floor(slabs.y)*.5;
+        float hue=fract(52.982*fract(dot(floor(slabs),vec2(.06711056,.00583715))));
+        vec2 t=fract(slabs)-.5;
+        vec2 corner=max(abs(t)-vec2(.38,.33),vec2(0.));
+        float groove=length(corner*vec2(1.45,1.));
+        float ramp=smoothstep(.065,.166,groove);
+        float tiles=road*smoothstep(.22,.59,mid*.68+broad*.34+.11)*(1.-snow*.75);
+        bed*=1.+tiles*(.19*hue+.032-.57*ramp);
+        n+=tiles*corner*sign(t)*ramp*2.17;
+        float speck=smoothstep(.58,.71,grit)*smoothstep(.49,.73,mid);
+        bed=mix(bed,bed*vec3(1.32,1.26,1.17),speck*(1.-wet));
+        if(craft24==3){
+            vec2 grit_n=texture(blades,p*.91).rg*2.-1.;
+            n+=grit_n*(.134+.29*arid)*(1.-.91*wet)*(1.-puddle);
+        }
     }
     float shade = texture(contact,local/48.+.5).r;
     vec3 ambient = mix(vec3(.76,.81,.9),vec3(1.08,1.05,.97),smoothstep(.18,.78,broad));

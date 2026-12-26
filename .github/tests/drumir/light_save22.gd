@@ -60,12 +60,12 @@ func run():
 	for mode in [0,1,2]:
 		await tap("shadows")
 		check(settings.shadow_mode==mode and game.quality==1,"shadow cycle")
-		for preset in [2,0,1]:
+		for preset in [2,3,0,1]:
 			await tap("quality")
 			check(game.quality==preset and settings.shadow_mode==mode,"independent preset")
 			check(game.sun.shadow_enabled==(mode!=0),"dynamic light")
 			check(settings.lighting.post.visible==(preset>0),"post-processing")
-			check(game.hero._parts[0].has_meta("court_original")==(preset==2),"hero detail")
+			check(game.hero._parts[0].has_meta("court_original")==(preset>0),"hero detail")
 			check(cfg.load(game.save_path)==OK,"saved")
 			check(cfg.get_value("game","shadow_mode22",-1)==mode,"saved shadows")
 			check(cfg.get_value("game","quality",-1)==preset,"saved graphics")

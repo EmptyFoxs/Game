@@ -68,4 +68,9 @@ if __name__ == "__main__":
             data = source.read(info)
             if info.filename == "AndroidManifest.xml":
                 data = visibility(data)
+                for item in ("android.intent.action.TTS_SERVICE", "io.github.emptyfoxs.drumir"):
+                    if item.encode("utf-16-le") not in data:
+                        raise ValueError("Invalid offline game manifest")
+                if "android.permission.INTERNET".encode("utf-16-le") in data:
+                    raise ValueError("Unexpected Internet permission")
             dest.writestr(info, data)

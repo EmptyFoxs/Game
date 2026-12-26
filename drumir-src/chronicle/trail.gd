@@ -32,6 +32,7 @@ func route_name(i:int)->String:
 	return "Цена имени" if i==0 else Story.REGIONS[i+8]
 
 var voyage=preload("res://journeys23/voyage.gd").new()
+var imprint=preload("res://imprint24/story.gd").new()
 var cinema=preload("res://cinema23/director.gd").new()
 var speech=preload("res://dub23/reader.gd").new()
 var living=preload("res://chronicle/living.gd").new()
@@ -109,6 +110,7 @@ var protection:=false
 
 func fresh():
 	living.fresh()
+	imprint.fresh()
 	voyage.fresh()
 	cinema.fresh()
 	speech.stop()
@@ -170,6 +172,7 @@ func read_save(cfg:ConfigFile):
 		var v=cfg.get_value("chronicle","answer_"+str(i),-1)
 		if v is int and v in [0,1]:decisions[i]=v
 	living.read_save(cfg)
+	imprint.read_save(cfg)
 	voyage.read_save(cfg)
 	cinema.read_save(cfg)
 	restore(clampi(cfg.get_value("chronicle","route",0),0,3))
@@ -180,6 +183,7 @@ func read_save(cfg:ConfigFile):
 
 func write(cfg:ConfigFile):
 	living.write(cfg)
+	imprint.write(cfg)
 	voyage.write(cfg)
 	cinema.write(cfg)
 	company.write(cfg)
@@ -226,6 +230,7 @@ func set_area(enabled:bool):
 func back():
 	match g.page:
 		"trail_film23":cinema.skip(self)
+		"trail_imprint24","trail_archive24":imprint.back(self)
 		"trail_voyage":voyage.back(self)
 		"trail_dub23":speech.back(self)
 		"trail_company":company.back(self)
@@ -241,7 +246,24 @@ func back():
 			if parent_page=="title":g.panel("title")
 			else:command("trail_claim")
 
+func commit_answer(answer:int):
+	if answer not in [0,1] or not active or kind!="meet" or not can_touch() or choice(index)>=0:return
+	if index in [12,13,14,15] and not imprint.solved(index):return
+	decisions[index]=answer
+	if index<12:living.clues[index]=clampi(voices.clue,0,2)
+	g.panel("")
+	finish()
+	advance()
+
+func meeting():
+	if index in [12,13,14,15]:
+		imprint.enter(self,index)
+	else:
+		if index<12:voices.enter(self)
+		g.panel("trail_case")
+
 func command(cmd:String)->bool:
+	if imprint.command(self,cmd):return true
 	if speech.command(self,cmd) or cinema.command(self,cmd) or voyage.command(self,cmd):return true
 	if g.page=="trail_film23" and cmd=="trail_back":
 		cinema.skip(self)
@@ -269,12 +291,7 @@ func command(cmd:String)->bool:
 		"trail_use":
 			interact()
 		"trail_decide0","trail_decide1":
-			if g.page=="trail_case" and active and kind=="meet" and can_touch() and choice(index)==-1:
-				decisions[index]=cmd.right(1).to_int()
-				if index<12:living.clues[index]=clampi(voices.clue,0,2)
-				g.panel("")
-				finish()
-				advance()
+			if g.page=="trail_case":commit_answer(cmd.right(1).to_int())
 		"trail_memories":
 			if g.page in ["trail_map","trail_final"]:
 				memory_return=g.page
@@ -392,6 +409,9 @@ func seal(play_final:=true):
 	g.panel("trail_lock")
 
 func draw(h):
+	if g.page in [imprint.PAGE,imprint.FILE]:
+		imprint.draw(self,h)
+		return
 	if g.page=="trail_film23":
 		cinema.draw(self,h)
 		return
@@ -485,9 +505,8 @@ func interact():
 	elif kind in living.DEVICES:
 		g.panel("trail_device")
 	elif kind=="meet":
-		if index<12 and not cinema.seen(self) and cinema.start(self):return
-		if index<12:voices.enter(self)
-		g.panel("trail_case")
+		if not cinema.seen(self) and cinema.start(self):return
+		meeting()
 	elif kind=="listen":
 		var item:Dictionary=points[nearby]
 		item.used=true
@@ -526,7 +545,7 @@ func prepare():
 	destination=Vector2(x*(9+seed_value%4),z*(13+(seed_value/3)%4))
 	var axis:=base.direction_to(destination)
 	living.reset_device()
-	if index<12 and kind in ["weigh","knock","meet"]:
+	if index<16 and kind in ["weigh","knock","meet"]:
 		objective("witness23",destination)
 	elif kind in living.DEVICES:
 		objective("seal",destination)
@@ -565,7 +584,7 @@ func prepare():
 		objective("exit",destination)
 	else:
 		objective({"infiltrate":"chest","hunt":"chest","ambush":"chest","boss":"chest","escape":"escape","rescue":"rescue"}[kind],destination)
-	if index<12:theatre23.attach(g,self)
+	if index<12 or (index<16 and kind=="meet"):theatre23.attach(g,self)
 	if kind in QUIET:
 		cleared=true
 		return
@@ -827,6 +846,7 @@ func draw_task(h,y:int):
 	if can_touch():
 		var action:="Поговорить" if kind=="meet" else "Проверить знак № %d"%(nearby+1)
 		if kind=="meet" and index>=12 and Story.EVIDENCE.has(index):action="Осмотреть"
+		if kind=="meet" and index in [12,13,14,15]:action=imprint.NAMES[index-12]
 		if kind=="craft":action="Срезать узел"
 		if kind in living.DEVICES:action=LABEL[kind]
 		h.button("trail_use",action,h.size*.5+Vector2(0,93),304,true,60)

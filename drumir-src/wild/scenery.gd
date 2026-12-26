@@ -46,6 +46,8 @@ var surf:ShaderMaterial
 var biome_at: Callable
 var is_land: Callable
 var _meshes := {}
+const Carved = preload("res://craft24/field.gd")
+var _carved:={}
 var _surfaces := {}
 var _dust := {}
 var _styles := {}
@@ -307,6 +309,7 @@ func _surface(parent:Node3D) -> void:
 	var surface := _base.duplicate() as ShaderMaterial
 	surface.set_shader_parameter("contact",ImageTexture.create_from_image(_mask))
 	surface.set_shader_parameter("town",_hub)
+	surface.set_shader_parameter("craft24",quality)
 	surface.set_shader_parameter("geological",_relief_tile!=null)
 	if _hub and Outcrops.SOIL.has(_area):
 		surface.set_shader_parameter("road_cover",Outcrops.SOIL[_area][2])
@@ -330,7 +333,7 @@ func _style(tree:bool,spruce:=false)->ShaderMaterial:
 	look.set_shader_parameter("zone",_zone)
 	look.set_shader_parameter("tree",tree)
 	look.set_shader_parameter("spruce",spruce)
-	look.set_shader_parameter("ultra_foliage",quality==2)
+	look.set_shader_parameter("ultra_foliage",quality>=1)
 	look.set_shader_parameter("blackwood",_area==15)
 	_styles[key] = look
 	return look
@@ -338,21 +341,30 @@ func _style(tree:bool,spruce:=false)->ShaderMaterial:
 # Only decorative batches are culled. Terrain, silhouettes and interactable
 # objects always retain their original visibility and collision rules.
 func _detail(node:MultiMeshInstance3D,key:String):
-	if key in TREES and node.material_override is ShaderMaterial:
+	if key in Carved.ACTIVE:
+		if not _carved.has(key):_carved[key]={0:_meshes[key]}
+		var tier:=quality if quality>=2 else 0
+		if not _carved[key].has(tier):
+			_carved[key][tier]=Carved.new().make(key,_carved[key][0],tier)
+		_meshes[key]=_carved[key][tier]
+		node.multimesh.mesh=_meshes[key]
+	if key!="Drift" and node.material_override is ShaderMaterial:
+		node.material_override.set_shader_parameter("craft24",quality)
 		# Cached materials also serve the cells streamed in after a quality switch.
-		node.material_override.set_shader_parameter("ultra_foliage",quality==2)
-	elif key in ["Blossoms","Brush","Meadow"]:
-		node.visibility_range_end=[31.,40.,54.][quality]
+		node.material_override.set_shader_parameter("ultra_foliage",quality>=1)
+	if key in ["Blossoms","Brush","Meadow"]:
+		node.visibility_range_end=[31.,44.,54.,63.][quality]
 		node.extra_cull_margin=.31
 	elif key=="Drift":
-		node.visibility_range_end=[37.,46.,65.][quality]
-		node.multimesh.visible_instance_count=roundi(node.multimesh.instance_count*[.35,.7,1.][quality])
+		node.visibility_range_end=[37.,50.,65.,74.][quality]
+		node.multimesh.visible_instance_count=roundi(node.multimesh.instance_count*[.35,.74,.92,1.][quality])
 
 func update_detail(chunks:Dictionary):
 	for k in chunks:
 		if not is_instance_valid(chunks[k].root):continue
 		for node in chunks[k].root.get_children():
 			if node is MultiMeshInstance3D:_detail(node,str(node.name))
+			elif node.name=="Soil":node.material_override.set_shader_parameter("craft24",quality)
 
 func _commit(parent:Node3D) -> void:
 	for key in _instances:
@@ -654,7 +666,7 @@ func _botany(seed_id:int):
 		# Hardy flowers around the squares, even in otherwise barren regions.
 		if not _hub:return
 	else:
-		var pockets:int=[27,49,71][quality]
+		var pockets:int=[27,53,71,81][quality]
 		if _hub:pockets/=2
 		for i in pockets:
 			var p:=Vector2(_rand(-23.,23.),_rand(-23.,23.))

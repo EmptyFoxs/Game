@@ -183,7 +183,7 @@ func _populate(dt:float):
 func step(dt:float):
 	var was:=items.size()
 	_populate(dt)
-	if items.size()!=was and g.detail_quality()==2:g.display16.lighting.decor.apply(g,true)
+	if items.size()!=was and g.detail_quality()>0:g.display16.lighting.decor.apply(g,true)
 	_burn(dt)
 	for item in items:
 		item.weight=maxf(0.,item.weight-dt)

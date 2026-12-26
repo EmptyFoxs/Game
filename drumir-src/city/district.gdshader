@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 
+uniform int craft24=0;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D plank : source_color, repeat_enable, filter_linear_mipmap;
@@ -113,6 +114,57 @@ void fragment() {
 		rough=.136;
 		metal=.28;
 		glow=color*.35+vec3(.36,.58,.66)*smoothstep(.24,.54,wave.x);
+	}
+	if (craft24>1) {
+		if (mat<.5) {
+			vec2 block=uv*vec2(1.235,2.443)+perturb.xy*.019;
+			block.x+=floor(block.y)*.5;
+			vec2 t=fract(block)-.5;
+			vec2 edge=max(abs(t)-vec2(.407,.323),vec2(.0));
+			float joint=length(edge*vec2(1.83,1.));
+			float shadow=smoothstep(.091,.17,joint);
+			float hue=fract(52.982*fract(dot(floor(block),vec2(.06711056,.00583715))));
+			color*=mix(.92+.28*hue,.47,shadow);
+			perturb.xy+=edge*sign(t)*4.2;
+			depth=.536;
+		} else if (mat<1.5) {
+			float cut=sin(87.*uv.x+4.1*perturb.y+1.64*sin(uv.y*4.+uv.x*3.));
+			color*=.93+.13*cut;
+			perturb.x+=cut*.26;
+			depth=.29;
+		} else if (mat<2.5) {
+			float rust=smoothstep(.46,.68,wear+.107*perturb.x);
+			color=mix(color,color*vec3(.44,.85,.81),rust);
+			metal*=1.-.61*rust;
+			rough+=.19*rust;
+		} else if (mat<3.5) {
+			// Staggered courses of overlapping glazed tiles. Rounded ends
+			// cross the row boundary, so evaluate the neighbouring row.
+			vec2 grid=vec2(uv.x*2.477,-p.y*3.672);
+			float row=floor(grid.y);
+			float y=fract(grid.y);
+			float x=fract(grid.x+row*.5)-.5;
+			float edge=.56*x*x;
+			if(y<edge) {
+				row-=1.;
+				x=fract(grid.x+row*.5)-.5;
+				y+=1.;
+			}
+			float seam=smoothstep(.425,.493,abs(x));
+			float rim=smoothstep(.891,1.,y+.56*x*x);
+			float glaze=.88+.121*sin(row*2.46+floor(grid.x+row*.5)*.61);
+			color=tint*patina*glaze*(1.16-.31*seam-.44*rim);
+			perturb.xy=vec2(x*.84,.21-rim*.68)+.223*perturb.xy;
+			depth=.61;
+			rough=.483+.182*wear;
+			metal=.137;
+		} else if (mat<4.5) {
+			glow=glow/(vec3(1.)+glow*.53);
+		} else if (mat>5.5 && mat<6.5 && craft24==3) {
+			vec2 weave=sin(uv*vec2(72.,95.));
+			color*=1.+.069*weave.x*weave.y;
+			rough=.94;
+		}
 	}
 	vec3 tangent=top || sz.z>sz.x ? vec3(1.,0.,0.) : vec3(0.,0.,1.);
 	vec3 bitangent=top ? vec3(0.,0.,1.) : vec3(0.,1.,0.);

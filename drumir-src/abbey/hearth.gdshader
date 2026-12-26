@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_add,depth_draw_never,unshaded,cull_disabled,fog_disabled;
+render_mode blend_mix,depth_draw_never,unshaded,cull_disabled,fog_disabled;
 uniform sampler2D turbulence:repeat_enable,filter_linear;
 uniform float glow22=0.8;
 uniform float offset=0.0;
@@ -21,6 +21,9 @@ void fragment(){
  float tinder=smoothstep(.27,.55,body);
  float core=smoothstep(.58,1.08,body);
  float falloff=smoothstep(.01,.167,p.y)*(1.-smoothstep(.75,1.,p.y));
- ALPHA=falloff*tinder*glow22;
- ALBEDO=mix(vec3(1.34,.214,.025),vec3(1.68,.94,.36),core);
+ // Fade an occluding flame near the lens, independently from the lamp.
+ float dist=length(VERTEX);
+ float near_fade=smoothstep(1.7,5.8,dist);
+ ALPHA=falloff*tinder*glow22*mix(.24,1.,near_fade);
+ ALBEDO=mix(vec3(.97,.152,.014),vec3(1.,.731,.235),core);
 }

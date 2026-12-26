@@ -12,6 +12,7 @@ uniform bool tree;
 uniform bool spruce;
 uniform bool ultra_foliage;
 uniform bool blackwood;
+uniform int craft24=0;
 varying vec3 world;
 varying vec3 tint;
 varying vec3 axis;
@@ -114,6 +115,12 @@ void fragment(){
     if(k>12.5){
         vec3 grain=texture(rock,uv*.5).rgb;
         c*=mix(vec3(1.),grain*(OUTPUT_IS_SRGB?1.89:4.1)+vec3(.27),.52);
+        if(craft24>1){
+            float trace=world.y*.94+world.x*.061+.094*grain.r+.24*sin(world.z*.86);
+            float vein=abs(fract(trace*3.)-.5);
+            c*=mix(vec3(.57,.42,.35),vec3(1.06,1.03,.96),smoothstep(.012,.113,vein));
+            if(craft24==3)c*=1.+.079*sin(trace*89.)*grain.r;
+        }
         vec3 stone_normal=texture(relief,uv*.482).xyz*2.-1.;
         NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(stone_normal.x,.14*stone_normal.y,stone_normal.y)*.21);
     }else if(k>9.5){
@@ -126,7 +133,7 @@ void fragment(){
             e=c*(.122+.141*max(0.,a.y));
         }
         NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(a.x,.91,a.z));
-    }else if (tree) {
+    }else if (tree || (blackwood && craft24>1 && k>2.98 && k<3.5)) {
         vec3 skin = texture(bark, vec2(world.x*.52+world.z*.41,-world.y*.28)).rgb;
         if(k>2.5){
             float x=clamp((k-3.)/.34,0.,1.);
@@ -159,6 +166,11 @@ void fragment(){
             e=c*.086;
         }else{
             c*=skin*(OUTPUT_IS_SRGB?2.3:4.1)+vec3(.17);
+            if(craft24>1){
+                float ridges=sin(38.*(world.x+world.z)+1.9*skin.r+sin(world.y*5.));
+                c*=.94+.14*ridges;
+                rough=.91;
+            }
             float lichen=(1.-smoothstep(.08,1.93,above_ground))*smoothstep(.23,.72,skin.r+.16*a.y);
             if(zone>=4 && zone<=9)c=mix(c,vec3(.18,.28,.086),lichen*.72);
         }

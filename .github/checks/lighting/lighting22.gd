@@ -16,7 +16,7 @@ func _initialize():
 	go.call_deferred()
 
 func photograph(label:String):
-	for q in [0,1,2]:
+	for q in [0,1,2,3]:
 		game.quality=q
 		game.display16.shadow_mode=2
 		game.tune_rendering()
@@ -24,7 +24,7 @@ func photograph(label:String):
 		var fx=game.display16.lighting
 		check(game.sun.shadow_enabled,"sun "+label)
 		check(fx.post.visible==(q>0) and fx.last==q,"pass "+label)
-		check(game.hero._parts[0].has_meta("court_original")== (q==2),"hero "+label)
+		check(game.hero._parts[0].has_meta("court_original")== (q>0),"hero "+label)
 		if folder!="":
 			root.msaa_3d=Viewport.MSAA_DISABLED
 			await RenderingServer.frame_post_draw
@@ -112,6 +112,13 @@ func go():
 		game.camera.position=p+Vector3(6.,8.15,10.5)
 		game.camera.look_at(p)
 		await photograph("bridge_12")
+		for t in [6,12,18,22]:
+			game.watch.elapsed=fposmod(t*20.-192.-game.wild.travel_time,480.)
+			game.watch.tick(.001)
+			var edge:=Vector3(3.46,.44,2.3)
+			game.camera.position=edge+Vector3(3.25,2.34,4.6)
+			game.camera.look_at(edge)
+			await photograph("bank_%02d"%t)
 	if group.begins_with("rooms"):
 		var start:=int(group.substr(5))*9
 		for r in range(start,start+9):

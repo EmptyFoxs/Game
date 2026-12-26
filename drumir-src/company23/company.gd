@@ -79,7 +79,10 @@ func trust(t,i:int)->int:
 	for row in V.MEMORY[i]:
 		var answer:int=t.choice(row[0])
 		if answer in [0,1]:score+=1 if answer==row[1] else -1
-	return clampi(score,0,2)+int(requests[i]/3)
+	var value:=clampi(score,0,2)+int(requests[i]/3)
+	if i==1:
+		value=clampi(value+[0,1,-1,1][t.imprint.lamp.custody],0,4)
+	return value
 
 func _seconds(t,i:int)->float:
 	return BASE_DELAY[i]*(1.-.085*trust(t,i))

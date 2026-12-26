@@ -313,3 +313,4 @@ func _notes(t,h,c:Vector2):
 	h.button("trail_back","Назад",c+Vector2(-108,225),201,true,62)
 	h.button("letters23","Письма",c+Vector2(107,225),201,true,62)
 	if page<2:h.button("note_next23","Дальше",c+Vector2(315,225),188,false,60)
+	elif t.progress(0)>=12:h.button("ink24_file","Оттиск",c+Vector2(315,225),188,false,60)

@@ -148,7 +148,7 @@ func apply():
 	_models.dress(g.hero,worn)
 	g.life.dress(g.hero)
 	g.relics.dress(g.hero)
-	g.display16.lighting.gear.apply(g,g.detail_quality()==2)
+	g.display16.lighting.gear.apply(g,g.detail_quality()>0)
 
 # Called just after Actor.outfit(draft.*) on character creation.
 # The equipped pieces remain in the saved game if creation is cancelled.

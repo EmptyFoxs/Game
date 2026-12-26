@@ -5,6 +5,8 @@ uniform vec3 sea_light=vec3(1.);
 uniform vec3 glint=vec3(0.);
 uniform vec2 sunlight=vec2(-.42,.09);
 uniform float storm=0.;
+uniform int surface_detail=0;
+uniform vec3 solar_axis=vec3(.5,.7,.5);
 uniform vec4 keel=vec4(0.);
 uniform vec2 hull_span=vec2(0.);
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
@@ -57,6 +59,35 @@ void fragment(){
         col+=vec3(.53,.641,.58)*wash*(.51+chop)+vec3(.21,.41,.42)*smoothstep(.28,.62,level);
     }
     vec3 water=(col+sky*vec3(.027,.071,.104))*sea_light+reflected;
+    if(surface_detail>0){
+        // Reflect the sky about the local water normal in world space. A
+        // bounded sun lobe keeps long streaks legible in low light.
+        vec3 eye=normalize((INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz);
+        vec2 small=vec2(0.);
+        if(surface_detail>=2){
+            vec2 r=mat2(vec2(.57,-.82),vec2(.82,.57))*p;
+            small.x=texture(grain,r*vec2(.77,1.51)+wind*.77).r-.5;
+            small.y=texture(grain,r*vec2(-1.31,.55)-wind.yx*.63).r-.5;
+        }
+        vec3 n=normalize(vec3(-slope.x*.37+small.x*.089,1.,-slope.y*.37+small.y*.089));
+        vec3 ray=reflect(-eye,n);
+        float grazing=1.-clamp(dot(n,eye),0.,1.);
+        float fresnel=.024+.976*pow(grazing,5.);
+        vec3 skyColor=mix(vec3(.26,.41,.52),vec3(.065,.154,.265),smoothstep(.04,.91,ray.y));
+        skyColor=skyColor*sea_light+glint*.25;
+        float alignment=max(dot(ray,solar_axis),0.);
+        float spec=pow(alignment,40.)*.113;
+        if(surface_detail==3){
+            spec+=pow(alignment,210.)*.33;
+            float thread=abs(fract(crest*1.8+small.x*.19+t*.071)-.52);
+            col+=vec3(.101,.128,.13)*smoothstep(.26,.55,crest)*(1.-smoothstep(.01,.063,thread));
+        }
+        vec3 ambient=mix(col*sea_light,skyColor,min(.67,fresnel+.07));
+        water=ambient+reflected*.38+vec3(1.,.80,.57)*spec*sunlight.y;
+        float peak=max(max(water.r,water.g),water.b);
+        float high=max(peak-.51,0.);
+        water*=1.-high*(1.-1./(1.+high*3.5))/max(peak,.0001);
+    }
     if(hull_span.x>.01){
         vec2 delta=p-keel.xy;
         vec2 at=vec2(dot(delta,vec2(keel.w,-keel.z)),dot(delta,keel.zw))/hull_span;

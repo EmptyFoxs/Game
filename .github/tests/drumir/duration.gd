@@ -94,6 +94,15 @@ func start():
 						game.command("device23_"+action)
 						actions+=1
 				if game.page=="trail_film23":game.command("film23_skip")
+				if game.page=="trail_imprint24":
+					var script:Array={
+						12:["up","left","left","left","find","push","left","left","left","left","find","hall"],
+						13:["wax","turn","edge"],14:["heel"],
+						15:[["lift"],["right","right","right","beam"],["porter"],["tap","tap","beat"]][t.living.ending(t)+1]
+					}[mission]
+					for key in script:game.command("ink24_"+key)
+					game.command("ink24_"+("a" if (mission+job)%2==0 else "b"))
+					actions+=script.size()+1
 				if game.page=="trail_case":game.command("trail_decide"+str((mission+job)%2))
 				tick+=1
 				if tick%240==0:await process_frame

@@ -3,7 +3,8 @@ extends RefCounted
 ## exit restores the original camera and actors before returning to the case.
 const Stage=preload("res://cinema23/tableau.gd")
 const PAGE="trail_film23"
-const MAX_CLIPS=12
+const MAX_CLIPS=16
+const Tribunal=preload("res://imprint24/shot.gd")
 const RECAPS=["Плата за имя","Последний наряд","Утренний отбой"]
 const MINT=Color("a6edda")
 var active:=false
@@ -41,7 +42,7 @@ func seen(t)->bool:
 
 func start(t)->bool:
 	if not t.active or t.index<0 or t.index>=MAX_CLIPS or t.kind!="meet":return false
-	if t.g.page not in ["","trail_case"] or not t.can_touch():return false
+	if t.g.page not in ["","trail_case","trail_imprint24"] or not t.can_touch():return false
 	return _enter(t,false)
 
 func outro(t)->bool:
@@ -58,10 +59,10 @@ func outro(t)->bool:
 func _enter(t,ending:bool)->bool:
 	var g=t.g
 	if active or not is_instance_valid(g.hero) or not is_instance_valid(t.realm):return false
-	var beats:Array=t.speech.scene(t,ending)
+	var beats:Array=t.imprint.beats(t) if t.index>=12 and not ending else t.speech.scene(t,ending)
 	if beats.is_empty():return false
 	final=ending
-	_replay=g.page=="trail_case"
+	_replay=g.page in ["trail_case","trail_imprint24"]
 	active=true
 	chapter=t.index
 	title=RECAPS[t.living.ending(t)] if final else t.Story.JOURNEYS[chapter].name
@@ -81,7 +82,7 @@ func _enter(t,ending:bool)->bool:
 	g.units.hide()
 	g.panel(PAGE)
 	cam.near=.055
-	shot=Stage.new()
+	shot=Tribunal.new() if t.index>=12 else Stage.new()
 	shot.name="StoryShot"
 	t.realm.add_child(shot)
 	shot.stage(t,ending)
@@ -101,7 +102,7 @@ func _reset(t):
 func command(t,cmd:String)->bool:
 	if cmd=="film23_replay":
 		if active and t.g.page==PAGE:_reset(t)
-		elif not active and t.g.page=="trail_case":start(t)
+		elif not active and t.g.page in ["trail_case","trail_imprint24"] and not (t.g.page=="trail_imprint24" and t.imprint.archive):start(t)
 		return true
 	if cmd=="film23_skip":
 		skip(t)
@@ -151,8 +152,11 @@ func skip(t):
 	if done:
 		t.seal(false)
 	else:
-		if not restore:t.voices.enter(t)
-		t.g.panel("trail_case")
+		if not restore:t.meeting()
+		elif t.index>=12:
+			t.g.panel(t.imprint.PAGE)
+			t.speech.say(t,t.imprint.line,t.imprint.speaker)
+		else:t.g.panel("trail_case")
 
 func clear(t):
 	if not active:return

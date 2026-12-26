@@ -16,6 +16,17 @@ const HEIGHT := {"guard":1.045, "smith":1.053, "priest":1.03, "herald":1.044, "m
 const STRIDE := 1.16
 const BONES := ["hips","body","head","armR","handR","armL","handL","thighR","shinR","footR","thighL","shinL","footL"]
 var role := ""
+var sculpt24=preload("res://sculpt24/rig.gd").new()
+var _look24:=""
+var _attire24:MeshInstance3D
+
+func _enter_tree():
+    if not is_in_group(&"sculpt24"):add_to_group(&"sculpt24")
+    refit_sculpt24()
+
+func refit_sculpt24():
+    if is_inside_tree() and is_instance_valid(_attire24):
+        sculpt24.person(_attire24,_look24,get_tree().get_meta(&"sculpt24",1))
 var _rig: Skeleton3D
 var _bones := PackedInt32Array()
 var _time := 0.0
@@ -79,6 +90,9 @@ func setup(key: String) -> void:
         mat.normal_texture=preload("res://actors/warp.png") if cloth else preload("res://actors/burnish.png")
         mat.normal_scale=.43 if cloth else .25
     _rig=model.find_child("Skeleton3D",true,false)
+    _attire24=outfit
+    _look24=["citizen","courier","mason","pilgrim"][WALKERS.find(choice)] if role=="citizen" else role
+    refit_sculpt24()
     for bone in BONES:
         _bones.append(_rig.find_bone(bone))
     _time=fmod(get_instance_id()*.771,18.)
@@ -302,6 +316,11 @@ func _pose() -> void:
             if _basket:
                 arm_r*=.3
                 hand_r=-arm_r+.032*second
+    if sculpt24.tier>=2:
+        var listen:=smoothstep(.30,.88,sin(t*1.14))*(1.-_gait)
+        pitch+=.047*listen*sin(t*3.87)
+        yaw+=.075*listen
+        if role=="citizen" and not _basket:hand_l-=.11*listen
     _rot(2,pitch,yaw+.046*swing,.032*second)
     _rot(3,arm_r)
     _rot(4,hand_r)

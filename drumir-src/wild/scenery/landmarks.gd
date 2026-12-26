@@ -68,7 +68,7 @@ static func groundcover(s,rng:RandomNumberGenerator,area:int,center:Vector2):
 	if not s._meshes.has(mesh_key):s._meshes[mesh_key]=Forms.new().make(key)
 	# Separate from colliders and sorted last. Quality only changes the
 	# number of tufts, never the placement of a trunk, rock or encounter.
-	var count:int=[27,44,62][s.quality]
+	var count:int=[27,47,62,69][s.quality]
 	if area==15:count=ceili(count*.67)
 	for i in count:
 		var p:=Vector2(rng.randf_range(-22.,22.),rng.randf_range(-22.,22.))

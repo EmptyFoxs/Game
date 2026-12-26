@@ -1,4 +1,5 @@
 extends RefCounted
+var craft=preload("res://craft24/layer.gd").new()
 var post:MeshInstance3D
 var mat:ShaderMaterial
 var decor=preload("res://light22/props.gd").new()
@@ -15,7 +16,7 @@ func apply(g,detail:int,level:int):
 	var s:DirectionalLight3D=g.sun
 	s.shadow_enabled=level>0
 	s.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL if level==1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	s.directional_shadow_max_distance=24. if level==1 else [26.,40.,47.][detail]
+	s.directional_shadow_max_distance=24. if level==1 else [26.,40.,47.,54.][detail]
 	s.shadow_normal_bias=.75 if detail==0 else .95
 	s.shadow_bias=.024 if detail==0 else .035
 	if not is_instance_valid(g.hero):return
@@ -39,9 +40,12 @@ func apply(g,detail:int,level:int):
 		post.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		g.add_child(post)
 	post.visible=detail>0
-	mat.set_shader_parameter("detail",.25 if detail==1 else .43)
+	mat.set_shader_parameter("detail",.36 if detail==1 else .43)
 	mat.set_shader_parameter("taps",0 if level==0 else (4 if level==1 else (7 if detail==1 else 14)))
-	gear.apply(g,detail==2)
+	gear.apply(g,detail>0)
+	if tree and tree.get_meta(&"sculpt24",1)!=detail:
+		tree.set_meta(&"sculpt24",detail)
+		tree.call_group(&"sculpt24",&"refit_sculpt24")
 	if last==detail and owner_id==g.hero.get_instance_id():return
 	# A billboard close to the camera could cover the image with an additive halo.
 	# Reduce the alpha at the light itself, before transparent geometry is drawn.
@@ -51,10 +55,11 @@ func apply(g,detail:int,level:int):
 			if not (node is MeshInstance3D and node.mesh is QuadMesh):continue
 			var m=node.mesh.material
 			if m is StandardMaterial3D and m.blend_mode==BaseMaterial3D.BLEND_MODE_ADD:
-				m.albedo_color=Color(1.,1.,1.,.19 if detail>0 else .54)
+				m.albedo_color=Color(1.,1.,1.,.115 if detail>0 else .19)
 			if node.material_override is ShaderMaterial and node.material_override.shader==preload("res://abbey/hearth.gdshader"):
-				node.material_override.set_shader_parameter("glow22",.65 if detail>0 else .81)
+				node.material_override.set_shader_parameter("glow22",.79 if detail>0 else .8)
 	owner_id=g.hero.get_instance_id()
 	last=detail
-	decor.apply(g,detail==2)
+	decor.apply(g,detail>0)
 	nature.apply(g,detail>0)
+	craft.apply(g,detail)

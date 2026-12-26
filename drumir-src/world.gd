@@ -222,7 +222,7 @@ func load_profile():
 		shadows=cfg.get_value("game","shadow",true)
 		zoom_mode=clampi(cfg.get_value("game","view",0),0,ZOOM.size()-1)
 		zoom_to=ZOOM[zoom_mode]
-		quality=clampi(cfg.get_value("game","quality",1),0,2)
+		quality=clampi(cfg.get_value("game","quality",1),0,3)
 		display16.read_save(cfg,quality)
 		shadows=display16.shadow_mode>0
 		touchpad.read_save(cfg)
@@ -360,7 +360,7 @@ func turn_preview(radians:float):
 func preview_build():
 	hero.outfit(draft.race,draft.job,draft.dye)
 	gear.clear_preview()
-	display16.lighting.gear.apply(self,detail_quality()==2)
+	display16.lighting.gear.apply(self,detail_quality()>0)
 	turn_preview(0)
 	update_portrait()
 
@@ -428,7 +428,7 @@ func setup_lighting():
 	sun.shadow_opacity=.9
 	sun.shadow_bias=.024
 	sun.shadow_normal_bias=.75
-	sun.directional_shadow_max_distance=[26.,40.,47.][detail_quality()]
+	sun.directional_shadow_max_distance=[26.,40.,47.,54.][detail_quality()]
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
 	var rim:=DirectionalLight3D.new()
@@ -932,7 +932,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			zoom_to=ZOOM[zoom_mode]
 			save_game()
 		"quality":
-			quality=(quality+1)%3
+			quality=(quality+1)%display16.PRESETS.size()
 			display16.reset()
 			tune_rendering()
 			save_game()

@@ -2,7 +2,7 @@ name: Друмир · Проверка освещения
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'preview/drumir-light22']
+    branches: [main, 'feature/drumir-0.24']
     paths:
       - 'drumir-src/**'
       - '.github/checks/lighting/lighting22.gd'
@@ -43,7 +43,7 @@ jobs:
           echo "LIGHTING_OUT=$RUNNER_TEMP/lighting" >> "$GITHUB_ENV"
           python3 -m venv "$RUNNER_TEMP/measure"
           "$RUNNER_TEMP/measure/bin/pip" install --quiet pillow numpy
-      - name: Сравнить три режима в каждой области
+      - name: Сравнить четыре режима в каждой области
         shell: bash
         run: |
           set -euo pipefail

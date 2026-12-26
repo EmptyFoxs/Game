@@ -106,6 +106,10 @@ func introduction(path)->Array:
 	if path.index==2 and path.living.trail_id(path)>=0:
 		var route:Array=path.living.TRAILS[path.living.trail_id(path)]
 		return [route[2],route[4],"Всё, что случилось на весовой, ведёт к мастеру клейм."]
+	if path.index==13 and path.imprint.lamp.custody!=0:
+		return [path.imprint.result(path,12),path.imprint.post(path),"За серебряной дверью ждёт свидетель сделки."]
+	if path.index==16 and path.imprint.entry>0:
+		return [path.imprint.result(path,15),"За воротами двое ребят нашли на бересте брод.","Карта на коре перевёрнута. Найди её отражение."]
 	return Story.JOURNEYS[path.index].intro
 
 func _journal(h, c: Vector2, width: float):
@@ -201,6 +205,8 @@ func _conclusion(h, c: Vector2, complete: bool):
 	var lines: Array = ["На рассвете Ива сама выводит своё имя в книге дозора.", "Твоя тень отпускает камень. Теперь за стеной тихо."] if complete and t.route==0 else q.end
 	if not complete and t.living.new_path(t.index):
 		lines=t.living.wrap_up(t,lines)
+	if not complete and t.index==15 and t.imprint.entry:
+		lines=["Из лат Эрда выпала береста. На ней дорога в Зелёный лес.",t.imprint.result(t,15)]
 	if complete and t.route==0 and t.ending()>=0:
 		lines=Story.ENDINGS[t.ending()].slice(2)
 	_lines(h, lines, c+Vector2(0,-48), 863, 24)

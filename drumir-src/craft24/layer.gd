@@ -1,0 +1,74 @@
+extends RefCounted
+
+const Carver=preload("res://craft24/trim.gd")
+const Wheel=preload("res://craft24/mill.gd")
+const Wall=preload("res://city/district.gdshader")
+const Street=preload("res://districts/paving.gdshader")
+
+var models:={}
+var watermill:ShaderMaterial
+
+func _model(key:String,where:String,g,detail:int)->Mesh:
+	if not models.has(key):
+		if models.size()>=10:models.erase(models.keys()[0])
+		models[key]=Carver.new().build(where,g,detail)
+	return models[key]
+
+func _layer(owner:Node3D,where:String,surface:ShaderMaterial,g,detail:int,key:String):
+	if not is_instance_valid(owner) or owner.is_queued_for_deletion() or not surface:return
+	surface.set_shader_parameter("craft24",detail)
+	var node:=owner.get_node_or_null("Relief24") as MeshInstance3D
+	if detail<2:
+		if node:node.hide()
+		return
+	if not node:
+		node=MeshInstance3D.new()
+		node.name="Relief24"
+		owner.add_child(node)
+	node.show()
+	node.material_override=surface
+	node.mesh=_model("%s/%s/%d"%[where,key,detail],where,g,detail)
+	node.visibility_range_end=44. if detail==3 else 36.
+	node.visibility_range_end_margin=2.
+	if where=="crossing":
+		var wheel:=node.get_node_or_null("Mill") as MeshInstance3D
+		if not wheel:
+			wheel=Wheel.new()
+			wheel.name="Mill"
+			wheel.position=Carver.AXLE
+			node.add_child(wheel)
+		var id:="mill%d"%detail
+		if not models.has(id):models[id]=Carver.new().wheel(detail)
+		wheel.mesh=models[id]
+		wheel.material_override=surface
+		wheel.visibility_range_end=node.visibility_range_end
+
+func apply(g,detail:int):
+	if g.in_city and is_instance_valid(g.town.root):
+		var r=g.town.root
+		r.floor_material.set_shader_parameter("craft24",detail)
+		_layer(r,"gate",r.material,g,detail,"east")
+	elif g.locals.active and is_instance_valid(g.locals.root):
+		var l=g.locals
+		if l.kind=="dungeon" and l.hollows and l.data.has("start"):
+			var layout:="%s/%s"%[l.data.start,l.data.get("gate",Rect2())]
+			_layer(l.root,"crypt",l.hollows._material,g,detail,layout)
+		else:
+			var facade:ShaderMaterial
+			for node in l.root.get_children():
+				if node is MeshInstance3D and node.material_override is ShaderMaterial:
+					var mat:ShaderMaterial=node.material_override
+					if mat.shader==Wall:facade=mat
+					if mat.shader==Wall or mat.shader==Street:mat.set_shader_parameter("craft24",detail)
+			if l.kind=="city" and facade:_layer(l.root,"ward",facade,g,detail,str(l.region))
+	elif g.wild.active:
+		g.wild.places._material.set_shader_parameter("craft24",detail)
+	elif is_instance_valid(g.abbey) and g.abbey.visible:
+		for label in ["River","Meadow","HuntingGrounds"]:
+			var node=g.abbey.find_child(label,true,false)
+			if node is MeshInstance3D and node.material_override is ShaderMaterial:
+				node.material_override.set_shader_parameter("craft24",detail)
+		if not watermill:
+			watermill=preload("res://wild/places.gd").new()._material
+			watermill.set_shader_parameter("focus",Vector2(131,155))
+		_layer(g.abbey,"crossing",watermill,g,detail,"river")

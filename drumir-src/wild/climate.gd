@@ -6,7 +6,7 @@ const DAY:=480.
 const FALL=preload("res://wild/terrain/fall.gdshader")
 const LANTERN=preload("res://wild/terrain/lantern.gdshader")
 const PLACES=preload("res://wild/places.gd")
-const COUNTS:=[480,920,1380]
+const COUNTS:=[480,920,1380,1550]
 
 var _game
 var _env:Environment
@@ -179,6 +179,8 @@ func _forecast(dt:float,first:bool):
 	w.sea.life.light(day,clouds,zone,_game.detail_quality())
 	w.scenery.quality=_game.detail_quality()
 	w.sea.style.set_shader_parameter("sea_light",tint)
+	w.sea.style.set_shader_parameter("solar_axis",sun.global_transform.basis.z.normalized())
+	w.sea.style.set_shader_parameter("surface_detail",_game.detail_quality())
 	w.sea.style.set_shader_parameter("storm",clouds)
 	var sunlight:=Vector2(.287*sin(phase),(.194+.42*day)*(1.-clouds*.82))
 	w.sea.style.set_shader_parameter("sunlight",sunlight)

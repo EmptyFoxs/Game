@@ -5,6 +5,8 @@ const Civilian=preload("res://folk/courier.glb")
 
 static func free_hands(body,visor:bool):
 	var worn:MeshInstance3D=body.find_child("Attire",true,false)
+	body.sculpt24.person(worn,body._look24,0)
+	body.sculpt24.clear()
 	var civilian:=Civilian.instantiate()
 	var donor:MeshInstance3D=civilian.find_child("Attire",true,false)
 	var garment:=ArrayMesh.new()
@@ -38,6 +40,8 @@ static func free_hands(body,visor:bool):
 			garment.surface_set_material(garment.get_surface_count()-1,mat)
 	worn.mesh=garment
 	civilian.free()
+	body._look24=body.role+("_visor" if visor else "_free")
+	body.refit_sculpt24()
 
 static func socket(body,slot:int,offset:Vector3)->Vector3:
 	var bone:int=body._bones[slot]

@@ -87,6 +87,8 @@ def verify_apk(apk, pck, version, code):
                     and "drumir-access" not in name.lower(), "Unexpected private data")
         scripts = [s for s in SRC.rglob("*.gd") if ".godot" not in s.parts]
         require(scripts, "No game scripts in checkout")
+        clips = [n for n in names if re.search(r"/imported/v[0-9]{2}_[0-2]\.ogg-.*\.oggvorbisstr$",n)]
+        require(len(clips) >= 45 and all(z.read(n) in data for n in clips), "Recorded scenes differ or are missing")
         for source in scripts:
             name = "assets/" + source.relative_to(SRC).as_posix() + "c"
             require(name in names and z.read(name) in data,
@@ -169,6 +171,15 @@ def plan(old, new, code, previous, fresh, notes):
     workflow = replace(workflow, single(r'--notes .*$', workflow), "#RELEASE_NOTES#")
     workflow = replace(workflow, old_sum, new_sum).replace(old, new)
     workflow = replace(workflow, "#APK_PARTS#", after)
+    def sparse_parts(doc, *groups):
+        # A new APK may refer to any number of earlier versions. Only include
+        # files named in these APKs, even if a future release reuses 0.9.
+        rows = sorted({name for collection in groups for name in collection})
+        block = "\n".join("            /drumir/"+item for item in rows)
+        doc, count = re.subn(r"(?m)(?:^            /drumir/android/[^\n]+\n)+", block+"\n", doc)
+        require(count==1, "Missing or ambiguous sparse Android checkout")
+        return doc
+    workflow = sparse_parts(workflow, paths("android", new, fresh["android"]))
     workflow = replace(workflow, "#RELEASE_NOTES#", '--notes "' + notes + '"')
     suites = single(r"^ +for suite in ([\w ]+); do$", workflow)
     names = sorted(t.stem for t in TEST.parent.glob("*.gd") if t.stem != "duration")
@@ -180,6 +191,8 @@ def plan(old, new, code, previous, fresh, notes):
     prior, actual = re.findall(CHUNKS, emulator)
     require(actual == before, "Emulator workflow is out of sync")
     emulator = replace(replace(emulator, before, after), prior, before)
+    emulator = sparse_parts(emulator, paths("android", old, previous["android"]),
+                            paths("android", new, fresh["android"]))
     prior_sum = single(r'echo "([a-f0-9]{64})  previous.apk"', emulator)
     emulator = replace(emulator, old_sum + "  game.apk", new_sum + "  game.apk")
     changes[AVD] = replace(emulator, prior_sum + "  previous.apk", old_sum + "  previous.apk")

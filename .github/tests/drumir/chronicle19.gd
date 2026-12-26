@@ -69,6 +69,20 @@ func stage(answer:int):
 			await screen("witness",["trail_use","trail_go"])
 		g.command("trail_use")
 		if g.page=="trail_film23":g.command("film23_skip")
+		if t.index in [12,13,14,15]:
+			check(g.page=="trail_imprint24","court interaction")
+			var actions:Array={
+				12:["up","left","left","left","find","push","left","left","left","left","find","mel" if answer==0 else "hall"],
+				13:["wax","turn","edge"],14:["heel" if answer==0 else "nib"],
+				15:["right","right","right","beam"] if answer==0 else ["tap","tap","beat"]
+			}[t.index]
+			for key in actions:g.command("ink24_"+key)
+			check(t.imprint.solved(t.index),"palace evidence")
+			g.command("ink24_"+("a" if answer==0 else "b"))
+			g.command("ink24_"+("b" if answer==0 else "a"))
+			check(t.choice(t.index)==answer and t.step==start+1,"palace answer committed once")
+			visited+=1
+			return
 		check(g.page=="trail_case","case")
 		if t.index==0 and answer==0:
 			await screen("case",["trail_decide0","trail_decide1","trail_back"])

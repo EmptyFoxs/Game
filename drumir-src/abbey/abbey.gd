@@ -80,8 +80,9 @@ func make_hearths():
 		lamp.position=center
 		lamp.light_color=Color("ff9243")
 		lamp.omni_range=5.5
-		lamp.omni_attenuation=1.23
-		lamp.light_energy=3.0
+		lamp.omni_attenuation=.69
+		lamp.light_energy=1.64
+		lamp.light_specular=.23
 		lamp.shadow_enabled=false
 		lamp.distance_fade_enabled=true
 		lamp.distance_fade_begin=24
@@ -113,4 +114,6 @@ func _process(delta:float):
 		if not active:continue
 		var strength:=1.0-smoothstep(edge-FADE_WIDTH,edge,distances[i])
 		var t:=elapsed*5.3+i*17.8
-		lights[i].light_energy=strength*(3.06+.34*sin(t)+.21*cos(t*2.7))
+		var distance:=camera.global_position.distance_to(lights[i].global_position)
+		var near_fade:=lerpf(.27,1.,smoothstep(2.,7.,distance))
+		lights[i].light_energy=near_fade*strength*(1.91+.21*sin(t)+.14*cos(t*2.7))

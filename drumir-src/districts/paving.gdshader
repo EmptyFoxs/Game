@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back;
 
+uniform int craft24=0;
 uniform sampler2D plot : filter_linear, repeat_disable;
 uniform sampler2D field : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D flags : source_color, filter_linear_mipmap, repeat_enable;
@@ -24,6 +25,12 @@ void fragment() {
 	vec3 tile = texture(flags,st).rgb;
 	vec2 rough = texture(bumps,st).rg - .5;
 	vec2 layout = texture(plot, UV+rough*.014).rg;
+	if (craft24>1 && room<.5) {
+		vec2 h=vec2(.0047,0.);
+		vec2 uv=UV+rough*.006;
+		layout=(layout*2.+texture(plot,uv+h).rg+texture(plot,uv-h).rg+
+		        texture(plot,uv+h.yx).rg+texture(plot,uv-h.yx).rg)/6.;
+	}
 	float road = max(room,smoothstep(.22,.77,layout.r + (ground.r-.4)*.36));
 	vec3 yard = (ground*1.237 + .163) * tint;
 	vec3 stones = (tile*1.269 + .076) * dust;
@@ -50,6 +57,18 @@ void fragment() {
 	if (boardwalk) {
 		float seam=abs(fract(st.y*5.)-.5);
 		c*=1.-road*.172*smoothstep(.439,.498,seam);
+	}
+	if(craft24>1 && !boardwalk){
+		vec2 blocks=world*vec2(1.69,2.52)+rough*.055;
+		blocks.x+=floor(blocks.y)*.5;
+		float grain=fract(52.982*fract(dot(floor(blocks),vec2(.06711056,.00583715))));
+		vec2 f=fract(blocks)-.5;
+		vec2 bevel=max(abs(f)-vec2(.391,.317),vec2(.0));
+		float rim=length(bevel*vec2(1.58,1.));
+		float seam=smoothstep(.097,.176,rim);
+		c*=1.+road*(.28*grain-.05-seam*.51);
+		rough+=bevel*sign(f)*road*1.26;
+		if(craft24==3)rough+=.28*(texture(bumps,world*.82).xy-.5);
 	}
 	c*=1.-edge*.196*wear;
 	// Moulded channels in the waterfront towns. Deck planks bridge

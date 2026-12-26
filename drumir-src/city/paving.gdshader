@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
+uniform int craft24=0;
 uniform sampler2D paver : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nmap : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D crease : repeat_enable, filter_linear_mipmap;
@@ -45,6 +46,21 @@ void fragment(){
 	float luminance=dot(ornament,vec3(.31,.51,.18));
 	vec2 engraving=clamp(vec2(dFdx(luminance),dFdy(luminance)),-.139,.139);
 	vec2 surface=bump.xy*mix(.61,.12,rose);
+	if(craft24>1){
+		float cover=(1.-grass)*(1.-rose)*(1.-stripe)*(1.-inlay);
+		vec2 stones=p*vec2(1.37,2.23)+bump.xy*.048;
+		stones.x+=floor(stones.y)*.5;
+		vec2 v=fract(stones)-.5;
+		vec2 corner=max(abs(v)-vec2(.402,.331),vec2(.0));
+		float groove=length(corner*vec2(1.641,1.));
+		float hue=fract(52.982*fract(dot(floor(stones),vec2(.06711056,.00583715))));
+		col*=1.+cover*(.175*hue-.028-.58*smoothstep(.068,.167,groove));
+		surface+=corner*sign(v)*cover*1.87;
+		// A second, recessed chain of knotted brass next to each kerb.
+		float braid=1.-smoothstep(.021,.055,abs(road-2.28-sin(max(abs(p.x),abs(p.y))*6.33)*.092));
+		col=mix(col,gold*.91,braid*cover);
+		if(craft24==3)surface+=.19*(texture(nmap,p*.82).xy-.5)*cover;
+	}
 	vec3 norm=normalize(mat3(VIEW_MATRIX)*vec3(surface.x,1.,surface.y));
 	norm.xy-=engraving*rose*1.2;
 	NORMAL=normalize(norm);

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 
+uniform int craft24=0;
 uniform sampler2D meadow : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D meadow_n : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D path : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -32,6 +33,13 @@ void fragment(){
 	float wet = smoothstep(.0,2.1,-loc.y);
 	float canopy = mix(.72,1.11,smoothstep(-.15,.16,macro-.49+(mid-.5)*.37));
 	vec3 earth = mix(mix(grass,dust,trail),litter,fall);
+	if(craft24>1){
+		float rut=1.-smoothstep(.043,.219,abs(UV.x-.92+noise*.27));
+		earth*=1.-.26*trail*rut;
+		float drift=smoothstep(.41,.69,mid-.39*noise)*wet;
+		earth=mix(earth,earth*vec3(.62,.93,.81),drift);
+		if(craft24==3)earth*=.879+.214*texture(patch,p*1.94).r;
+	}
 	ALBEDO = earth * canopy * (1.-.42*edge) * (1.-.94*smoothstep(1.,2.,UV.y)) * (1.-.55*wet) * mix(vec3(1.),vec3(.7,.78,.65),UV.y*.57);
 	vec3 rgb = mix(mix(texture(meadow_n,uv1).rgb,texture(path_n,uv2).rgb,trail),texture(leaves_n,uv3).rgb,fall);
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(rgb.x-.5,0.,.5-rgb.y)*1.19);

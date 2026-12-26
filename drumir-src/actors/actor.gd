@@ -114,10 +114,17 @@ var _detail: MeshInstance3D
 var _metalwork: ShaderMaterial
 var _palette:=PackedColorArray()
 var _race:=-1
+var sculpt24=preload("res://sculpt24/rig.gd").new()
+
+func refit_sculpt24():
+	if not is_inside_tree():return
+	sculpt24.actor(self,get_tree().get_meta(&"sculpt24",1))
 
 # Switch only the existing skinned ornament surface. The base actor,
 # skeleton, dyes, hit effects and weapon sockets remain untouched.
 func _enter_tree():
+	if not is_in_group(&"sculpt24"):add_to_group(&"sculpt24")
+	refit_sculpt24()
 	if not is_in_group(&"armour23"):add_to_group(&"armour23")
 	refit_armour23()
 
@@ -147,16 +154,21 @@ func _dress(race:int)->void:
 	if _race!=race:
 		_race=race
 		refit_armour23()
+		refit_sculpt24()
 
 func _enamel()->void:
 	# The workshop may change these colours after outfit() returns. Only
 	# update shader uniforms on a real change, including a fitting preview.
 	if _palette.size()==4 and _palette[0]==_garb.Inlay.albedo_color and _palette[1]==_garb.Plate.albedo_color and _palette[2]==_garb.Cloth.albedo_color and _palette[3]==_rune.emission:return
 	_palette=PackedColorArray([_garb.Inlay.albedo_color,_garb.Plate.albedo_color,_garb.Cloth.albedo_color,_rune.emission])
+	if is_instance_valid(sculpt24.detail):
+		sculpt24.detail.material_override.set_shader_parameter("dye",_palette[2])
+		sculpt24.detail.material_override.set_shader_parameter("plate",_palette[1])
 	for i in 4:_metalwork.set_shader_parameter(["gilt","steel","cloth","stone"][i],_palette[i])
 
 
 func change_species(species:String, boss:bool):
+	sculpt24.clear()
 	# A creature replaces the humanoid rig, retaining its world transform,
 	# encounter ID, contact shadow and the shared combat query API.
 	if _model:
@@ -175,6 +187,7 @@ func change_species(species:String, boss:bool):
 	if shadow:shadow.scale*=1.17 if species=="marsh" else 1.08
 
 func setup(kind: String) -> void:
+	sculpt24.clear()
 	if _seated:_dismount()
 	if is_instance_valid(creature):
 		creature.free()
@@ -846,6 +859,10 @@ func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -
 		_steady_axe(phase)
 	_react(delta, state)
 	if _seated:return
+	if sculpt24.tier>=2 and state=="idle" and not _taking_step:
+		# Small head turns, independent of the weapon and movement tracks.
+		var scan:=sin(_time*.86)*smoothstep(.10,.78,cos(_time*.43))
+		_offset_rotation(_head,Vector3(.017*sin(_time*1.83),scan*.114,.012*sin(_time*1.3)))
 	if _job >= 0:
 		_fit_equipment()
 		if _job == 1:
