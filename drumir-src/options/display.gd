@@ -76,7 +76,9 @@ func configure(g):
 	g.wild.scenery.update_detail(g.wild.chunks)
 
 func sample(dt:float)->bool:
-	if not adaptive or battery or dt<=0. or dt>.30:return false
+	if not adaptive or battery or dt<=0. or dt>1.:return false
+	# A prolonged GPU stall counts towards overload. Ignore long resumes.
+	dt=minf(dt,.25)
 	if settle>0.:
 		settle-=dt
 		return false

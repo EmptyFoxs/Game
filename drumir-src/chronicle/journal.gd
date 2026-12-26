@@ -36,6 +36,7 @@ func draw(h):
 		h.words(epilogue[0],c+Vector2(0,-123),46,h.IVORY,h.TITLE)
 		_lines(h,epilogue.slice(2),c+Vector2(0,-45),882,24)
 		fit(h,epilogue[1],c+Vector2(0,75),22,882,TEAL,h.BODY)
+		if t.imprint.lamp.custody:fit(h,t.imprint.widow(),c+Vector2(0,114),21,882,h.IVORY,h.BODY)
 		h.button("trail_back","К решениям",c+Vector2(0,178),286,true,64)
 	elif g.page=="trail_case":
 		_encounter(h,c)

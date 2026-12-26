@@ -29,6 +29,7 @@ func photo(id:String,center:Vector3,offset:Vector3,hour:int=12):
 	if folder!="":
 		var pic:=root.get_texture().get_image()
 		if pic.save_webp(folder+"/"+id+".webp",false,.93)!=OK:failures+=1
+		if not bench and pic.save_webp(folder+"/"+id+"-web.webp",true,.91)!=OK:failures+=1
 	var e:Environment=g.camera.environment if g.camera.environment else g.get_world_3d().environment
 	var signature:=[str(g.camera.transform),g.camera.fov,g.sun.light_energy,str(g.sun.rotation),e.tonemap_exposure,e.tonemap_white,str(g.camera.environment!=null),g.wild.travel_time]
 	print("MATCH24 ",id," ",JSON.stringify(signature))

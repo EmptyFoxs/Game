@@ -38,8 +38,21 @@ var _lean:=Vector2.ZERO
 var _stride_axis:=Vector3.BACK
 var _slope:=Vector2.ZERO
 
+var _quality24:=1
+
+func _enter_tree():
+	if not is_in_group(&"sculpt24"):add_to_group(&"sculpt24")
+	refit_sculpt24()
+
+func refit_sculpt24():
+	if not is_inside_tree():return
+	_quality24=get_tree().get_meta(&"sculpt24",1)
+	for item in _surfaces:
+		if item.has_meta(&"refit24"):item.get_meta(&"refit24").call(item,_quality24)
+
 func setup(species:String,boss:bool,glint:StandardMaterial3D):
 	_species=species
+	_art.species24=species
 	_boss=boss
 	scale=Vector3.ONE*SCALE.get(species,1.)*(1.415 if boss else 1.)
 	_glint=glint
@@ -97,6 +110,7 @@ func setup(species:String,boss:bool,glint:StandardMaterial3D):
 			if preload("res://hunt/ecology.gd").COLORS.has(species):
 				_exotic=preload("res://hunt/wildforms.gd").new()
 			else:_exotic=preload("res://hunt/exotics.gd").new()
+			_exotic.species24=species
 			_exotic.setup(self,species)
 	_surfaces=find_children("*","MeshInstance3D",true,false)
 	update(0.,"idle",0.)
@@ -206,6 +220,9 @@ func update(dt:float,state:String,phase:float):
 		if leg[7]!=null:
 			leg[7].position=foot
 			leg[7].rotation=Vector3(-.44*lift*_motion+_slope.x,-.42*foot.x,fall+_slope.y)
+			if _quality24>=2:
+				# Toe-down at release, then extend before contact.
+				leg[7].rotation.x+=lift*_motion*(.20+.28*sin((step-.76)*10.))*(1.-fall)
 		_joint(leg[5],leg[6],hip,foot,leg[2],leg[3])
 	if _exotic!=null:
 		_exotic.animate(self,wind,strike,sweep,walk,fall)
@@ -214,6 +231,11 @@ func update(dt:float,state:String,phase:float):
 		_tail.rotation=Vector3(.48+.19*sway-.36*wind,.193*sin(4.*_clock)+walk*_motion*.216,.0)
 		_head.position=Vector3(0,.294+.117*wind-.091*strike,-.586-.104*strike)
 		_head.rotation=Vector3(.06+wind*.26+.15*strike,.088*sway+strike*(.62-1.31*sweep),-.121*wind+.2*strike)
+		if _quality24>=2 and state=="idle":
+			var sniff:=maxf(0.,sin(_clock*1.12))
+			_head.rotation.x+=.047*sin(_clock*10.)*sniff
+			_head.rotation.y+=.19*sniff*sin(_clock*.81)
+			_tail.rotation.y+=.1*sniff*sin(_clock*6.4)
 		_jaw.rotation.x=-.174-.043*sway-.491*wind-.295*strike*(1.-smoothstep(.57,.657,attack))
 		return
 	for limb in _limbs:

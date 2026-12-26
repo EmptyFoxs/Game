@@ -11,6 +11,9 @@ const STUD=Color("d6a14f")
 const EYE=Color("171b27")
 const BOTH=[-1.,1.]
 
+func _init():
+	species24="miner"
+
 func body():
 	oval(Vector3(0,.59,.07),Vector3(.265,.23,.22),BELT)
 	shaft(Vector3(0,.49,.09),Vector3(0,1.16,-.087),.245,.32,VEST,.15,0.,13,.76)
@@ -32,6 +35,11 @@ func body():
 		shaft(elbow,wrist,.112,.064,PAW)
 		shaft(wrist,wrist.lerp(elbow,.38),.09,.096,STUD,.17)
 		oval(wrist+Vector3(0,-.066,-.032),Vector3(.077,.105,.082),PAW)
+		if _tier24>=2:
+			for j in 4:
+				var tip:=wrist+Vector3((j-1.5)*.034,-.081,-.048)
+				curl24(tip,tip+Vector3(0,-.122,-.063),tip+Vector3(-.019*s,-.115,.058),.024,.013,COAT)
+			curl24(wrist,wrist+Vector3(-.115*s,-.064,-.11),wrist+Vector3(-.023*s,-.129,-.122),.032,.015,COAT)
 		for j in 3:
 			oval(Vector3(s*.32,.9+j*.062,.062),Vector3(.053,.033,.044),PAW)
 		shaft(Vector3(s*.245,1.154,.064),Vector3(s*.16,.624,-.117),.062,.041,BELT)
@@ -47,6 +55,11 @@ func body():
 func head():
 	oval(Vector3.ZERO,Vector3(.249,.226,.224),COAT,.15,0.,15)
 	for s in BOTH:
+		if _tier24>=2:
+			for j in 4:
+				var p:=Vector3(.091*s,-.055-.016*j,-.326)
+				curl24(p,p+Vector3(.133*s,.082,-.024),p+Vector3(.252*s,.087-.037*j,.06),.005,.001,SAND)
+				curl24(Vector3(.171*s,.021-.027*j,-.139),Vector3(.261*s,-.072,-.102),Vector3(.246*s,-.127-.022*j,-.09),.031,.002,COAT if j%2 else SAND)
 		oval(Vector3(s*.173,.202,.047),Vector3(.098,.144,.061),COAT)
 		oval(Vector3(s*.176,.212,.005),Vector3(.069,.106,.039),PAW)
 		oval(Vector3(s*.124,.038,-.162),Vector3(.084,.056,.054),PAW)

@@ -54,6 +54,45 @@ func run():
 				var fate="unresolved" if post<0 else copy.letters._result()[0]
 				check(post<0 or fate==t.letters._result()[0],"ending")
 				histories[[copy.living.ending(copy),fate,copy.company.has(1)]]=true
+				var ink=copy.imprint
+				check(ink.record==0 and ink.entry==0 and ink.lamp.custody==0 and not ink.identified,"unresolved petition")
+				check(ink.mel(copy)==(companion and copy.company.trust(copy,1)>=2),"can ask Mel")
+				check(ink.cue(copy,15)==t.imprint.cue(t,15) and ink.post(copy)==t.imprint.post(t),"guard and letter in new scenes")
+				check(ink.dialogue(copy)[2][0]==("Мел" if companion else "Смотритель"),"messenger")
+				var old_trust:int=copy.company.trust(copy,1)
+				var holder:=1+posmod(post+1,3)
+				var leaf=ink.lamp
+				leaf.turn(2)
+				check(leaf.examine()==1 and not leaf.give(holder),"partial seal")
+				leaf.tilt()
+				leaf.turn(-5)
+				check(leaf.examine()==2 and not leaf.give(holder),"chalk boat")
+				leaf.turn(-4)
+				leaf.slide(1)
+				check(leaf.examine()==4 and leaf.give(holder),"two signatures")
+				for i in range(12,16):copy.decisions[i]=(post+i)&1
+				ink.coin=3
+				ink.stroke=posmod(post,3)
+				ink.identified=ink.stroke==1
+				ink.entry=watch+2
+				ink.record=15
+				ink.asked=posmod(post*17,256)
+				copy.index=16
+				copy.cinema.seen_mask=65535
+				copy.write(restored)
+				var played=codec.decode(codec.encode(restored))
+				check(played!=null,"new save after court")
+				if played==null:continue
+				var after=t.get_script().new()
+				after.read_save(played)
+				var mem=after.imprint
+				check(after.index==16 and after.decisions==copy.decisions and after.cinema.seen_mask==65535,"four decisions and cutscenes")
+				check(after.company.trust(after,1)==clampi(old_trust+(-1 if holder==2 else 1),0,4),"Mel remembers the custody")
+				check(mem.lamp.slot==5 and not mem.lamp.raised and mem.lamp.fragment==1 and mem.lamp.found==7,"lamp controls")
+				check(mem.lamp.custody==holder and mem.lamp.returned_ticket==(holder!=1) and mem.lamp.copied==(holder==3),"holder, ticket and copy")
+				check(mem.coin==3 and mem.identified==ink.identified and mem.stroke==ink.stroke,"coin and quill")
+				check(mem.entry==watch+2 and mem.asked==ink.asked and mem.record==15,"entry, interviews and petition")
+				check(mem.post(after)==ink.post(copy) and after.living.ending(after)==watch,"previous history unchanged")
 	check(histories.size()==40,"4 guard states x 5 mail outcomes x 2 parties")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
 	g.queue_free()

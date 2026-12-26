@@ -60,7 +60,9 @@ func apply(g,detail:int):
 					var mat:ShaderMaterial=node.material_override
 					if mat.shader==Wall:facade=mat
 					if mat.shader==Wall or mat.shader==Street:mat.set_shader_parameter("craft24",detail)
-			if l.kind=="city" and facade:_layer(l.root,"ward",facade,g,detail,str(l.region))
+			if l.kind=="city" and facade:
+				_facades(l,detail)
+				_layer(l.root,"ward",facade,g,detail,str(l.region))
 	elif g.wild.active:
 		g.wild.places._material.set_shader_parameter("craft24",detail)
 	elif is_instance_valid(g.abbey) and g.abbey.visible:
@@ -72,3 +74,36 @@ func apply(g,detail:int):
 			watermill=preload("res://wild/places.gd").new()._material
 			watermill.set_shader_parameter("focus",Vector2(131,155))
 		_layer(g.abbey,"crossing",watermill,g,detail,"river")
+
+const Roof=preload("res://craft24/roofs.gd")
+const Market=preload("res://craft24/market.gd")
+const Wards=preload("res://districts/wards.gd")
+const BUILDINGS={"Front_house":"house","Front_inn":"inn","Front_stable":"stable","Front_cellar":"cellar","Front_forge":"smithy"}
+const REGION_ROOFS=[0,7,8,9,10,11,12,15,20,21,22,25]
+
+# Keep variants with the loaded district. Discarding its scene releases
+# them together, including the baseline meshes for the two lower presets.
+func _facades(l,detail:int):
+	for key:String in BUILDINGS.keys()+["Procession"]:
+		var node=l.root.get_node_or_null(key)
+		if node is not MeshInstance3D:continue
+		if key=="Procession":
+			if l.region not in [0,7,15,34]:continue
+		elif l.region not in REGION_ROOFS:continue
+		if not node.has_meta("levels24"):
+			if detail<2:continue
+			node.set_meta("levels24",{0:node.mesh})
+		var variants:Dictionary=node.get_meta("levels24")
+		var tier:=detail if detail>1 else 0
+		if tier not in variants:
+			if key=="Procession":
+				var market=Market.new()
+				market.fine=tier==3
+				var model=market.build_street(l.region)
+				variants[tier]=model
+			else:
+				var house=Roof.new()
+				house.province=l.region
+				house.fine=tier==3
+				variants[tier]=house.build(Wards.LIST[l.region][1],Wards.LIST[l.region][3],BUILDINGS[key])
+		node.mesh=variants[tier]

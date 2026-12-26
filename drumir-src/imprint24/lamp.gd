@@ -15,6 +15,7 @@ var fragment:=0
 var found:=0
 var custody:=Custody.UNKNOWN
 var returned_ticket:=false
+var copied:=false
 
 func fresh():
 	slot=0
@@ -23,6 +24,7 @@ func fresh():
 	found=0
 	custody=Custody.UNKNOWN
 	returned_ticket=false
+	copied=false
 
 func turn(steps:int):
 	if custody==Custody.UNKNOWN:slot=posmod(slot+steps,SLOTS)
@@ -66,10 +68,11 @@ func give(to:int)->bool:
 	if to not in options():return false
 	custody=to
 	returned_ticket=to!=Custody.MEL
+	copied=to==Custody.REGISTER
 	return true
 
 func write(cfg:ConfigFile):
-	for key in ["slot","raised","fragment","found","custody","returned_ticket"]:
+	for key in ["slot","raised","fragment","found","custody","returned_ticket","copied"]:
 		cfg.set_value("chronicle","lamp24_"+key,get(key))
 
 func read_save(cfg:ConfigFile):

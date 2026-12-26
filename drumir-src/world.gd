@@ -166,6 +166,9 @@ func tune_rendering():
 	display16.configure(self)
 
 func _ready():
+	const Visit=preload("res://light22/visit.gd")
+	var visit:=Visit.options(OS.get_cmdline_user_args()) if OS.has_feature("web") else []
+	if not visit.is_empty():save_path="user://visit24-%d.cfg"%Time.get_ticks_usec()
 	assist.g=self
 	town.g=self
 	paths.g=self
@@ -206,6 +209,7 @@ func _ready():
 		update_camera(1.0)
 	else:
 		begin_creation()
+		if not visit.is_empty():Visit.start.call_deferred(self,visit)
 
 func load_profile():
 	build=Character.new()

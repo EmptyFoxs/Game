@@ -44,9 +44,9 @@ func _lamp(h,p:Vector2,l):
 	# Both hands used the same curled Cyrillic д, at different scales.
 	_leaf(h,p+Vector2(-95,0),181.,0.)
 	_leaf(h,p+Vector2(91,x-13),181.,4.)
-	var seal:=Color(INK,.08+.88*l.contrast(1) if not l.found&1 else 1.)
-	var boat:=Color(Color("314951"),.07+.85*l.contrast(2) if not l.found&2 else 1.)
-	var palm:=Color(INK,.055+.93*l.contrast(4) if not l.found&4 else 1.)
+	var seal:=Color(INK,.08+.88*l.contrast(1) if (l.found&1)==0 else 1.)
+	var boat:=Color(Color("314951"),.07+.85*l.contrast(2) if (l.found&2)==0 else 1.)
+	var palm:=Color(INK,.055+.93*l.contrast(4) if (l.found&4)==0 else 1.)
 	stamp(h,p+Vector2(113,x+4),seal,37.)
 	path(h,p+Vector2(-86,21),BOAT,boat,2.4)
 	path(h,p+Vector2(-129,-58),KNOT,boat,2.3,.76)
@@ -217,7 +217,8 @@ func draw(t,h,ink):
 	_controls(t,h,ink,right+Vector2(0,17))
 	if solved:words(t,h,"Решение осталось в книге" if ink.archive else "Выбор пути сохранится сразу",right+Vector2(0,175),512,20,h.GOLD)
 	else:
-		if j==0 and not ink.lamp.options().is_empty():words(t,h,"Кому доверить прошение?",right+Vector2(0,211),512,18,h.GOLD)
+		if j==0 and not ink.lamp.options().is_empty():words(t,h,"Отдашь Мелу — вдова лишится места.",right+Vector2(0,211),512,18,h.GOLD)
+		elif j==0:words(t,h,"Натри углём кнопкой «Проявить». Вдова подскажет.",right+Vector2(0,149),512,18,h.GOLD)
 	h.draw_line(c+Vector2(-530,232),c+Vector2(530,232),Color("544739"))
 	h.button("trail_back","Назад" if ink.archive else "Отойти",c+Vector2(-375,276),218,false,56)
 	h.words("Доверие Мела    %d / 4"%t.company.trust(t,1),c+Vector2(0,276),20,JADE)

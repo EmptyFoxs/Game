@@ -10,7 +10,7 @@ const CUES=[
 const CAST24=[
 	["Писец","herald","Вдова","merchant"],
 	["Свидетель","mason","Торговка","merchant"],
-	["Человек в капюшоне","herald","Жрица","priest"],
+	["Незнакомец","herald","Жрица","priest"],
 	["Эрд","guard","Служитель","courier"]
 ]
 var left_actor:Speaker
@@ -38,6 +38,9 @@ func stage(t,ending:bool):
 	left_actor=actors[pair[0]]
 	right_actor=actors[pair[2]]
 	if act!=13:Costume.free_hands(left_actor,false)
+	if act in [12,14]:
+		left_actor._look24="scribe_free" if act==12 else "masked_free"
+		left_actor.refit_sculpt24()
 	_furnish("court24")
 	_furnish("bench24",Vector3(-.04,0,-1.92))
 	if act==12 or act==14:

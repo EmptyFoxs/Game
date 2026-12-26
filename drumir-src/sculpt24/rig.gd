@@ -82,9 +82,10 @@ func person(item:MeshInstance3D,kind:String,level:int):
 	if key==variant:return
 	if not meshes.has(key):
 		var look:="mason" if kind.ends_with("_visor") else kind.trim_suffix("_free")
-		meshes[key]=Builder.new().citizen(item.skin,look,level==3)
+		meshes[key]=Builder.new().citizen(item.skin,look,level==3,kind!=look)
 	source.mesh=_coat(original,source.skin,kind)
 	_wear(item,level,key)
+	if item.material_override:detail.material_override=item.material_override
 
 func actor(a,level:int):
 	if a._race<0 or not is_instance_valid(a._detail):return

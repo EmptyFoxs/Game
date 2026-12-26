@@ -3,7 +3,7 @@ extends RefCounted
 ## an absent system language must never stall a save or prolong an encounter.
 const Lines=preload("res://dub23/lines.gd")
 const PAGE="trail_dub23"
-const MODES=["Все диалоги","Только сцены","Выключена"]
+const MODES=["Все диалоги","Только записи","Выключена"]
 const LEVELS=[45,65,85,100]
 const PITCH=[.89,1.08,.82,1.01]
 const RATE=[.98,1.03,.94,.99]
@@ -175,9 +175,9 @@ func draw(t,h):
 	var voice:="Проверить голоса" if voices.is_empty() else "Голос   %d / %d"%[accent%voices.size()+1,voices.size()]
 	h.button("dub23_voice",voice,c+Vector2(-196,-12),376,false,65)
 	h.button("dub23_speed","Диалоги   ×"+["0,86","1","1,16"][speed],c+Vector2(196,-12),376,false,65)
-	var hint:="Сцены записаны. Остальные реплики читает русский голос устройства."
-	if voices.is_empty():hint="Сцены записаны. Для диалогов установи русский голос на устройстве."
-	if mode==1:hint="Включены только записанные сцены. У каждого героя свой голос."
+	var hint:="В главах 1–12 звучат записи. Остальное читает голос устройства."
+	if voices.is_empty():hint="Для диалогов и сцен с главы 13 нужен русский голос устройства."
+	if mode==1:hint="Звучат только записи из глав 1–12. В новых сценах есть субтитры."
 	if mode==2:hint="Озвучка выключена. Все реплики доступны с субтитрами."
 	if t.g.muted:hint="Общий звук выключен. Включить его можно в паузе."
 	t.g.wild.atlas._fit(h,hint,c+Vector2(0,64),835.,21,Color("8ed8d6"))

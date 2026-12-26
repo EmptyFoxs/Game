@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sample: ${{ fromJSON(github.ref == 'refs/heads/ci/drumir-024-scenes' && '["before"]' || '["before","retro","medium","high","ultra","cost0","cost1","cost2","cost3"]') }}
+        sample: ${{ fromJSON(github.ref == 'refs/heads/ci/drumir-024-scenes' && '["before"]' || '["before","original","retro","medium","high","ultra","cost0","cost1","cost2","cost3"]') }}
     env:
       SAMPLE: ${{ matrix.sample }}
       LIBGL_ALWAYS_SOFTWARE: "1"
@@ -29,7 +29,7 @@ jobs:
             drumir-src
             .github/checks/lighting
       - uses: actions/checkout@v7
-        if: matrix.sample == 'before'
+        if: matrix.sample == 'before' || matrix.sample == 'original'
         with:
           persist-credentials: false
           ref: 21a0dd6399d52f2afee8e378715b9ec286aee900
@@ -54,6 +54,7 @@ jobs:
           size=1280x720
           case "$SAMPLE" in
             before) scene=prior/drumir-src; export SHOT_PRESET=2 ;;
+            original) scene=prior/drumir-src; export SHOT_PRESET=0 ;;
             retro) export SHOT_PRESET=0 ;;
             medium) export SHOT_PRESET=1 ;;
             high) export SHOT_PRESET=2 ;;

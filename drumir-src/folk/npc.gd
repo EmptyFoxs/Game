@@ -26,7 +26,10 @@ func _enter_tree():
 
 func refit_sculpt24():
     if is_inside_tree() and is_instance_valid(_attire24):
-        sculpt24.person(_attire24,_look24,get_tree().get_meta(&"sculpt24",1))
+        var level:int=get_tree().get_meta(&"sculpt24",1)
+        # Distant residents already use a reduced-frequency gait. Return the
+        # matching complete old outfit, head included, for a one-mesh crowd.
+        sculpt24.person(_attire24,_look24,1 if distant else level)
 var _rig: Skeleton3D
 var _bones := PackedInt32Array()
 var _time := 0.0
@@ -38,7 +41,11 @@ var _basket := false
 var _phase := .25
 var _height := 1.0
 var greeting:=false
-var distant:=false
+var distant:=false:
+    set(value):
+        if value==distant:return
+        distant=value
+        refit_sculpt24()
 var stride:=STRIDE
 var glance:=0.
 var exchange:=false

@@ -53,6 +53,11 @@ func shell(big:bool):
 		oval(eye+Vector3(.008*s,.026,-.036),Vector3(.053,.029,.054),EYE,.11,.72)
 		oval(eye+Vector3(.01*s,.035,-.086),Vector3(.009,.027,.014),NIGHT)
 		shaft(eye+Vector3(-.129*s,.012,-.064),eye+Vector3(.114*s,.088,-.023),.036,.047,ABYSS,.54)
+		if _tier24>=2:
+			curl24(Vector3(.12*s,.005,-.405),Vector3(.33*s,.33,-.677),Vector3(.52*s,.174,-.735),.019,.003,SALT)
+			for j in 3:
+				var a:=Vector3(.02*s,.365-.012*j,-.051+.098*j)
+				curl24(a,a+Vector3(.324*s,.006,-.042),a+Vector3(.461*s,-.14,-.055),.026,.011,GOLD if j==0 else CELADON)
 		# Obsidian mouth plates break up the reflective edge below the eyes.
 		oval(Vector3(.092*s,.016,-.427),Vector3(.089,.078,.073),NIGHT,.76)
 		fang(Vector3(s*.024,.052,-.486),Vector3(s*.064,-.048,-.531),.03,TOOTH)
@@ -160,6 +165,12 @@ func basalt(big:bool):
 	oval(o,Vector3(.218,.23,.197),COAL,.86,0,10)
 	oval(o+Vector3(0,.061,-.03),Vector3(.207,.166,.185),SLAG,.87)
 	for s in [-1.,1.]:
+		if _tier24>=2:
+			curl24(o+Vector3(0,.012,-.221),o+Vector3(.15*s,.101,-.216),o+Vector3(.205*s,.214,-.062),.026,.006,BRONZE)
+			curl24(o+Vector3(.182*s,.026,-.12),o+Vector3(.19*s,-.16,-.213),o+Vector3(0,-.16,-.202),.033,.013,BLACK_IRON)
+			for j in 3:
+				var p:=Vector3(s*(.105+.018*j),.282+.064*j,-.367)
+				curl24(p,p+Vector3(.203*s,-.074,-.025),p+Vector3(.391*s,.02,.13),.017,.006,FIRE,.52)
 		shaft(o+Vector3(s*.014,-.02,-.19),o+Vector3(s*.137,.01,-.156),.032,.023,FIRE,.39,.91)
 		shaft(o+Vector3(-s*.01,-.006,-.195),o+Vector3(s*.182,.094,-.131),.046,.048,BLACK_IRON,.88)
 		fang(o+Vector3(s*.119,-.039,-.14),o+Vector3(s*.081,-.198,-.178),.057,BASALT)
@@ -234,6 +245,15 @@ func muzzle(big:bool):
 	oval(Vector3(0,-.076,-.217),Vector3(.131,.109,.213),DOWN,.35,0.,10)
 	oval(Vector3(0,-.092,-.403),Vector3(.095,.064,.061),VOID,.4,0.,8)
 	for s in [-1.,1.]:
+		if _tier24>=2:
+			oval(Vector3(s*.063,-.113,-.327),Vector3(.071,.049,.092),FROST)
+			oval(Vector3(s*.038,-.085,-.458),Vector3(.022,.013,.014),NIGHT)
+			oval(Vector3(s*.143,.049,-.22),Vector3(.013,.021,.007),NIGHT)
+			for k in (6 if _tier24==3 else 3):
+				var root:=Vector3(.085*s,-.078-.012*k,-.389+.009*k)
+				curl24(root,root+Vector3(.101*s,.041,-.031),root+Vector3(.184*s,.041-.024*k,.059),.004,.001,FROST)
+				var tuft:=Vector3(.168*s,.086-.043*k,-.117)
+				curl24(tuft,tuft+Vector3(.157*s,.037,.021),tuft+Vector3(.207*s,-.157,.123),.045,.002,DOWN if k%2 else FROST)
 		var ear:=Vector3(s*.141,.124,.058)
 		var tip:=ear+Vector3(s*.089,.254,.059)
 		fang(ear,tip,.11,VOID,0.,.44)
@@ -281,6 +301,13 @@ func shank():
 	_rim(Vector3(0,.492,0),Vector3(0,.57,0),.067,BLUE,.19)
 func paw():
 	oval(Vector3(0,0,-.024),Vector3(.092,.077,.136),DOWN,.24)
+	if _tier24>=2:
+		for i in 4:
+			var x:=(i-1.5)*.045
+			var toe:=Vector3(x,-.021,-.142+.44*absf(x))
+			oval(toe,Vector3(.035,.052,.062),FROST,.22,0.,7)
+			curl24(toe,toe+Vector3(x*.15,.023,-.059),toe+Vector3(x*.18,-.036,-.097),.021,.001,VOID)
+		return
 	for i in [-1,0,1]:
 		var p:=Vector3(i*.047,-.019,-.098)
 		oval(p,Vector3(.038,.052,.065),FROST,.22,0.,6)

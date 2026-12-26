@@ -2,7 +2,7 @@ extends "res://sculpt24/atelier.gd"
 const SKINS:=[Color("dd9c76"),Color("f2c89b"),Color("9c5642"),Color("bc7854"),Color("d28f62"),Color("e2ab83")]
 const HAIRS:=[Color("773227"),Color("dbc18b"),Color("382126"),Color("9b8277"),Color("c7853f"),Color("402722")]
 const SILKS:=[Color("9a243e"),Color("116b71"),Color("603533"),Color("42547a"),Color("3c6250"),Color("39576c")]
-const FOLK:={"merchant":0,"priest":1,"smith":2,"gravekeeper":3,"herald":4,"guard":5,"citizen":6,"courier":7,"mason":8,"pilgrim":9}
+const FOLK:={"merchant":0,"priest":1,"smith":2,"gravekeeper":3,"herald":4,"guard":5,"citizen":6,"courier":7,"mason":8,"pilgrim":9,"scribe":10,"masked":11}
 var tone:Color
 var hair:Color
 var silk:Color
@@ -12,7 +12,7 @@ var lady:=false
 func _head24(kind:String):
 	var elf:=kind in ["herald","priest","merchant","citizen","courier"]
 	var tall:=kind in ["merchant","priest","citizen"]
-	var covered:=kind in ["pilgrim","gravekeeper"]
+	var covered:=kind in ["pilgrim","gravekeeper","masked"]
 	var cap:=kind=="guard"
 	var warrior:=kind in ["mage","duelist"]
 	var rows:=[
@@ -26,7 +26,7 @@ func _head24(kind:String):
 	var nose:=12. if lady else 16.
 	lathe(Vector3.ZERO,[Vector4(58,3,5,99),Vector4(62,nose,13,110),Vector4(69,nose,17,114),Vector4(76,nose*.87,15,114),Vector4(97,10,10,108),Vector4(128,8,7,100),Vector4(135,2,2,101)],tone,SKIN,14)
 	var brown:=hair.lerp(SHADOW,.52)
-	var eyes:Color=[Color("285946"),Color("337494"),Color("69381d")][seed24%3]
+	var eyes:Color=[Color("285946"),Color("337494"),Color("69381d")][1 if kind=="masked" else seed24%3]
 	var lip:=Color("a54543") if lady else tone.lerp(Color("722f2d"),.55)
 	oval(Vector3(0,33,101),Vector3(24,5,5),lip,SKIN,12)
 	for s:float in S:
@@ -58,11 +58,20 @@ func _head24(kind:String):
 				var t:=j/float(6 if fine else 3)
 				tube(Vector3(72*s*t,26+37*t*t,112-46*t*t),Vector3(s*(18+79*t),-27,145-25*t),Vector3(s*(11+46*t),-46-57*(1.-t),122+11*sin(j)),15.,1.5,hair.lightened(.03*(j%3)),HAIR,7)
 			tube(Vector3(3*s,53,111),Vector3(36*s,58,130),Vector3(62*s,13,108),9.,4.,hair,HAIR)
+	if kind in ["masked","scribe"]:
+		# An interrupted left brow, brass monocle and a chain at the temple.
+		tube(Vector3(21,161,104),Vector3(46,124,108),Vector3(77,70,90),3.,1.,tone.lightened(.3),SKIN)
+		var center:=Vector3(43,111,113)
+		for j in 14:
+			var a:=TAU*j/14
+			var b:=TAU*(j+1)/14
+			strap(center+Vector3(33*cos(a),33*sin(a),0),center+Vector3(33*cos(b),33*sin(b),0),3.,BRASS,METAL24)
+		tube(center+X*34,Vector3(125,2,113),Vector3(119,-45,3),2.,2.,BRASS,METAL24)
 	if warrior:return
 	# Neck and nape, with individual locks or a lined travel hood.
 	oval(Vector3(0,-12,-6),Vector3(74,122,75),tone.darkened(.12),SKIN,14)
 	var base:=IRON if cap else (silk.darkened(.36) if covered else hair)
-	var depth:=151 if covered or cap else 142
+	var depth:=163 if covered else (151 if cap else 142)
 	lathe(Vector3.ZERO,[Vector4(157,119,depth,-12),Vector4(187,125,depth+9,-9),Vector4(227,113,depth*.91,-15),Vector4(267,73,depth*.6,-32),Vector4(283,24,30,-38),Vector4(284,1,1,-35)],base,METAL24 if cap else (WEAVE if covered else HAIR),26)
 	if cap or kind=="priest" or kind=="merchant" or kind in ["smith","mason"]:
 		var band:=BRASS if kind not in ["smith","mason"] else Color("963f2c")
@@ -70,9 +79,16 @@ func _head24(kind:String):
 		if cap or kind in ["merchant","priest"]:
 			oval(Vector3(0,165,depth-7),Vector3(15,25,11),silk,EYE)
 	for s:float in S:
-		if cap or covered:
-			tube(Vector3(109*s,179,-19),Vector3(133*s,45,-24),Vector3(177*s if covered else 103*s,-44,4),62.,48.,base,WEAVE if covered else METAL24,10)
-			tube(Vector3(104*s,174,57),Vector3(125*s,68,66),Vector3(160*s if covered else 96*s,-16,50),7.,5.,BRASS,METAL24)
+		if covered:
+			# Rolled hood joins the shoulder behind the temple. The raised
+			# seam frames the eyes and the metal chain remains in front.
+			tube(Vector3(13*s,217,-36),Vector3(144*s,187,-68),Vector3(129*s,-63,-86),77.,106.,base,WEAVE,11)
+			tube(Vector3(65*s,216,34),Vector3(135*s,160,18),Vector3(151*s,-88,46),41.,76.,base,WEAVE,11)
+			tube(Vector3(0,213,137),Vector3(124*s,211,154),Vector3(147*s,-52,112),21.,36.,base,WEAVE,11)
+			tube(Vector3(0,208,158),Vector3(111*s,204,176),Vector3(135*s,-52,148),4.,6.,BRASS,METAL24,11)
+		elif cap:
+			oval(Vector3(112*s,65,-14),Vector3(46,135,81),base,METAL24,14)
+			tube(Vector3(104*s,174,57),Vector3(125*s,68,66),Vector3(96*s,-16,50),7.,5.,BRASS,METAL24)
 		else:
 			var count:=6 if fine else 4
 			for j in count:
@@ -91,15 +107,42 @@ func _head24(kind:String):
 			var v:=j*.51-1.02
 			tube(Vector3(112*sin(v),180,127*cos(v)),Vector3(124*sin(v),247,118*cos(v)),Vector3(143*sin(v),321-absf(v)*49,85*cos(v)),14.,1.,BRASS,METAL24)
 
-func citizen(source:Skin,kind:String,ultra:bool):
+func _citizen_grip(kind:String,side:float,free:bool):
+	# The existing wrists are also prop sockets. Keep the tools inside the
+	# glove, including when a witness has exchanged a prop for a free hand.
+	var p:=Vector3(22*side,-232,130)
+	if not free:
+		if kind=="herald":p=Vector3(-140*side,101,296)
+		elif kind=="merchant" and side<0.:p=Vector3(102,102,273)
+		elif kind=="citizen" and side<0.:p=Vector3(-149,10,294)
+		elif kind=="guard" or kind=="priest" or (kind in ["gravekeeper","smith"] and side<0.):return
+	_use("handL" if side>0. else "handR")
+	var hide:=BELT.darkened(.3) if kind in ["guard","smith","gravekeeper"] else tone
+	oval(p,Vector3(56,65,59),hide,SKIN,12)
+	for j in 4:
+		var y:=39.-j*26.
+		var a:=p+Vector3(43*side,y,16)
+		var b:=p+Vector3(49*side,y,93)
+		var c:=p+Vector3(-38*side,y+3,50)
+		tube(a,b,c,14.,13.,hide,SKIN,7)
+		oval(c,Vector3(14,13,14),hide,SKIN,8)
+		if j==2 and kind in ["merchant","scribe","masked"]:
+			oval(p+Vector3(16*side,y,64),Vector3(10,17,7),BRASS,METAL24,9)
+	tube(p+Vector3(-32*side,51,-24),p+Vector3(-63*side,88,59),p+Vector3(-35*side,13,64),19.,16.,hide,SKIN,8)
+
+func citizen(source:Skin,kind:String,ultra:bool,free:=false):
 	skin=source
 	fine=ultra
 	seed24=FOLK[kind]
-	beard=kind in ["smith","gravekeeper","mason","pilgrim"]
+	beard=kind in ["smith","gravekeeper","mason","pilgrim","scribe","masked"]
 	lady=kind in ["priest","merchant","citizen","courier"]
 	tone=SKINS[seed24%6]
 	hair=HAIRS[(seed24 if seed24<6 else seed24+4)%6]
 	silk=SILKS[seed24%6]
+	if kind in ["masked","scribe"]:
+		hair=Color("5f5354")
+		tone=Color("d7a67d")
+		silk=Color("222e41")
 	_use("head")
 	scale24=Vector3(.99 if lady else 1.08,1.04 if beard else 1.,1.)
 	offset24=Vector3(0,22,14)
@@ -149,6 +192,7 @@ func citizen(source:Skin,kind:String,ultra:bool):
 	oval(bag+Vector3(-23,-48,47),Vector3(72,94,56),BELT,SUEDE,16)
 	oval(bag+Vector3(-23,-12,63),Vector3(74,68,52),BELT.lightened(.1),SUEDE,15)
 	oval(bag+Vector3(-20,-55,108),Vector3(14,14,9),BRASS,METAL24,9)
+	for s:float in S:_citizen_grip(kind,s,free)
 	return final_mesh()
 
 func _hand(s:float):

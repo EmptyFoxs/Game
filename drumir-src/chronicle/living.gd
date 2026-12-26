@@ -96,6 +96,7 @@ func ending(t)->int:
 func steps(t)->Array:
 	# The length of an accepted chapter is fixed. Outcomes may change the
 	# action ahead of us, never the index of a checkpoint behind us.
+	if t.index in [12,13,14,15]:return t.imprint.road(t)
 	if not new_path(t.index):return t.Story.JOURNEYS[t.index].steps
 	match t.index:
 		0:return ["rescue","meet","fork","trace"]
@@ -121,6 +122,7 @@ func steps(t)->Array:
 	return t.Story.JOURNEYS[t.index].steps
 
 func hint(t)->String:
+	if t.index in [12,13,14,15]:return t.imprint.direction(t)
 	if not new_path(t.index):return ""
 	if t.kind in DEVICES:return t.LABEL[t.kind]+"   ·   Подойди к метке"
 	if t.step==0:

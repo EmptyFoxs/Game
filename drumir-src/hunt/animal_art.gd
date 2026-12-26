@@ -183,6 +183,12 @@ func _head():
 					fang(cheek,cheek+Vector3(.267*s,.061-.071*j,-.037),.009,IVORY,.0,.35,4)
 					var brow:=Vector3(.063*s,.108+.028*j,-.159+.029*j)
 					shaft(brow,brow+Vector3(.084*s,.03,.062),.016,.025,MANE,.44,.0,5)
+				if _tier24>=2:
+					oval(Vector3(.076*s,-.062,-.274),Vector3(.071,.058,.052),CREAM)
+					for j in 5:
+						var tuft:=Vector3(.155*s,-.036*j,-.12)
+						curl24(tuft,tuft+Vector3(.114*s,.023,-.02),tuft+Vector3(.124*s,-.121,.07),.038,.002,IVORY if j%2 else SAND)
+						curl24(Vector3(.15*s,.23,-.023),Vector3(.31*s,.371,.032),Vector3((.319-.018*j)*s,.458-.013*j,.132),.019,.002,INK)
 				var ear:=Vector3(.224*s,.329,.036)
 				fang(Vector3(.114*s,.122,0),ear,.112,MANE,.0,.47)
 				fang(Vector3(.12*s,.13,-.048),ear+Vector3.FORWARD*.035,.084,HIDE,.0,.36)
@@ -200,9 +206,16 @@ func _head():
 				var p:=Vector3(.243*s,.128,-.022)
 				var q:=Vector3(.59*s,.032,-.116)
 				var r:=Vector3(.765*s,.187,-.275)
-				shaft(p,q,.144,.103,IVORY,.46)
-				shaft(q,r,.111,.066,IVORY,.46)
-				fang(r,Vector3(.688*s,.49,-.428),.075,SALT,.44)
+				if _tier24>=2:
+					curl24(p,Vector3(.53*s,-.061,-.038),r,.153,.071,IVORY)
+					curl24(r,Vector3(.857*s,.338,-.372),Vector3(.688*s,.49,-.428),.073,.002,SALT,.2)
+					for j in 5:
+						var forelock:=Vector3(s*(.035+j*.041),.265,-.18)
+						curl24(forelock,forelock+Vector3(-.07*s,-.092,-.22),forelock+Vector3(-.011*s,-.212+.026*j,-.21+.015*j),.057,.003,MANE if j%2 else STORM)
+				else:
+					shaft(p,q,.144,.103,IVORY,.46)
+					shaft(q,r,.111,.066,IVORY,.46)
+					fang(r,Vector3(.688*s,.49,-.428),.075,SALT,.44)
 				for j in 3:
 					var x:=.36+.204*j
 					shaft(p.lerp(q,x),p.lerp(q,x+.126),.15-.011*j,.142-.011*j,BRASS if j==1 else COAL,.67,.0,7)
@@ -218,6 +231,9 @@ func _head():
 			oval(Vector3.ZERO,Vector3(.483,.217,.39),LEAF,.29)
 			oval(Vector3(0,-.119,-.036),Vector3(.445,.096,.375),WINE,.24)
 			for s in PAIR:
+				if _tier24>=2:
+					curl24(Vector3(.01*s,-.052,-.393),Vector3(.318*s,-.1,-.392),Vector3(.452*s,-.035,-.125),.016,.023,LIME)
+					for j in 3:oval(Vector3((.111+.06*j)*s,.07,-.344+.029*j),Vector3.ONE*.026,FERN)
 				var p:=Vector3(s*.262,.15,-.091)
 				oval(p,Vector3(.177,.183,.155),FERN,.43)
 				_eye(p+Vector3(0,.052,-.099),.133,GOLD)
@@ -226,6 +242,10 @@ func _head():
 			oval(Vector3.ZERO,Vector3(.247,.198,.28),BRASS,.86)
 			oval(Vector3.UP*.104,Vector3(.285,.163,.289),COAL,.92,0.,7)
 			for s in PAIR:
+				if _tier24>=2:
+					for j in 3:
+						var start:=Vector3(.019*s,.12+.052*j,-.287+.021*j)
+						curl24(start,start+Vector3(.186*s,.017,.003),start+Vector3(.261*s,-.091,.169),.018,.011,BRASS)
 				_eye(Vector3(.143*s,.007,-.192),.073,GOLD)
 				fang(Vector3(.178*s,.149,-.033),Vector3(.331*s,.26,-.23),.098,EMBER,.26)
 			fang(Vector3(0,-.012,-.167),Vector3(0,-.124,-.436),.149,IVORY)
@@ -246,6 +266,10 @@ func _head():
 					fang(down,down+Vector3(.051*s,-.202,.046),.068,IVORY if i%2 else CREAM)
 				oval(Vector3(.161*s,.014,-.149),Vector3(.2,.235,.166),IVORY,.36)
 				fang(Vector3(.186*s,.16,.021),Vector3(.474*s,.504,.099),.123,NAVY)
+				if _tier24>=2:
+					for j in 5:
+						var p:=Vector3(.24*s,.107-.045*j,-.261)
+						curl24(p,p+Vector3(.091*s,.019,.009),p+Vector3(.13*s,-.039,.03),.029,.001,CREAM if j%2 else STORM)
 				_eye(Vector3(.141*s,.053,-.259),.122,GOLD)
 				shaft(Vector3(0,.156,-.315),Vector3(.35*s,.238,-.19),.038,.074,CREAM)
 			fang(Vector3(0,-.036,-.288),Vector3(0,-.187,-.491),.098,GOLD,.19)
@@ -266,10 +290,18 @@ func _foot():
 				shaft(Vector3.ZERO,p,.057,.031,LEAF)
 				oval(p,Vector3(.053,.035,.054),LIME,.53,.17,6)
 		"bison","drummer":
+			if _tier24>=2 and kind=="bison":
+				for s in PAIR:oval(Vector3(.062*s,-.029,-.051),Vector3(.066,.089,.155),COAL)
 			oval(Vector3.ZERO,Vector3(.135,.123,.175),INK,.87,0.,7)
 			shaft(Vector3.ZERO,Vector3.UP*.115,.122,.124,BRASS,.72,0.,7)
 		_:
 			oval(Vector3.ZERO,Vector3(.117,.113,.144),IVORY if kind=="lynx" else COAL,.42)
+			if _tier24>=2 and kind=="lynx":
+				for i in 4:
+					var pad:=Vector3((i-1.5)*.05,-.048,-.114)
+					oval(pad,Vector3(.035,.057,.073),CREAM)
+					curl24(pad,pad+Vector3(0,.027,-.077),pad+Vector3(0,-.03,-.108),.019,.002,MANE)
+				return
 			for i in 3:fang(Vector3(.062*(i-1),.02,-.057),Vector3(.086*(i-1),-.066,-.227),.038,IVORY if kind=="tortoise" else MANE)
 
 func _tail():
