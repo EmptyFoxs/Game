@@ -1,0 +1,53 @@
+name: Эхо Друмира · 0.24 · Проверка комплекта для сайта
+on:
+  push:
+    branches: [ci/drumir-024-52009224029]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            .github
+            drumir-src
+            drumir
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Получить проверенный экспорт и восстановить подписанный APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "c0bab3bdd61c8c4aa2755c31ac6b345b4cd94dd1"
+          gh run download 52009224029 -n Drumir-0.24-unsigned -D "$RUNNER_TEMP/input"
+          cd "$RUNNER_TEMP/input"
+          echo "ffe409a7ad1b6388ddf5d74ae00217c2d7c65246e852486fe280bcb6bc9d2c4e  unsigned.apk" | sha256sum -c
+          echo "9eb17b14865dd555d0187153d2316479ebb56e76bbd67c3029c41fd5535587a2  index.pck" | sha256sum -c
+          python3 "$GITHUB_WORKSPACE/.github/checks/parts24.py" "$GITHUB_WORKSPACE/.github/checks/release24.dat" game.apk
+          echo "2f684e1da375b8acba192e46f96be25ac4464d0fa6cedc451514c32cf93a0c39  game.apk" | sha256sum -c
+      - name: Сверить подпись, пакет, контрольные суммы и код игры
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
+          if ! command -v aapt2; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.1.0'; fi
+          cd "$GITHUB_WORKSPACE"
+          python3 .github/checks/drumir-pack.py --apk "$RUNNER_TEMP/input/game.apk" --pck "$RUNNER_TEMP/input/index.pck" --apply
+      - name: Сохранить только двоичные части в отдельной ветке для проверки
+        run: |
+          set -euo pipefail
+          git read-tree "c0bab3bdd61c8c4aa2755c31ac6b345b4cd94dd1"
+          git add -f -- drumir/android/0.24.0-* drumir/packs/0.24.0-*
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "c0bab3bdd61c8c4aa2755c31ac6b345b4cd94dd1" -m 'Stage signed offline APK and matching Web game for 0.24.0')
+          git diff --stat "c0bab3bdd61c8c4aa2755c31ac6b345b4cd94dd1" "$commit"
+          git push origin "$commit:refs/heads/pack/drumir-024-52009224029"
