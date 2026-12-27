@@ -65,6 +65,7 @@ func fresh_hero():
 	check(road.clues==0 and road.result==0 and road.last_meal==-1,"no old lamp")
 	check(not road.grotto.opened and road.grotto.choice==0 and road.grotto.claimed<0,"new spring")
 	check(not road.reunion.ready(road) and road.reunion.request==0 and not road.reunion.tied,"no old sign or visitors")
+	check(not road.village.evidence and not road.village.ending and not road.village.paid and road.village.workday<0,"new cottage")
 	check(road.survey.enabled and road.survey.tiles==0,"blank map")
 
 func run():

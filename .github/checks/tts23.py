@@ -77,8 +77,8 @@ if __name__ == "__main__":
             raise ValueError("Expected exactly one Android manifest")
         patched = visibility(source.read(manifest))
         validate_manifest(patched)
-        if "0.28.0-dev3".encode("utf-16-le") not in patched:
-            raise ValueError("Expected Drumir 0.28.0-dev3 manifest")
+        if "0.28.0-dev4".encode("utf-16-le") not in patched:
+            raise ValueError("Expected Drumir 0.28.0-dev4 manifest")
         with zipfile.ZipFile(sys.argv[2], "x") as dest:
             for info in source.infolist():
                 dest.writestr(info, patched if info.filename == manifest else source.read(info))

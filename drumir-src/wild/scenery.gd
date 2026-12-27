@@ -70,10 +70,13 @@ var _area := -1
 var _hub := false
 var _specials := []
 var _relief_tile
+const Workshop=preload("res://wander28/log_site.gd")
 var relief:=preload("res://wild/terrain/relief.gd").new()
 
 func elevation(p:Vector2)->float:
-	return relief.elevation(p)
+	var ground:=relief.elevation(p)
+	if absf(p.x-Workshop.HOME.x)>3.65:return ground
+	return Workshop.floor_height(relief,p,ground)
 
 func slope(p:Vector2)->Vector2:
 	var dx:=Vector2(.75,0)
@@ -449,6 +452,7 @@ func _rand(a:float,b:float) -> float:
 	return _rng.randf_range(a,b)
 
 func _piece(key:String, p:Vector2, yaw:=0., width:=1., height:=1., y:=0.) -> void:
+	if _area==0 and key in SMALL and Workshop.clip_grass(_world+p):return
 	var basis := Basis(Vector3.UP,yaw).scaled_local(Vector3(width,height,width))
 	if not _instances.has(key):
 		_instances[key]=[]

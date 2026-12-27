@@ -189,6 +189,77 @@ func water_story(route:int):
 		g.hud.get_parent().show()
 	g.command("wander28_back")
 
+func log_pair():
+	var w=g.wild
+	w.travel_time=0.
+	g.watch.elapsed=48.
+	w.enter(Vector2(-48,-31.6))
+	g.hero.hide()
+	if "wander" in w:w.wander.village.update(w,0.)
+	# Absolute targets, including height, also work in the old empty clearing.
+	await take("village",Vector3(-47.7,3.06,-36.2),Vector3(5.35,2.77,12.95))
+	await take("yard",Vector3(-38.,2.05,-37.5),Vector3(3.21,3.22,9.73))
+	g.hero.show()
+
+func copper_story(route:int):
+	var w=g.wild
+	var a=w.wander
+	var v=a.village
+	var home:=Vector2(-48,-37)
+	a.fresh()
+	w.travel_time=0.
+	g.watch.elapsed=48.
+	a.grotto.opened=true
+	a.grotto.large=4
+	a.grotto.choice=route
+	g.hud.get_parent().show()
+	w.enter(home)
+	v.update(w,.02)
+	g.update_camera(1.)
+	if route==1:await take("room",Vector3.ZERO,Vector3.ZERO,true)
+	w.enter(home+Vector2(-1.3,-.74))
+	w.use()
+	for hole in ["eye0","eye2","eye1","eye2"]:
+		g.command("wander28_"+hole)
+		if route==1 and hole=="eye1":await take("seam",Vector3.ZERO,Vector3.ZERO,true)
+	g.command("wander28_back")
+	w.enter(home+Vector2(1.28,-1.15))
+	w.use()
+	if route==1:await take("mould",Vector3.ZERO,Vector3.ZERO,true)
+	g.command("wander28_reverse")
+	g.command("wander28_back")
+	w.enter(home+Vector2(2.42,4.51))
+	w.use()
+	g.command("wander28_brake")
+	if route==1:await take("bell",Vector3.ZERO,Vector3.ZERO,true)
+	g.command("wander28_sail" if route==1 else "wander28_cart")
+	if v.ending!=route:
+		push_error("Missing workshop signal")
+		bad+=1
+		return
+	g.command("wander28_back")
+	g.hud.get_parent().hide()
+	g.hero.hide()
+	v.update(w,.02)
+	await take("sail" if route==1 else "fish",v._root.global_position+Vector3(.34,4.42,.84),Vector3(3.07,1.66,10.06))
+	g.hero.show()
+	g.hud.get_parent().show()
+	g.watch.elapsed+=480.
+	w.enter(a.POINTS[2-route]+Vector2(1.55,.65))
+	w.use()
+	g.command("wander28_family")
+	g.command("wander28_kin_next")
+	if route==2:
+		g.command("wander28_join")
+		g.command("wander28_kin_next")
+	for i in 12:await process_frame
+	if a.scene!=12 or not v.reunited(a) or v.beat!=(1 if route==1 else 3):
+		push_error("Family not reunited")
+		bad+=1
+		return
+	await take("together" if route==1 else "journey",Vector3.ZERO,Vector3.ZERO,true)
+	g.command("wander28_back")
+
 func run():
 	seed(878)
 	g=load("res://world.tscn").instantiate()
@@ -236,6 +307,7 @@ func run():
 	await take("forest",g.hero.position+Vector3(0,1.,-2.),Vector3(4.,4.1,7.3))
 	await take("meadow",g.hero.position+Vector3(.2,.8,-1.23),Vector3(1.58,1.45,4.21))
 	await river_pair()
+	await log_pair()
 	if "wander" in g.wild:
 		g.wild.enter(Vector2(-25.5,2.))
 		g.hud.get_parent().show()
@@ -251,6 +323,7 @@ func run():
 		for choice in [1,2]:await return_shots(choice)
 		await weather_shots()
 		for route in [1,2]:await water_story(route)
+		for route in [1,2]:await copper_story(route)
 	g.queue_free()
 	await process_frame
 	await process_frame

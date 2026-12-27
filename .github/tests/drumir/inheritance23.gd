@@ -138,6 +138,15 @@ func run():
 					road.grotto.large=4 if watch>=0 else 3
 					road.grotto.choice=outcome%2+1 if watch>=0 else 0
 					road.grotto.claimed=2 if watch>=0 else -1
+					road.village.evidence=3
+					road.village.stitches=4
+					road.village.die=3
+					road.village.ending=outcome-1
+					road.village.day=2 if outcome>1 else 0
+					road.village.told=outcome>1 and watch>=0
+					road.village.promised=(1 if companion else 2) if outcome>1 else 0
+					road.village.paid=outcome>1 and post>=0
+					road.village.workday=3 if road.village.paid else -1
 					road.write(updated)
 					var house_cfg=codec.decode(codec.encode(updated))
 					check(house_cfg!=null,"house transfer")
@@ -151,6 +160,10 @@ func run():
 					check(road.reunion.tied==(outcome>1 and post>=0),"completed return independent of mail and bridge")
 					check(road.grotto.opened==(watch>=0) and road.grotto.large==(4 if watch>=0 else 3),"spillway and measures")
 					check(road.grotto.choice==(outcome%2+1 if watch>=0 else 0) and road.grotto.claimed==(2 if watch>=0 else -1),"spring, daily use and independent family outcome")
+					check(road.village.evidence==3 and road.village.stitches==4 and road.village.die==3,"hidden seam and mould")
+					check(road.village.ending==outcome-1 and road.village.day==(2 if outcome>1 else 0),"signal above the shutter")
+					check(road.village.told==(outcome>1 and watch>=0) and road.village.promised==((1 if companion else 2) if outcome>1 else 0),"news and family reply")
+					check(road.village.paid==(outcome>1 and post>=0) and road.village.workday==(3 if outcome>1 and post>=0 else -1),"daily craft and family reward")
 					check(household.house.owner==outcome and household.house.address()==loaded.house.address(),"house address")
 					check(household.house.copy==loaded.house.copy and household.house.lodging==loaded.house.lodging,"registry and lodging")
 					check(household.ford.bell==after.ford.bell and household.ford.guard==outcome and household.imprint.lamp.custody==holder,"ford inheritance")

@@ -70,7 +70,7 @@ async function inspect(browser, name, width, height, mobile) {
     await page.goto(pathToFileURL(path.resolve(html)).href, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     assert.equal(await page.evaluate(() => navigator.onLine), false);
-    assert.equal(await buttons.count(), 10);
+    assert.equal(await buttons.count(), 12);
     assert.equal(await slider.getAttribute('type'), 'range');
     assert.equal(await slider.evaluate(input => Number(input.min || 0)), 0);
     assert.equal(await slider.evaluate(input => Number(input.max || 100)), 100);
@@ -90,7 +90,7 @@ async function inspect(browser, name, width, height, mobile) {
 
     const names = new Set();
     const seen = new Set();
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 12; i++) {
       await press(buttons.nth(i));
       const subject = (await page.locator('#subject').innerText()).trim();
       assert(subject && !names.has(subject), name + ' repeated or missing heading at scene ' + (i + 1));
@@ -103,12 +103,13 @@ async function inspect(browser, name, width, height, mobile) {
     }
     await press(page.locator('.skip'));
     assert.equal(await page.locator('#spring').count(), 1);
-    assert.equal(await trail.count(), 20);
-    for (let i = 0; i < 20; i++) await trail.nth(i).scrollIntoViewIfNeeded();
-    await frames(trail, 20);
+    assert.equal(await page.locator('#log').count(), 1);
+    assert.equal(await trail.count(), 28);
+    for (let i = 0; i < 28; i++) await trail.nth(i).scrollIntoViewIfNeeded();
+    await frames(trail, 28);
     await checkLayout();
     assert.deepEqual(errors, [], name + ' browser errors');
-    console.log(name, width + 'x' + height, 'offline: 10 pairs, 20 trail images, slider and presets OK');
+    console.log(name, width + 'x' + height, 'offline: 12 pairs, 28 trail images, slider and presets OK');
   } finally {
     await context.close();
   }

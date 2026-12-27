@@ -1966,6 +1966,10 @@ func update_camera(dt:float):
 	var target_lens:=zoom_to*(1.+.24*smoothstep(3.5,10.0,spread))
 	if wild.active and not title and not wild.harvest.active():
 		target_lens=maxf(target_lens,zoom_to*1.16)
+		var entry:Vector2=wild.pos()-wild.wander.village.Site.HOME
+		if absf(entry.x)<4. and absf(entry.y)<5.:
+			var indoor:=1.-smoothstep(2.76,4.84,maxf(absf(entry.x)*1.25,absf(entry.y)))
+			target_lens=lerpf(target_lens,clampf(zoom_to*.68,.56,.81),indoor)
 	lens=lerpf(lens,target_lens,1.0-exp(-dt*(4.6 if lens<target_lens else 2.1)))
 	var point:Vector3=hero.position+Vector3(0,.56,-1.18*lens)
 	var view:Vector2=motion.ahead(dt)
@@ -2108,6 +2112,8 @@ func _process(delta:float):
 	# Only the moving water and the lid animate while the puzzle pauses the world.
 	if page==wild.wander.PAGE and wild.wander.scene in [6,7]:
 		wild.wander.grotto.update(wild,minf(delta,.08))
+	if page==wild.wander.PAGE and wild.wander.scene in [9,10,11]:
+		wild.wander.village.update(wild,minf(delta,.08))
 	if page==trail.ford.PAGE:trail.ford.tick(trail,delta)
 	if page=="trail_film23":
 		trail.cinema.tick(trail,delta)

@@ -175,7 +175,7 @@ func draw(a,h,c:Vector2):
 		if opened:
 			title="Тихий проход"
 			body="Чаша накренилась. Вода уходит в сторону. Сквозь брызги видно ларец."
-			sub=outcome() if choice else "Выйди из осмотра. Пройди между струями до задней стенки грота."
+			sub=a.village.TRAIL if choice else "Выйди из осмотра. Пройди между струями до задней стенки грота."
 		elif not runs(a):
 			title="Сухой жёлоб"
 			body="На камне вырезаны полумесяц и капля. В сухой день вода не достаёт до чаш."
@@ -192,7 +192,7 @@ func draw(a,h,c:Vector2):
 		if choice:
 			title="Вода пошла"
 			body=outcome()
-			sub="В свёртке под письмом нашлись лён и семь серебряных монет."
+			sub=a.village.TRAIL
 		elif not reading:
 			title="Письмо на льне"
 			body="В крышке медный штырь. Под ним лоскут, исписанный углём."
@@ -251,6 +251,7 @@ func plant(w,channel:Node3D):
 	var prev:=Resident._resident
 	Resident._resident=3
 	actor.setup("citizen")
+	actor._look24="citizen"
 	Resident._resident=prev
 	actor._time=2.2
 	actor.process_mode=Node.PROCESS_MODE_ALWAYS
@@ -266,6 +267,10 @@ func channel_at(a):
 	return item.node.get_node_or_null("Spring28")
 
 func _line(a)->String:
+	if a.village.ending:
+		if a.village.reunited(a):
+			return ["Издали она такая же маленькая, как в день, когда пошла в первый раз на верфь.","Я эту воду теперь по звуку узнаю. А раньше принимала за её шаги.","Слышишь? Даже когда она рядом, мне всё чудится звон."][dialogue]
+		return ["За рекой что-то белеет. Ты тоже видишь?","Там на крыше новый знак. Стеша знает, что он значит.","Хоть бы на рассвете не было тумана. Я хочу её первая заметить."][dialogue]
 	if dialogue==1:return MOTHER[choice]
 	if dialogue==2:
 		if a.result==choice and a.reunion.tied:
@@ -331,14 +336,25 @@ func draw_spring(a,h,c:Vector2):
 	atlas._two_lines(h,_line(a),c+Vector2(0,-118),485.,22,h.IVORY)
 	if dialogue<2:
 		atlas._two_lines(h,"[Старуха разглаживает мокрый лоскут.]" if dialogue==0 else "[Она вытягивает из подола синюю нить.]",c+Vector2(0,-22),481.,19,h.BLUE)
-		h.button("wander28_listen","А для кого эта вода?" if dialogue==0 else "А где ваш дом?",c+Vector2(0,100),448,true,69)
+		var prompt:="А для кого эта вода?" if dialogue==0 else "А где ваш дом?"
+		if a.village.ending:prompt="Что вы слышите?" if dialogue==0 and a.village.reunited(a) else "Дальше"
+		h.button("wander28_listen",prompt,c+Vector2(0,100),448,true,69)
 	else:
 		atlas._two_lines(h,a.note if a.note!="" else ("Приходи завтра." if claimed==a.g.watch.day() else "Можно взять раз в сутки."),c+Vector2(0,-23),483.,20,h.BLUE)
 		if claimed!=a.g.watch.day():h.button("wander28_water","Наполнить флягу" if choice==1 else "Срезать лён",c+Vector2(0,103),448,true,67)
 	h.button("wander28_back","В путь",c+Vector2(0,255),450,false,65)
 
 func bottom(a,h,c:Vector2):
-	if at_source(a):
+	if a.village.meeting(a):
+		var who:String="Семья" if a.village.reunited(a) else "Домна"
+		if at_source(a):
+			h.button("wander28_source","Вода" if choice==1 else "Лён",c+Vector2(-161,255),148,false,65)
+			h.button("wander28_family",who,c+Vector2(0,255),150,true,65)
+			h.button("wander28_back","В путь",c+Vector2(161,255),148,false,65)
+		else:
+			h.button("wander28_family",who,c+Vector2(-116,255),215,true,65)
+			h.button("wander28_back","В путь",c+Vector2(116,255),215,false,65)
+	elif at_source(a):
 		h.button("wander28_source","Водопой" if choice==1 else "Лён",c+Vector2(-116,255),215,false,65)
 		h.button("wander28_back","В путь",c+Vector2(116,255),215,false,65)
 	else:
