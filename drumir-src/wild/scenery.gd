@@ -112,6 +112,9 @@ func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array, area:in
 	if _area not in [7,10]:
 		_groundcover()
 		_botany(seed_id)
+	# Keep the original scatter sequence, terrain mask and movement paths.
+	if _area==0 and _world.distance_squared_to(Workshop.HOME)<24.*24.:
+		preload("res://wander28/log_stump.gd").fell(self,Workshop.HOME)
 	_surface(parent)
 	_commit(parent)
 	_specks(parent)

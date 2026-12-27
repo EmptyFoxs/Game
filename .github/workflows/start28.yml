@@ -12,6 +12,7 @@ on:
       - '.github/tests/drumir/roadside.gd'
       - '.github/tests/drumir/support.gd'
       - '.github/tests/drumir/*10.gd'
+      - '.github/tests/drumir/*11.gd'
       - '.github/tests/drumir/trail_save.gd'
       - '.github/tests/drumir/*28.gd'
       - '.github/tests/drumir/reins.gd'
@@ -22,6 +23,8 @@ on:
       - 'drumir-src/export_presets.cfg'
       - '.github/tests/drumir/trials17.gd'
       - 'drumir-src/wild/**'
+      - 'drumir-src/world.gd'
+      - 'drumir-src/wander28/**'
       - 'drumir-src/mounts/**'
       - 'drumir-src/company23/**'
       - 'drumir-src/journeys23/land.gd'
@@ -96,6 +99,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          ref: 5210784c110a64b3cb144cc693b7c3f0136ebabe
+          path: baseline10
+          sparse-checkout: drumir-src
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
           ref: 53984763452ea27eded676068533d1feac873e90
           path: baseline3
           sparse-checkout: drumir-src
@@ -130,7 +139,7 @@ jobs:
           set -euo pipefail
           bash .github/checks/upgrade28/early.sh baseline3
           bash .github/checks/upgrade28/early.sh baseline4
-      - name: Проверить рейсы из dev5–dev9, спутников и высадку в dev10
+      - name: Проверить рейсы из dev5–dev10, спутников, высадку и мастерскую в dev11
         shell: bash
         run: |
           set -euo pipefail
@@ -139,7 +148,8 @@ jobs:
           bash .github/checks/upgrade28/berth.sh baseline7
           bash .github/checks/upgrade28/berth.sh baseline8
           bash .github/checks/upgrade28/berth.sh baseline9
-          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17 gearparty pathparty campaignparty gestureparty roadside support regalia10 relief10 duet10 requests10 trail_save company23 bonds20 inheritance23; do
+          bash .github/checks/upgrade28/berth.sh baseline10
+          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 log28 workshop28 threshold11 hearth11 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17 gearparty pathparty campaignparty gestureparty roadside support regalia10 relief10 duet10 requests10 trail_save company23 bonds20 inheritance23; do
             log="$RUNNER_TEMP/$scene.log"
             timeout 300 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/$scene.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi

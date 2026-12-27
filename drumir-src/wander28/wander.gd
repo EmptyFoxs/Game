@@ -87,6 +87,7 @@ func read_save(cfg:ConfigFile):
 	grotto.read_save(cfg)
 	village.read_save(cfg)
 	pier.read_save(cfg,village.ending)
+	village.fourth.read_save(cfg,village,pier)
 	last_meal=clampi(int(cfg.get_value("explore","stew28",-1)),-1,1000000000)
 
 func write(cfg:ConfigFile):
@@ -196,6 +197,7 @@ func campsite()->Vector2:
 func hint()->String:
 	if scene in [3,4]:
 		if w.pos().distance_squared_to(pier.ORIGIN)<32.*32. or (pier.found or pier.story or pier.repair) and not pier.paid:return pier.hint(self)
+		if village.paid and village.fourth.state==village.fourth.PACKED:return village.hint(self)
 		if village.paid and not pier.paid:return pier.TRAIL
 	if scene in [3,4] and (village.ending or village.evidence or w.pos().distance_to(village.Site.HOME)<10.):return village.hint(self)
 	if grotto.choice and (not result or reunion.tied) and scene in [3,4]:return grotto.outcome()

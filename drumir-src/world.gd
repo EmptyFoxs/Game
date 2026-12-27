@@ -1966,14 +1966,19 @@ func update_camera(dt:float):
 		camera.position=camera_target+away*(10.8 if meet else 11.6)+Vector3.UP*(7.0 if meet else 8.6)
 		camera.look_at(camera_target)
 		return
+	var interior:=0.
 	var target_lens:=zoom_to*(1.+.24*smoothstep(3.5,10.0,spread))
 	if wild.active and not title and not wild.harvest.active():
 		target_lens=maxf(target_lens,zoom_to*1.16)
-		var entry:Vector2=wild.pos()-wild.wander.village.Site.HOME
-		if absf(entry.x)<4. and absf(entry.y)<5.:
-			var indoor:=1.-smoothstep(2.76,4.84,maxf(absf(entry.x)*1.25,absf(entry.y)))
-			target_lens=lerpf(target_lens,clampf(zoom_to*.68,.56,.81),indoor)
-	lens=lerpf(lens,target_lens,1.0-exp(-dt*(4.6 if lens<target_lens else 2.1)))
+		if wild.pos().distance_squared_to(wild.wander.village.Site.HOME)<36.:
+			interior=wild.wander.village.framing
+			target_lens=lerpf(target_lens,clampf(zoom_to*.71,.56,.86),interior)
+	var rate:=4.6 if lens<target_lens else 2.1
+	if wild.active and not title:
+		var distance_home:float=wild.pos().distance_squared_to(wild.wander.village.Site.HOME)
+		if distance_home<100.:
+			rate=lerpf(minf(rate,2.55),rate,smoothstep(30.,100.,distance_home))
+	lens=lerpf(lens,target_lens,1.0-exp(-dt*rate))
 	var point:Vector3=hero.position+Vector3(0,.56,-1.18*lens)
 	var view:Vector2=motion.ahead(dt)
 	point+=Vector3(view.x,0.,view.y)
@@ -1982,6 +1987,15 @@ func update_camera(dt:float):
 		# A constant screen-space allowance for the control cluster. Never track a foe.
 		var border:=1.-smoothstep(1.7,2.25,ratio)
 		point+=(right*.78+away*.83)*border*lens
+	if interior>0.:
+		# Keep the active surface toward the centre, clear of the thumb pad.
+		# Blend between stations continuously instead of switching on focus.
+		var room=wild.wander.village
+		var x:float=hero.position.x-room.Site.HOME.x
+		var side:=smoothstep(-1.44,1.44,x)
+		var station:Vector2=room.Site.HOME+Vector2(-2.57,-.75).lerp(Vector2(2.48,-1.64),side)
+		var subject:=Vector3(station.x,hero.position.y+1.04,station.y)
+		point=point.lerp(hero.position.lerp(subject,.41)+Vector3.UP*.42,interior*.85)
 	if title:
 		point=hero.position+Vector3(0,.97,0)-right*clampf(.96*ratio,1.26,2.15)
 	camera_target=camera_target.lerp(point,1.0-exp(-dt*8.3))

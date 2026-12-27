@@ -10,6 +10,7 @@ const NEEDLE=[0,2,1,2]
 const SPEAKERS=["Домна","Стеша"]
 const TRAIL="Обойди водопад справа. За скалой иди за медными рыбками до синей ставни."
 var house:=House.new()
+var fourth=preload("res://wander28/fourth.gd").new()
 var family:=Return.new()
 var evidence:=0
 var stitches:=0
@@ -26,8 +27,10 @@ var _root:Node3D
 var _plots:=[]
 var _quality:=-1
 var _cut:=false
+var framing:=0.
 
 func reset():
+	fourth.reset()
 	evidence=0
 	stitches=0
 	die=0
@@ -40,6 +43,7 @@ func reset():
 	beat=0
 	brake=false
 	_cut=false
+	framing=0.
 
 func read_save(cfg:ConfigFile):
 	reset()
@@ -63,6 +67,7 @@ func _int(cfg:ConfigFile,key:String,limit:int)->int:
 	return x if x is int and x>=0 and x<=limit else 0
 
 func write(cfg:ConfigFile):
+	fourth.write(cfg)
 	for row in [["signs_log28",evidence],["seam28",stitches],["die28",die],
 		["signal28",ending],["sent28",day],["told28",told],["answer28",promised],
 		["pair28",paid],["workday28",workday]]:
@@ -132,10 +137,19 @@ func update(w,dt:float):
 	if _quality!=w.g.detail_quality():_refresh(w)
 	if not is_instance_valid(_root) or not _root.is_visible_in_tree():return
 	var p:Vector2=w.pos()-Site.HOME
-	if p.length_squared()>48.*48.:return
-	_cut=Site.inside(w.pos()) or (absf(p.x)<1.15 and p.y>=3.1 and p.y<3.86)
+	if p.length_squared()>48.*48.:
+		framing=0.
+		return
+	# Enter across the sill, never from the porch or the back of the kiln.
+	# Hysteresis only affects the view. Interactions use the physical walls.
+	_cut=Site.inside(w.pos()) or (_cut and absf(p.x)<1.12 and p.y>=3.1 and p.y<3.33)
 	house.set_focus(w.g.hero.position+Vector3.UP if w.g.hero.visible else House.FAR)
-	house.tick(dt,_cut,not brake,ending)
+	house.tick(dt,_cut,not brake,ending,reunited(w.wander))
+	house.display_token(fourth.at_home())
+	# Couple zoom to actual depth in the room. Crossing the same patch from
+	# outside the side wall should never move the camera.
+	framing=house.opening*(1.-smoothstep(1.23,3.32,p.y))
+
 
 func reaches(w,id:int)->bool:
 	if not w.active or w.sail() or id<9 or id>11:return false
@@ -156,16 +170,23 @@ func _camera(a,at:Vector3,eye:Vector3):
 
 func open(a):
 	a.hide_rider()
+	fourth.active=false
 	beat=0
 	brake=false
+	_station(a)
+	update(a.w,0.)
+	if fourth.available(a):
+		fourth.enter(a)
+	else:_read(a)
+
+func _station(a):
 	match a.scene:
 		Site.BENCH:_camera(a,Vector3(-2.70,1.07,-.75),Vector3(-.72,2.98,.14))
 		Site.KILN:_camera(a,Vector3(2.6,1.2,-1.68),Vector3(1.,2.74,-.36))
 		Site.BELL:_camera(a,Vector3(3.1,1.61,3.33),Vector3(5.96,2.59,6.99))
-	update(a.w,0.)
-	_read(a)
 
 func close(a):
+	fourth.active=false
 	if a.scene==Site.FAMILY:family.release(a)
 	brake=false
 	beat=0
@@ -186,6 +207,8 @@ func destination(a)->String:
 	return "у будки" if site(a)==1 else "у весла"
 
 func hint(a)->String:
+	if paid and fourth.state==fourth.PACKED:return "Отнеси свёрток на пристань Сетных Дворов. Ищи три рубашки."
+	if paid and not fourth.state:return fourth.invitation(ending)
 	if ending:
 		if paid:return "Мастерская "+destination(a)+". Раз в сутки можно обменять материалы."
 		return ("Стеша вернулась. Поговори с ней " if reunited(a) else "Жди Стешу завтра ")+destination(a)+"."
@@ -210,6 +233,19 @@ func command(a,cmd:String):
 		_conversation(a,cmd)
 		return
 	if a.g.stable.is_mounted() or not reaches(a.w,a.scene):return
+	if fourth.available(a):
+		if cmd=="wander28_memory" and fourth.active:
+			fourth.active=false
+			_station(a)
+			a.note=""
+			_read(a)
+			return
+		if cmd=="wander28_return" and not fourth.active:
+			fourth.enter(a)
+			return
+		if fourth.active:
+			fourth.command(a,cmd)
+			return
 	match a.scene:
 		Site.BENCH:
 			if evidence&SEAM:return
@@ -302,6 +338,10 @@ func _dialogue(a)->Array:
 		return [1,line,"[Стеша протягивает матери конец нити.]" if promised==1 else "[Стеша раскрывает ладонь.]"]
 	if beat==3:
 		return [0,"Да я его с твоих семи лет не выпускала. Давай сюда иголку." if promised==1 else "Подай сапоги. Только колокольчик сними. Больше я у двери ждать не буду.","[Домна берёт челнок.]" if promised==1 else "[Домна подбирает юбку для дороги.]"]
+	if fourth.state==fourth.HOME:
+		return [0,"У него теперь свой крючок за дверью. Сколько бы ни ждали, место оставим.","Домна оставила свёрток для следующей лодки."]
+	if fourth.state==fourth.SENT:
+		return [1,"Видела, как Нина учила младших считать? Начинает с того, кто ещё на берегу.","На пристани берегут твою работу."]
 	return [1,"Ребята натянули парус над верфью. Теперь мы шьём под ним даже в дождь." if ending==1 else "В телеге целая связка штырей. Хватит на все мостки до пристани.",
 		"Мастерская открыта. Здесь можно менять припасы раз в день."]
 
@@ -365,7 +405,9 @@ func draw(a,h,c:Vector2):
 			if workday!=a.g.watch.day():
 				h.button("wander28_trade","Отдать доску за 2 мотка льна" if ending==1 else "Отдать лён за 2 руды",c+Vector2(0,61),456,true,66)
 			else:sub="Мастерская откроется завтра."
-			if not a.pier.repair:sub=a.pier.TRAIL
+			if not fourth.state:sub=fourth.invitation(ending)
+			elif fourth.state==fourth.PACKED:sub=hint(a)
+			elif not a.pier.repair:sub=a.pier.TRAIL
 	elif a.scene==Site.BELL:
 		title="Кто звонил?"
 		body="Цепь уходит от языка колокольчика за ставню. Оттуда доносится скрип." if not brake else "Колесо замерло. Всё это время за Стешу звонил ручей."
@@ -379,7 +421,13 @@ func draw(a,h,c:Vector2):
 				h.button("wander28_sail","Поднять парус  ·  шитьё",c+Vector2(0,32),460,true,65)
 				h.button("wander28_cart","Поставить рыбу  ·  литьё",c+Vector2(0,114),460,false,65)
 			else:h.button("wander28_brake","Отпустить цепь" if brake else "Придержать цепь",c+Vector2(0,65),450,true,66)
+	elif fourth.active and fourth.available(a):
+		var page:Array=fourth.draw(a,h,c)
+		title=page[0]
+		body=page[1]
+		sub=page[2]
 	elif not clue(a.scene).is_empty():
+		if fourth.available(a):h.button("wander28_return","К работе",c+Vector2(0,70),396,true,64)
 		title="Стеша"
 		body=clue(a.scene)
 		sub=hint(a)

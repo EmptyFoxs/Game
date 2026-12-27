@@ -29,6 +29,7 @@ var answer:=0
 var day:=0
 var paid:=false
 var beat:=0
+var keepsake:MeshInstance3D
 var deck
 var hamlet
 var boy
@@ -104,6 +105,12 @@ func plant(w,k:Vector2i,section:Node3D,solid:Array):
 	deck=Deck.new()
 	hamlet=Hamlet.new()
 	deck.build(w,_base,solid,_quality,repair)
+	keepsake=MeshInstance3D.new()
+	keepsake.name="AtTheLanding28"
+	keepsake.visibility_range_end=32.
+	keepsake.material_override=w.places._material
+	_base.add_child(keepsake)
+	keepsake.hide()
 	hamlet.build(w,_base,solid,_quality,repair,found)
 	solid.append(Vector3(Boy.SPOT.x,Boy.SPOT.y,.35))
 	solid.append(Vector3(Boy.NINA.x,Boy.NINA.y,.30))
@@ -128,6 +135,16 @@ func update(w,dt:float):
 	if quality!=_quality:
 		_quality=quality
 		_cast(w)
+	var v=w.wander.village
+	var delivered:bool=v.fourth.state==v.fourth.SENT
+	if delivered and not keepsake.visible:
+		keepsake.mesh=v.House.keepsake(v.ending)
+		var shirt:bool=v.ending==1
+		var centre:Vector3=v.House.Trade.SHIRT_AT if shirt else v.House.Trade.PINS_AT
+		var at:=Vector3(2.01,.368,.37)
+		keepsake.scale=Vector3.ONE*1.66
+		keepsake.position=Deck.OFFSET+at-Vector3(centre.x,keepsake.mesh.get_aabb().position.y,centre.z)*1.66
+	keepsake.visible=delivered
 	var morning:=dawn(w.wander)
 	var state:=(_quality<<6)|(repair<<4)|(answer<<2)|(int(found)<<1)|int(morning)
 	if _last!=state:
@@ -168,11 +185,16 @@ func open(a):
 	beat=0
 	update(a.w,0.)
 	match a.scene:
-		DOCK:_aim(a,Vector3(-246,2.05,16.2),Vector3(-4.1,3.75,11.75))
+		DOCK:
+			if keepsake.visible:parcel_view(a)
+			else:_aim(a,Vector3(-246,2.05,16.2),Vector3(-4.1,3.75,11.75))
 		BOY:
 			_frame(a)
 			_speak(a)
 		NEST:_nest(a)
+
+func parcel_view(a):
+	_aim(a,_base.global_position+Deck.OFFSET+Vector3(2.01,.54,.37),Vector3(-.81,1.43,1.95))
 
 func _frame(a):
 	if dawn(a):
@@ -194,6 +216,9 @@ func dawn(a)->bool:
 func line(a)->Array:
 	if answer:
 		if dawn(a):
+			if a.village.fourth.state==a.village.fourth.SENT:
+				return ["Мы с Нинкой уговорились. Я считаю тех, кто в лодке, она — тех, кто ждёт.",
+					"Моё имя на рукаве. Теперь я и своё место считаю." if answer==1 else "Две ласточки у нас. Теперь для каждого на берегу место держим."]
 			return ["Нинка меня в пять утра растолкала. «Считать будем!» Мы теперь каждую лодку вдвоём встречаем.",
 				"Она нашила на четвёртый рукав моё имя." if answer==1 else "На её куртке моя птица. На моей — её. Видишь?"]
 		return ["Нина увидит из окна, как я подниму четвёртую рубашку. А если спросит, я всё расскажу." if answer==1 else "Свою ей отдам. А её ласточку вот сюда пришью. Сердце колотится, будто она уже летит.",
@@ -221,7 +246,15 @@ func command(a,cmd:String):
 	a.note=""
 	match a.scene:
 		DOCK:
-			if repair:return
+			if repair:
+				var job=a.village.fourth
+				if op=="deliver" and job.state==job.PACKED:
+					job.state=job.SENT
+					update(a.w,0.)
+					parcel_view(a)
+					a.g.save_game()
+					a.g.sound.play("chime")
+				return
 			if not work:
 				if op=="cloth" and a.village.ending==1:work=1
 				elif op=="iron" and a.village.ending==2:work=2

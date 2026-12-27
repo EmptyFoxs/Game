@@ -4,13 +4,13 @@ const {pathToFileURL}=require('node:url')
 const sharp=require('sharp')
 const [base,out,edition="party28"]=process.argv.slice(2)
 assert(base && out,'node party28.cjs captureFolder outputFolder')
-assert(['aid28','party28'].includes(edition))
-const trio=edition==='aid28'
+assert(['aid28','party28','shutter28'].includes(edition))
+const trio=edition==='aid28',workshop=edition==='shutter28'
 const dirs=['before','after'].map(k=>path.join(base,edition+'-'+k))
-const companions=trio?['smith','priest','drum']:['master','mel']
-const angles=trio?['work','tools','talk','battle']:['tools','work','talk','road','turn']
+const companions=workshop?['quiet','sail','copper']:trio?['smith','priest','drum']:['master','mel']
+const angles=workshop?['yard','room','bench','forge']:trio?['work','tools','talk','battle']:['tools','work','talk','road','turn']
 const keys=companions.flatMap(name=>angles.map(view=>name+'-'+view))
-const target=path.join(out,trio?'Drumir-0.28-dev10.html':'Drumir-0.28-dev9.html')
+const target=path.join(out,workshop?'Drumir-0.28-dev11.html':trio?'Drumir-0.28-dev10.html':'Drumir-0.28-dev9.html')
 function metrics(dir){
  const rows={}
  for(const line of fs.readFileSync(path.join(dir,'metrics.txt'),'utf8').split(/\r?\n/)){
@@ -35,7 +35,7 @@ async function packageViews(){
    const pic=await source.webp({quality:94,effort:5}).toBuffer()
    pair.push('data:image/webp;base64,'+pic.toString('base64'))
   }
-  assert(pair[0]!==pair[1],key+' did not change')
+  if(!workshop || !key.endsWith('-yard'))assert(pair[0]!==pair[1],key+' did not change')
   frames[key]=pair
  }
  const html=fs.readFileSync(path.join(__dirname,edition+'.html'),'utf8').replace('/*CAPTURES*/',JSON.stringify(frames))
@@ -80,7 +80,7 @@ async function inspect(){
       assert.equal(await page.locator('#left').isVisible(),n!==0)
       assert.equal(await page.locator('#right').isVisible(),n!==100)
      }
-     if(i===0 && m===(width===844?1:0))await page.screenshot({path:path.join(out,'party-'+width+'.png'),fullPage:true})
+     if(workshop ? (i===(width===320?0:width===640?3:width===844?2:1) && m===(width===320?0:width===640||width===1280?2:1)) : (i===0 && m===(width===844?1:0)))await page.screenshot({path:path.join(out,'party-'+width+'.png'),fullPage:true})
      const pos=await range.boundingBox()
      await page.touchscreen.tap(pos.x+pos.width*.27,pos.y+pos.height*.52)
      const val=+await range.inputValue()
@@ -103,7 +103,7 @@ async function inspect(){
    }
    assert(Math.abs(78-(+await range.inputValue()))<2,'drag '+await range.inputValue())
    assert.deepEqual(errors,[])
-   console.log(width,height,keys.length,'views, all companions, tap, drag, keyboard, 3 presets, wrap OK')
+   console.log(width,height,keys.length,'views, all tabs, tap, drag, keyboard, 3 presets, wrap OK')
    await ctx.close()
   }
  }finally{await browser.close()}

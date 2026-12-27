@@ -10,8 +10,16 @@ func _initialize():
 func run():
 	var stage:=OS.get_environment("DRUMIR_QA_BERTH")
 	var phase:=OS.get_cmdline_user_args()[0]
-	var previous:=phase in ["dev5","dev6","dev7","dev8","dev9"]
+	var source:=OS.get_environment("DRUMIR_QA_FROM")
+	var previous:=phase==source
 	if stage.is_empty() or not OS.get_user_data_dir().begins_with(stage+"/"):
+		quit(2)
+		return
+	if source not in ["dev5","dev6","dev7","dev8","dev9","dev10"] or phase not in [source,"dev11","restart"]:
+		quit(2)
+		return
+	var expected:=source if previous else "dev11"
+	if ProjectSettings.get_setting("application/config/version")!="0.28.0-"+expected:
 		quit(2)
 		return
 	var prior:=ConfigFile.new()
@@ -30,6 +38,10 @@ func run():
 	await process_frame
 	verify(g.save_path==PROFILE and g.profiles.selected==0,"normal save slot")
 	var port=a.pier
+	var v=a.village
+	# Keep pre-dev9 profiles untouched. Both later saves include the
+	# completed workshop and an exchange already consumed that day.
+	var trade:=1 if source=="dev9" else (2 if source=="dev10" else 0)
 	if previous:
 		verify(not g.has_save and g.page=="create","empty roster at first launch")
 		g.draft.preset()
@@ -56,6 +68,16 @@ func run():
 		await press("world_use")
 		await press("wander28_pier_gift")
 		await press("wander28_back")
+		if trade:
+			v.evidence=3
+			v.stitches=4
+			v.die=3
+			v.ending=trade
+			v.day=g.watch.day()-1
+			v.told=true
+			v.promised=3-trade
+			v.paid=true
+			v.workday=g.watch.day()
 		steer(WAY[-2])
 	else:
 		verify(g.has_save and g.page=="title","resume after installation")
@@ -65,6 +87,10 @@ func run():
 		verify(w.sea.boat.visible and w.sea.wake.track.is_empty(),"no stale wake")
 		steer(WAY[-2])
 		verify(not w.sail() and not w.sea.boat.visible and w.sea.wake.track.is_empty(),"land and clear foam")
+	if trade:
+		verify(v.evidence==3 and v.stitches==4 and v.die==3 and v.ending==trade,"workshop clues and signal")
+		verify(v.reunited(a) and v.told and v.promised==3-trade and v.paid,"reunion and independent family decision")
+		verify(v.workday==g.watch.day() and v.day==v.workday-1,"same day, no additional trade")
 	verify(g.trail.company.party==[1,0] and g.trail.company.requests==[2,4,0,0,0],"same companions, order and favours")
 	verify(g.build.hero_name=="Грета" and g.muted,"same hero and audio")
 	verify(port.repair==3 and port.story==2 and port.found,"rope, story and letter")

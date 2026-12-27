@@ -458,6 +458,62 @@ func _shingles():
 		for t in S:box(2.6+s*.32,5.27,-2.36+t*.325,.057,.379,.057,IRON,METAL)
 	box(2.6,5.438,-2.36,.969,.084,.945,BRONZE,METAL)
 
+# Weather-beaten copper rain chains and the carved swallow boards on the
+# lintel. Built into the same surface as the facade, clear of the door.
+func _porch():
+	var verde:=Color("21635f")
+	var sea:=Color("244767")
+	var rim:=Color("d9ac66")
+	var line:=Vector3(.0,2.81,3.36)
+	for s:float in S:
+		var outer:=Vector3(s*3.64,2.74,3.41)
+		var apex:=Vector3(0.,4.90,3.41)
+		for j in 8:
+			var p:=apex.lerp(outer,.12+j*.102)
+			var q:=apex.lerp(outer,.22+j*.102)
+			var tip:=(p+q)*.5-Vector3.UP*(.18+.041*cos(j*PI))
+			face([p,q,tip],verde,WOOD)
+			rod(p,tip,.021,rim,METAL)
+			rod(q,tip,.021,rim,METAL)
+			if fine:jewel(tip.x,tip.y,tip.z+.018,.048,COPPER)
+		var a:=Vector3(.55*s,3.48,3.50)
+		var b:=Vector3(1.93*s,3.09,3.50)
+		var c:=Vector3(1.27*s,3.13,3.50)
+		var d:=Vector3(.80*s,3.25,3.50)
+		face([a,b,c],sea,WOOD)
+		face([a,c,d],verde,WOOD)
+		rod(a,b,.032,COPPER,METAL,6)
+		rod(b,c,.024,PALE,METAL,5)
+		rod(c,d,.029,PALE,METAL,5)
+		for i in 3:
+			var p:=a.lerp(b,.16+i*.17)
+			var q:=d.lerp(c,.26+i*.36)
+			rod(p,q,.021,SKY,WOOD)
+		var pillar:=Vector3(s*1.39,2.06,3.37)
+		var p:=line+Vector3(2.41*s,0,0)
+		rod(pillar,p,.079,BEAM,WOOD,8)
+		if s<0.:
+			# A copper lantern with a hood, open lattice and honey glass.
+			var x:=-2.35
+			var z:=3.62
+			rod(p,Vector3(x,2.66,z),.054,IRON,METAL,6)
+			rod(Vector3(x,2.67,z),Vector3(x,2.39,z),.024,COPPER,METAL,6)
+			ring(x,z,2.165,.344,2.447,.068,BRONZE,METAL,10)
+			band(x,z,2.116,.331,.056,rim,METAL,10)
+			ring(x,z,1.69,.166,2.14,.238,Color("ffb44f"),GLASS,10)
+			ring(x,z,1.57,.085,1.70,.241,COPPER,METAL,10)
+			for j in 6:
+				var angle:=float(j)*TAU/6.
+				rod(polar(x,1.69,z,.178,angle),polar(x,2.128,z,.252,angle),.021,IRON,METAL)
+			jewel(x,1.56,z,.068,TEAL)
+		# A weathered braid tied around each doorpost.
+		for j in (3 if fine else 1):
+			var y:=.62+.45*j
+			var u:=Vector3(1.34*s,y,3.318)
+			rod(u+Vector3(-.13,.04,0.),u+Vector3(.13,.21,0.),.028,verde,WOOD)
+			rod(u+Vector3(.13,.04,0.),u+Vector3(-.13,.21,0.),.028,rim,WOOD)
+			jewel(u.x,u.y+.13,u.z+.01,.055,COPPER)
+
 func roof(detailed:bool)->ArrayMesh:
 	fine=detailed
 	rng.seed=210289
@@ -466,6 +522,7 @@ func roof(detailed:bool)->ArrayMesh:
 	_shingles()
 	_shutter()
 	_wheel()
+	_porch()
 	return finish()
 
 func signal_mesh(ending:int)->ArrayMesh:

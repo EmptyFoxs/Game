@@ -7,6 +7,8 @@ uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform vec3 focus = vec3(999.0);
 uniform vec2 drive = vec2(0.0);
 uniform bool detailed = false;
+uniform bool shell = false;
+uniform float opening = 0.0;
 varying vec3 world;
 varying vec3 eye;
 varying vec3 point;
@@ -46,6 +48,18 @@ void vertex() {
 }
 
 void fragment() {
+	// Opaque depth throughout the transition. Roll back from the lintel to
+	// the ridge and rear eaves. Feather only the narrow moving cut edge.
+	if(shell && opening>0.) {
+		vec3 reach=(point-vec3(0.,2.28,3.24))*vec3(.80,.65,.88);
+		float distance_to_door=length(reach);
+		float radius=opening*7.82;
+		if(distance_to_door+0.14<radius) discard;
+		if(distance_to_door<radius) {
+			float grain_cut=fract(dot(floor(FRAGCOORD.xy),vec2(.75488,.56984)));
+			if(distance_to_door+.14*grain_cut<radius) discard;
+		}
+	}
 	vec3 sight=eye-focus;
 	float d=dot(world-focus,sight)/max(.01,dot(sight,sight));
 	if(d>0. && d<1. && world.y>focus.y-.64) {
@@ -53,6 +67,12 @@ void fragment() {
 		float fade=1.-smoothstep(1.12,2.66,dot(v,v));
 		float stipple=fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))));
 		if(stipple<fade) discard;
+	}
+	// The oblique camera sees the east wall in front of the foundry.
+	// Lower only its near side when indoors, leaving the far walls intact.
+	if(!shell && opening>0. && point.x>3.41 && point.y>.42 && point.z>-2.84 && eye.x>world.x && focus.x<world.x) {
+		float sill=mix(3.35,.52,opening)+.23*smoothstep(1.6,2.84,abs(point.z));
+		if(point.y>sill) discard;
 	}
 	vec3 n=abs(axis);
 	bool top=n.y>max(n.x,n.z);
@@ -84,6 +104,9 @@ void fragment() {
 	} else if(kind<3.5) {
 		col*=.66+.78*wear;
 		rough=.53;
+	} else if(kind>4.5 && kind<5.5) {
+		glow=col*(.63+.11*sin(drive.x*3.+point.x*3.));
+		rough=.81;
 	} else if(kind>7.5) {
 		float bubble=sin(39.*point.z+drive.x*10.);
 		col*=.94+.16*bubble;
