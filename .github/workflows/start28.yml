@@ -12,6 +12,7 @@ on:
       - 'drumir-src/wild/**'
       - 'drumir-src/mounts/**'
       - 'drumir-src/actors/**'
+      - 'drumir-src/legends/arena.gd'
       - 'drumir-src/tailor28/**'
       - 'drumir-src/sculpt24/**'
   workflow_dispatch:

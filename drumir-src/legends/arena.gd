@@ -283,6 +283,7 @@ func step(delta:float):
 		g.impact_time-=dt
 		dt*=.19
 	g.elapsed+=dt
+	g.tempo.advance(dt,g.state not in ["attack","dodge","block"])
 	g.relics.step(dt)
 	g.impact.tick(dt)
 	g.invulnerable-=dt

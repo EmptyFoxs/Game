@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b171b">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Эхо Друмира · Три героя · 0.28</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--gold:#f7d395;--line:#385052;--p:50%}
+body{margin:0;background:radial-gradient(ellipse at 73% 1%,#17343a,transparent 55%),#091418;color:#f6efde;font:16px/1.45 system-ui,sans-serif;min-height:100svh}
+main{max-width:1392px;margin:auto;padding:0 clamp(16px,4vw,60px) 24px}
+header,nav,.row,.mark,.pager,.mode,footer,.next{display:flex;align-items:center}
+header,footer,.row{justify-content:space-between}
+header{height:74px;margin-bottom:26px;border-bottom:1px solid var(--line)}
+.mark{gap:14px;font:600 21px Georgia,serif;letter-spacing:.05em}
+.mark svg{width:34px;height:40px;color:var(--gold)}
+small,.cap,.page{font-size:12px;letter-spacing:.16em;font-weight:600;text-transform:uppercase;color:var(--gold)}
+small,footer{color:#abc2c0}
+article{display:grid;grid-template-columns:minmax(0,1fr) clamp(274px,25vw,328px);gap:clamp(26px,3vw,42px);align-items:center}
+section{grid-column:2;grid-row:1}
+h1{font:normal clamp(32px,3vw,44px)/1.1 Georgia,serif;margin:8px 0 20px}
+nav{flex-direction:column;gap:6px}
+button{cursor:pointer;font:inherit;color:#c9dad7;border-radius:5px;background:#122529;border:1px solid var(--line);padding:0 14px;min-height:44px;transition:background .15s,border-color .15s;color-scheme:dark}
+button:focus-visible,#bar:focus-visible{outline:3px solid #a4e6f2;outline-offset:-4px}
+button:hover{background:#204044}
+button[aria-pressed=true]{background:#302c21;border-color:#cfaa68;color:var(--gold)}
+nav button{width:100%;display:flex;align-items:center;gap:12px;text-align:left}
+nav svg{width:24px;height:28px;color:var(--tone)}
+#views{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0 0}
+#views button{font-size:14px;padding:0 5px}
+.row{margin-top:23px}
+p{margin:16px 0 0;color:#c4d4d1;min-height:4.5em;line-height:1.5}
+figure{margin:0;min-width:0;grid-column:1;grid-row:1}
+#frame{aspect-ratio:16/9;position:relative;isolation:isolate;border-radius:7px;overflow:hidden;user-select:none;background:#111d21;box-shadow:0 15px 42px #0006}
+img,#bar{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0}
+#old{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+#bar{opacity:0;cursor:ew-resize;touch-action:pan-y;z-index:4;appearance:none}
+#frame:has(:focus-visible){outline:2px solid var(--gold);outline-offset:3px}
+#bar::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+#bar::-moz-range-thumb{width:1px;border:0}
+#rule{position:absolute;height:100%;width:2px;left:var(--p);transform:translateX(-50%);background:var(--gold);box-shadow:0 0 5px #000}
+#rule svg{position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);width:46px;filter:drop-shadow(0 2px 6px #0008)}
+.badge{position:absolute;top:14px;left:14px;color:white;background:#0b141cda;padding:6px 10px;border-radius:4px;font-size:13px;letter-spacing:.05em}
+#right{left:auto;right:14px;color:var(--gold)}
+.pager{justify-content:space-between;gap:4px;margin-top:16px}
+.mode{gap:5px}.mode button{font-size:14px}
+.pager>button{display:grid;place-items:center;font-size:24px;padding:0;width:46px}
+footer{font-size:13px;gap:12px;border-top:1px solid var(--line);margin-top:24px;padding-top:18px;flex-wrap:wrap}
+@media(max-width:915px){
+ main{max-width:760px}header{height:60px;margin-bottom:16px}
+ article{display:flex;flex-direction:column;gap:0}section{display:contents}
+ figure,nav,#views,.row,p{width:100%}h1{margin:3px 0 14px;font-size:32px}
+ nav{flex-direction:row;gap:5px}nav button{justify-content:center;width:auto;flex:auto;font-size:14px;padding:0 6px;gap:6px}
+ figure{order:2;margin-top:14px}.row{order:3;margin-top:16px}#views{order:4;grid-template-columns:repeat(3,1fr)}p{order:5;min-height:0}
+ .pager{margin-top:10px}.badge{top:8px;left:8px;font-size:12px;padding:4px 6px}#right{right:8px}
+}
+@media(max-width:560px){
+ .mark{font-size:18px;gap:6px}.mark svg{width:25px}small{letter-spacing:.04em;font-size:11px}
+ main{padding:0 12px 20px}.cap,.page{font-size:11px}
+ nav button{font-size:clamp(12px,3.45vw,15px);gap:4px;padding:4px 3px;flex-direction:column;min-height:59px}
+ .mode button{font-size:13px;padding:0 8px}.pager>button{width:40px}p{font-size:15px}
+ footer{margin-top:18px;font-size:12px;gap:5px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ header,footer,section>.cap,h1{display:none}
+ main{padding:10px 12px}article{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:16px;align-items:start}
+ section{display:block}figure{margin:0;max-width:calc((100svh - 76px)*16/9);justify-self:center}
+ nav{flex-direction:column;gap:4px}nav button{justify-content:flex-start;width:100%;min-height:36px;flex-direction:row;padding:0 10px}
+ nav svg{width:19px}.row{margin-top:10px}.cap,.page{font-size:10px}
+ #views{grid-template-columns:repeat(2,1fr);gap:4px;margin-top:6px}#views button{min-height:34px;font-size:13px}
+ p{font-size:13px;margin:7px 0 0;min-height:0}.mode button{padding:0 9px}.pager{margin:10px 0 0}
+}
+</style>
+<main>
+<header><div class="mark"><svg viewBox="0 0 36 44" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M18 2 33 11 30 29 18 42 6 29 3 11Z M18 7V35 M3 11 18 21 33 11 M5 19 18 28 31 19"/><path d="m18 8 4 6-4 6-4-6z" fill="currentColor"/></svg>Эхо Друмира</div><small>0.28 &nbsp; / &nbsp; dev6 — dev7</small></header>
+<article>
+<section>
+<div class="cap">Земли неизведанного</div>
+<h1>Три героя</h1>
+<nav id="jobs" aria-label="Класс"></nav>
+<div class="row"><span class="cap" id="race"></span><span class="page" id="count"></span></div>
+<div id="views" role="group" aria-label="Ракурс"></div>
+<p id="note" aria-live="polite"></p>
+</section>
+<figure>
+<div id="frame">
+<img id="now" alt="Стало" draggable="false"><img id="old" alt="Было" draggable="false">
+<span class="badge" id="left">Было · dev6</span><span class="badge" id="right">Стало · dev7</span>
+<div id="rule"><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="#0b191c" stroke="#f7d395" stroke-width="2"/><path d="m18 17-6 6 6 6m10-12 6 6-6 6" stroke="#f7d395" stroke-width="2.5" fill="none"/></svg></div>
+<input id="bar" type="range" min="0" max="100" value="50" aria-label="Доля кадра из dev6">
+</div>
+<div class="pager">
+<button id="prev" aria-label="Предыдущий ракурс">‹</button>
+<div class="mode"><button data-p="100">Было</button><button data-p="50">Сравнить</button><button data-p="0">Стало</button></div>
+<button id="next" aria-label="Следующий ракурс">›</button>
+</div>
+</figure>
+</article>
+<footer><span>Потяните границу на кадре или нажмите «Стало».</span><span>Godot 4.8 &nbsp; · &nbsp; Ультра &nbsp; · &nbsp; 1152 × 648 &nbsp; · &nbsp; Полные тени</span></footer>
+</main>
+<script>
+const jobs=/*JOBS*/, views=/*VIEWS*/, shots=/*SHOTS*/;
+const $=id=>document.getElementById(id),bar=$('bar');
+const details={
+ mage:['Пальцы обхватывают посох. Приглядитесь к костяшкам и краю синей манжеты.','По обе стороны капюшона поднялся складчатый воротник. Сравните его с линией плеч.','Чернокнижник направляет заклинание в гнола. Кисть поворачивается вместе с древком.','Под капюшоном видны складки и застёжки. Взгляните, как легла на обод левая рука.','Воротник расходится от камня на груди. Заострённые края обрамляют лицо эльфа.','На коротком торсе гнома особенно хорошо видны синие складки воротника и узор на манжетах.'],
+ duelist:['На предплечье появилась кожаная шнуровка. Кисть сжата за дужкой гарды.','Посмотрите на плечи и перевязь. Короткая накидка закрывает только одно плечо.','Дуэлянт тянется за клинком всем корпусом. Кисть и локоть выстраиваются вдоль выпада.','Клинки убраны, обе перчатки остаются на штурвале. Сзади видна короткая накидка.','От наплечника по диагонали идёт перевязь. Сравните её с зелёным краем ткани.','Сдвиньте границу к краю. За бородой гнома видна застёжка, ниже — пояс и гарда.'],
+ guard:['Под латной манжетой видны отдельные пластины на пальцах. Проследите за хватом у гарды.','Красный плащ и щит задают силуэт Стража. Сравните положение меча и кисти.','Клинок достигает гнола. Взгляните, как при ударе поворачивается предплечье под тяжёлым наручем.','Щит убран. Левая перчатка остаётся видимой и держит колесо при повороте лодки.','Под мехом виден край нагрудника. Обратите внимание на пальцы между щитом и рукоятью.','У гнома рука короче. Сравните положение локтя и хват меча под манжетой.']
+};
+const icons={mage:['#8dbefb','M12 2 6 9l6 7 6-7z M12 16v11 M3 11l4 6 5 3 5-3 4-6'],duelist:['#73d6b8','M3 25 21 3 19 10 7 21 M4 16l8 8 M20 25 4 5 5 11 16 20 M13 24l8-8'],guard:['#f6a58d','M12 2 3 6v7q0 7 9 13 9-6 9-13V6z M12 3v22 M3 10l9 4 9-4']};
+let job='mage',view='grip';
+for(const [group,data] of [['jobs',jobs],['views',views]])for(const [key,label] of Object.entries(data)){
+ const b=document.createElement('button');b.id=key;
+ if(group==='jobs')b.innerHTML='<svg viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="--tone:'+icons[key][0]+'"><path d="'+icons[key][1]+'"/></svg>';
+ b.append(label);b.onclick=()=>{if(group==='jobs')job=key;else view=key;draw()};$(group).append(b);
+}
+function split(n){
+ bar.value=n;document.documentElement.style.setProperty('--p',n+'%');
+ $('rule').hidden=n===0||n===100;$('left').hidden=n<32;$('right').hidden=n>68;
+ for(const b of document.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',+b.dataset.p===n);
+ bar.setAttribute('aria-valuetext','Было '+n+'%, стало '+(100-n)+'%');
+}
+function draw(){
+ const key=job+'-'+view,idx=Object.keys(views).indexOf(view);
+ for(const b of document.querySelectorAll('#jobs button,#views button'))b.setAttribute('aria-pressed',[job,view].includes(b.id));
+ $('race').textContent=view==='elf'?'Высший эльф':view==='dwarf'?'Гном':'Человек';
+ $('count').textContent=String(Object.keys(shots).indexOf(key)+1).padStart(2,'0')+' / 18';
+ $('note').textContent=details[job][idx];
+ for(const [n,id] of ['old','now'].entries()){
+  $(id).src=shots[key][n];$(id).alt=jobs[job]+', '+views[view]+', dev'+(6+n);
+ }
+}
+function step(delta){const keys=Object.keys(shots);[job,view]=keys[(keys.indexOf(job+'-'+view)+delta+keys.length)%keys.length].split('-');draw()}
+$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
+bar.oninput=()=>split(+bar.value);
+for(const b of document.querySelectorAll('[data-p]'))b.onclick=()=>split(+b.dataset.p);
+draw();split(50);
+</script>
+</html>

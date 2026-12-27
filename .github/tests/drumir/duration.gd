@@ -16,6 +16,8 @@ var guard_run:=false
 var moving:=0
 var fighting:=0
 var transitions:=0
+var walk_anchor:=Vector2.INF
+var blocked_for:=0.
 
 func _initialize():
 	OS.set_environment("ECHO_QA","1")
@@ -79,6 +81,8 @@ func start():
 		scheduled+=t.parts()
 		if t.has_seal():seals+=1
 		for part in t.parts():
+			walk_anchor=Vector2.INF
+			blocked_for=0.
 			var start_frames:=frames
 			var max_frames:=int(105./HZ)
 			var tick:=0
@@ -181,6 +185,19 @@ func drive(t):
 	if foe==null or t.kind=="escape":
 		if not t.done:
 			var point:Vector2=t.next_goal()
+			# A held stick can stay pinned against a barricade. After half a
+			# second without progress, tap the objective like a player. The
+			# normal guided walk handles the obstruction and stops on arrival.
+			if t.guided:return
+			if p.distance_to(walk_anchor)>.25:
+				walk_anchor=p
+				blocked_for=0.
+			else:blocked_for+=HZ
+			if blocked_for>=.5 and t.may_walk() and p.distance_to(point)>2.:
+				print("TRAIL_PIN ",t.index+1,".",t.step+1," ",p," → ",point)
+				game.command("trail_pin")
+				blocked_for=0.
+				return
 			if p.distance_to(point)>.09:game.move_dir=p.direction_to(point)
 			if sprint and t.convoy==null and p.distance_to(point)>3.15:game.action(2,game.move_dir)
 		return

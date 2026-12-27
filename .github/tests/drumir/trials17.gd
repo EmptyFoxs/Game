@@ -67,10 +67,15 @@ func rank_up(level:int):
 
 func move():
 	var p:Vector2=g.xz(g.hero.position)
-	if t.hazard.is_finite() and t.strike-a.seconds<.22 and p.distance_to(t.hazard)<t.BLAST+.18:
-		# Move out of the telegraphed strike, rolling toward the free centre.
-		g.move_dir=p.direction_to(a.CENTER) if p.distance_to(a.CENTER)>1. else Vector2.RIGHT
-		g.action(2,g.move_dir)
+	if t.hazard.is_finite() and t.strike-a.seconds<.85:
+		# A roll may be unavailable after crossing several runes. Stop
+		# swinging early and walk out, respecting the edge of the arena.
+		var out:Vector2=t.hazard.direction_to(p)
+		if out.is_zero_approx() or a.CENTER.distance_to(t.hazard+out*(t.BLAST+.4))>a.RADIUS-g.body_radius(g.hero):
+			out=t.hazard.direction_to(a.CENTER)
+			if out.is_zero_approx():out=Vector2.RIGHT
+		g.move_dir=out if p.distance_to(t.hazard)<t.BLAST+.35 else Vector2.ZERO
+		if t.strike-a.seconds<.22 and p.distance_to(t.hazard)<=t.BLAST:g.action(2,out)
 		return
 	var pos:=Vector2.INF
 	var distance:=INF
@@ -114,6 +119,29 @@ func fight():
 		g.step(1./60.)
 	g.move_dir=Vector2.ZERO
 
+func check_breath():
+	# Arena matches have their own clock. Spend a real roll, then attack
+	# across the end of the rest delay before taking a breath.
+	var full:float=g.tempo.stamina
+	g.action(2,Vector2.DOWN)
+	var spent:float=g.tempo.stamina
+	check(g.state=="dodge" and spent==full-g.tempo.COST[2],"roll spends stamina")
+	for i in 18:g.step(1./60.)
+	var rest:float=g.tempo.rest
+	g.command("pause")
+	g.step(.25)
+	check(g.page=="pause" and g.tempo.rest==rest,"pause freezes stamina delay")
+	g.command("resume")
+	for i in 15:g.step(1./60.)
+	check(g.tempo.rest>0. and g.tempo.stamina==spent,"no recovery during rest delay")
+	g.action(0,Vector2.DOWN)
+	var cd:float=g.cooldown[2]
+	for i in 12:g.step(1./60.)
+	check(g.state=="attack" and g.tempo.rest==0. and g.cooldown[2]<cd,"cooldowns tick through swing")
+	check(g.tempo.stamina==spent,"no recovery during swing")
+	for i in 42:g.step(1./60.)
+	check(g.state=="idle" and g.tempo.stamina>spent and g.tempo.stamina<full,"stamina recovers gradually at rest")
+
 func inspect():
 	g.command("track16_open")
 	await capture("trials-tracker")
@@ -149,6 +177,7 @@ func inspect():
 	await tap("vet_stop")
 	check(g.page=="trials17" and t.won()==0,"no reward for withdrawal")
 	g.command("trials17:go")
+	check_breath()
 	a.seconds=a.LIMIT
 	g.step(.02)
 	check(not a.active and t.won()==0,"timeout")
