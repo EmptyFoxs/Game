@@ -67,4 +67,43 @@ func build(id:int,lit:bool)->ArrayMesh:
 			lantern(0,0,.26,1.06)
 			box(0,2.19,0,.73,.11,.67,BRONZE,METAL)
 			flag(-.48,2.08,0,.51,1.03,Color("239884"))
+		5,6:
+			# The arrow points west at the oar and east at the toll house.
+			var blue:=Color("2dbcc7")
+			var d:=1. if lit else -1.
+			rod(Vector3(0,-.18,0),Vector3(0,1.56,0),.056,BEAM,WOOD,8)
+			if id==5:
+				box(0,1.23,0,1.05,.42,.09,OAK,WOOD)
+				rod(Vector3(-.44*d,1.23,.06),Vector3(.4*d,1.23,.06),.039,IVORY,CLOTH,6)
+				for s in S:rod(Vector3(.17*d,1.23+s*.14,.06),Vector3(.42*d,1.23,.06),.039,IVORY,CLOTH,6)
+			else:
+				for s in S:
+					var v:=Vector3(.23*s,1.35,.04)
+					rod(Vector3(0,1.12,.06),v,.041,blue,CLOTH,7)
+					rod(v,Vector3(.26*s,1.16,.06),.041,blue,CLOTH,7)
+					rod(Vector3(.26*s,1.16,.06),Vector3(0,1.12,.01),.041,blue,CLOTH,7)
+			band(0,0,1.04,.094,.1,blue,CLOTH,9)
+			for s in S:rod(Vector3(.03*s,1.1,.07),Vector3(s*.14,.6+s*.1,.18),.053,blue,CLOTH,6,.019)
+		7:
+			# Cup and saucer at the end of the old table.
+			ring(0,0,0,.13,.033,.18,IVORY,STONE,14)
+			ring(0,0,.03,.072,.22,.123,Color("3dc8c2"),STONE,14)
+			ring(0,0,.21,.115,.21,0.,DARK,STONE,14)
+		8:
+			for s in S:
+				rod(Vector3(.21*s,-.06,0),Vector3(.07*s,1.52,0),.049,OAK,WOOD,8)
+				rod(Vector3(.07*s,1.52,0),Vector3(.13*s,2.1,0),.067,OAK,WOOD,8,.128)
+				band(.13*s,0,2.07,.129,.054,Color("3dc8c2"),CLOTH,10)
+		9:
+			# Chalk on a board. Blue water, no bridge, amber detour.
+			for s in S:box(.45*s,.68,0,.08,1.56,.09,BEAM,WOOD)
+			box(0,1.16,0,1.29,.95,.1,DARK,STONE)
+			for j in 8:
+				rod(Vector3(-.58+j*.14,1.15+.09*sin(j),.073),Vector3(-.44+j*.14,1.15+.09*sin(j+1),.073),.033,Color("48c9df"),CLOTH,6)
+			for j in 5:jewel(-.41+j*.18,1.45-.085*sin(j),.09,.053,BRASS,METAL)
+		10:
+			for s in S:
+				ring(.21*s,0,.02,.15,.86,.15,PINE,CLOTH,10)
+				for y in [.21,.67]:band(.21*s,0,y,.159,.059,OAK,WOOD,10)
+				band(.21*s,0,.83,.158,.067,Color("3dc8c2"),CLOTH,10)
 	return finish()

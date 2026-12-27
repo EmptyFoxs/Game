@@ -5,6 +5,7 @@ extends RefCounted
 const DAY:=480.
 const FALL=preload("res://wild/terrain/fall.gdshader")
 const LANTERN=preload("res://wild/terrain/lantern.gdshader")
+const Tracks=preload("res://wander28/tracks.gd")
 const PLACES=preload("res://wild/places.gd")
 const COUNTS:=[480,920,1380,1550]
 
@@ -20,6 +21,7 @@ var _age:=0.
 var _rain:=0.
 var _snow:=0.
 var _wet:=0.
+var tracks:Tracks
 
 func start(wild):
 	if _game!=null:stop()
@@ -52,6 +54,8 @@ func start(wild):
 
 func stop():
 	if not is_instance_valid(_game):return
+	if is_instance_valid(_game.hero) and _game.hero.cape28:_game.hero.cape28.clear_weather()
+	_clear_tracks()
 	_game.camera.environment=_original
 	for key in _sun_state:_game.sun.set(key,_sun_state[key])
 	_env=null
@@ -122,11 +126,22 @@ func update(dt:float):
 	_age+=dt
 	if _game.detail_quality()>=2:
 		_game.wild.scenery.passage28(_game.wild.pos(),dt)
+		if not tracks and _game.hero._taking_step:
+			tracks=Tracks.new()
+			tracks.begin(_game.wild)
+		if tracks:tracks.walk(_game.wild,dt)
+	elif tracks:_clear_tracks()
 	# Only the rainfall needs frame-rate motion. Lighting is slow and smooth.
 	if _age>=.125:
 		_forecast(_age,false)
 		_age=0.
 	_follow()
+
+func _clear_tracks():
+	if is_instance_valid(tracks):
+		tracks.hide()
+		tracks.queue_free()
+	tracks=null
 
 func _follow():
 	if not _fall.visible:return
@@ -195,6 +210,7 @@ func _forecast(dt:float,first:bool):
 	var wet:=lerpf(_wet,_rain,1. if first else 1.-exp(-dt*(.4 if _rain>_wet else .095)))
 	var change:=absf(wet-_wet)>.001 or first
 	_wet=wet
+	if _game.hero.cape28:_game.hero.cape28.weather(_rain,_snow,_wet,t,dt,first)
 	if change:w.scenery.weather28(_wet)
 	var toggle:=(old_light>.01)!=(_light>.01)
 	if not toggle and not change:return

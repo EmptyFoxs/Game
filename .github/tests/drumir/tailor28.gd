@@ -60,6 +60,8 @@ func original_gone(source:MeshInstance3D):
 	check(valid,"old GLB hem removed")
 
 func simulate(hz:int):
+	# Use the same wind phase at every sampling rate, independent of instance ID.
+	hero._time=5.1
 	var cloth:Cloth=hero.cape28
 	var dt:=1./hz
 	for j in hz:

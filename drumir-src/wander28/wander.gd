@@ -2,6 +2,8 @@ extends RefCounted
 
 const Props=preload("res://wander28/set.gd")
 const Survey=preload("res://wander28/survey.gd")
+const Visitors=preload("res://wander28/visitors.gd")
+const Reunion=preload("res://wander28/reunion.gd")
 const PAGE="wander28"
 const POINTS=[Vector2(-16,7),Vector2(-27,2),Vector2(-45,1)]
 const SIGNS=["Синяя лента","Старая пошлина","Бронзовый колокол"]
@@ -13,6 +15,10 @@ const TALK=[
 	"Слышишь, как ложка стучит о котелок? Если ответят, дай им закончить. Там всё ещё ждут смену."]
 var g
 var w
+var visitors:=Visitors.new()
+var reunion:=Reunion.new()
+var _on_duty:=false
+var _hidden_hero:Node3D
 var survey:=Survey.new()
 var clues:=0
 var result:=0
@@ -27,12 +33,18 @@ var _night:=false
 
 func fresh():
 	survey.fresh()
+	reunion.reset()
+	_on_duty=false
 	clues=0
 	result=0
 	last_meal=-1
 	clear()
 
 func clear():
+	if is_instance_valid(_hidden_hero):_hidden_hero.show()
+	_hidden_hero=null
+	if scene in [0,1] and reunion.audience(self):cue(-1)
+	reunion.close()
 	if is_instance_valid(fire):
 		fire.hide()
 		fire.queue_free()
@@ -48,11 +60,14 @@ func read_save(cfg:ConfigFile):
 		if i is int and i>=0 and i<w.count() and w.visited(i):
 			survey.reveal(w.data.pixel(w.center(i)),false)
 	clues=clampi(int(cfg.get_value("explore","ferry28",0)),0,3)
-	result=clampi(int(cfg.get_value("explore","light28",0)),0,2)
+	var lamp=cfg.get_value("explore","light28",0)
+	if lamp is int and lamp in [1,2]:result=lamp
+	reunion.read_save(cfg,result)
 	last_meal=clampi(int(cfg.get_value("explore","stew28",-1)),-1,1000000000)
 
 func write(cfg:ConfigFile):
 	survey.write(cfg)
+	reunion.write(cfg)
 	cfg.set_value("explore","ferry28",clues)
 	cfg.set_value("explore","light28",result)
 	cfg.set_value("explore","stew28",last_meal)
@@ -80,12 +95,27 @@ func build(item:Dictionary,parent:Node3D):
 	if i==1 and result==1:prop(parent,4).position=Vector3(-1,0,1)
 	if i==0 and result==2:prop(parent,4).position=Vector3(.92,0,0)
 
+	if not reunion.ready(self):return
+	if i==2-result:
+		visitors.build(w,parent,result)
+		if reunion.tied:
+			var id:int=5+result*2+reunion.request-1
+			var detail=prop(parent,id)
+			detail.name="Aftermath28"
+			detail.position=[Vector3(0,.76,-.85),Vector3(-1.6,.1,-.38),Vector3(-1.8,0,-.32),Vector3(-1.58,0,.4)][id-7]
+	elif i==result-1 and reunion.tied:
+		var marker=prop(parent,4+reunion.request,i==1)
+		marker.name="Knot28"
+		marker.position=Vector3(1.48,0,.51) if i==1 else Vector3(-.84,0,.29)
+
 func rebuild():
+	_on_duty=reunion.ready(self)
+	_night=lit()
 	for i in POINTS.size():
 		var item=w.objs.get("ferry28_"+str(i))
 		if item==null:continue
 		for child in item.node.get_children():
-			child.hide()
+			item.node.remove_child(child)
 			child.queue_free()
 		build(item,item.node)
 
@@ -94,14 +124,15 @@ func lit()->bool:
 
 func tick(p:Vector2):
 	survey.reveal(w.data.pixel(p))
-	if _night!=lit():
-		_night=lit()
-		if w.objs.has("ferry28_2"):rebuild()
+	if _night!=lit() or _on_duty!=reunion.ready(self):
+		rebuild()
 
 func camp_reason()->String:
 	if w.sail() or not w.data.land(w.pos()):return "Выбери сухой берег."
 	if g.stable.is_mounted():return "Сначала спешься."
-	if w.danger() or g.state in ["attack","dodge","block"]:return "Сначала выйди из боя."
+	if w.danger() or g.state in ["attack","dodge","block"]:
+		if w.pos().distance_to(POINTS[1])<6.:return "Погоня! Отойди к веслу и вернись с востока."
+		return "Сначала выйди из боя."
 	if w.pos().distance_to(w.center(w.region(w.pos())))<14.:return "Выйди за ворота, хотя бы на 14 м от площади."
 	if not campsite().is_finite():return "Здесь тесно для костра. Отойди на пару шагов."
 	return ""
@@ -117,8 +148,9 @@ func campsite()->Vector2:
 	return Vector2.INF
 
 func hint()->String:
-	if result==1:return "В старой будке дежурят лодочники. У огня можно передохнуть без платы за ночлег."
-	if result==2:return "У синей ленты горит путевой фонарь. Его свет открывает окрестности на карте."
+	if reunion.ready(self):return reunion.hint(self)
+	if result==1:return "В будке можно отдохнуть. Вернись завтра, когда к огню выйдут лодочники."
+	if result==2:return "Фонарь открыл окрестности на карте. Вернись завтра к веслу с синей лентой."
 	if clues&2:return "От будки пройди ещё 18 м на запад. Ночью или в дождь внутри колокола видно зелёное стекло."
 	if clues&1:return "Примерно в 12 м к западу от весла стоит будка сборщика пошлины. На столе две чашки."
 	return "За западными воротами Ясного города к веслу привязана синяя лента. Ищи чуть южнее дороги."
@@ -151,6 +183,23 @@ func arrive(id:int):
 			clues|=1<<id
 			g.save_game()
 	g.panel(PAGE)
+	if reunion.audience(self):
+		# Keep both speakers in the left part of the frame on a narrow phone.
+		var at:Vector3=g.floor_pos(POINTS[id])
+		at+=Vector3(.1,1.17,.03) if id==1 else Vector3(-.06,1.04,.65)
+		if g.hero.visible:
+			_hidden_hero=g.hero
+			g.hero.hide()
+		g.camera.position=at+Vector3(1.48,1.38,4.76)
+		g.camera.look_at(at)
+		g.camera.translate_object_local(Vector3(1.15,0.,0.))
+		reunion.begin(self)
+
+func cue(who:int):
+	var site=w.objs.get("ferry28_"+str(scene))
+	if site and is_instance_valid(site.node):
+		var cast=site.node.get_node_or_null("Visitors28")
+		if cast:visitors.speak(cast,who)
 
 func _focus(at:Vector3,portrait:bool):
 	var away:=Vector3(sin(g.hero.rotation.y),0,cos(g.hero.rotation.y))*(-1.)
@@ -175,8 +224,9 @@ func back():
 	else:leave()
 
 func _choose(n:int):
-	if scene!=2 or result!=0 or not lit() or not (clues&2) or w.pos().distance_to(POINTS[2])>w.DIST:return
+	if n not in [1,2] or scene!=2 or result!=0 or not lit() or not (clues&2) or w.pos().distance_to(POINTS[2])>w.DIST:return
 	result=n
+	reunion.lit_day=g.watch.day()
 	rebuild()
 	if n==2:
 		for dx in range(-4,5):
@@ -197,6 +247,7 @@ func _wait():
 	note=("Гаснут угли. Наступил рассвет." if not g.watch.night() else "На западе между деревьями качнулся зелёный огонёк." if w.region(w.pos())==0 and not result else "Стемнело. Часовой сменился.")
 
 func _meal():
+	if w.danger():note="Сначала оторвись от погони.";return
 	if last_meal==g.watch.day():note="На сегодня котелок пуст.";return
 	if g.hp>=g.max_hp and g.mana>=g.max_mana:note="Ты полон сил. Дрова пригодятся позже.";return
 	if g.gear.stock(1)<1:note="Для котелка с походной крупой нужна древесина.";return
@@ -240,15 +291,20 @@ func command(cmd:String)->bool:
 					g.trail.speech.say(g.trail,TALK[companion],speaker)
 					companion=party[(party.find(companion)+1)%party.size()]
 	elif scene==1 and result==1 and cmd=="wander28_rest":
+		if w.pos().distance_to(POINTS[1])>w.DIST:return true
 		if w.danger():
-			note="Сначала оторвись от погони."
+			note="Погоня! Отойди к веслу и вернись с востока."
+		elif last_meal!=g.watch.day() and g.hp>=g.max_hp and g.mana>=g.max_mana:
+			note="Ты полон сил. Отдохнёшь позже."
 		elif last_meal!=g.watch.day():
 			last_meal=g.watch.day()
 			g.hp=g.max_hp
 			g.mana=g.max_mana
 			g.save_game()
-			note="Лодочница сняла с огня вторую кружку. Здоровье и мана восстановлены."
+			note="Здоровье и мана восстановлены."
 		else:note="Сегодня ты уже ел у огня. Приходи завтра."
+	elif scene in [0,1]:
+		reunion.command(self,cmd)
 	elif scene==2:
 		if cmd=="wander28_inn":_choose(1)
 		if cmd=="wander28_road":_choose(2)
@@ -265,6 +321,9 @@ func draw(h):
 		h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("06121bd2"))
 		c=mid
 	a._badge(h,Rect2(c-Vector2(276,318),Vector2(552,636)),Color("08151ef5"))
+	if reunion.audience(self) or reunion.errand(self):
+		reunion.draw(self,h,c)
+		return
 	var headline:String=[SIGNS[0],SIGNS[1],SIGNS[2],"У костра","В пути"][scene]
 	h.words("ЗЕМЛИ НЕИЗВЕДАННОГО     /     "+g.watch.clock(),c+Vector2(0,-277),18,h.GOLD)
 	a._fit(h,headline,c+Vector2(0,-221),492.,47,h.IVORY,true)
@@ -278,7 +337,9 @@ func draw(h):
 		1:
 			text="Одна чашка полна дождя. В другой записка. «Папа, я спрятала огонь в колоколе. Днём он слепой»."
 			second=hint()
-			if result==1:h.button("wander28_rest","Отдохнуть",c+Vector2(0,130),450,true,66)
+			if result==1:
+				text="Теперь над столом горит зелёный фонарь. На дощатой скамье можно выспаться."
+				h.button("wander28_rest","Отдохнуть",c+Vector2(0,130),450,true,66)
 		2:
 			if not result and clues&2 and lit():
 				text="Вместо языка в бронзе спрятан фонарь. В его свете проступают слова на крышке тайника."

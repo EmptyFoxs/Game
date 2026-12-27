@@ -20,7 +20,17 @@ const walk=[
  ['chart','01 · Карта','Туман рассеивается вдоль пройденного пути. Знакомые города из старого сохранения остаются открытыми.'],
  ['walk','02 · В пути','Выбери «Идти к воротам». Дальше ищи весло с синей лентой чуть южнее дороги.'],
  ['camp','03 · У костра','На сухой земле за городом можно приготовить кашу и поговорить со спутником. Если за тобой погоня, сначала оторвись от врагов.'],
- ['night','04 · Сумерки','После заката на западе заметен зелёный огонёк. В дождь его видно и днём. Где оставить свет, решать тебе.']
+ ['night','04 · Сумерки','После заката на западе заметен зелёный огонёк. В дождь его видно и днём. Где оставить свет, решать тебе.'],
+ ['ferrymen','05 · Ночлег у пошлины','Если оставить огонь у будки, на следующий день здесь будут Аксинья и её отец Савел. Почему он побоялся войти?'],
+ ['hikers','06 · Мост на карте','Если оставить свет у весла, встретишь Ярину и Гордея. Карта чуть не завела их в воду. Теперь они хотят предупредить остальных.'],
+ ['knot','07 · Лента проводников','Для условного знака пройди обратно к другой находке и проведи концы ленты через петлю по образцу. При ошибке можно начать заново.'],
+ ['blue','08 · Для своих','Так выглядит условный знак у старой пошлины. Если вернуться к фонарю, Ярина расскажет, как проводники обошли сборщика.'],
+ ['arrow','09 · Для каждого','Вместо тайного узла можно повесить стрелку. Если она указывает путь к лодочникам, проверь, сколько теперь чашек на столе.'],
+ ['sand','10 · Песок Фронтира','На мягком песке видны чередующиеся отпечатки подошв. На каменной мостовой остаётся только пыль.'],
+ ['rain','11 · Соляные топи','Порывы ветра отклоняют складки. Под дождём ткань темнеет, и тяжёлый подол меньше поднимается на бегу.'],
+ ['mud','12 · Грязь после дождя','В сырой земле отпечатки постепенно размывает дождём. На мелководье от шага расходятся круги.'],
+ ['snow','13 · Крепость Серебро','Снег ложится на плечи и складки плаща. Под дождём он сходит быстрее. Погода на одежде видна на высокой и максимальной детализации.'],
+ ['frost','14 · По снегу','На свежем снегу за героем тянется цепочка следов. Чем сильнее метель, тем быстрее их засыпает.']
 ];
 function metrics(dir,expected){
  const lines=fs.readFileSync(path.join(dir,'metrics.txt'),'utf8').trim().split(/\r?\n/);
@@ -34,7 +44,7 @@ function metrics(dir,expected){
  assert.equal(Object.keys(pairs).length,expected);
  return {pairs,cost};
 }
-const old=metrics(before,9),current=metrics(after,13);
+const old=metrics(before,9),current=metrics(after,pairs.length+walk.length);
 const convert=(file,...args)=>execFileSync('convert',[file,...args],{maxBuffer:6*1024*1024});
 function frame(dir,key) {
  const file=path.join(dir,key+'.webp');
@@ -62,7 +72,7 @@ const slots={...shots[0]};
 delete shots[0].before;delete shots[0].after;
 slots.buttons=pairs.map(([,label],i)=>'<button aria-pressed="'+(i===0)+'">'+label+'</button>').join('\n');
 slots.shots=JSON.stringify(shots).replaceAll('<','\\u003c');
-slots.trail=walk.map(([key,title,body])=>'<figure><img src="'+frame(after,key)+'" alt="'+title.slice(5)+'" width="1152" height="648" loading="lazy"><figcaption><h3>'+title+'</h3><p>'+body+'</p></figcaption></figure>').join('\n');
+slots.trail=walk.map(([key,title,body])=>(key==='sand'?'<h2>Погода и следы</h2>':'')+'<figure><img src="'+frame(after,key)+'" alt="'+title.slice(5)+'" width="1152" height="648" loading="lazy"><figcaption><h3>'+title+'</h3><p>'+body+'</p></figcaption></figure>').join('\n');
 const doc=fs.readFileSync(path.join(__dirname,'gallery.html'),'utf8').replace(/@@(\w+)@@/g,(_,k)=>{assert(slots[k]);return slots[k]});
 fs.writeFileSync(target,doc);
-console.log('Verified 9 pairs, 4 views, bytes',fs.statSync(target).size,shots[8].cost);
+console.log('Verified 9 pairs, '+walk.length+' views, bytes',fs.statSync(target).size,shots[8].cost);

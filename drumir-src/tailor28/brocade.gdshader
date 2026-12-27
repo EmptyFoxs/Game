@@ -4,9 +4,17 @@ uniform vec3 wool : source_color;
 uniform vec3 braid : source_color;
 uniform int order;
 uniform bool close_up;
+uniform vec3 weather28=vec3(0.);
 
 float stroke(float dist, float width, float feather) {
 	return 1.0-smoothstep(width-feather,width+feather,abs(dist));
+}
+
+// Stable in cloth UVs even when the armature twists. No extra texture.
+float fleck(vec2 cell) {
+	vec3 a=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973));
+	a+=dot(a,a.yzx+33.33);
+	return fract((a.x+a.y)*a.z);
 }
 
 void fragment() {
@@ -51,4 +59,37 @@ void fragment() {
 	ROUGHNESS=mix(.83,.46,glitter);
 	METALLIC=.51*glitter;
 	SPECULAR=.33;
+	if(weather28.x+weather28.z>0.) {
+		// Saturated felt goes dark, while threads of metal stay legible.
+		// Fresh rain gathers along folds and the bottom binding first.
+		float channels=.5+.5*cos(27.65*uv.x+uv.y*1.14);
+		float pools=.65*smoothstep(.74,.97,uv.y)+.36*(1.-smoothstep(.0,.35,uv.y));
+		float soak=clamp(weather28.x*(.72+.21*channels+pools)+weather28.z*.16,0.,1.);
+		float drops=0.;
+		if(close_up) {
+			vec2 cells=uv*vec2(57.,44.);
+			vec2 d=(fract(cells)-.5)*vec2(1.,.67);
+			drops=step(.73,fleck(floor(cells)))*(1.-smoothstep(.035,.18,length(d)));
+			drops*=weather28.z*(1.-smoothstep(.003,.012,aa));
+		}
+		ALBEDO*=1.-soak*mix(.49,.11,glitter);
+		ROUGHNESS=max(.33,ROUGHNESS-soak*mix(.25,.08,glitter)-.23*drops);
+		SPECULAR+=.065*soak+.09*drops;
+	}
+	if(weather28.y>0.) {
+		// A broken line of frost along the yoke and dust on raised folds.
+		float facing=abs(dot(NORMAL,VIEW_MATRIX[1].xyz));
+		float drift=1.-smoothstep(.035,.32+.24*facing,uv.y);
+		float grain_ice=fleck(floor(uv*vec2(39.,53.)));
+		if(close_up) {
+			float fine=fleck(floor(uv*vec2(118.,164.)));
+			grain_ice=mix(grain_ice,fine,.48*(1.-smoothstep(.002,.006,aa)));
+		}
+		float crust=smoothstep(.58,1.05,grain_ice+.69*drift+.19*facing);
+		crust=mix(crust,.72*drift+.18*facing, smoothstep(.009,.025,aa));
+		float ice=weather28.y*(.14+.68*drift+.22*facing)*crust;
+		ALBEDO=mix(ALBEDO,vec3(.57,.67,.78),ice);
+		ROUGHNESS=mix(ROUGHNESS,.92,ice);
+		METALLIC*=1.-ice;
+	}
 }

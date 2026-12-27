@@ -49,6 +49,8 @@ details{border-block:1px solid var(--line);margin:14px 0 32px;padding:14px 0}
 summary{font-size:14px;min-height:24px;color:var(--gold)}
 details p{font-size:14px;max-width:76ch;margin-top:9px}
 #trail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px;margin:18px 0 34px}
+#trail h2{grid-column:1/-1;margin:8px 0 -4px}
+#trail figure:nth-of-type(9){grid-column:1/-1}
 #trail img{border-radius:4px}
 figcaption p{margin-top:5px;font-size:15px}
 footer{padding-top:16px;border-top:1px solid var(--line)}
@@ -99,13 +101,13 @@ footer span:last-child{text-align:right}
 <p id="tip">@@tip@@</p>
 <noscript>Для смены кадров и работы ползунка откройте файл в браузере с JavaScript.</noscript>
 <details><summary>Как снимали кадры и проверяли свет</summary>
-<p>Слева версия 0.27.0, справа первая сборка 0.28. Потяните границу пальцем или нажмите «Стало». Все девять пар сняты в Godot 4.8 с одной и той же камерой, позами, экспозицией и освещением внутри каждой пары. Режим «Ультра», полные тени, 1152 × 648. Для этой страницы кадры сжаты в WebP.</p>
+<p>Слева версия 0.27.0, справа вторая сборка 0.28. Потяните границу пальцем или нажмите «Стало». Все девять пар сняты в Godot 4.8 с одной и той же камерой, позами, экспозицией и освещением внутри каждой пары. Режим «Ультра», полные тени, 1152 × 648. Для этой страницы кадры сжаты в WebP.</p>
 <p id="cost">@@cost@@</p>
 <p>Счётчики относятся к отдельному кадру на Linux с программной отрисовкой. По ним нельзя судить о частоте кадров на телефоне.</p>
 </details>
 <h2>За западными воротами</h2>
 <div id="trail">@@trail@@</div>
-<footer><span>Эхо Друмира · EmptyFoxs</span><span>0.28.0-dev1 · Офлайн</span></footer>
+<footer><span>Эхо Друмира · EmptyFoxs</span><span>0.28.0-dev2 · Офлайн</span></footer>
 </main>
 <script>
 const $=s=>document.querySelector(s), split=$('#split'), compare=$('#compare');

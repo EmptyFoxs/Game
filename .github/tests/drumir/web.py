@@ -105,6 +105,10 @@ class Frame:
         self.dungeons = (x + row*.214, self.cy+112)
         self.close_dungeons = (self.cx+465, self.cy+298)
         self.close_chart = (x, self.cy+283)
+        self.close_chart28 = (x+row*.25+5, self.cy+283)
+        self.wander = (x-row*.25-5, self.cy+283)
+        self.camp = (self.cx, self.cy+78)
+        self.back_to_chart = (self.cx, self.cy+255)
 
     def rgb(self, x, y):
         return self.image.getpixel((round(self.scale*x), round(self.scale*y)))[:3]
@@ -317,7 +321,7 @@ def run(url, folder, size, timeout, route):
                 frame = wait_frame(label, lambda f: f.creation(step))
                 touch(frame, frame.next)
             frame = wait_frame('04-city', Frame.city)
-            if route == 4:
+            if route in (4, 28):
                 touch(frame, frame.tracker)
                 frame = wait_frame('city-journal', lambda f: f.tracker_tab(1))
                 touch(frame, frame.saga)
@@ -356,7 +360,14 @@ def run(url, folder, size, timeout, route):
                 frame = wait_frame('06-entrances', Frame.entrances)
                 touch(frame, frame.close_dungeons)
                 frame = wait_frame('06-chart-return', Frame.chart)
-                touch(frame, frame.close_chart)
+                if route == 28:
+                    touch(frame, frame.wander)
+                    frame = wait_frame('06-on-foot', lambda f: f.button(f.camp, 450, 18) and not f.chart())
+                    touch(frame, frame.back_to_chart)
+                    frame = wait_frame('06-from-wander', Frame.chart)
+                    touch(frame, frame.close_chart28)
+                else:
+                    touch(frame, frame.close_chart)
                 frame = wait_frame('07-field', Frame.roam)
                 touch(frame, (frame.width-57, 51))
                 wait_frame('08-pause', Frame.pause)
@@ -407,8 +418,8 @@ def main():
     parser.add_argument('game')
     parser.add_argument('screens', type=Path)
     parser.add_argument('--size', default='640x360')
-    parser.add_argument('--route', type=int, choices=(0, 4), default=0,
-                        help='0 walk the first campaign route, 4 open world and equipment')
+    parser.add_argument('--route', type=int, choices=(0, 4, 28), default=0,
+                        help='0 walk the first campaign route, 4 open world and equipment, 28 also check the travel panel')
     parser.add_argument('--timeout', type=int, default=180, help='maximum seconds per stage')
     args = parser.parse_args()
     with serve(args.game) as url:

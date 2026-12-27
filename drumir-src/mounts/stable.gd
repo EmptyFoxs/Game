@@ -161,6 +161,13 @@ func pose(_dt:float)->bool:
 # at a fixed interval under the body, even when blocked at a tree.
 func _steps(dt:float,id:int,distance:float):
 	if is_instance_valid(footprints) and footprints.get_parent()!=g.wild.root:footprints=null
+	if g.detail_quality()>=2:
+		# Climate uses the planted boot on High and Ultra. Don't double the dust.
+		if is_instance_valid(footprints):
+			footprints.hide()
+			footprints.queue_free()
+			footprints=null
+		return
 	if is_instance_valid(footprints):footprints.advance(dt)
 	var h=g.hero
 	if id!=0 or dt<=0. or distance<=.0001 or h._seated or not h.stepped or h._legs.size()<2:return

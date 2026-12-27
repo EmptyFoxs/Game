@@ -101,12 +101,12 @@ async function inspect(browser, name, width, height, mobile) {
       }
       await checkLayout();
     }
-    assert.equal(await trail.count(), 4);
-    for (let i = 0; i < 4; i++) await trail.nth(i).scrollIntoViewIfNeeded();
-    await frames(trail, 4);
+    assert.equal(await trail.count(), 14);
+    for (let i = 0; i < 14; i++) await trail.nth(i).scrollIntoViewIfNeeded();
+    await frames(trail, 14);
     await checkLayout();
     assert.deepEqual(errors, [], name + ' browser errors');
-    console.log(name, width + 'x' + height, 'offline: 9 pairs, 4 trail images, slider and presets OK');
+    console.log(name, width + 'x' + height, 'offline: 9 pairs, 14 trail images, slider and presets OK');
   } finally {
     await context.close();
   }

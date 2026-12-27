@@ -13,6 +13,35 @@ var bends:=PackedVector3Array()
 var speeds:=PackedVector3Array()
 var thread:ShaderMaterial
 var tier:=-1
+var exposure:=Vector3.ZERO # water held in wool, snow cover, fresh rain
+var wind:=Vector3.ZERO
+
+# Climate samples arrive at 8 Hz on the travel clock. Match the drift of
+# fall.gdshader, so turning around can put the same gust on the other rail.
+func weather(rain:float,snow:float,wet:float,clock:float,dt:float,first:bool):
+	var drizzle:=clampf(rain,0.,1.)
+	var flakes:=clampf(snow,0.,1.)
+	var cover:=flakes
+	if not first:
+		var rate:=.35 if flakes>exposure.y else .16+1.4*drizzle
+		cover=lerpf(exposure.y,flakes,1.-exp(-maxf(dt,0.)*rate))
+	var next:=Vector3(clampf(wet,0.,1.),cover,drizzle)
+	# Don't keep the wet shader path alive for infinitesimal residuals.
+	for i in 3:
+		if next[i]<.002:next[i]=0.
+	if exposure!=next:
+		exposure=next
+		thread.set_shader_parameter("weather28",exposure)
+	if drizzle+flakes<.016:
+		wind=Vector3.ZERO
+		return
+	var gust:=.74+.18*sin(1.41*clock)+.08*sin(3.47*clock)
+	wind=(Vector3(.916,0.,-.4)*drizzle+Vector3(.991,0.,-.129)*flakes).limit_length()*gust
+
+func clear_weather():
+	wind=Vector3.ZERO
+	exposure=Vector3.ZERO
+	if thread:thread.set_shader_parameter("weather28",exposure)
 
 # Remove triangles weighted to the imported two-joint cloak. Keep the order
 # of the surfaces so per-character overrides (including dyes) remain valid.
@@ -55,6 +84,7 @@ func pin(source:MeshInstance3D):
 		source.mesh=_unlined(source.mesh,source.skin)
 
 func take_off(a):
+	clear_weather()
 	if is_instance_valid(cloth):
 		a._parts.erase(cloth)
 		unpin(a._parts[0])
@@ -153,6 +183,7 @@ func fit(a,level:int):
 		thread=ShaderMaterial.new()
 		thread.shader=PRINT
 		thread.set_shader_parameter("order",a._job)
+		thread.set_shader_parameter("weather28",exposure)
 		cloth.material_override=thread
 		cloth.material_overlay=item.material_overlay
 		if item.material_override:
@@ -179,6 +210,18 @@ func update(a,dt:float,mount_speed:=0.):
 	var lift:float=.47*pace+.47*roll+.15*strike+.07*absf(sway)+.11*a._pitch
 	if a._seated:lift=.47+.2*clampf(mount_speed,0.,1.)
 	var drag:float=-turn*.34+strike*(a._progress-.5)*.8+hit*.21+sway*.074
+	# Water weighs down the hem and damps oscillation. Keep enough clearance
+	# for the saddle. The skeleton basis includes the animated shoulder tilt.
+	var weight:=minf(1.,exposure.x+.48*exposure.y)
+	var crosswind:=0.
+	var headwind:=0.
+	if wind!=Vector3.ZERO:
+		var frame:=rig.global_basis
+		crosswind=frame.x.normalized().dot(wind)
+		headwind=-frame.z.normalized().dot(wind)
+	lift*=1.-weight*(.11 if a._seated else .24)
+	drag*=1.-.19*weight
+	var flutter:=(.018+.027*pace)*(1.-.52*weight)+.034*wind.length()
 	var elapsed:=minf(dt,.1)
 	var steps:=ceili(elapsed*90.)
 	var h:=elapsed/steps
@@ -186,11 +229,17 @@ func update(a,dt:float,mount_speed:=0.):
 		var side:=col-1.
 		for r in ROWS:
 			var k:=col*ROWS+r
-			var air:float=sin(a._time*4.2-r*1.04+side*1.33)*(.018+.027*pace)
+			var air:float=sin(a._time*4.2-r*1.04+side*1.33)*flutter
 			var goal:=Vector3(lift*(.41-.079*r)+side*drag*.115+air,.12*drag+air*.45,.275*drag+air*.54)
+			if wind!=Vector3.ZERO:
+				# A following wind presses the cape against the back, never
+				# through it. The loose lower rows can drift further sideways.
+				goal.x+=maxf(-.017,headwind*.113)+.041*absf(crosswind)
+				goal.z+=crosswind*(.067+.012*r)
+				goal.y+=crosswind*(.045-.024*side)
 			if a._state=="dead":goal=Vector3.ZERO
-			var stiffness:=246.-35.*r
-			var damping:=23.-3.*r
+			var stiffness:=(246.-35.*r)*(1.-.24*weight)
+			var damping:=(23.-3.*r)*(1.+.21*weight)
 			var p:=bends[k]
 			var v:=speeds[k]
 			for i in steps:

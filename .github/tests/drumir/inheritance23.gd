@@ -23,6 +23,7 @@ func run():
 	var t=g.trail
 	var codec=g.profiles.transfer
 	var histories:={}
+	var road=g.wild.wander
 	for watch in [-1,0,1,2]:
 		for post in range(-1,16):
 			for companion in [false,true]:
@@ -126,11 +127,24 @@ func run():
 					loaded.index=28
 					loaded.cinema.seen_mask=(1<<28)-1
 					loaded.write(updated)
+					# The lantern by the west gate and the order at the ford
+					# belong to separate locations and separate save fields.
+					road.result=outcome-1
+					road.clues=3
+					road.reunion.lit_day=2 if road.result else 0
+					road.reunion.request=(1 if companion else 2) if road.result else 0
+					road.reunion.tied=road.result!=0 and post>=0
+					road.write(updated)
 					var house_cfg=codec.decode(codec.encode(updated))
 					check(house_cfg!=null,"house transfer")
 					if house_cfg==null:continue
 					var household=t.get_script().new()
 					household.read_save(house_cfg)
+					road.read_save(house_cfg)
+					check(road.result==outcome-1 and road.clues==3,"western lamp retained")
+					check(road.reunion.lit_day==(2 if outcome>1 else 0),"lamp day")
+					check(road.reunion.request==((1 if companion else 2) if outcome>1 else 0),"arrow or knot")
+					check(road.reunion.tied==(outcome>1 and post>=0),"completed return independent of mail and bridge")
 					check(household.house.owner==outcome and household.house.address()==loaded.house.address(),"house address")
 					check(household.house.copy==loaded.house.copy and household.house.lodging==loaded.house.lodging,"registry and lodging")
 					check(household.ford.bell==after.ford.bell and household.ford.guard==outcome and household.imprint.lamp.custody==holder,"ford inheritance")

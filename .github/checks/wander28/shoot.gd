@@ -30,6 +30,83 @@ func take(id:String,center:Vector3,offset:Vector3,ui:=false):
 	print("COST28 ",id," ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," ",OS.get_static_memory_usage())
 	count+=1
 
+
+# Only the preview branch has these interactions. Arrange the starting clock
+# and location, then use the game's own lamp, dialogue, knot and rest code.
+func return_shots(choice:int):
+	var w=g.wild
+	var a=w.wander
+	a.fresh()
+	w.travel_time=0.
+	g.watch.elapsed=188.
+	w.enter(a.POINTS[1]+Vector2(1.7,.3))
+	w.use()
+	g.command("wander28_back")
+	w.enter(a.POINTS[2]+Vector2(1.65,.3))
+	w.use()
+	g.command("wander28_inn" if choice==1 else "wander28_road")
+	g.command("wander28_back")
+	g.watch.elapsed+=340.
+	var id:=2-choice
+	w.enter(a.POINTS[id]+Vector2(1.7,.3))
+	w.use()
+	if not a.reunion.audience(a):
+		push_error("Missing reunion %d"%choice)
+		bad+=1
+		return
+	for i in 18:await process_frame
+	await take("ferrymen" if choice==1 else "hikers",Vector3.ZERO,Vector3.ZERO,true)
+	for j in 3+a.reunion.party.size():g.command("wander28_next")
+	g.command("wander28_arrow" if choice==1 else "wander28_secret")
+	g.command("wander28_back")
+	w.enter(a.POINTS[1-id]+Vector2(1.7,.3))
+	w.use()
+	for i in 3:
+		if i==1 and choice==2:await take("knot",Vector3.ZERO,Vector3.ZERO,true)
+		g.command("wander28_left" if a.reunion.pattern(choice)[i]=="Л" else "wander28_right")
+	if not a.reunion.tied:
+		push_error("Incomplete knot")
+		bad+=1
+	g.command("wander28_back")
+	if choice==1:
+		g.hud.get_parent().hide()
+		g.hero.hide()
+		await take("arrow",g.floor_pos(a.POINTS[0])+Vector3(-.2,1.05,0),Vector3(1.22,1.1,4.52))
+		g.hero.show()
+		g.hud.get_parent().show()
+	else:
+		g.hud.get_parent().hide()
+		g.hero.hide()
+		await take("blue",g.floor_pos(a.POINTS[1])+Vector3(.32,1.08,-.14),Vector3(2.42,1.53,5.29))
+		g.hero.show()
+		g.hud.get_parent().show()
+
+func weather_shots():
+	var w=g.wild
+	g.hud.get_parent().hide()
+	for zone in [9,11]:
+		w.travel_time=0.
+		w.enter(w.center(zone)+w.START)
+		g.aim(g.hero,Vector2(.08,1.))
+		for i in 45:g.hero.pose(1./60.,"idle",0.)
+		var climate:Vector3=g.hero.cape28.exposure
+		if (climate.z if zone==9 else climate.y)<.2:
+			push_error("Missing cape weather")
+			bad+=1
+		await take("rain" if zone==9 else "snow",g.hero.position+Vector3.UP*1.1,Vector3(-1.68,.74,-3.69))
+
+	for zone in [7,11,9]:
+		w.travel_time=0.
+		w.enter(w.center(zone)+Vector2(-37.,-5.))
+		g.move_dir=Vector2.RIGHT*.52
+		for i in 120:g.step(1./60.)
+		g.move_dir=Vector2.ZERO
+		if not w.climate.tracks or w.climate.tracks.stamps<4:
+			push_error("Missing footfalls %d"%zone)
+			bad+=1
+		var point:Vector3=g.floor_pos(w.pos()-Vector2(1.7,0.),.60)
+		await take({7:"sand",11:"frost",9:"mud"}[zone],point,Vector3(-1.32,3.8,3.45))
+
 func run():
 	seed(878)
 	g=load("res://world.tscn").instantiate()
@@ -87,6 +164,9 @@ func run():
 		await take("camp",Vector3.ZERO,Vector3.ZERO,true)
 		g.command("wander28_wait")
 		await take("night",Vector3.ZERO,Vector3.ZERO,true)
+		g.command("wander28_back")
+		for choice in [1,2]:await return_shots(choice)
+		await weather_shots()
 	g.queue_free()
 	await process_frame
 	await process_frame

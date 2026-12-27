@@ -41,6 +41,8 @@ func run():
 			check(g.trail.name27.heard==(4 if guard else 0) and g.trail.name27.charter==(1 if guard else 3),"council")
 			check(g.trail.ford.guard==int(guard) and g.trail.house.owner==(3 if guard else 0),"ford and families")
 			check(w.wander.clues==0 and w.wander.result==0 and w.wander.last_meal==-1,"unplayed")
+			var road=w.wander.reunion
+			check(not road.ready(w.wander) and road.lit_day==0 and road.request==0 and not road.tied,"no invented lamp or visitors")
 			var survey=w.wander.survey
 			for i in [0,4,23,31]:
 				var p:=Vector2i((w.data.pixel(w.center(i))/16.).floor())
