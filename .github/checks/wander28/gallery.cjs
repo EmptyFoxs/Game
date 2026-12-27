@@ -6,6 +6,7 @@ const assert=require('node:assert/strict'), {execFileSync}=require('node:child_p
 const [before,after,target]=process.argv.slice(2);
 assert(target,'Usage: node gallery.cjs views28-before views28-after preview.html');
 const pairs=[
+ ['river','Водопад','За водяной завесой','Сдвинь границу до левого края. На месте пустого берега появился грот. Найди три медные чаши у правого края воды.'],
  ['hero','Герой','Воин на переправе','Потяни границу влево. На плечах воина появился мех, на щите раскрылись крылья. У гнола справа изменилась морда.'],
  ['cape','Плащ','Знак воина','Нижний край плаща изгибается между складками. У каждого класса своя вышивка. У воина это крылья и остриё копья.'],
  ['scout','Посыльный','Гнол-посыльный','По краям морды выступают рыжие пряди, уши подняты над шлемом. Подвижные уши и челюсть видны в бою.'],
@@ -17,7 +18,7 @@ const pairs=[
  ['bank','Переправа','Правый берег','Проверочный ракурс у фонаря. Сравни блики на ободе и тени под мостом. Параметры света и камеры в обеих версиях совпадают.']
 ];
 const walk=[
- ['chart','01 · Карта','Туман рассеивается вдоль пройденного пути. Знакомые города из старого сохранения остаются открытыми.'],
+ ['chart','01 · Карта','Туман рассеивается вдоль пройденного пути. В 0.28 путь начинается с нового героя. На карте отмечены только открытые им места.'],
  ['walk','02 · В пути','Выбери «Идти к воротам». Дальше ищи весло с синей лентой чуть южнее дороги.'],
  ['camp','03 · У костра','На сухой земле за городом можно приготовить кашу и поговорить со спутником. Если за тобой погоня, сначала оторвись от врагов.'],
  ['night','04 · Сумерки','После заката на западе заметен зелёный огонёк. В дождь его видно и днём. Где оставить свет, решать тебе.'],
@@ -30,7 +31,13 @@ const walk=[
  ['rain','11 · Соляные топи','Порывы ветра отклоняют складки. Под дождём ткань темнеет, и тяжёлый подол меньше поднимается на бегу.'],
  ['mud','12 · Грязь после дождя','В сырой земле отпечатки постепенно размывает дождём. На мелководье от шага расходятся круги.'],
  ['snow','13 · Крепость Серебро','Снег ложится на плечи и складки плаща. Под дождём он сходит быстрее. Погода на одежде видна на высокой и максимальной детализации.'],
- ['frost','14 · По снегу','На свежем снегу за героем тянется цепочка следов. Чем сильнее метель, тем быстрее их засыпает.']
+ ['frost','14 · По снегу','На свежем снегу за героем тянется цепочка следов. Чем сильнее метель, тем быстрее их засыпает.'],
+ ['bowls','15 · Три чаши','Затвор наполняется после заката или в дождь. Средняя чаша расколота. Как отмерить четыре меры оставшимися двумя?'],
+ ['diverted','16 · Открытая тропа','Правая чаша накреняется. Поток расходится, по камням можно пройти вглубь грота. Вход останется открытым и после рассвета.'],
+ ['inside','17 · Под скалой','Вид из игры с обычной камерой. Камень между героем и камерой становится прозрачным. Вернуться можно той же дорогой.'],
+ ['linen','18 · Маме в Медный Лог','На клочке льна сохранились слова Стеши. Два жёлоба, один штырь. Кому сейчас нужнее вода?'],
+ ['domna','19 · У водопоя','Если пустить воду к старой пошлине, у будки появится Домна. Здесь раз в сутки можно наполнить флягу.'],
+ ['flax','20 · На другом конце дороги','Если пустить воду к веслу, на берегу зацветёт лён. Домна встретит героя у грядки. Один моток в сутки можно забрать для ремесла.']
 ];
 function metrics(dir,expected){
  const lines=fs.readFileSync(path.join(dir,'metrics.txt'),'utf8').trim().split(/\r?\n/);
@@ -44,7 +51,7 @@ function metrics(dir,expected){
  assert.equal(Object.keys(pairs).length,expected);
  return {pairs,cost};
 }
-const old=metrics(before,9),current=metrics(after,pairs.length+walk.length);
+const old=metrics(before,pairs.length),current=metrics(after,pairs.length+walk.length);
 const convert=(file,...args)=>execFileSync('convert',[file,...args],{maxBuffer:6*1024*1024});
 function frame(dir,key) {
  const file=path.join(dir,key+'.webp');
@@ -72,7 +79,7 @@ const slots={...shots[0]};
 delete shots[0].before;delete shots[0].after;
 slots.buttons=pairs.map(([,label],i)=>'<button aria-pressed="'+(i===0)+'">'+label+'</button>').join('\n');
 slots.shots=JSON.stringify(shots).replaceAll('<','\\u003c');
-slots.trail=walk.map(([key,title,body])=>(key==='sand'?'<h2>Погода и следы</h2>':'')+'<figure><img src="'+frame(after,key)+'" alt="'+title.slice(5)+'" width="1152" height="648" loading="lazy"><figcaption><h3>'+title+'</h3><p>'+body+'</p></figcaption></figure>').join('\n');
+slots.trail=walk.map(([key,title,body])=>(key==='sand'?'<h2>Погода и следы</h2>':key==='bowls'?'<h2 id="spring">Письмо за водопадом</h2>':'')+'<figure><img src="'+frame(after,key)+'" alt="'+title.slice(5)+'" width="1152" height="648" loading="lazy"><figcaption><h3>'+title+'</h3><p>'+body+'</p></figcaption></figure>').join('\n');
 const doc=fs.readFileSync(path.join(__dirname,'gallery.html'),'utf8').replace(/@@(\w+)@@/g,(_,k)=>{assert(slots[k]);return slots[k]});
 fs.writeFileSync(target,doc);
-console.log('Verified 9 pairs, '+walk.length+' views, bytes',fs.statSync(target).size,shots[8].cost);
+console.log('Verified '+pairs.length+' pairs, '+walk.length+' views, bytes',fs.statSync(target).size,shots.at(-1).cost);

@@ -109,4 +109,33 @@ func build(id:int,lit:bool)->ArrayMesh:
 				ring(.21*s,0,.02,.15,.86,.15,PINE,CLOTH,10)
 				for y in [.21,.67]:band(.21*s,0,y,.159,.059,OAK,WOOD,10)
 				band(.21*s,0,.83,.158,.067,Color("3dc8c2"),CLOTH,10)
+		11:
+			# A hollowed-out trunk, wet hoops and an overflowing copper spout.
+			for s in S:
+				box(s*.62,.18,0,.24,.46,.88,BEAM,WOOD)
+				box(0,.52,s*.35,1.97,.41,.10,OAK,WOOD)
+				box(s*.93,.52,0,.12,.42,.71,BEAM,WOOD)
+				box(s*.64,.52,.414,.075,.46,.033,BRONZE,METAL)
+				box(s*.64,.74,0,.075,.035,.83,BRASS,METAL)
+			box(0,.634,0,1.82,.06,.65,Color("3b9eb1"),WATER)
+			rod(Vector3(-.69,.06,-.48),Vector3(-.69,1.22,-.48),.094,BRONZE,METAL,9)
+			rod(Vector3(-.7,1.19,-.48),Vector3(-.7,1.1,.01),.078,BRASS,METAL,9)
+			rod(Vector3(-.7,1.1,.01),Vector3(-.62,.65,.1),.041,Color("68c6cc"),WATER,7,.025)
+			band(-.62,.1,.668,.136,.013,Color("92dce3"),CLOTH,15)
+		12:
+			# Blue flax grows between old boards where the sluice discharges.
+			for s in S:box(0,.073,s*.43,1.83,.21,.08,BEAM,WOOD)
+			box(0,.07,0,1.77,.16,.84,Color("534039"),STONE)
+			for i in 19:
+				var base:=Vector3(rng.randf_range(-.79,.79),.12,rng.randf_range(-.34,.34))
+				var top:=base+Vector3(rng.randf_range(-.17,.17),rng.randf_range(.43,.88),.035)
+				rod(base,top,.017,Color("638243"),CLOTH,4,.008)
+				for s in S:
+					var v:=base.lerp(top,.55+.15*s)
+					rod(v,v+Vector3(.108*s,.16,.06),.033,Color("89a45b"),CLOTH,4,.002)
+				for j in 5:
+					var a:=TAU*j/5.
+					var b:=top+Vector3(sin(a),cos(a),.035)*.076
+					rod(top,b,.025,vary(Color("6f9af4")),CLOTH,5,.038)
+				jewel(top.x,top.y,top.z+.016,.031,Color("f7cd77"),CLOTH)
 	return finish()

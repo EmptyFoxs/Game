@@ -601,7 +601,7 @@ func _radar(h,at:Vector2,p:Vector2,area:int,goal,nearby:Array):
 		_hub_icon(h,area,at+hub.rotated(g.YAW)*scale,BRASS,9.)
 	var treasure:=_nearest_chest(p,range_m) if w.sail() else Vector2.INF
 	for object in nearby:
-		if object.kind=="ferry28":continue
+		if object.kind in ["ferry28","grotto28"]:continue
 		var delta:Vector2=(object.pos-p).rotated(g.YAW)*scale
 		if object.kind=="flotsam" and w.sail():continue
 		if delta.length_squared()>pow(RADIUS-6,2):continue

@@ -2,7 +2,7 @@ extends RefCounted
 
 # A transport format for a single save. No script paths, Resources, constructed
 # objects, executable text or serialized ConfigFile input cross this boundary.
-const PREFIX="DR09"
+const PREFIX="DR28"
 const LIMIT=262144
 const MAX_CODE=360000
 const Hero=preload("res://character.gd")
@@ -84,7 +84,7 @@ func encode(cfg:ConfigFile)->String:
 	if invalid or raw.size()>LIMIT:return ""
 	var data:=Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE))
 	if data.is_empty():return ""
-	return PREFIX+"."+data.sha256_text().left(16)+"."+data
+	return PREFIX+"."+(PREFIX+"."+data).sha256_text().left(16)+"."+data
 
 func _identity(fields:Dictionary)->bool:
 	var hero=fields.get("hero")
@@ -189,7 +189,7 @@ func decode(code:String)->ConfigFile:
 	if code.length()>MAX_CODE:return null
 	var parts:=code.strip_edges().split(".",true,3)
 	if parts.size()!=3 or parts[0]!=PREFIX or parts[2].length()<8:return null
-	if parts[1]!=parts[2].sha256_text().left(16):return null
+	if parts[1]!=(PREFIX+"."+parts[2]).sha256_text().left(16):return null
 	var data:=Marshalls.base64_to_raw(parts[2])
 	if data.is_empty():return null
 	var raw:=data.decompress_dynamic(LIMIT,FileAccess.COMPRESSION_DEFLATE)
@@ -257,7 +257,7 @@ func draw(h):
 	h.rim(panel,15,h.GOLD,h.BRASS)
 	h.words("Перенос героя" if importing else "Код героя",c+Vector2(0,-184),46,h.IVORY,h.TITLE)
 	h.linework(c+Vector2(0,-145),285)
-	h.words("Вставь код, который сохранил на другом устройстве." if importing else "Скопируй код и перенеси его на другое устройство.",c+Vector2(0,-96),24,h.IVORY)
+	h.words("Вставь код героя из версии 0.28 с другого устройства." if importing else "Скопируй код и перенеси его на другое устройство.",c+Vector2(0,-96),24,h.IVORY)
 	h.words("Герой займёт новое место. Остальные сохранения останутся." if importing else "В меню «Герои» выбери «Вставить код».",c+Vector2(0,-57),23,h.BLUE)
 	input.position=c+Vector2(-431,-15)
 	input.size=Vector2(862,65)

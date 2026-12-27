@@ -120,7 +120,7 @@ func test():
 	check(g.build.hero_name=="Норд","rename")
 	var original:String=FileAccess.get_file_as_string(path)
 	var code:String=g.profiles.export_hero(0)
-	check(code.begins_with("DR09."),"code format")
+	check(code.begins_with("DR28."),"code format")
 	var cfg=g.profiles.transfer.decode(code)
 	check(cfg!=null and cfg.get_value("hero","name")=="Норд","code round trip")
 	if cfg!=null:
@@ -139,7 +139,7 @@ func test():
 		cfg.set_value("hero","stats",[42])
 		check(not g.profiles.import_hero(g.profiles.transfer.encode(cfg)),"reject invalid stats")
 	check(not g.profiles.import_hero(code+"X"),"reject damaged")
-	check(not g.profiles.import_hero("DR08."+code.substr(5)),"reject other version")
+	check(not g.profiles.import_hero("DR09."+code.substr(5)),"reject other version")
 	check(not g.profiles.import_hero("X".repeat(360001)),"reject oversized")
 	check(g.profiles.cards.size()==1,"no incomplete save")
 	await tap("new")
@@ -163,7 +163,7 @@ func test():
 	await tap("confirm")
 	await tap("hero_copy0")
 	await snap("export")
-	check(g.profiles.transfer.input.text.begins_with("DR09."),"export dialog")
+	check(g.profiles.transfer.input.text.begins_with("DR28."),"export dialog")
 	await tap("heroes_back")
 	await tap("heroes_import")
 	g.profiles.transfer.input.text=code

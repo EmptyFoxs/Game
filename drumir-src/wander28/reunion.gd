@@ -185,4 +185,4 @@ func draw(a,h,c:Vector2):
 	atlas._two_lines(h,body,c+Vector2(0,-125),493.,22,h.IVORY)
 	if sub!="":atlas._two_lines(h,sub,c+Vector2(0,-63),492.,19,h.BLUE)
 	if a.note!="":atlas._two_lines(h,a.note,c+Vector2(0,205),484.,17,h.GOLD)
-	h.button("wander28_back","В путь",c+Vector2(0,255),450,false,65)
+	a.grotto.bottom(a,h,c)

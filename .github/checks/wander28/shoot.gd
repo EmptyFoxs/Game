@@ -107,6 +107,88 @@ func weather_shots():
 		var point:Vector3=g.floor_pos(w.pos()-Vector2(1.7,0.),.60)
 		await take({7:"sand",11:"frost",9:"mud"}[zone],point,Vector3(-1.32,3.8,3.45))
 
+func river_pair():
+	var w=g.wild
+	var origin:=Vector2(-23.,-8.2)
+	var spin:=Basis(Vector3.UP,-.41)
+	w.travel_time=0.
+	g.watch.elapsed=48.
+	w.enter(origin+Vector2(1.4,2.2).rotated(.41))
+	g.hero.hide()
+	if "wander" in w:w.wander.grotto.update(w,0.)
+	await take("river",g.floor_pos(origin)+spin*Vector3(0,2.41,-.75),spin*Vector3(2.31,2.4,13.7))
+	g.hero.show()
+
+func water_story(route:int):
+	var w=g.wild
+	var a=w.wander
+	var src=a.grotto
+	a.fresh()
+	w.travel_time=0.
+	for i in range(10,190):
+		if w.climate._weather(i,0).x>.6:
+			w.travel_time=float(i)
+			break
+	g.watch.elapsed=fposmod(48.-w.travel_time,480.)
+	w.enter(src.point(1.4,2.2))
+	g.hud.get_parent().show()
+	w.use()
+	if a.scene!=6 or not src.runs(a):
+		push_error("Missing bowls")
+		bad+=1
+		return
+	for cmd in ["fill","pour","fill","pour","drain","pour","fill","pour"]:
+		g.command("wander28_"+cmd)
+		if route==1 and cmd=="drain":
+			await take("bowls",Vector3.ZERO,Vector3.ZERO,true)
+	if not src.opened:
+		push_error("Spillway blocked")
+		bad+=1
+		return
+	src.update(w,1.)
+	g.command("wander28_back")
+	w.travel_time=0.
+	g.watch.elapsed=48.
+	w.enter(src.point(0.,-2.2))
+	if route==1:
+		g.hud.get_parent().hide()
+		g.hero.hide()
+		src.update(w,0.)
+		var spin:=Basis(Vector3.UP,src.ANGLE)
+		await take("diverted",g.floor_pos(src.ORIGIN)+spin*Vector3(0.,1.43,-.74),spin*Vector3(.88,1.1,10.95))
+		g.hero.show()
+		g.hud.get_parent().show()
+		g.aim(g.hero,Vector2(.44,-.92))
+		src.update(w,.02)
+		g.update_camera(1.)
+		await take("inside",Vector3.ZERO,Vector3.ZERO,true)
+	w.use()
+	g.command("wander28_read")
+	if route==1:await take("linen",Vector3.ZERO,Vector3.ZERO,true)
+	g.command("wander28_give" if route==1 else "wander28_keep")
+	if src.choice!=route:
+		push_error("Missing decision")
+		bad+=1
+		return
+	src.update(w,1.)
+	g.command("wander28_back")
+	w.enter(a.POINTS[2-route]+Vector2(1.72,.35))
+	w.use()
+	g.command("wander28_source")
+	if a.scene!=8:
+		push_error("Missing Domna")
+		bad+=1
+		return
+	for i in 12:await process_frame
+	if route==1:
+		await take("domna",Vector3.ZERO,Vector3.ZERO,true)
+	else:
+		g.hud.get_parent().hide()
+		var crop:Node3D=src.channel_at(a)
+		await take("flax",crop.global_position+Vector3(.12,.95,.02),Vector3(-1.69,1.19,4.87))
+		g.hud.get_parent().show()
+	g.command("wander28_back")
+
 func run():
 	seed(878)
 	g=load("res://world.tscn").instantiate()
@@ -153,6 +235,7 @@ func run():
 	g.wild.enter(g.wild.center(4)+Vector2(-48,0))
 	await take("forest",g.hero.position+Vector3(0,1.,-2.),Vector3(4.,4.1,7.3))
 	await take("meadow",g.hero.position+Vector3(.2,.8,-1.23),Vector3(1.58,1.45,4.21))
+	await river_pair()
 	if "wander" in g.wild:
 		g.wild.enter(Vector2(-25.5,2.))
 		g.hud.get_parent().show()
@@ -167,6 +250,7 @@ func run():
 		g.command("wander28_back")
 		for choice in [1,2]:await return_shots(choice)
 		await weather_shots()
+		for route in [1,2]:await water_story(route)
 	g.queue_free()
 	await process_frame
 	await process_frame

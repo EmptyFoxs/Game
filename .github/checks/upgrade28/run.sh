@@ -20,5 +20,9 @@ run_godot "$old" import27 --import
 run_godot "$new" import28 --import
 run_godot "$old" council --script "$new/.github/tests/drumir/name27.gd"
 grep '^NAME27 .* 0 failures' "$stage/council"
-run_godot "$new" upgrade --script "$new/.github/checks/upgrade28/migrate28.gd"
-grep -E '^UPGRADE27_28 .* failures \[\]' "$stage/upgrade"
+for scenario in first second preview; do
+  export DRUMIR_QA_CASE="$scenario" XDG_DATA_HOME="$stage/$scenario"
+  mkdir -p "$XDG_DATA_HOME"
+  run_godot "$new" "upgrade-$scenario" --script "$new/.github/checks/upgrade28/migrate28.gd"
+  grep -E '^UPGRADE27_28 .* failures \[\]' "$stage/upgrade-$scenario"
+done

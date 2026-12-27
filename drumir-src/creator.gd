@@ -139,7 +139,9 @@ func _preview():
 	h.grad(Rect2(0, 0, h.size.x, 132), Color("080808dd"), Color("08080800"), true)
 	h.grad(Rect2(0, y - 195, h.size.x, 195), Color("08080800"), Color("050506fa"), true)
 	h.words("Создание героя", Vector2(x, 43), 42, h.IVORY, h.TITLE)
-	h.linework(Vector2(x, 78), 140)
+	if step==0 and not h.game.has_save and h.game.profiles.fresh_start:
+		_label("В 0.28 путь начинается заново",Vector2(x,78),22,x*1.72,h.HIGHLIGHT)
+	else:h.linework(Vector2(x, 78), 140)
 	if step==0 and not h.game.has_save:
 		h.button("open_heroes","Перенести героя", Vector2(x, 132), 276, false, 57)
 	var margin := minf(x * .72, 260)

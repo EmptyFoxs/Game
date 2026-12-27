@@ -4,7 +4,7 @@ extends "res://sculpt24/atelier.gd"
 ## All three types of strap and the line on the map share the same blue dye.
 const BLUE:=Color("39b9c9")
 const TWINE:=Color("d8ad71")
-const NAMES:=[&"LeftHandSpoon",&"FerryLine",&"OldChart",&"TravellersFlask"]
+const NAMES:=[&"LeftHandSpoon",&"FerryLine",&"OldChart",&"TravellersFlask",&"LinenAndBrooch"]
 static var patterns:={}
 static var finish28:StandardMaterial3D
 
@@ -17,6 +17,7 @@ func dress(actor,id:int):
 			1:_line()
 			2:_chart()
 			3:_flask()
+			4:_linen()
 		patterns[id]=final_mesh()
 	if not finish28:
 		finish28=StandardMaterial3D.new()
@@ -126,3 +127,19 @@ func _flask():
 		tube(Vector3(4*s,72,131),Vector3(58*s,82,152),Vector3(70*s,28,133),11.,7.,silver,HAIR)
 		for j in 3:
 			tube(Vector3((28+j*17)*s,28,138-6*j),Vector3(27*s,4,176),Vector3(17*s,-102+16*j,137),15.,3.,silver.darkened(.07*j),HAIR)
+
+func _linen():
+	_use("head")
+	var scarf:=Color("983e38")
+	lathe(Vector3.ZERO,[Vector4(78,172,196,-21),Vector4(155,191,218,-32),
+		Vector4(251,170,182,-26),Vector4(305,95,89,-28),Vector4(322,5,4,-35)],scarf,WEAVE,18)
+	lathe(Vector3.ZERO,[Vector4(135,191,218,-32),Vector4(154,194,221,-32)],TWINE,WEAVE,18)
+	for s:float in S:
+		var low:=Vector3(128*s,-95,-95)
+		tube(Vector3(156*s,103,-13),Vector3(151*s,17,-65),low,64.,37.,scarf,WEAVE,9)
+		oval(low,Vector3(34,30,31),BRASS,METAL24)
+	_use("handL")
+	var grip:=Vector3(22,-232,164)
+	for j in 5:
+		var p:=grip+X*(j-2.)*32.
+		tube(p+Y*43.,p-Z*15.-Y*86.,p+Z*32.-Y*197.,23.,31.,BLUE if j==1 else Color("f1d3a3"),WEAVE,6,.35)

@@ -17,7 +17,9 @@ var g
 var w
 var visitors:=Visitors.new()
 var reunion:=Reunion.new()
+var grotto=preload("res://wander28/grotto.gd").new()
 var _on_duty:=false
+var _clue_told:=false
 var _hidden_hero:Node3D
 var _hidden_mount:Node3D
 var survey:=Survey.new()
@@ -36,6 +38,7 @@ var _night:=false
 func fresh():
 	survey.fresh()
 	reunion.reset()
+	grotto.reset()
 	_on_duty=false
 	clues=0
 	result=0
@@ -43,12 +46,17 @@ func fresh():
 	clear()
 
 func clear():
+	if scene==8 and grotto.channel_at(self)!=null:
+		var actor=grotto.channel_at(self).get_node("Domna")
+		actor.attend(0.,false,false,"market")
+		actor.distant=true
 	if is_instance_valid(_hidden_hero):_hidden_hero.show()
 	_hidden_hero=null
 	if is_instance_valid(_hidden_mount):_hidden_mount.show()
 	_hidden_mount=null
 	if scene in [0,1] and reunion.audience(self):cue(-1)
 	reunion.close()
+	grotto.close()
 	if is_instance_valid(fire):
 		fire.hide()
 		fire.queue_free()
@@ -56,6 +64,7 @@ func clear():
 	scene=-1
 	note=""
 	companion=-1
+	_clue_told=false
 
 func read_save(cfg:ConfigFile):
 	fresh()
@@ -67,16 +76,19 @@ func read_save(cfg:ConfigFile):
 	var lamp=cfg.get_value("explore","light28",0)
 	if lamp is int and lamp in [1,2]:result=lamp
 	reunion.read_save(cfg,result)
+	grotto.read_save(cfg)
 	last_meal=clampi(int(cfg.get_value("explore","stew28",-1)),-1,1000000000)
 
 func write(cfg:ConfigFile):
 	survey.write(cfg)
 	reunion.write(cfg)
+	grotto.write(cfg)
 	cfg.set_value("explore","ferry28",clues)
 	cfg.set_value("explore","light28",result)
 	cfg.set_value("explore","stew28",last_meal)
 
 func anchors(k:Vector2i,c:Vector2,specials:Array,items:Array):
+	grotto.anchors(w,k,items)
 	for i in POINTS.size():
 		var p:Vector2=POINTS[i]
 		if w.cell(p)!=k:continue
@@ -84,7 +96,7 @@ func anchors(k:Vector2i,c:Vector2,specials:Array,items:Array):
 		items.append({"key":"ferry28_"+str(i),"pos":p,"kind":"ferry28","title":SIGNS[i],"site":i})
 
 func prop(parent:Node3D,id:int,lit:=false):
-	var key:=id+int(lit)*10
+	var key:=2*id+int(lit)
 	if not _meshes.has(key):_meshes[key]=Props.new().build(id,lit)
 	var mesh:=MeshInstance3D.new()
 	mesh.mesh=_meshes[key]
@@ -106,6 +118,11 @@ func build(item:Dictionary,parent:Node3D):
 	if i==1 and result==1:prop(parent,4).position=Vector3(-1,0,1)
 	if i==0 and result==2:prop(parent,4).position=Vector3(1.48,0,-.17)
 
+	if grotto.choice and i==2-grotto.choice:
+		var channel=prop(parent,10+grotto.choice)
+		channel.name="Spring28"
+		channel.position=Vector3(1.95,0.,.54) if i==1 else Vector3(-1.38,0.,.83)
+		grotto.plant(w,channel)
 	if not reunion.ready(self):return
 	if i==2-result:
 		visitors.build(w,parent,result)
@@ -159,6 +176,8 @@ func campsite()->Vector2:
 	return Vector2.INF
 
 func hint()->String:
+	if grotto.choice and (not result or reunion.tied) and scene in [3,4]:return grotto.outcome()
+	if grotto.opened and not grotto.choice and scene in [3,4]:return "За водопадом у западных ворот открыт проход. Осмотри ларец в глубине грота."
 	if reunion.ready(self):return reunion.hint(self)
 	if result==1:return "В будке можно отдохнуть. Вернись завтра, когда к огню выйдут лодочники."
 	if result==2:return "Фонарь открыл окрестности на карте. Вернись завтра к веслу с синей лентой."
@@ -168,6 +187,11 @@ func hint()->String:
 
 func arrive(id:int):
 	if g.hp<=0 or not w.active:return
+	if id in [6,7]:
+		if not grotto.reaches(w,id):return
+		if g.stable.is_mounted():
+			g.note("Спешься у воды.",2.)
+			return
 	w.stop_walk()
 	scene=id
 	note=""
@@ -194,23 +218,30 @@ func arrive(id:int):
 			clues|=1<<id
 			g.save_game()
 	g.panel(PAGE)
+	if scene in [6,7]:
+		hide_rider()
+		grotto.begin(self)
+		return
 	if reunion.audience(self) or reunion.errand(self):
 		# Keep both speakers in the left part of the frame on a narrow phone.
 		var at:Vector3=g.floor_pos(POINTS[id])
 		at+=Vector3(.1,1.17,.03) if id==1 else Vector3(-.06,1.04,.65)
-		if g.hero.visible:
-			_hidden_hero=g.hero
-			g.hero.hide()
-		var steed=g.stable.steed
-		if steed and is_instance_valid(steed.mount) and steed.mount.visible:
-			_hidden_mount=steed.mount
-			_hidden_mount.hide()
+		hide_rider()
 		if reunion.errand(self):
 			at=g.floor_pos(POINTS[id])+Vector3(.87 if id==1 else -.41,1.09,.32)
 		g.camera.position=at+(Vector3(1.48,1.38,4.76) if reunion.audience(self) else Vector3(1.15,1.24,4.12))
 		g.camera.look_at(at)
 		g.camera.translate_object_local(Vector3(1.15,0.,0.))
 		if reunion.audience(self):reunion.begin(self)
+
+func hide_rider():
+	if g.hero.visible:
+		_hidden_hero=g.hero
+		g.hero.hide()
+	var steed=g.stable.steed
+	if steed and is_instance_valid(steed.mount) and steed.mount.visible:
+		_hidden_mount=steed.mount
+		_hidden_mount.hide()
 
 func cue(who:int):
 	var site=w.objs.get("ferry28_"+str(scene))
@@ -282,6 +313,15 @@ func command(cmd:String)->bool:
 		return true
 	if g.page!=PAGE:return true
 	if cmd=="wander28_back":back();return true
+	if cmd=="wander28_source":
+		grotto.meet(self)
+		return true
+	if scene==8:
+		grotto.collect(self,cmd)
+		return true
+	if scene in [6,7]:
+		grotto.command(self,cmd)
+		return true
 	if scene==4:
 		match cmd:
 			"wander28_mist":survey.enabled=not survey.enabled;g.save_game()
@@ -301,7 +341,13 @@ func command(cmd:String)->bool:
 			"wander28_meal":_meal()
 			"wander28_talk":
 				var party:Array=g.trail.company.party
-				if companion<0:note=hint()
+				if not _clue_told and w.pos().distance_to(grotto.ORIGIN)<28. and not grotto.opened:
+					_clue_told=true
+					var speaker:String=g.trail.company.name_of(companion) if companion>=0 else "Записи"
+					var clue:="На северо-западе от весла, за отмелью, вода течёт по меди. В дождь или к ночи."
+					note=speaker+"  ·  "+("[Рисует три чаши над рекой к северо-западу от весла, рядом луну и каплю.]" if companion==1 else clue)
+					if companion>=0 and companion!=1:g.trail.speech.say(g.trail,clue,speaker)
+				elif companion<0:note=hint()
 				else:
 					var speaker:String=g.trail.company.name_of(companion)
 					note=speaker+"  ·  "+TALK[companion]
@@ -338,6 +384,12 @@ func draw(h):
 		h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("06121bd2"))
 		c=mid
 	a._badge(h,Rect2(c-Vector2(276,318),Vector2(552,636)),Color("08151ef5"))
+	if scene==8:
+		grotto.draw_spring(self,h,c)
+		return
+	if scene in [6,7]:
+		grotto.draw(self,h,c)
+		return
 	if reunion.audience(self) or reunion.errand(self):
 		reunion.draw(self,h,c)
 		return
@@ -373,7 +425,7 @@ func draw(h):
 			h.button("wander28_meal","Каша  ·  1 древесина",c+Vector2(0,66),450,false,63)
 			h.button("wander28_wait","До рассвета" if g.watch.night() else "До сумерек",c+Vector2(0,142),450,true,63)
 		4:
-			second="Ясный город  ·  западные ворота"
+			second="Ясный город  ·  западные ворота" if grotto.opened else "От весла на северо-запад, через мелководье. Ищи три медные чаши у водопада."
 			h.button("wander28_walk","Идти к воротам",c+Vector2(0,2),450,false,62)
 			h.button("wander28_fire","Разбить лагерь",c+Vector2(0,78),450,true,62)
 			h.button("wander28_face","Портрет",c+Vector2(-116,155),215,false,62)
@@ -383,4 +435,4 @@ func draw(h):
 		second=""
 	a._two_lines(h,text,c+Vector2(0,-121),490.,19,h.IVORY)
 	if second!="":a._two_lines(h,second,c+Vector2(0,-56),490.,19,h.BLUE)
-	h.button("wander28_back","К карте" if scene==4 else "В путь",c+Vector2(0,255),450,false,65)
+	grotto.bottom(self,h,c)

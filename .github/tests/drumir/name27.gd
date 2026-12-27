@@ -108,11 +108,31 @@ func run():
 			g.display16.shadow_mode=1 if survived else 0
 			g.shadows=survived
 			g.muted=not survived
+			g.zoom_mode=3 if survived else 2
+			g.display16.rate=60 if survived else 30
+			g.display16.adaptive=not survived
+			g.display16.battery=not survived
+			g.touchpad.button_size=2 if survived else 0
+			g.touchpad.reach=0 if survived else 2
+			g.touchpad.rise=2 if survived else 0
+			g.touchpad.minimal=survived
+			g.trail.speech.mode=1 if survived else 2
+			g.trail.speech.speed=0 if survived else 2
+			g.trail.speech.loudness=1 if survived else 3
+			g.trail.speech.accent=2 if survived else 4
+			g.watch.elapsed=2378.
+			g.watch.restored=7
+			g.tracker.pin=1
 			g.build.hero_name="Рассвет" if survived else "Сумрак"
 			g.save_game()
 			var snap:=ConfigFile.new()
 			check(snap.load(g.save_path)==OK,"load old profile")
 			check(snap.save(folder.path_join("case%d.cfg"%int(survived)))==OK,"export old profile")
+			var code:String=g.profiles.export_hero(0)
+			check(g.profiles.transfer.decode(code)!=null,"valid previous hero code")
+			var target:=FileAccess.open(folder.path_join("case%d.txt"%int(survived)),FileAccess.WRITE)
+			target.store_string(code)
+			target.close()
 	g.queue_free()
 	await process_frame
 	print("NAME27 ",checks," checks ",failed," failures")
