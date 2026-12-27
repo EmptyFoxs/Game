@@ -1,0 +1,36 @@
+name: Друмир · Предупреждение о новой игре и состав пакетов
+on:
+  push:
+    branches: [feature/drumir-0.28]
+    paths:
+      - '.github/checks/drumir-pack.py'
+      - '.github/checks/upgrade28/pack28.py'
+      - '.github/workflows/notice28.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /index.html
+            /drumir/*.html
+            /drumir/files.js
+            /drumir/download.js
+            /drumir/launch.js
+            /.github/checks/
+            /.github/workflows/
+            /.github/tests/drumir/
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Проверить план в памяти без записи файлов выпуска
+        run: |
+          python -m pip install playwright pyyaml
+          python -m playwright install --with-deps chromium --only-shell
+          python .github/checks/upgrade28/pack28.py

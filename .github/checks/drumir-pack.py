@@ -24,7 +24,9 @@ TEST = ROOT / ".github/tests/drumir/download.mjs"
 ANDROID = ROOT / ".github/checks/drumir-android.py"
 CI = ROOT / ".github/workflows/drumir.yml"
 AVD = ROOT / ".github/workflows/drumir-emulator.yml"
+WEB = ROOT / ".github/workflows/web27.yml"
 MANIFEST = SITE / "files.js"
+START28 = "Создай нового героя. Прогресс из 0.27 и более ранних версий не переносится."
 VERSION = r"\d+\.\d+\.\d+"
 CHUNKS = r"drumir/android/\{[\w.,-]+\}"
 UNIT = 4_500_000
@@ -142,8 +144,39 @@ def plan_parts(group, source, old, new, previous, pending):
     return dict(bytes=source.stat().st_size, sha256=digest.hexdigest(), parts=parts, reuse=reuse)
 
 
+def page28(page, html):
+    """Update the public entry points only when generating the 0.28 release."""
+    if page == ROOT / "index.html":
+        html = replace(html, single(r"^  (<p><strong>Великая сага\.</strong>.*?</p>)$", html),
+                       "<p><strong>Земли неизведанного.</strong> " + START28 + "</p>")
+    elif page == SITE / "index.html":
+        html = replace(html, "ВЕЛИКАЯ САГА · 0.27.0", "ЗЕМЛИ НЕИЗВЕДАННОГО · 0.28.0")
+        html = replace(html, single(r"^(<p><strong>Кто ответит на восьмой удар\?</strong>.*?</p>)$", html),
+                       '<p class="start28">' + START28 + '</p>')
+        # Keep the notice visible even in very short landscape viewports.
+        html = replace(html, "#intro main p{display:none}", "#intro main p:not(.start28){display:none}")
+        html = replace(html, "Имя на корме · главы 29–36", "Как найти водопад")
+        html = replace(html, "Герои из 0.24.0 остаются в своих ячейках.",
+                       "В 0.28 ты начинаешь заново. Между устройствами можно перенести нового героя по коду DR28.")
+    elif page == SITE / "android.html":
+        html = replace(html, "Герои сохранятся.", START28)
+        html = replace(html, "Для реплик «Имени на корме»", "Для новых реплик")
+    elif page == SITE / "legends.html":
+        html = replace(html, "Великая <br><i>сага</i>", "Земли <br><i>неизведанного</i>")
+        html = replace(html, "h1 i{color:var(--gold)}",
+                       "h1 i{color:var(--gold);font-size:min(1em,12vw)}")
+        html = replace(html, single(r"^<p>(На корме остался контур ладони\..*?)</p>$", html), START28)
+        html = replace(html, "Продолжи игру своим героем и открой", "Создай нового героя и открой")
+        html = replace(html, '<h2 id="name">', '''<h2 id="falls28">Письмо за водопадом</h2>
+<p>Выйди из Ясного города и открой «Карта» → «В пути». Ищи весло с синей лентой к югу от дороги. От весла иди на северо-запад через мелководье. Справа от водопада стоят три медные чаши.</p>
+<p>Вернись после заката или в сильный дождь. В гроте тебя ждёт письмо Стеши. Когда пустишь воду, ищи Домну у водопоя или у поля льна.</p>
+<h2 id="name">''')
+    return html.replace('legends.html#name"', 'legends.html#falls28"')
+
+
 def plan(old, new, code, previous, fresh, notes):
     changes = {}
+    reset28 = (old, new) == ("0.27.0", "0.28.0")
     download = text(TEST)
     for group, filename in (("android", "download.js"), ("packs", "launch.js")):
         client = text(SITE / filename)
@@ -180,6 +213,13 @@ def plan(old, new, code, previous, fresh, notes):
         require(count==1, "Missing or ambiguous sparse Android checkout")
         return doc
     workflow = sparse_parts(workflow, paths("android", new, fresh["android"]))
+    if reset28:
+        workflow = replace(workflow, "0.28.0 · Великая сага", "0.28.0 · Земли неизведанного")
+        if START28 not in notes:
+            notes += " " + START28
+        web = replace(text(WEB), "feature/drumir-0.27", "feature/drumir-0.28")
+        web = replace(web, " · 0.27 · ", " · 0.28 · ")
+        changes[WEB] = replace(web, "--route 4 ", "--route 28 ")
     workflow = replace(workflow, "#RELEASE_NOTES#", '--notes "' + notes + '"')
     suites = single(r"^ +for suite in ([\w ]+); do$", workflow)
     names = sorted(t.stem for t in TEST.parent.glob("*.gd") if t.stem != "duration")
@@ -188,6 +228,8 @@ def plan(old, new, code, previous, fresh, notes):
     require(all(re.fullmatch(r"\w+", name) for name in extra), "Unexpected test filename")
     changes[CI] = replace(workflow, suites, " ".join(suites.split() + extra))
     emulator = text(AVD)
+    if reset28:
+        emulator = replace(emulator, "feature/drumir-0.27", "feature/drumir-0.28")
     prior, actual = re.findall(CHUNKS, emulator)
     require(actual == before, "Emulator workflow is out of sync")
     emulator = replace(replace(emulator, before, after), prior, before)
@@ -209,7 +251,7 @@ def plan(old, new, code, previous, fresh, notes):
 
     # Preserve historical changelog sections. Editors supply the release text.
     for page in (ROOT / "index.html", SITE / "index.html", SITE / "android.html",
-                 SITE / "legends.html", SITE / "skills.html", SITE / "balance.html"):
+                 SITE / "legends.html", SITE / "skills.html", SITE / "balance.html", SITE / "try-light.html"):
         html = text(page)
         html = html.replace("drumir-" + old + "/", "drumir-" + new + "/")
         html = html.replace("Echo-Drumir-" + old + ".apk", "Echo-Drumir-" + new + ".apk")
@@ -218,11 +260,11 @@ def plan(old, new, code, previous, fresh, notes):
         html = html.replace(str(round(previous["android"]["bytes"] / 1e6)) + " МБ",
                             str(round(fresh["android"]["bytes"] / 1e6)) + " МБ")
         for label in ("Android ", "ЖИВОЙ ДРУМИР · ", "Живой Друмир · ", "Обновление ",
-                      "Что изменилось в ", "Эхо Друмира ", "Эхо Друмира · "):
+                      "Что изменилось в ", "Эхо Друмира ", "Эхо Друмира · ", "К игре · "):
             html = html.replace(label + old, label + new)
         html = html.replace("Установи поверх " + older, "Установи поверх " + old)
         html = html.replace("Прогресс " + older, "Прогресс " + old)
-        changes[page] = html
+        changes[page] = page28(page, html) if reset28 else html
     manifest = replace(text(MANIFEST), "const drumirVersion = '" + old + "';",
                        "const drumirVersion = '" + new + "';")
     start, tail = manifest.split("const drumirBuild = ", 1)
