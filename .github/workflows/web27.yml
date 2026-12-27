@@ -1,0 +1,24 @@
+name: Эхо Друмира · 0.27 · Проверка игры в браузере
+on:
+  push:
+    branches: [feature/drumir-0.27]
+    paths: ['drumir/files.js', '.github/workflows/web27.yml']
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            drumir
+            .github/tests/drumir
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps chromium --only-shell
+      - run: python .github/tests/drumir/web.py drumir "$RUNNER_TEMP/web" --size 640x360 --route 4 --timeout 150
