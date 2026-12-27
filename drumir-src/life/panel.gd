@@ -180,8 +180,10 @@ func _detail(h,l,v,origin:Vector2):
 		return
 	for i in v.actions.size():
 		var action:Array=v.actions[i]
-		var x:=0 if v.actions.size()==1 else (-178 if i==0 else 178)
-		h.button("life_"+action[0],action[1],center+Vector2(x,457),495. if v.actions.size()==1 else 344.,i==0,65.)
+		var counts:int=v.actions.size()
+		var x:float=(i-(counts-1)*.5)*(356. if counts<3 else 237.)
+		var width:float=495. if counts==1 else (344. if counts==2 else 226.)
+		h.button("life_"+action[0],action[1],center+Vector2(x,457),width,i==0,65.)
 
 func paint(h,l,v):
 	var u:Vector2=((h.size-Vector2(1216,676))*.5).round()

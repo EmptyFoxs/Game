@@ -112,11 +112,3 @@ func tick(l,dt:float):
 	var day:int=l.g.watch.day()
 	var festival:bool=l.g.world26.enabled(l.region) and day%6==0
 	traffic.tick(l._pos(),l.target,dt,l.g.watch.hour(),festival)
-	if l.region not in [l.g.world26.FOREST,l.g.world26.NEXT_FOREST] or l.g.trail.house.owner==0:return
-	var names:=[l.g.trail.house.RITA,l.g.trail.house.TIM]
-	var owner:int=l.g.trail.house.owner
-	var order:=[0,1] if owner in [1,3] else [1,0]
-	if l.region==l.g.world26.NEXT_FOREST:order.reverse()
-	for i in mini(walkers.size(),2):
-		var w:Dictionary=walkers[i]
-		w.site.title=names[order[i]]+" · "+("У очага" if w.tasks[w.station] in ["inn","house"] else "Смена")

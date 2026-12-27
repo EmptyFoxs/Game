@@ -332,7 +332,7 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	if kind not in ["house","cellar"]:_actor("producer" if kind=="market" else host[1],Vector2(0,-3.48 if kind!="castle" else -2.47))
 	match kind:
 		"inn":
-			_actor("citizen",Vector2(-2.39,.68),-PI*.563)
+			_map.inn_guest=_actor("citizen",Vector2(-2.39,.68),-PI*.563)
 			_actor("citizen",Vector2(2.54,.48),PI*.47)
 		"market":
 			_actor("merchant",Vector2(-6.48,2.13),PI*.539)

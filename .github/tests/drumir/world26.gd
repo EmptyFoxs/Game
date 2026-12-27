@@ -80,15 +80,49 @@ func run():
 		check(g.world26.rest_fee(city,4)==(2 if owner==2 else 0),"rest price")
 		check(t.house.copy==(2 if owner==2 else 1),"copy")
 		check(g.world26.compact_news(city).contains(t.house.occupant()),"settlement rumor")
+		t.active=false
+		var next:int=g.world26.NEXT_FOREST
+		for area in [city,next]:
+			g.locals.enter(area,"inn")
+			check(g.locals.sites.has("house_visit26"),"person in tavern")
+			var guest:Dictionary=g.locals.sites.house_visit26
+			g.hero.position=g.floor_pos(guest.pos)
+			g.locals.use("house_visit26")
+			var story:Dictionary=g.life.pages.make(g.life)
+			var expected:String=t.house.RITA if (owner!=2)==(area==city) else t.house.TIM
+			check(story.heading==expected and not story.text.is_empty(),"resident and dialogue by address")
+			if area==city and owner!=2:
+				g.hp=g.max_hp*.5
+				var silver:int=g.town.data.silver
+				await tap("life_rest")
+				check(g.hp==g.max_hp and g.town.data.silver==silver,"free bed through the resident")
+			await tap("life_back")
+		g.locals.enter(city,"castle")
+		check(g.locals.sites.has("house_register26"),"register in the hall")
+		g.hero.position=g.floor_pos(g.locals.sites.house_register26.pos)
+		g.locals.use("house_register26")
+		var register:Dictionary=g.life.pages.make(g.life)
+		check(register.text.contains("Запись закрыта" if owner==2 else "открыта в палате"),"register access matches consent")
+		await tap("life_back")
+		g.locals.enter(city,"market")
+		g.hero.position=g.floor_pos(g.locals.sites.market.pos)
+		g.locals.use("market")
 		g.town.data.silver=30
 		g.gear.materials.fill(9)
 		g.politics.damage[city]=40
-		check(g.world26.supply(city,"guard").contains("охраной"),"guard supply")
-		check(g.world26.supply(city,"guard").contains("сегодня"),"once per day guard")
-		check(g.world26.supply(city,"repair").contains("отремонтированы"),"repair")
+		await tap("life_row7")
+		await tap("life_guard26")
+		check(g.life.message.contains("охраной"),"guard supply")
+		await tap("life_guard26")
+		check(g.life.message.contains("сегодня"),"once per day guard")
+		await tap("life_repair26")
+		check(g.life.message.contains("отремонтированы"),"repair")
 		check(g.politics.damage[city]==15 and not g.world26.profile(city).route,"shorter way and repair")
-		check(g.world26.supply(city,"deliver").contains("сдан"),"delivery")
-		check(g.world26.supply(city,"deliver").contains("сегодня"),"bounded profit")
+		await tap("life_deliver26")
+		check(g.life.message.contains("сдан"),"delivery")
+		await tap("life_deliver26")
+		check(g.life.message.contains("сегодня"),"bounded profit")
+		await tap("life_back")
 		g.save_game()
 		var cfg:=ConfigFile.new()
 		check(cfg.load(g.save_path)==OK,"saved")

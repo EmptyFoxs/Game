@@ -242,7 +242,7 @@ func load_profile():
 			wild.read_save(cfg)
 			# Timed recipes must see the passive duration bonus during restore.
 			guild17.read_save(cfg)
-			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26]:service.read_save(cfg)
+			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,watch,realm,relics,tracker,heirs,legacy20,world26]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1

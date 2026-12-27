@@ -66,9 +66,9 @@ func address()->String:
 	return "Семьи ждут у трактира. Старый дом заперт."
 
 func registry()->String:
-	var entry:="Писец записал: "+occupant()+"."
+	var entry:="Писец записал "+occupant()+"."
 	if owner==3:entry="Писец разделил жилые комнаты и записал общий двор."
-	if copy==1:return entry+" Запись можно прочесть на площади."
+	if copy==1:return entry+" Запись открыта в палате."
 	if copy==2:return entry+" Копия у каждой семьи."
 	return entry
 

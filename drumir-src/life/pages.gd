@@ -52,6 +52,18 @@ func make(l)->Dictionary:
 	match l.page:
 		"inn","temple","citizen","guard","merchant":_people(v,l,i,town)
 		"special":l.shop.page(l,v)
+		"house_visit26":
+			var meeting:Array=g.world26.hearth(l.city)
+			if not meeting.is_empty():
+				_row(v,"Разговор",meeting[0],HOUSE)
+				var choices:=[]
+				if g.trail.house.lodging==1 and l.city==g.world26.FOREST:choices=[["rest","Остаться на ночь"]]
+				_body(v,meeting[0],meeting[1],[meeting[2],g.trail.house.beds()],choices)
+		"house_register26":
+			var h=g.trail.house
+			_row(v,"Книга адресов",g.wild.hub_name(l.city),SCROLL)
+			var entry:String=h.registry() if h.copy==1 else "Запись закрыта. Заверенные копии выдали обеим семьям."
+			_body(v,"После переселения",entry,[h.address()] if h.copy==1 else ["Спроси жильцов по новому адресу."])
 		"market":
 			var market=l.w.trade
 			market._refresh()
@@ -59,7 +71,13 @@ func make(l)->Dictionary:
 			for n in 6:_row(v,g.gear.label(n),"В сумке   × %d"%g.gear.stock(n),n)
 			var target:int=l.shop.Shops.WORK[l.city][1]
 			_row(v,"Скупщик",Lore.GOODS[target]+"  ·  Надбавка +%d"%l.shop.Shops.premium(l.city,target),WARES)
-			if i==6:
+			if g.world26.enabled(l.city):_row(v,"Припасы и дороги",g.world26.news(l.city),WHEEL)
+			if i==7 and g.world26.enabled(l.city):
+				var name:String=g.gear.label(l.w.resources(l.city)[0])
+				_body(v,"Заказы на тракте","Охрана и припасы снижают риск. После ремонта груз снова идёт короткой дорогой.",
+					[g.world26.news(l.city),"Ремонт · 3 древесины и 6 серебра   |   Доставка · 2 ед. "+name],
+					[["guard26","Нанять охрану · 5"],["repair26","Ремонт дороги"],["deliver26","Сдать груз"]])
+			elif i==6:
 				_body(v,"Товары ремесленников","Готовые изделия ценятся дороже сырья. Купцы платят больше за работу мастера с хорошей городской репутацией.",["Слитки   %d     ·     Парусина   %d     ·     Руны   %d"%l.goods],[["go_exports","К скупщику"]])
 			else:
 				var bid:int=market._price(l.city,i,true)
@@ -133,7 +151,7 @@ func _people(v,l,i:int,town:Array):
 				_body(v,"Вести от дозорных",g.politics.rumor(l.city),
 					["Гарнизон   %d/5     ·     Разрушения   %d%%"%[g.politics.power(l.city),g.politics.damage[l.city]],"Изменение цены скупки   %+d серебра"%g.politics.subsidy(l.city)],[["council","Совет кланов"]])
 				return
-			if i==0:_body(v,"Тёплый ужин","Отдых полностью восстанавливает здоровье, ману и запас зелий. Для постоянных гостей действует скидка за репутацию.",
+			if i==0:_body(v,"Тёплый ужин",g.trail.house.beds() if not g.world26.arrival(l.city).is_empty() else "Отдых полностью восстанавливает здоровье, ману и запас зелий. Для постоянных гостей действует скидка за репутацию.",
 				["Здоровье   %d/%d    ·    Мана   %d/%d"%[g.hp,g.max_hp,g.mana,g.max_mana],"Зелья   %d/%d"%[g.potions,3+g.town.data.bag]],[["rest","Отдохнуть за %d серебра"%l.rest_price()]])
 			else:_body(v,"Слышал новости?","«"+town[2]+"»",["На доске   ·   "+town[1]],[["go_board","Взять поручение"]])
 		"temple":

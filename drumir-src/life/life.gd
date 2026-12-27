@@ -173,7 +173,8 @@ func price(i:int)->int:
 func weapon(i:int)->String:
 	if i==0:return ["Клинок рассвета","Посох глубин","Шип сумерек"][g.build.job]
 	return ["","Латы дозорного","Сердце дуба"][i]
-func rest_price()->int:return maxi(1,2+g.politics.tariff(city)+floori(w.tier(city)/8.)-reputation_rank())
+func rest_price()->int:
+	return g.world26.rest_fee(city,maxi(1,2+g.politics.tariff(city)+floori(w.tier(city)/8.)-reputation_rank()))
 func period(i:int)->int:return maxi(2,6-rank(mastery[i])-(1 if guild==1 and rank(standing[1])>=1 else 0))
 func yield_count(i:int)->int:return 2 if (mastery[i]+1)%period(i)==0 else 1
 func cost(recipe:Dictionary,processed:=false)->String:
@@ -294,6 +295,9 @@ func command(cmd:String)->bool:
 
 func _act(action:String,i:int):
 	match action:
+		"guard26","repair26","deliver26":
+			var message:String=g.world26.supply(city,action.trim_suffix("26"))
+			if not message.is_empty():_notice(message)
 		"council":g.politics.open()
 		"estate":g.heirs.command("estate17")
 		"pin_shop":

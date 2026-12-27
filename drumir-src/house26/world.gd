@@ -82,11 +82,31 @@ func compact_news(i:int)->String:
 		if g.trail.ford.guard in [1,2]:return "Бывший караульный снова в ночной смене."
 	return news(i)
 
+func arrival(i:int)->String:
+	var h=g.trail.house
+	if h.owner==0 or i not in [FOREST,NEXT_FOREST]:return ""
+	var rita:bool=h.owner in [1,3]
+	if i==NEXT_FOREST:rita=not rita
+	return h.RITA if rita else h.TIM
+
+func hearth(i:int)->Array:
+	var name:=arrival(i)
+	if name.is_empty():return []
+	var h=g.trail.house
+	var home:=i==FOREST
+	var story:="Мне оставили печь и материнские вещи. В сундуке даже ключ от старой калитки остался." if name==h.RITA else "Я поставил верстак у окна. Пойду за досками, как только уйдёт обоз."
+	if not home:
+		story="У смотрительницы осталась комната, а у печи сохнет материнская шаль." if name==h.RITA else "Мельник отдал мне сарай под мастерскую. Вчера принёс первый заказ на оконную раму."
+		if h.owner==3:story="Я привёз леснику мерку для пристройки. После ярмарки вернусь к нашему двору."
+	if h.lodging==1 and home:story+=" Путнику найдётся место у огня."
+	if h.lodging==2:story+=" Запас отнесли в трактир."
+	return [name,story,h.address()]
+
 func rest_fee(i:int,base:int)->int:
 	if not enabled(i):return base
 	var h=g.trail.house
 	if i in [FOREST,NEXT_FOREST]:
-		if h.lodging==1 and h.owner>0:return 0
+		if h.lodging==1 and h.owner>0 and i==FOREST:return 0
 		if h.lodging==2:return maxi(0,base-2)
 	return base+mini(shortage(i),2)
 

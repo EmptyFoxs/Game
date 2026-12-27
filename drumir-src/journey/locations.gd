@@ -293,6 +293,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		if place=="house":g.life.decorate()
 	nav.setup(data)
 	for site in data.sites:sites[site.key]=site
+	if place in ["inn","castle"]:_house_sites()
 	if place=="city":
 		_visitor()
 		g.residents.populate(self)
@@ -579,6 +580,19 @@ func tick(dt:float):
 		var action:=target
 		stop()
 		if near(action):use(action)
+func _house_sites():
+	var resident:String=g.world26.arrival(region)
+	if resident.is_empty():return
+	if kind=="inn":
+		var person:Vector2=Vector2(-2.39,.68)
+		var actor:Node3D=data.get("inn_guest")
+		if not is_instance_valid(actor):return
+		actor.set_meta("drumir_resident",resident)
+		sites["house_visit26"]={"key":"house_visit26","pos":person,"title":resident,"node":actor}
+	elif g.trail.house.copy>0:
+		var at:=Vector2(2.04,2.12)
+		if valid(at,.35):sites["house_register26"]={"key":"house_register26","pos":at,"title":"Книга адресов"}
+
 func use(key:String):
 	if not near(key) or g.page!="":return
 	if sealed(key):
