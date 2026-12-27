@@ -1,4 +1,4 @@
-"""Create a 0.26.0 hero and test the save policy across an update and a cold start."""
+"""Create a previous-version hero and test the save policy across an update and a cold start."""
 from pathlib import Path
 import subprocess
 import sys
@@ -72,6 +72,10 @@ def create_hero(prefix):
     for number in [1, 2, 3]:
         frame = screen(f"{prefix}-creator-{number}", lambda f: f.creation(number), 140)
         tap(frame, frame.next)
+        if isolated and number == 3:
+            # Let the first city draw finish on the cold software GPU before
+            # making repeated synchronous copies of the framebuffer.
+            time.sleep(16)
     city = screen(prefix+"-city", Frame.city)
     # Bind a passive and force a cold start on both builds.
     tap(city, city.skill_book)
@@ -197,6 +201,7 @@ def run():
     assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
     adb("shell", "wm", "size", "540x960")
     adb("shell", "wm", "density", "200")
+    print("Test display", adb("shell", "wm", "size"), adb("shell", "wm", "density"))
     adb("shell", "wm", "dismiss-keyguard")
     # Confirm the system's first-use hint on this disposable AVD. It covers the hero selector.
     adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
@@ -352,7 +357,10 @@ if __name__ == "__main__":
         log = adb("logcat", "-d", "-v", "brief", "Godot:V", "godot:V", "AndroidRuntime:E", "libc:F", "*:S")
         (output / "runtime.txt").write_text(log)
         print(log[-2000:])
-        (output / "activity.txt").write_text(adb("logcat", "-d", "-v", "brief",
-                                                "ActivityTaskManager:I", "ActivityManager:I", "*:S"))
+        activity = adb("logcat", "-d", "-v", "brief", "ActivityTaskManager:I", "ActivityManager:I", "*:S")
+        events = adb("logcat", "-b", "events", "-d", "-v", "brief", "am_anr:I", "*:S")
+        (output / "activity.txt").write_text(activity + "\n" + events)
+        if "ANR in " + package in activity or any(package in line and "am_anr" in line for line in events.splitlines()):
+            raise RuntimeError("Android reported an ANR for " + package)
     if any(s in log for s in ("SCRIPT ERROR", "SHADER ERROR", "Program linking failed", "FATAL EXCEPTION", "Fatal signal")):
         raise RuntimeError("Runtime error in Android log")

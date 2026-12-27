@@ -9,6 +9,8 @@ on:
       - '.github/checks/upgrade28/run.sh'
       - '.github/checks/upgrade28/berth.*'
       - '.github/tests/drumir/*28.gd'
+      - '.github/tests/drumir/reins.gd'
+      - '.github/tests/drumir/trials17.gd'
       - 'drumir-src/wild/**'
       - 'drumir-src/mounts/**'
       - 'drumir-src/actors/**'
@@ -110,7 +112,7 @@ jobs:
           set -euo pipefail
           bash .github/checks/upgrade28/berth.sh baseline5
           bash .github/checks/upgrade28/berth.sh baseline6
-          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait; do
+          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins trials17; do
             log="$RUNNER_TEMP/$scene.log"
             timeout 300 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/$scene.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
@@ -149,7 +151,14 @@ jobs:
           target: default
           profile: pixel_6
           ram-size: 4096M
-          emulator-options: -no-window -gpu swangle -noaudio -no-boot-anim -no-snapshot
+          # Match the framebuffer to the test surface before Android boots.
+          # A wm override alone still leaves the Pixel 6 compositor at 1080x2400.
+          cores: 4
+          pre-emulator-launch-script: |
+            ini="$HOME/.android/avd/test.avd/config.ini"
+            sed -i '/^hw.lcd.width[ ]*=/d; /^hw.lcd.height[ ]*=/d; /^hw.lcd.density[ ]*=/d' "$ini"
+            printf 'hw.lcd.width=540\nhw.lcd.height=960\nhw.lcd.density=200\n' >> "$ini"
+          emulator-options: -no-window -skin 540x960 -gpu swangle -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
           script: '"$RUNNER_TEMP/qa/bin/python" -u .github/checks/drumir-android.py --start28'
       - uses: actions/upload-artifact@v7
