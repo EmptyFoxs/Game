@@ -80,6 +80,53 @@ func verify_contact(turn:float,label:String):
 		max_error=maxf(max_error,err)
 		check(err<.009 and live.basis.y.normalized().dot(base.basis.y)>.999,label+" rim error "+str(err))
 
+# The cuff can miss the shaft yet enter the side of the glove. Measure
+# both landmarks in the socket where the actual glove was modelled.
+func staff_grip():
+	hero.outfit(0,1,1)
+	rig=hero._rig
+	var elbow:=rig.find_bone("lowerarm.r")
+	var wrist:=rig.find_bone("wrist.r")
+	var hand:=rig.find_bone("hand.r")
+	var slot:=rig.find_bone("handslot.r")
+	var poses:=0
+	var max_bend:=0.
+	var idle_bend:=0.
+	var max_gap:=0.
+	var max_turn:=0.
+	for race in 3:
+		hero.outfit(race,1,1)
+		for tier in 4:
+			quality(tier)
+			for state in ["idle","run","attack","block","dodge","hit","dead"]:
+				for i in 16:hero.pose(STEP,"idle",0.)
+				var previous:=Quaternion.IDENTITY
+				for f in 61:
+					if state=="run":hero.position.z-=.055
+					hero.pose(STEP,state,f/60.,0,true)
+					var socket:=rig.get_bone_global_pose(slot)
+					var cuff:=rig.get_bone_global_pose(wrist).origin
+					var palm:=rig.get_bone_global_pose(hand).origin
+					var fore:=rig.get_bone_global_pose(elbow).origin
+					var inv:=socket.affine_inverse()
+					var gap:=maxf((inv*cuff).distance_to(Vector3(-.103,0,.023)),(inv*palm).distance_to(Vector3(-.057,0,.023)))
+					var bend:=rad_to_deg(fore.direction_to(cuff).angle_to(cuff.direction_to(socket.origin)))
+					max_gap=maxf(max_gap,gap)
+					max_bend=maxf(max_bend,bend)
+					if state=="idle":idle_bend=maxf(idle_bend,bend)
+					if state=="attack":
+						var rotation:=socket.basis.get_rotation_quaternion()
+						if f>0:max_turn=maxf(max_turn,rad_to_deg(rotation.angle_to(previous)))
+						previous=rotation
+						var crystal:=rig.global_transform*socket*Vector3(0,1.077,0)
+						check(hero.cast_origin().distance_to(crystal)<.0001,"cast leaves crystal")
+						if f==33:check(socket.basis.y.dot(Vector3.BACK)>.95,"cast points downrange")
+					poses+=1
+	check(max_gap<.001,"mage wrist and palm enter glove at heel")
+	check(idle_bend<22. and max_bend<36.,"mage forearm to grip bend")
+	check(max_turn<16.,"mage socket flips during cast")
+	print("STAFF28 ",poses," poses, idle ",idle_bend," peak ",max_bend," socket error ",max_gap," cast step ",max_turn)
+
 func run():
 	hero=Actor.new()
 	root.add_child(hero)
@@ -122,6 +169,7 @@ func run():
 				glove(item,1.,tier<2,text+" tier "+str(tier))
 			hero.pose(STEP,"idle",0.)
 			check(not hero._detail.has_meta(Grip.ORIGINAL28) and not hero.sculpt24.detail.has_meta(Grip.ORIGINAL28),text+" restored mesh")
+	staff_grip()
 	hero.free()
 	print("GRIP28 ",checks," checks, peak ",peak," triangles, fingers ",fingers,", rim error ",max_error," failures ",failures.size())
 	quit(int(not failures.is_empty()))

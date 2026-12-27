@@ -39,6 +39,14 @@ jobs:
           path: prior
           sparse-checkout: |
             drumir-src
+      - uses: actions/checkout@v7
+        if: matrix.sample == 'before'
+        with:
+          persist-credentials: false
+          ref: 8a8cf47a03cf45d24c4c915a0c2ca8d243840a98
+          path: wrist-baseline
+          sparse-checkout: |
+            drumir-src
       - name: Godot 4.8
         shell: bash
         run: |
@@ -57,10 +65,26 @@ jobs:
           if [ "$SAMPLE" = before ]; then scene=prior/drumir-src; fi
           export SHOT_OUTPUT="$RUNNER_TEMP/capture"
           mkdir -p "$SHOT_OUTPUT"
-          godot --headless --path "$scene" --import > "$RUNNER_TEMP/import.log" 2>&1
-          xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution "$size" --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/heroes28.gd" 2>&1 | tee "$SHOT_OUTPUT/metrics.txt"
-          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOT_OUTPUT/metrics.txt"; then exit 1; fi
-          grep 'HEROES28 18 errors 0' "$SHOT_OUTPUT/metrics.txt"
+          capture() {
+            godot --headless --path "$scene" --import > "$RUNNER_TEMP/import.log" 2>&1
+            xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution "$size" --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/heroes28.gd" 2>&1 | tee "$SHOT_OUTPUT/metrics.txt"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOT_OUTPUT/metrics.txt"; then exit 1; fi
+            grep 'HEROES28 18 errors 0' "$SHOT_OUTPUT/metrics.txt"
+            test "$(grep -c '^WRIST28 mage-' "$SHOT_OUTPUT/metrics.txt")" = 3
+          }
+          capture
+          if [ "$SAMPLE" = before ]; then
+            scene=wrist-baseline/drumir-src
+            export SHOT_OUTPUT="$RUNNER_TEMP/wrist-dev7"
+            mkdir -p "$SHOT_OUTPUT"
+            capture
+          fi
+      - uses: actions/upload-artifact@v7
+        if: matrix.sample == 'before'
+        with:
+          name: wrist-dev7
+          path: ${{ runner.temp }}/wrist-dev7
+          retention-days: 3
       - uses: actions/upload-artifact@v7
         if: always()
         with:

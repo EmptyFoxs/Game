@@ -17,7 +17,7 @@ func check(ok:bool,label:String):
 	push_error(label)
 	errors+=1
 
-func take(view:String,focus:Vector3,arm:Vector3):
+func take(view:String,focus:Vector3,arm:Vector3,study:=false):
 	var key:String=JOBS[g.build.job]+"-"+view
 	var centre:Vector3=g.hero.global_transform*focus
 	g.camera.global_position=centre+g.hero.global_basis*arm
@@ -26,7 +26,7 @@ func take(view:String,focus:Vector3,arm:Vector3):
 		await process_frame
 		if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
 	var env=g.camera.environment if g.camera.environment else g.get_world_3d().environment
-	print("PAIR28 ",key," ",JSON.stringify([str(g.camera.transform),g.camera.fov,g.sun.light_energy,str(g.sun.rotation),env.tonemap_exposure,env.tonemap_white,g.detail_quality(),g.display16.shadow_mode]))
+	print("WRIST28 " if study else "PAIR28 ",key," ",JSON.stringify([str(g.camera.transform),g.camera.fov,g.sun.light_energy,str(g.sun.rotation),env.tonemap_exposure,env.tonemap_white,g.detail_quality(),g.display16.shadow_mode]))
 	framing(key,view)
 	check(g.hero.is_visible_in_tree() and g.hero._job==g.build.job and g.hero._race==g.build.race,"hero "+key)
 	check(g.hero.cape28!=null and g.detail_quality()==3 and g.display16.shadow_mode==2,"detail "+key)
@@ -34,7 +34,7 @@ func take(view:String,focus:Vector3,arm:Vector3):
 		var image:=root.get_texture().get_image()
 		check(image.get_size()==Vector2i(1152,648),"size "+key)
 		check(image.save_png(folder+"/"+key+".png")==OK,"save "+key)
-	count+=1
+	if not study:count+=1
 
 func gates():
 	g.town.last_position=Vector2(18.,1.25)
@@ -49,6 +49,11 @@ func gates():
 		if race==0:
 			await take("gate",Vector3(.08,1.19,-.12),Vector3(2.52,.78,-4.46))
 			await take("grip",Vector3(.38,1.15,-.245),Vector3(.95,.405,-.45))
+			# Two more fixed cameras for reviewing forearm alignment on
+			# the same frame. Never recenter on the corrected wrist.
+			if g.build.job==1:
+				await take("profile",Vector3(.42,1.205,-.12),Vector3(.91,.06,.065),true)
+				await take("above",Vector3(.42,1.205,-.12),Vector3(.70,.83,-.18),true)
 		else:
 			var height:float=g.hero.STATURE[race].y
 			await take("elf" if race==1 else "dwarf",Vector3(.013,1.515*height,-.10),Vector3(.97,.38,-2.19)*height)
@@ -70,6 +75,12 @@ func strike():
 	print("STRIKE28 ",g.hero._loadout," ",g.phase," ",g.hero._clip," ",g.hero.blade_points())
 	if not g.cast:check(g.hero_hit.victims.has(g.foes[0].node),"enemy contact")
 	await take("strike",Vector3(0,1.19,-.91),Vector3(4.28,1.10,-.91))
+	if g.build.job==1:
+		for i in 6:
+			if g.phase>=g.CAST_POINT:break
+			g.step(DT)
+		check(g.state=="attack" and g.hero_hit.done,"magic release")
+		await take("release",Vector3(.4,1.225,-.69),Vector3(1.44,.15,-.30),true)
 
 func helm():
 	var w=g.wild
@@ -122,9 +133,9 @@ func run():
 func framing(key:String,view:String):
 	var projection:Transform3D=g.camera.global_transform.affine_inverse()
 	var lens:=Vector2(9./16.,-1.)*(.5/tan(deg_to_rad(g.camera.fov*.5)))
-	if view in ["elf","dwarf","grip"]:
+	if view in ["elf","dwarf","grip","profile","above","release"]:
 		var body:Skeleton3D=g.hero._rig
-		var socket:int=body.find_bone("handslot.r" if view=="grip" else "head")
+		var socket:int=body.find_bone("handslot.r" if view not in ["elf","dwarf"] else "head")
 		var at:Vector3=projection*body.global_transform*body.get_bone_global_pose(socket).origin
 		var target:=Vector2(.5,.5)+lens*Vector2(at.x,at.y)/(-at.z)
 		check(at.z < -g.camera.near and Rect2(.17,.17,.66,.66).has_point(target),"close-up "+key)

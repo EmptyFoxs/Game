@@ -836,6 +836,50 @@ func _execution_pose(t:float):
 	_offset_rotation(_arm_l,Vector3(-.2*load,0.,.156*follow))
 	_offset_rotation(_arm_r,Vector3(-.21*load,.082*follow,-.147*load))
 
+# The staff, palm and glove must turn together. In handslot.r the thumb
+# points along +Y, the knuckles along +X and the wrist is 23 mm off-axis.
+# Aiming the socket separately used to send the cuff through the thumb.
+func _staff_grip28(fore:Basis,frame:Basis):
+	var r:=_rig
+	var elbow:=r.get_bone_parent(_wrist_r)
+	# Keep the lower end of the staff on the weapon side of the
+	# stride. A shallow inward tilt carries the butt outside the cloak
+	# during release. Leave the upright idle track alone.
+	var aim:=fore*frame.y
+	var carry:=smoothstep(.055,.30,absf(aim.x)+maxf(0.,aim.z-.16))
+	var point:=smoothstep(.77,.98,aim.z)
+	var guide_x:=lerpf(.028,.115,point)
+	if aim.x<guide_x and carry>0.:
+		var guide:=Vector3(guide_x,aim.y,aim.z).normalized()
+		var tilt:=Quaternion.IDENTITY.slerp(Quaternion(aim.normalized(),guide),carry)
+		frame=fore.inverse()*Basis(tilt)*fore*frame
+	var staff:=frame.y.normalized()
+	# Roll about the staff to follow the forearm. At the end of Cast_A
+	# they nearly coincide, so keep a contribution from the keyed grip.
+	var forward:=smoothstep(.68,.98,staff.y)
+	var approach:=Vector3.UP.slide(staff)+frame.x*.22+frame.z*(.26*forward)
+	if approach.length_squared()<.000001:approach=frame.x
+	approach=approach.normalized()
+	var grip:=Basis(approach,staff,approach.cross(staff)).orthonormalized()
+	# Share the pitch with the elbow while retaining the staff's aim.
+	var flex:=.54*tanh(staff.y*1.35)
+	var reach:=approach*sqrt(1.-flex*flex)+staff*flex
+	var steer:=Basis(Quaternion(Vector3.UP,reach))
+	# Lift the casting arm as the staff tips forward. The elbow stays
+	# bent. Sweep it outside the hip so the long butt clears the cloak.
+	var lift:=smoothstep(.46,.94,staff.y)
+	if lift>0.:
+		var upper:=r.get_bone_global_pose(_arm_r)
+		var arm:=r.get_bone_global_pose(elbow).origin-upper.origin
+		var shift:=fore*(Vector3.UP-reach)*r.get_bone_rest(_wrist_r).origin.length()
+		shift.x-=.12*forward
+		var arc:=Quaternion(arm.normalized(),(arm+shift*lift).normalized())
+		_set_orientation(_arm_r,Basis(arc)*upper.basis)
+	_set_orientation(elbow,fore*steer)
+	var socket:=r.get_bone_rest(_grip_r).basis
+	r.set_bone_pose_rotation(_wrist_r,(steer.transposed()*grip*socket.inverse()).get_rotation_quaternion())
+	r.set_bone_pose_rotation(_grip_r,socket.get_rotation_quaternion())
+
 # Leave space for the pommel behind the fingers. The old attack clips
 # let the staff and dagger fold directly into the radius at full extension.
 # Bend the wrist and carry the weapon with the palm. Steer only the inward
@@ -859,13 +903,9 @@ func _brace28(wrist:int,slot:int):
 	# The socket sits 23 mm behind the palm on local Z. Orient the rest
 	# offset directly so that the fingers do not carry the pommel inside.
 	var hand:=r.get_bone_parent(slot)
-	var offset:=r.get_bone_rest(hand).origin+r.get_bone_rest(slot).origin
 	r.set_bone_pose_position(slot,r.get_bone_rest(slot).origin)
 	r.set_bone_pose_rotation(hand,Quaternion.IDENTITY)
 	r.set_bone_pose_position(hand,r.get_bone_rest(hand).origin)
-	var dest:=outward*(.100 if staff else .096)
-	dest.y=sqrt(offset.length_squared()-dest.length_squared())
-	r.set_bone_pose_rotation(wrist,Quaternion(offset.normalized(),dest.normalized()))
 	# Constrain the shaft to clear the vambrace. Along the extended
 	# forearm its butt must point out, across a bent arm it can relax.
 	var slope:=shaft.y
@@ -881,6 +921,13 @@ func _brace28(wrist:int,slot:int):
 		if clear.length_squared()<.000001:clear=Vector3.UP
 		clear=clear.normalized()*sqrt(1.-limit*limit)+outward*limit
 		frame=Basis(Quaternion(shaft,clear))*frame
+	if staff:
+		_staff_grip28(fore,frame)
+		return
+	var offset:=r.get_bone_rest(hand).origin+r.get_bone_rest(slot).origin
+	var dest:=outward*.096
+	dest.y=sqrt(offset.length_squared()-dest.length_squared())
+	r.set_bone_pose_rotation(wrist,Quaternion(offset.normalized(),dest.normalized()))
 	_set_orientation(slot,fore*frame)
 
 func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -> void:
