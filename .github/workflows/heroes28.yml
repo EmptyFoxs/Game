@@ -9,6 +9,7 @@ on:
       - '.github/checks/lighting/heroes28.cjs'
       - '.github/checks/lighting/heroes28.html'
       - '.github/checks/lighting/compare28.cjs'
+      - '.github/checks/lighting/staff28*'
       - '.github/workflows/heroes28.yml'
 permissions:
   contents: read
@@ -105,6 +106,10 @@ jobs:
         with:
           pattern: heroes28-*
           path: ${{ runner.temp }}/pairs
+      - uses: actions/download-artifact@v5
+        with:
+          name: wrist-dev7
+          path: ${{ runner.temp }}/pairs/wrist-dev7
       - name: Собрать автономную галерею и проверить в Chrome
         shell: bash
         run: |
@@ -121,6 +126,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
           export CHROME_BIN="$(command -v google-chrome)"
           node .github/checks/lighting/compare28.cjs "$file" "$RUNNER_TEMP/preview"
+          node .github/checks/lighting/staff28.cjs "$RUNNER_TEMP/pairs" "$RUNNER_TEMP/preview"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
