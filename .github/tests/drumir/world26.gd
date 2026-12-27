@@ -18,10 +18,11 @@ func tap(key:String):
 	await process_frame
 	check(g.hud.zones.has(key),"button "+key)
 	if not g.hud.zones.has(key):return
+	var center:Vector2=g.hud.zones[key].get_center()
 	for pressed in [true,false]:
 		var tap_event:=InputEventScreenTouch.new()
 		tap_event.index=1
-		tap_event.position=g.hud.zones[key].get_center()
+		tap_event.position=center
 		tap_event.pressed=pressed
 		g.hud._input(tap_event)
 
