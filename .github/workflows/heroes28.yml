@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sample: [before]
+        sample: [before, after]
     env:
       SAMPLE: ${{ matrix.sample }}
       LIBGL_ALWAYS_SOFTWARE: "1"

@@ -332,10 +332,10 @@ func knight(source:Skin,kind:String,race:int,ultra:bool):
 				tube(a,b,c,17.,9.,Color.WHITE if kind!="duelist" else BRASS,STEEL24 if kind!="duelist" else METAL24,11)
 				tube(a+Y*15,b+Y*15,c+Y*8,4.,3.,BRASS,METAL24,10)
 			_use("lowerarm.l" if s>0 else "lowerarm.r")
-			lathe(Vector3.ZERO,[Vector4(216,81,81,0),Vector4(227,84,84,0),Vector4(250,79,79,0),Vector4(279,69,69,0),Vector4(290,66,66,0)],IRON,METAL24,19)
+			lathe(Vector3.ZERO,[Vector4(216,81,81,0),Vector4(227,81,81,0),Vector4(250,74,74,0),Vector4(279,62,62,0),Vector4(290,55,55,0)],IRON,METAL24,19)
 			for j in 2:
 				var y:=225+54*j
-				var r:=86-14*j
+				var r:=82-16*j
 				lathe(Vector3.ZERO,[Vector4(y-5,r-4,r-4,0),Vector4(y,r,r,0),Vector4(y+5,r-4,r-4,0)],BRASS,METAL24,19)
 	for s:float in S:_hand(s)
 	return final_mesh()

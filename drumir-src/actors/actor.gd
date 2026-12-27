@@ -1,5 +1,6 @@
 extends Node3D
 
+const Grip28=preload("res://tailor28/grip.gd")
 const Rounded=preload("res://actors/rounded.gd")
 const Regalia=preload("res://actors/insignia.gd")
 const MODELS := {
@@ -80,6 +81,9 @@ var _turn:=0.
 var _stop:=0.
 var _slope:=Vector2.ZERO
 var _last_yaw:=0.
+var _wrist_l:int
+var _wrist_r:int
+var _grip_r:int
 var _arm_l: int
 var _arm_r: int
 var _cloth_lag:=0.
@@ -125,6 +129,7 @@ func refit_sculpt24():
 		if not cape28:cape28=preload("res://tailor28/windward.gd").new()
 		cape28.fit(self,quality)
 	elif cape28:_stow_cape28()
+	if _seated:Grip28.mount(self,true)
 
 func _stow_cape28():
 	if cape28:
@@ -145,6 +150,7 @@ func refit_armour23():
 		_detail.mesh=Rounded.shape(_parts[0],_loadout,_race)
 	else:
 		_detail.mesh=Regalia.design(_parts[0],_loadout,_race)
+	if _seated:Grip28.mount(self,true)
 
 func _dress(race:int)->void:
 	if not is_instance_valid(_detail):
@@ -262,6 +268,9 @@ func setup(kind: String) -> void:
 	_chest = _rig.find_bone("chest")
 	_sword = _rig.find_bone("weapon")
 	_head = _rig.find_bone("head")
+	_wrist_l=_rig.find_bone("wrist.l")
+	_wrist_r=_rig.find_bone("wrist.r")
+	_grip_r=_rig.find_bone("handslot.r")
 	_arm_l = _rig.find_bone("upperarm.l")
 	_arm_r = _rig.find_bone("upperarm.r")
 	if kind == "boss":
@@ -802,6 +811,8 @@ func _react(delta: float, state: String) -> void:
 
 func _dismount() -> void:
 	_seated=false
+	Grip28.mount(self,false)
+	if _mantle>=0:_rig.set_bone_pose_scale(_mantle,Vector3.ONE)
 	_model.transform=_regular_model
 	var shadow=get_node_or_null("Contact")
 	if shadow:
@@ -824,6 +835,53 @@ func _execution_pose(t:float):
 	_offset_rotation(_head,Vector3(.073*load-.09*follow,-.16*direction*(load-follow),0.))
 	_offset_rotation(_arm_l,Vector3(-.2*load,0.,.156*follow))
 	_offset_rotation(_arm_r,Vector3(-.21*load,.082*follow,-.147*load))
+
+# Leave space for the pommel behind the fingers. The old attack clips
+# let the staff and dagger fold directly into the radius at full extension.
+# Bend the wrist and carry the weapon with the palm. Steer only the inward
+# portion of the arc. The live, corrected edge still drives blade_sweep.
+func _brace28(wrist:int,slot:int):
+	var r:=_rig
+	var fore:=r.get_bone_global_pose(r.get_bone_parent(wrist)).basis
+	var frame:=fore.inverse()*r.get_bone_global_pose(slot).basis.orthonormalized()
+	var shaft:=frame.y
+	# Keep the hand on the outside of the sleeve. Rotate around the
+	# forearm when the weapon is across it, rather than turning the whole
+	# weapon away from the target. In particular, aim Cast_A downrange.
+	var staff:=_job==1
+	var transverse:=Vector3(shaft.x,0.,shaft.z)
+	var sideways:=transverse.cross(Vector3.UP)
+	var side:=-1. if slot==_shield else 1.
+	var preferred:=Vector3(.28*side,0.,.96) if staff else Vector3(.12*side,0.,-.99)
+	var favor:=smoothstep(.28,.85,absf(shaft.y))
+	sideways*=clampf(sideways.dot(preferred)*3.,-1.,1.)
+	var outward:=(preferred*(.60+favor)+sideways*(1.-favor)-transverse*shaft.y*.68).normalized()
+	# The socket sits 23 mm behind the palm on local Z. Orient the rest
+	# offset directly so that the fingers do not carry the pommel inside.
+	var hand:=r.get_bone_parent(slot)
+	var offset:=r.get_bone_rest(hand).origin+r.get_bone_rest(slot).origin
+	r.set_bone_pose_position(slot,r.get_bone_rest(slot).origin)
+	r.set_bone_pose_rotation(hand,Quaternion.IDENTITY)
+	r.set_bone_pose_position(hand,r.get_bone_rest(hand).origin)
+	var dest:=outward*(.100 if staff else .096)
+	dest.y=sqrt(offset.length_squared()-dest.length_squared())
+	r.set_bone_pose_rotation(wrist,Quaternion(offset.normalized(),dest.normalized()))
+	# Constrain the shaft to clear the vambrace. Along the extended
+	# forearm its butt must point out, across a bent arm it can relax.
+	var slope:=shaft.y
+	var near:=smoothstep(.06,.49,absf(slope))
+	var far:=.21 if staff else .27
+	var taper:=lerpf(far,-.26,near)
+	var radial:=shaft.dot(outward)
+	var floor28:=-taper if slope<0. else -far
+	var ceiling28:=taper if slope>0. else far
+	var limit:=clampf(radial,floor28,ceiling28)
+	if limit!=radial:
+		var clear:=shaft.slide(outward)
+		if clear.length_squared()<.000001:clear=Vector3.UP
+		clear=clear.normalized()*sqrt(1.-limit*limit)+outward*limit
+		frame=Basis(Quaternion(shaft,clear))*frame
+	_set_orientation(slot,fore*frame)
 
 func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -> void:
 	if creature:
@@ -881,6 +939,8 @@ func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -
 		var scan:=sin(_time*.86)*smoothstep(.10,.78,cos(_time*.43))
 		_offset_rotation(_head,Vector3(.017*sin(_time*1.83),scan*.114,.012*sin(_time*1.3)))
 	if _job >= 0:
+		_brace28(_wrist_r,_grip_r)
+		if _job==2:_brace28(_wrist_l,_shield)
 		_fit_equipment()
 		if _job == 1:
 			var charge := 0.0
@@ -919,6 +979,7 @@ func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.) -> 
 		_anim.play(_clip,0.)
 		_regular_model=_model.transform
 		_seated=true
+		Grip28.mount(self,true)
 	_animate(dt,"idle",0.,-1,false)
 	stepped=false
 	var tall:float=_regular_model.basis.get_scale().y
@@ -928,7 +989,9 @@ func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.) -> 
 	_rig.set_bone_pose_rotation(_root,Quaternion.IDENTITY)
 	_rig.set_bone_pose_position(_hips,Vector3(0,.812,0))
 	_rig.set_bone_pose_rotation(_hips,Quaternion.IDENTITY)
-	_rig.set_bone_pose_rotation(_spine,Quaternion(Vector3.RIGHT,(.18 if riding else .1)+.018*sway))
+	# A taller torso leans in slightly at the low side of the wheel.
+	var lean:=.18 if riding else .1+.25*maxf(0.,tall-1.)
+	_rig.set_bone_pose_rotation(_spine,Quaternion(Vector3.RIGHT,lean+.018*sway))
 	_rig.set_bone_pose_rotation(_chest,Quaternion(Vector3.UP,sway*.035))
 	_rig.set_bone_pose_rotation(_head,Quaternion(Vector3.RIGHT,-.09)*Quaternion(Vector3.UP,sin(_time*1.2)*.08))
 	var align:=Quaternion(Vector3.RIGHT,PI)
@@ -943,12 +1006,22 @@ func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.) -> 
 		_rig.set_bone_pose_rotation(leg[1],q.inverse()*shin)
 		_rig.set_bone_pose_rotation(leg[2],shin.inverse()*Quaternion(Vector3.UP,.14*side)*Quaternion(Vector3.RIGHT,2.38))
 		_rig.set_bone_pose_rotation(leg[3],_rig.get_bone_rest(leg[3]).basis.get_rotation_quaternion())
-		var grip:=Vector3(.15*side,.31,.52) if riding else Vector3(.208*side*cos(.28*sway),.325-.208*side*sin(.28*sway),.51)
+		# Project the actual rim and its tangent back through the mount and
+		# the nonuniform race scale. The model faces local +Z after import.
+		var turn:=.28*sway if not riding else 0.
+		var grip:=Vector3(.15*side,.31,.52) if riding else Vector3(.21*side*cos(turn),.325-.21*side*sin(turn),.5)
+		var tangent:=(Vector3(sin(turn),cos(turn),0.)/_model.scale).normalized()
 		var hand:=grip/_model.scale+Vector3.UP*.812
-		_reach_handle(".l" if i==0 else ".r",side,hand)
-	if _mantle>=0:_rig.set_bone_pose_rotation(_mantle,Quaternion(Vector3.RIGHT,.16+.08*speed+.028*sway))
-	if _hem>=0:_rig.set_bone_pose_rotation(_hem,Quaternion(Vector3.RIGHT,.23+.275*speed+.05*sway))
-	if cape28:cape28.update(self,dt,speed)
+		_reach_handle(".l" if i==0 else ".r",side,hand,tangent)
+	# On the two-bone cloak, gather the loose cloth clear of the bench
+	# and aft lights. Restore its full span on land and on the fine rig.
+	if _mantle>=0:
+		var folded:bool=not cape28 and not riding
+		_rig.set_bone_pose_scale(_mantle,Vector3(.62,.9,1.) if folded else Vector3.ONE)
+		var pitch:=.16 if cape28 else (.59 if riding else .53)
+		_rig.set_bone_pose_rotation(_mantle,Quaternion(Vector3.RIGHT,pitch+.08*speed+.028*sway))
+	if _hem>=0:_rig.set_bone_pose_rotation(_hem,Quaternion(Vector3.RIGHT,.51+.17*speed+.04*sway))
+	if cape28:cape28.update(self,dt,speed,riding,sway)
 	# Free both hands, retaining item IDs and the original attachments.
 	for joint in [_sword,_shield]:
 		if joint>=0:_rig.set_bone_pose_scale(joint,Vector3.ONE*.0001)
@@ -958,18 +1031,41 @@ func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.) -> 
 		contact.visible=riding
 		contact.scale=Vector3(1.37,1.,2.05)
 
-func _reach_handle(tag:String,side:float,target:Vector3):
+# Solve the elbow and the wrist together. In the imported animation the
+# hand socket can be nearly perpendicular to the wheel (especially on the
+# staff track). Its origin is also 23 mm inside the palm, off the arm axis.
+func _reach_handle(tag:String,side:float,target:Vector3,tangent:Vector3):
 	var shoulder:=_rig.find_bone("upperarm"+tag)
 	var elbow:=_rig.find_bone("lowerarm"+tag)
-	if shoulder<0 or elbow<0:return
+	var wrist:=_rig.find_bone("wrist"+tag)
+	var hand:=_rig.find_bone("hand"+tag)
+	var socket:=_rig.find_bone("handslot"+tag)
+	if mini(shoulder,mini(elbow,mini(wrist,mini(hand,socket))))<0:return
 	var upper:=_rig.get_bone_global_pose(shoulder)
-	var fore:=_rig.get_bone_global_pose(elbow)
-	var a:=.307
-	var b:=.352
-	var arm:=upper.origin.direction_to(target)
-	var d:=clampf(upper.origin.distance_to(target),.12,a+b-.001)
-	var projection:=(a*a+d*d-b*b)/(2.*d)
-	var pole:=Vector3(side*.48,-1.,-.12).slide(arm).normalized()
-	var mid:=upper.origin+arm*projection+pole*sqrt(maxf(0.,a*a-projection*projection))
-	_set_orientation(shoulder,Basis(Quaternion(upper.basis.y.normalized(),upper.origin.direction_to(mid)))*upper.basis)
-	_set_orientation(elbow,Basis(Quaternion(fore.basis.y.normalized(),mid.direction_to(target)))*fore.basis)
+	var root:=upper.origin
+	var a:=_rig.get_bone_rest(elbow).origin.length()
+	var b:=_rig.get_bone_rest(wrist).origin.length()
+	var palm:=_rig.get_bone_rest(hand).origin+_rig.get_bone_rest(socket).origin
+	var axis:=side*tangent
+	var direction:=root.direction_to(target)
+	var hinge:=Vector3(.48*side,-1.,-.12)
+	var frame:=Basis.IDENTITY
+	var mid:=Vector3.ZERO
+	var goal:=target
+	# One correction for the change in wrist pitch as the elbow swings out.
+	for pass_id in 2:
+		var advance:=direction.slide(axis).normalized()
+		frame=Basis(axis,advance,axis.cross(advance))
+		goal=target-frame*palm
+		var arm:=root.direction_to(goal)
+		var d:=clampf(root.distance_to(goal),absf(a-b)+.0001,a+b-.0001)
+		var projection:=(a*a+d*d-b*b)/(2.*d)
+		mid=root+arm*projection+hinge.slide(arm).normalized()*sqrt(maxf(0.,a*a-projection*projection))
+		direction=mid.direction_to(goal)
+	var reach:=root.direction_to(mid)
+	_set_orientation(shoulder,Basis(Quaternion(upper.basis.y.normalized(),reach))*upper.basis)
+	var roll:=axis.slide(direction).normalized()
+	_set_orientation(elbow,Basis(roll,direction,roll.cross(direction)))
+	_set_orientation(wrist,frame)
+	_rig.set_bone_pose_rotation(hand,Quaternion.IDENTITY)
+	_rig.set_bone_pose_rotation(socket,_rig.get_bone_rest(socket).basis.get_rotation_quaternion())

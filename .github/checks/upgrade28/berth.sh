@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Run with Godot 4.8 and a checkout of feature/drumir-0.28 at 3ab5265.
+# Godot 4.8 and a checkout of dev5 (3ab5265) or dev6 (9d3e5be).
 set -euo pipefail
 new=$(cd "$(dirname "$0")/../../.." && pwd)
-old=$(cd "${1:?expected source directory of 0.28.0-dev5}" && pwd)
-grep -Fxq 'config/version="0.28.0-dev5"' "$old/drumir-src/project.godot"
+old=$(cd "${1:?expected source directory of 0.28 dev5 or dev6}" && pwd)
+grep -Eq '^config/version="0\.28\.0-dev[56]"$' "$old/drumir-src/project.godot"
+previous=$(sed -n 's/^config\/version="0\.28\.0-\(dev[56]\)"$/\1/p' "$old/drumir-src/project.godot")
 grep -Eq '^config/version="0\.28\.' "$new/drumir-src/project.godot"
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
@@ -20,15 +21,15 @@ run_godot() {
   fi
 }
 # Separate projects, one real user directory, three independent processes.
-for version in dev5 dev6; do
+for version in "$previous" dev7; do
   source_dir=$new
-  if [[ "$version" == dev5 ]]; then source_dir=$old; fi
+  if [[ "$version" == "$previous" ]]; then source_dir=$old; fi
   cp -R "$source_dir/drumir-src" "$stage/$version"
   run_godot "$stage/$version" "import-$version" --import
 done
-for phase in dev5 dev6 restart; do
-  project=dev6
-  if [[ "$phase" == dev5 ]]; then project=dev5; fi
+for phase in "$previous" dev7 restart; do
+  project=dev7
+  if [[ "$phase" == "$previous" ]]; then project=dev5; fi
   run_godot "$stage/$project" "$phase" --script "$new/.github/checks/upgrade28/berth.gd" -- "$phase"
   grep -E "^BERTH_UPGRADE $phase .* failures \\[\\]" "$stage/$phase.log"
 done

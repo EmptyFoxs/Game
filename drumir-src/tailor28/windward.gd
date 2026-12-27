@@ -13,6 +13,7 @@ var bends:=PackedVector3Array()
 var speeds:=PackedVector3Array()
 var thread:ShaderMaterial
 var tier:=-1
+var gathered:=false
 var exposure:=Vector3.ZERO # water held in wool, snow cover, fresh rain
 var wind:=Vector3.ZERO
 
@@ -67,6 +68,8 @@ static func _unlined(mesh:ArrayMesh,skin:Skin)->ArrayMesh:
 				ids.append(f[k+1])
 				ids.append(f[k+2])
 			a[Mesh.ARRAY_INDEX]=ids
+		elif surf in ["Leather","Plate"]:
+			preload("res://tailor28/grip.gd").unglove(a,skin,surf)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 		out.surface_set_name(i,surf)
 		out.surface_set_material(i,mesh.surface_get_material(i))
@@ -195,11 +198,27 @@ func fit(a,level:int):
 	thread.set_shader_parameter("close_up",level==3)
 	palette(a)
 
+func _gather(aboard:bool):
+	if aboard==gathered:return
+	gathered=aboard
+	# Keep the yoke pinned and draw both edges into folds towards the
+	# narrow stern. Hitch up the trailing section clear of the lamps.
+	for col in COLS:
+		for r in range(1,ROWS):
+			var k:=col*ROWS+r
+			var p:=rig.get_bone_rest(k).origin
+			if aboard:
+				p.x+=(1.-col)*.067
+				if r>=2:p.y*=.84
+			rig.set_bone_pose_position(k,p)
+
 # Damped hinges, integrated at a bounded step even after an OS pause.
 # Lower hinges are softer. The outers lag independently on turns.
-func update(a,dt:float,mount_speed:=0.):
+func update(a,dt:float,mount_speed:=0.,riding:=false,helm:=0.):
 	rig.transform=a._rig.get_bone_global_pose(a._mantle)
-	if dt<=0.:return
+	var aboard:bool=a._seated and not riding
+	_gather(aboard)
+	if dt<=0. and not a._seated:return
 	var stride:float=TAU*a._stride_phase
 	var turn:float=clampf(a._turn+a._pivot,-1.,1.)
 	var pace:float=clampf(a._speed*.215,0.,1.)
@@ -210,6 +229,13 @@ func update(a,dt:float,mount_speed:=0.):
 	var lift:float=.47*pace+.47*roll+.15*strike+.07*absf(sway)+.11*a._pitch
 	if a._seated:lift=.47+.2*clampf(mount_speed,0.,1.)
 	var drag:float=-turn*.34+strike*(a._progress-.5)*.8+hit*.21+sway*.074
+	# Steering, not the stale yaw from the last footfall, drives the
+	# lag of the hem. The rider's sway includes trot as well as banking.
+	if a._seated:
+		drag=helm*mount_speed*(-.16 if aboard else .21)
+		if aboard:
+			lift+=.15
+			pace=mount_speed
 	# Water weighs down the hem and damps oscillation. Keep enough clearance
 	# for the saddle. The skeleton basis includes the animated shoulder tilt.
 	var weight:=minf(1.,exposure.x+.48*exposure.y)
@@ -222,8 +248,8 @@ func update(a,dt:float,mount_speed:=0.):
 	lift*=1.-weight*(.11 if a._seated else .24)
 	drag*=1.-.19*weight
 	var flutter:=(.018+.027*pace)*(1.-.52*weight)+.034*wind.length()
-	var elapsed:=minf(dt,.1)
-	var steps:=ceili(elapsed*90.)
+	var elapsed:=clampf(dt,0.,.1)
+	var steps:=maxi(1,ceili(elapsed*90.))
 	var h:=elapsed/steps
 	for col in COLS:
 		var side:=col-1.
@@ -237,6 +263,9 @@ func update(a,dt:float,mount_speed:=0.):
 				goal.x+=maxf(-.017,headwind*.113)+.041*absf(crosswind)
 				goal.z+=crosswind*(.067+.012*r)
 				goal.y+=crosswind*(.045-.024*side)
+			if aboard:
+				goal.y*=.31
+				goal.z*=.47
 			if a._state=="dead":goal=Vector3.ZERO
 			var stiffness:=(246.-35.*r)*(1.-.24*weight)
 			var damping:=(23.-3.*r)*(1.+.21*weight)
@@ -245,6 +274,16 @@ func update(a,dt:float,mount_speed:=0.):
 			for i in steps:
 				v+=((goal-p)*stiffness-damping*v)*h
 				p+=v*h
+			# A unilateral contact at the back of the seat also holds on
+			# the first frame, before the springs advance in a static preview.
+			if a._seated:
+				var stop:float=(.246 if aboard else .205)-r*.052
+				if p.x<stop:
+					p.x=stop
+					v.x=maxf(0.,v.x)
+				if aboard:
+					p.y=clampf(p.y,-.021,.021)
+					p.z=clampf(p.z,-.035,.035)
 			p.x=clampf(p.x,-.054,.30)
 			p.z=clampf(p.z,-.21,.21)
 			bends[k]=p

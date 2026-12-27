@@ -10,11 +10,12 @@ func _initialize():
 func run():
 	var stage:=OS.get_environment("DRUMIR_QA_BERTH")
 	var phase:=OS.get_cmdline_user_args()[0]
+	var previous:=phase in ["dev5","dev6"]
 	if stage.is_empty() or not OS.get_user_data_dir().begins_with(stage+"/"):
 		quit(2)
 		return
 	var prior:=ConfigFile.new()
-	if phase!="dev5" and prior.load(PROFILE)!=OK:
+	if not previous and prior.load(PROFILE)!=OK:
 		quit(3)
 		return
 	root.size=Vector2i(1280,720)
@@ -29,8 +30,8 @@ func run():
 	await process_frame
 	verify(g.save_path==PROFILE and g.profiles.selected==0,"normal save slot")
 	var port=a.pier
-	if phase=="dev5":
-		verify(not g.has_save and g.page=="create","empty roster before dev5")
+	if previous:
+		verify(not g.has_save and g.page=="create","empty roster at first launch")
 		g.draft.preset()
 		g.draft.hero_name="Грета"
 		g.command("enter")
@@ -66,7 +67,7 @@ func run():
 	journey_root=w.root
 	steer(WAY[-1])
 	verify(w.sail() and w.sea.boat.visible and switches==1,"launch again by touch")
-	if phase!="dev5":verify(not w.sea.wake.track.is_empty(),"new foam after launch")
+	if not previous:verify(not w.sea.wake.track.is_empty(),"new foam after launch")
 	g.save_game()
 	journey_root=null
 	await finish()

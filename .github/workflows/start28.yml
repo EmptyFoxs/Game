@@ -11,6 +11,9 @@ on:
       - '.github/tests/drumir/*28.gd'
       - 'drumir-src/wild/**'
       - 'drumir-src/mounts/**'
+      - 'drumir-src/actors/**'
+      - 'drumir-src/tailor28/**'
+      - 'drumir-src/sculpt24/**'
   workflow_dispatch:
 
 permissions:
@@ -43,6 +46,13 @@ jobs:
           persist-credentials: false
           ref: 3ab5265e4ef043deafc90118796261f68343feb8
           path: baseline5
+          sparse-checkout: |
+            drumir-src
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 9d3e5bee55426c56d8873bfb3ece2271943f546c
+          path: baseline6
           sparse-checkout: |
             drumir-src
       - uses: actions/setup-java@v6
@@ -93,12 +103,13 @@ jobs:
 
       - name: Проверить переход на новую кампанию в Godot
         run: bash .github/checks/upgrade28/run.sh prior
-      - name: Проверить рейс из dev5 и обратную высадку в dev6
+      - name: Проверить рейсы из dev5 и dev6 и обратную высадку в dev7
         shell: bash
         run: |
           set -euo pipefail
           bash .github/checks/upgrade28/berth.sh baseline5
-          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28; do
+          bash .github/checks/upgrade28/berth.sh baseline6
+          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait; do
             log="$RUNNER_TEMP/$scene.log"
             timeout 300 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/$scene.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi

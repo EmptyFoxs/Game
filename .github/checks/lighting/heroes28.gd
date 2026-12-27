@@ -27,6 +27,7 @@ func take(view:String,focus:Vector3,arm:Vector3):
 		if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
 	var env=g.camera.environment if g.camera.environment else g.get_world_3d().environment
 	print("PAIR28 ",key," ",JSON.stringify([str(g.camera.transform),g.camera.fov,g.sun.light_energy,str(g.sun.rotation),env.tonemap_exposure,env.tonemap_white,g.detail_quality(),g.display16.shadow_mode]))
+	framing(key,view)
 	check(g.hero.is_visible_in_tree() and g.hero._job==g.build.job and g.hero._race==g.build.race,"hero "+key)
 	check(g.hero.cape28!=null and g.detail_quality()==3 and g.display16.shadow_mode==2,"detail "+key)
 	if folder!="" and DisplayServer.get_name()!="headless":
@@ -36,7 +37,7 @@ func take(view:String,focus:Vector3,arm:Vector3):
 	count+=1
 
 func gates():
-	g.town.last_position=Vector2(18.,0.)
+	g.town.last_position=Vector2(18.,1.25)
 	for race in 3:
 		g.build.race=race
 		g.spawn_stage(0,true)
@@ -46,11 +47,11 @@ func gates():
 		check(g.in_city and g.town.can_stand(g.xz(g.hero.position),.36),"city gate")
 		for i in 48:g.hero.pose(DT,"idle",0.)
 		if race==0:
-			await take("gate",Vector3(.08,1.14,-.12),Vector3(1.71,.61,-4.52))
-			await take("grip",Vector3(.38,1.15,-.245),Vector3(1.09,.38,-.46))
+			await take("gate",Vector3(.08,1.19,-.12),Vector3(2.52,.78,-4.46))
+			await take("grip",Vector3(.38,1.15,-.245),Vector3(.95,.405,-.45))
 		else:
 			var height:float=g.hero.STATURE[race].y
-			await take("elf" if race==1 else "dwarf",Vector3(.013,1.515*height,-.10),Vector3(.62,.31,-2.27)*height)
+			await take("elf" if race==1 else "dwarf",Vector3(.013,1.515*height,-.10),Vector3(.97,.38,-2.19)*height)
 	g.build.race=0
 
 func strike():
@@ -59,15 +60,16 @@ func strike():
 	g.quest_taken=true
 	g.watch.elapsed=528.
 	g.spawn_stage(1)
-	g.hero.position=Vector3(0,0,6.65)
+	g.hero.position=Vector3(-.34,0,5.22)
 	g.tune_rendering()
-	g.begin_swing(Vector2.DOWN)
+	g.begin_swing(g.xz(g.hero.position).direction_to(g.xz(g.foes[0].node.position)))
 	for i in 36:
 		g.step(DT)
 		if g.phase>=.47:break
 	check(g.state=="attack" and g.combo==0 and g.phase>=.47 and g.phase<.54,"first attack")
 	print("STRIKE28 ",g.hero._loadout," ",g.phase," ",g.hero._clip," ",g.hero.blade_points())
-	await take("strike",Vector3(0,1.19,-.83),Vector3(3.93,1.05,-1.34))
+	if not g.cast:check(g.hero_hit.victims.has(g.foes[0].node),"enemy contact")
+	await take("strike",Vector3(0,1.19,-.91),Vector3(4.28,1.10,-.91))
 
 func helm():
 	var w=g.wild
@@ -81,7 +83,7 @@ func helm():
 		g.step(DT)
 	check(w.sail() and g.hero._seated and absf(w.sea.vessel.heel)>.02 and w.sea.wake.track.size()>=12,"banked turn")
 	print("HELM28 ",w.pos()," heel ",w.sea.vessel.heel," rows ",w.sea.wake.track.size())
-	await take("helm",Vector3(0,.79,.02),Vector3(3.06,1.52,-1.48))
+	await take("helm",Vector3(0,.91,.11),Vector3(3.32,1.62,-1.59))
 
 func run():
 	for job in 3:
@@ -112,3 +114,49 @@ func run():
 	check(count==18,"missing shots")
 	print("HEROES28 ",count," errors ",errors)
 	quit(int(errors>0))
+
+# The three wide views must include all posed meshes, including the crest,
+# cape and weapon tip. Use only indexed vertices: some original triangles
+# are deliberately removed when the high-detail garments are fitted.
+# Normalised 16:9 coordinates also work with the dummy headless viewport.
+func framing(key:String,view:String):
+	var projection:Transform3D=g.camera.global_transform.affine_inverse()
+	var lens:=Vector2(9./16.,-1.)*(.5/tan(deg_to_rad(g.camera.fov*.5)))
+	if view in ["elf","dwarf","grip"]:
+		var body:Skeleton3D=g.hero._rig
+		var socket:int=body.find_bone("handslot.r" if view=="grip" else "head")
+		var at:Vector3=projection*body.global_transform*body.get_bone_global_pose(socket).origin
+		var target:=Vector2(.5,.5)+lens*Vector2(at.x,at.y)/(-at.z)
+		check(at.z < -g.camera.near and Rect2(.17,.17,.66,.66).has_point(target),"close-up "+key)
+		return
+	var bounds:=Rect2(Vector2(.5,.5),Vector2.ZERO)
+	var points:=0
+	for item:MeshInstance3D in g.hero._parts:
+		if not item.skin or not item.is_visible_in_tree():continue
+		var rig:Skeleton3D=item.get_node(item.skeleton)
+		var binds:Array[Transform3D]=[]
+		for k in item.skin.get_bind_count():
+			var id:=item.skin.get_bind_bone(k)
+			if id<0:id=rig.find_bone(item.skin.get_bind_name(k))
+			binds.append(projection*rig.global_transform*rig.get_bone_global_pose(id)*item.skin.get_bind_pose(k))
+		for surface in item.mesh.get_surface_count():
+			var a:=item.mesh.surface_get_arrays(surface)
+			var vertices:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+			var bones:PackedInt32Array=a[Mesh.ARRAY_BONES]
+			var weights:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+			var seen:=PackedByteArray()
+			seen.resize(vertices.size())
+			for i:int in a[Mesh.ARRAY_INDEX]:
+				if seen[i]:continue
+				seen[i]=1
+				var p:=Vector3.ZERO
+				for j in 4:
+					var w:=weights[i*4+j]
+					if w>0.:p+=binds[bones[i*4+j]]*vertices[i]*w
+				if p.z >= -g.camera.near:
+					check(false,"near clipping "+key)
+					return
+				bounds=bounds.expand(Vector2(.5,.5)+lens*Vector2(p.x,p.y)/(-p.z))
+				points+=1
+	print("FRAME28 ",key," ",points," points ",bounds)
+	check(points>1000 and Rect2(.01,.01,.98,.98).encloses(bounds),"full silhouette "+key)

@@ -383,7 +383,7 @@ func update_portrait():
 	var axis:float=hud.creator.portrait_axis(viewport_w)/viewport_w
 	# Keep the preview at a fixed scale as it turns. Only pan when the
 	# weapon would go beyond the left margin or under the creation card.
-	var dist:=(6.12 if draft.job==1 else 5.94)*maxf(1.,.45/maxf(.1,axis*ratio))
+	var dist:=(6.34 if draft.job==1 else 5.94)*maxf(1.,.45/maxf(.1,axis*ratio))
 	var depth:=Vector2(dist,.72).length()
 	var half_width:=tan(deg_to_rad(camera.fov*.5))*ratio
 	var shift:float=(1.-2.*axis)*depth*half_width
