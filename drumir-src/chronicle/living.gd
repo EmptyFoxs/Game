@@ -15,6 +15,7 @@ func trail_id(t)->int:
 	return (lead-1)*2+t.choice(1) if lead>0 and t.choice(1)>=0 else -1
 
 func answer(t,i:int,option:int)->Array:
+	if t.name27.covers(i):return t.name27.answer(t,i,option)
 	if i==1 and lead>0 and new_path(i):return TRAILS[(lead-1)*2+option]
 	if i==24 and t.house.owner>0 and option==1:return ["К новому адресу","escort",t.house.address()]
 	if i==25 and t.house.owner>0 and option==0:

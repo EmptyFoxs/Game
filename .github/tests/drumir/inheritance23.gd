@@ -139,5 +139,27 @@ func run():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
 	g.queue_free()
 	await process_frame
+	assert_name27()
 	print("INHERIT23 ",checks," checks, ",histories.size()," conditional histories, ",failures," failures")
 	quit(1 if failures else 0)
+
+
+func assert_name27():
+	for decision in [1,3]:
+		var save:=ConfigFile.new()
+		save.set_value("path","quest",36)
+		save.set_value("chronicle","ending",decision)
+		save.set_value("chronicle","ford25_route",1 if decision==1 else 0)
+		save.set_value("chronicle","ford25_bell",1 if decision==1 else 0)
+		save.set_value("chronicle","name27_proof",127)
+		save.set_value("chronicle","name27_signed_name",true)
+		save.set_value("chronicle","name27_called",4 if decision==1 else 0)
+		save.set_value("chronicle","name27_heard",4 if decision==1 else 0)
+		save.set_value("chronicle","name27_charter",decision)
+		var restored=load("res://chronicle/trail.gd").new()
+		restored.read_save(save)
+		check(restored.ending()==decision and restored.name27.charter==decision,"restored council")
+		check(restored.name27.city(restored)[3]==(decision==1),"different charter in city after transfer")
+		var output:=ConfigFile.new()
+		restored.write(output)
+		check(output.get_value("chronicle","name27_heard")==restored.name27.heard,"charter witnesses saved")

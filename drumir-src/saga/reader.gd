@@ -376,6 +376,7 @@ func draw(h,saga):
 	h.draw_leather(Rect2(p+Vector2(16,8),Vector2(1248,704)),.045)
 	h.rim(Rect2(p+Vector2(16,8),Vector2(1248,704)),13,h.BRASS,Color("473b2b"))
 	h.button("saga_close","К игре",p+Vector2(1115,60),250)
+	h.button("links27_open","Кампания ↔ сага",p+Vector2(883,60),197,false,57)
 	match saga.view:
 		"chapter","diary":_chapter(h,saga,p)
 		"ending","confirm":_ending(h,saga,p)

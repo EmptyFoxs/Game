@@ -114,6 +114,12 @@ func start():
 					if mission<=22:game.command("house26_a")
 					game.command("house26_"+("b" if mission<=22 or (mission+job)%2!=0 else "a"))
 					actions+=1
+				if game.page==t.name27.PAGE:
+					if mission==34 and not "empty" in OS.get_cmdline_user_args():
+						for i in 7:game.command("name27_call%d"%i)
+					game.command("name27_inspect")
+					game.command("name27_"+("a" if (mission+job)%2==0 else "b"))
+					if mission==35:game.command("name27_signed")
 				if game.page=="trail_case":game.command("trail_decide"+str((mission+job)%2))
 				tick+=1
 				if tick%240==0:await process_frame
@@ -137,7 +143,10 @@ func start():
 			quit(1)
 			return
 		game.command("trail_claim")
-		if game.page=="trail_council":game.command("trail_verdict"+str(job))
+		if game.page=="trail_council":
+			var options:Array=t.name27.council_modes(t)
+			game.command("trail_verdict"+str(1 if 1 in options else options[0]))
+			print("CHARTER ",t.name27.charter," witnesses ",t.name27.heard," · ",t.name27.agreement(t))
 		print("%02d  %-25s  %6.2f s  total %7.2f s  hp %d  kills %3d  split "%[mission+1,t.Story.JOURNEYS[mission].name,(frames-initial)*HZ,frames*HZ,game.hp,t.kills],splits)
 		await process_frame
 	print("Seconds by phase, hostile ",fighting*HZ," traverse ",moving*HZ," transition ",transitions*HZ," total without transitions ",(moving+fighting)*HZ)

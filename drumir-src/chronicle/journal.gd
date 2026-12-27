@@ -37,7 +37,9 @@ func draw(h):
 		_lines(h,epilogue.slice(2),c+Vector2(0,-45),882,24)
 		fit(h,epilogue[1],c+Vector2(0,75),22,882,TEAL,h.BODY)
 		if t.imprint.lamp.custody:fit(h,t.imprint.widow(),c+Vector2(0,114),21,882,h.IVORY,h.BODY)
-		h.button("trail_back","К решениям",c+Vector2(0,178),286,true,64)
+		if t.name27.signed_name:fit(h,t.name27.agreement(t),c+Vector2(0,151),19,884,TEAL,h.BODY)
+		h.button("trail_back","К решениям",c+Vector2(-175,203),265,false,59)
+		if t.name27.charter>=0:h.button("trail_return27","В город пешком",c+Vector2(175,203),286,true,59)
 	elif g.page=="trail_case":
 		_encounter(h,c)
 	elif g.page=="trail_memories":
@@ -208,6 +210,8 @@ func _conclusion(h, c: Vector2, complete: bool):
 		lines=t.living.wrap_up(t,lines)
 	if not complete and not t.house.result(t.index).is_empty():lines=t.house.result(t.index)
 	if not complete and t.index==19 and t.ford.bell>0:lines=t.ford.outcome()
+	if not complete and t.index==35 and t.name27.signed_name:
+		lines=["«Меня зовут Ива». Она закончила рисунок сама.","На воротах ждут вести о том, кто теперь отвечает за стену."]
 	if not complete and t.index==15 and t.imprint.entry:
 		lines=["Из лат Эрда выпала береста. На ней дорога в Зелёный лес.",t.imprint.result(t,15)]
 	if complete and t.route==0 and t.ending()>=0:
@@ -295,6 +299,7 @@ func _memories(h,c:Vector2):
 	for i in range(1,4):
 		if t.progress(i)==4:helpers.append(["","Лодочник ускоряет спутников","Кузнец сокращает охрану","Тень помогает у засова"][i])
 	if not helpers.is_empty():fit(h,"    ·    ".join(helpers),c+Vector2(0,203),20,width-75.,h.GOLD,h.BODY)
+	h.button("links27_open","Карта саги",c+Vector2(0,315),232,false,52)
 	if page>0:h.button("trail_older","Раньше",c+Vector2(-348,261),183,false,60)
 	if page+1<pages:h.button("trail_newer","Дальше",c+Vector2(348,261),183,false,60)
 	if t.progress(0)==36:
@@ -308,12 +313,14 @@ func _council(h,c:Vector2):
 	_frame(h,Rect2(c-Vector2(width*.5,318),Vector2(width,636)))
 	h.words("Совет Ясного города",c+Vector2(0,-267),44,h.IVORY,h.TITLE)
 	h.words("Ива вернула себе имя. Кто будет держать стену?",c+Vector2(0,-212),23,h.GOLD)
+	var choices:Array=t.name27.council_modes(t)
 	for i in 4:
 		var line:Array=Story.ENDINGS[i]
 		var at:=c+Vector2(0,-136+i*99)
-		h.button("trail_verdict"+str(i),line[0],at+Vector2(-width*.5+183,0),284,false,76)
+		if i in choices:h.button("trail_verdict"+str(i),line[0],at+Vector2(-width*.5+183,0),284,false,76)
+		else:h.words(line[0]+" · нет свидетеля",at+Vector2(-width*.5+183,0),19,DIM)
 		var center:=at+Vector2(157,-15)
 		fit(h,line[1],center,21,width-388.,h.IVORY,h.BODY)
 		fit(h,"Ворота   +%d прочности"%t.WALL_BONUS[i]+("    ·    Ещё один союзник" if i==2 else ""),center+Vector2(0,34),18,width-388.,TEAL,h.BODY)
-	h.words("Решение окончательное",c+Vector2(-160,261),19,DIM)
+	h.words("В зале ждут %d"%t.name27.called_count(t) if t.name27.signed_name else "Решение окончательное",c+Vector2(-160,261),19,DIM)
 	h.button("trail_back","Обдумать",c+Vector2(134,261),246,false,59)

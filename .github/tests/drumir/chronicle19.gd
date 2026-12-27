@@ -44,7 +44,8 @@ func stage(answer:int):
 	if script_step=="fork":check(t.kind==t.living.answer(t,t.index,1 if t.index==21 else answer)[1],"personal route")
 	if script_step=="echo":
 		var echo:Array=t.Story.ECHOES[t.index]
-		check(t.kind==echo[answer+1][0],"old decision changed stage")
+		var expected:String="trace" if t.index==30 and t.ford.bell==2 and start==0 else echo[answer+1][0]
+		check(t.kind==expected,"old decision changed stage")
 	if t.kind in t.QUIET:
 		calm+=1
 		check(g.foes.is_empty() and t.traps.is_empty() and t.cleared,"hazard in quiet stage")
@@ -107,6 +108,16 @@ func stage(answer:int):
 			check(t.choice(t.index)==(1 if t.index==21 else answer) and t.step==start+1,"house answer")
 			visited+=1
 			return
+		if t.name27.covers(t.index):
+			check(g.page==t.name27.PAGE,"name hearing")
+			if t.index==34:
+				for n in 7:g.command("name27_call%d"%n)
+			g.command("name27_inspect")
+			g.command("name27_"+("a" if answer==0 else "b"))
+			if t.index==35:g.command("name27_signed")
+			check(t.choice(t.index)==answer and t.step==start+1,"name answer committed")
+			visited+=1
+			return
 		check(g.page=="trail_case","case")
 		if t.index==0 and answer==0:
 			await screen("case",["trail_decide0","trail_decide1","trail_back"])
@@ -153,7 +164,11 @@ func stage(answer:int):
 func ending(choice:int):
 	g.command("trail_claim")
 	check(g.page=="trail_council" and t.ending()==-1,"council required")
-	await screen("council",["trail_verdict0","trail_verdict1","trail_verdict2","trail_verdict3","trail_back"])
+	var possible:Array=t.name27.council_modes(t)
+	var commands:=["trail_back"]
+	for mode in possible:commands.append("trail_verdict%d"%mode)
+	await screen("council",commands)
+	if not choice in possible:choice=possible[0]
 	t.back()
 	check(g.page=="trail_reward" and t.reward,"council back")
 	g.command("trail_claim")
@@ -211,7 +226,7 @@ func book(answer:int):
 	check(imported!=null,"export transfer")
 	var clone=t.get_script().new()
 	clone.read_save(data if imported==null else imported)
-	check(clone.overall()==48 and clone.ending()==answer,"restore ending")
+	check(clone.overall()==48 and clone.ending()==t.ending(),"restore ending")
 	for i in 48:check(clone.choice(i)==(1 if i==21 else answer),"restore answer")
 
 func legacy():

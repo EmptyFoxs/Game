@@ -32,6 +32,8 @@ func route_name(i:int)->String:
 	return "Цена имени" if i==0 else Story.REGIONS[i+8]
 
 var voyage=preload("res://journeys23/voyage.gd").new()
+var name27=preload("res://name27/story.gd").new()
+var links27=preload("res://name27/atlas.gd").new()
 var house=preload("res://house26/house.gd").new()
 var ford=preload("res://ford25/ford.gd").new()
 var imprint=preload("res://imprint24/story.gd").new()
@@ -115,6 +117,7 @@ func fresh():
 	imprint.fresh()
 	ford.fresh()
 	house.fresh()
+	name27.fresh()
 	voyage.fresh()
 	cinema.fresh()
 	speech.stop()
@@ -179,6 +182,7 @@ func read_save(cfg:ConfigFile):
 	imprint.read_save(cfg)
 	ford.read_save(cfg)
 	house.read_save(cfg)
+	name27.read_save(cfg)
 	voyage.read_save(cfg)
 	cinema.read_save(cfg)
 	restore(clampi(cfg.get_value("chronicle","route",0),0,3))
@@ -192,6 +196,7 @@ func write(cfg:ConfigFile):
 	imprint.write(cfg)
 	ford.write(cfg)
 	house.write(cfg)
+	name27.write(cfg)
 	voyage.write(cfg)
 	cinema.write(cfg)
 	company.write(cfg)
@@ -240,6 +245,8 @@ func back():
 		"trail_film23":cinema.skip(self)
 		"trail_imprint24","trail_archive24":imprint.back(self)
 		"trail_ford25":g.panel("trail_notes23" if ford.archive else "")
+		"trail_name27":g.panel("")
+		"trail_links27":g.panel(links27.previous)
 		"trail_house26":g.panel("trail_notes23" if house.archive else "")
 		"trail_voyage":voyage.back(self)
 		"trail_dub23":speech.back(self)
@@ -271,11 +278,13 @@ func meeting():
 		imprint.enter(self,index)
 	elif index in [16,17,18,19]:ford.enter(self)
 	elif house.covers(index):house.enter(self)
+	elif name27.covers(index):name27.enter(self)
 	else:
 		if index<12:voices.enter(self)
 		g.panel("trail_case")
 
 func command(cmd:String)->bool:
+	if name27.command(self,cmd) or links27.command(self,cmd):return true
 	if house.command(self,cmd):return true
 	if ford.command(self,cmd):return true
 	if imprint.command(self,cmd):return true
@@ -317,12 +326,26 @@ func command(cmd:String)->bool:
 				memory_page=clampi(memory_page+(-1 if cmd=="trail_older" else 1),0,maxi(0,decisions.size()-1)/4)
 		"trail_epilogue":
 			if g.page=="trail_memories" and verdict>=0:g.panel("trail_epilogue")
+		"trail_return27":
+			if g.page=="trail_epilogue" and name27.charter>=0:
+				if g.wild.active:
+					g.panel("")
+					g.wild.navigate(g.wild.center(0),true)
+					g.wild.auto_interact="v0_3"
+				elif g.locals.active:
+					g.panel("")
+					if g.locals.sites.has("exit"):g.locals.walk(g.locals.sites.exit.pos,"exit")
+				elif g.in_city:
+					g.panel("")
+					g.town.visit("herald")
+				else:g.note("Выйди к воротам после привала.")
 		"trail_council":
 			if g.page in ["trail_final","trail_memories"] and progress(0)==36 and verdict<0:
 				council_return=g.page
 				g.panel("trail_council")
 		"trail_verdict0","trail_verdict1","trail_verdict2","trail_verdict3":
 			if g.page=="trail_council" and verdict<0:
+				if not name27.confirm(self,cmd.right(1).to_int()):return true
 				if council_return=="trail_reward" and index==35 and reward:
 					verdict=cmd.right(1).to_int()
 					g.panel("trail_reward")
@@ -424,6 +447,12 @@ func seal(play_final:=true):
 	g.panel("trail_lock")
 
 func draw(h):
+	if g.page=="trail_links27":
+		links27.draw(self,h)
+		return
+	if g.page==name27.PAGE:
+		name27.draw(self,h)
+		return
 	if g.page==house.PAGE:
 		house.draw(self,h)
 		return
@@ -473,6 +502,8 @@ func objective(key:String,at:Vector2):
 	points.append({"at":at,"model":marker(key,at,points.size()),"used":false})
 
 func echo() -> Array:
+	if index==30 and name27.signed_name==false and ford.bell==2 and step==0:
+		return ["trace","Сверяй зарубки у сухой колеи. На настиле сняли колокол."]
 	var row:Array=Story.ECHOES.get(index,[])
 	if row.is_empty():return []
 	var answer:=choice(row[0])
@@ -870,6 +901,7 @@ func draw_task(h,y:int):
 		if kind=="meet" and index in [12,13,14,15]:action=imprint.NAMES[index-12]
 		if kind=="meet" and index in [16,17,18,19]:action=ford.NAMES[index-16]
 		if kind=="meet" and house.covers(index):action=house.NAMES[index-house.FIRST]
+		if kind=="meet" and name27.covers(index):action=name27.NAMES[index-name27.FIRST]
 		if kind=="craft":action="Срезать узел"
 		if kind in living.DEVICES:action=LABEL[kind]
 		h.button("trail_use",action,h.size*.5+Vector2(0,93),304,true,60)

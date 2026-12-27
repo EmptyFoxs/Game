@@ -117,7 +117,35 @@ func _dress(w,i:int):
 		witness.rotation.y=.6
 		_piece(root,witness.position+Vector3(-.72,1.2,0),Vector3(.072,2.4,.072),Color("473b30"))
 		_piece(root,witness.position+Vector3(-1.,2.,0),Vector3(.64,.75,.05),[Color("8ce8ce"),Color("e7a74f"),Color("65b7ef"),Color("b884ce")][end])
+	if g.in_city and g.trail.name27.charter>=0:_charter(g,base)
 	if g.wild.active:_motion(w,i)
+
+func _charter(g,base:Vector2):
+	var tale:Array=g.trail.name27.city(g.trail)
+	if tale.is_empty():return
+	var scene:=Node3D.new()
+	scene.name="NewCharter"
+	scene.set_meta("contract",tale[0])
+	root.add_child(scene)
+	scene.position=g.floor_pos(base+Vector2(1.65,2.5))
+	var joined:bool=tale[3]
+	var color:=Color("80bfa3") if joined else Color("d29868")
+	_piece(scene,Vector3(0,.55,0),Vector3(1.36,1.1,.22),Color("564033"))
+	_piece(scene,Vector3(0,1.04,.15),Vector3(1.18,.35,.055),color)
+	_piece(scene,Vector3(.75,.23,.52),Vector3(1.2,.13,.33),Color("79573b"))
+	var speaker=_actor(g,base+Vector2(1.85,1.57),tale[2])
+	speaker.name="CharterKeeper"
+	speaker.rotation.y=1.24
+	if joined:
+		var second=_actor(g,base+Vector2(2.68,2.37),"guard")
+		second.name="CharterWitness"
+		second.rotation.y=-.78
+		_piece(scene,Vector3(0,1.56,0),Vector3(.98,.52,.06),color)
+	else:
+		for x in [-.85,.85]:
+			_piece(scene,Vector3(x,.8,-.44),Vector3(.12,1.6,.12),Color("544338"))
+			_piece(scene,Vector3(x,1.52,-.4),Vector3(.18,.19,.16),color,true)
+
 
 func tick(w,dt:float):
 	var g=w.g
