@@ -7,7 +7,7 @@
 | Срез на 27 декабря 2026 года | Состояние |
 |---|---|
 | Тег `drumir-0.27.0` | Стабильная 0.27.0, Android `versionCode=35`. Это база обновления для 0.28. |
-| `feature/drumir-0.28` | Первая 0.28.0-dev1, код 36. Экспорт и галерея настроены на рабочую ветку. |
+| `feature/drumir-0.28` | Вторая сборка 0.28.0-dev2, код 36. Экспорт и галерея настроены на рабочую ветку. |
 | Публикация и эмулятор | Пока собраны для 0.27 и перехода 0.26 → 0.27. Браузерный сценарий `web27.yml` слушает ветку 0.27. |
 
 Проверь `git status -sb`, `git rev-parse HEAD` и `git ls-remote origin 'refs/heads/main' 'refs/heads/feature/drumir-*' 'refs/tags/drumir-*'`. Если работа уже начата, продолжай с её актуальной вершины. Включи изменения предыдущей версии до финальных проверок. Не затирай несохранённую работу и не передвигай опубликованные теги.
@@ -23,19 +23,20 @@ qa=$(mktemp -d)
 export XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_CACHE_HOME="$qa/cache"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
 godot --headless --path drumir-src --import
-for suite in save profiles inheritance23 name27 touch16 tailor28 foe28 biome28 wander28; do
+for suite in save profiles inheritance23 name27 touch16 tailor28 foe28 biome28 dub23 voices23 visitors28 mantle28 tracks28 wander28; do
   timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
     --script "$PWD/.github/tests/drumir/$suite.gd"
 done
 bash .github/checks/upgrade28/run.sh "${OLD_GAME:?Укажи каталог исходников 0.27.0}"
 ```
 
-Это короткий прогон для 0.28. До выпуска выполни и полный цикл из задания `build` в [drumir.yml](.github/workflows/drumir.yml), включая новые наборы. Проверь коды выхода и сообщения `SCRIPT ERROR`, `SHADER ERROR`, `ERROR:`, `FAIL`. При расширении сюжета дополни [inheritance23.gd](.github/tests/drumir/inheritance23.gd). Отдельно проверь обе развязки совета после перезапуска, путь до фонаря и оба выбора без повторной награды. Перенос двух профилей между исходниками не проверяет установку APK.
+Это короткий прогон для 0.28. До выпуска выполни и полный цикл из задания `build` в [drumir.yml](.github/workflows/drumir.yml), включая новые наборы. Проверь коды выхода и сообщения `SCRIPT ERROR`, `SHADER ERROR`, `ERROR:`, `FAIL`. При расширении сюжета дополни [inheritance23.gd](.github/tests/drumir/inheritance23.gd). Отдельно проверь обе развязки совета после перезапуска, путь до фонаря и все четыре исхода без повторной награды. Перенос двух профилей между исходниками не проверяет установку APK.
 
 ## 3. Экспортировать один кандидат
 
 1. Для стабильной сборки согласуй числовую версию без суффикса в `drumir-src/project.godot`, `drumir-src/export_presets.cfg`, `.github/checks/tts23.py` и `.github/workflows/living23.yml`. Код должен быть выше предыдущего опубликованного. Проверь фильтр ветки, имя артефакта и проверку версии в манифесте. До упаковки оставь прежние размеры, суммы и списки частей.
 2. Зафиксируй SHA исходников. Проверь изменения экспортного сценария. Запусти [living23.yml](.github/workflows/living23.yml) на рабочей ветке. Он экспортирует Web и неподписанный Android, добавляет видимость службы речи и выравнивает APK.
+   Для dev2 скрипт `.github/checks/wander28/web.py` в отдельном временном каталоге формирует чистые части Web из текущего `index.pck` и использует загрузчик 0.27. При смене версии сверь ожидаемую версию в этом скрипте и исходную версию загрузчика. В тесте `.github/tests/drumir/web.py` укажи `--route 28`, чтобы открыть «В пути» и вернуться через правую кнопку карты.
 3. Проверь успешное завершение, репозиторий, ветку, SHA, идентификаторы запуска и артефакта, SHA-256 архива из Actions. В отдельном каталоге вне Git разрешены только `unsigned.apk`, `index.pck`, `apksigner.jar` и список `SHA256SUMS` с этими тремя именами. Проверь список и выполни в каталоге `sha256sum --check SHA256SUMS`. Сверь JAR с доверенным Android SDK перед исполнением. При истёкшем артефакте повтори экспорт из проверенной ревизии.
 
 ## 4. Подписать локально
@@ -72,7 +73,7 @@ python3 .github/checks/drumir-pack.py --apk "$out/game.apk" --pck "$out/index.pc
 ```bash
 mkdir -p "${qa:?Задай отдельный каталог для снимков}"
 node --test .github/tests/drumir/download.mjs
-for route in 0 4; do
+for route in 0 28; do
   python3 .github/tests/drumir/web.py drumir "$qa/web-$route" --size 640x360 --route "$route" --timeout 150
 done
 ```
