@@ -2,7 +2,7 @@ name: Друмир · Проверка освещения
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/drumir-0.24']
+    branches: [main, 'feature/drumir-0.24', 'feature/drumir-0.28']
     paths:
       - 'drumir-src/**'
       - '.github/checks/lighting/lighting22.gd'
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [land, city, dungeon, depth, rooms0, rooms1, rooms2, rooms3]
+        kind: ${{ fromJSON(github.ref == 'refs/heads/feature/drumir-0.28' && '["sky28"]' || '["land","city","dungeon","depth","rooms0","rooms1","rooms2","rooms3","sky28"]') }}
     env:
       LIGHTING_KIND: ${{ matrix.kind }}
       LIBGL_ALWAYS_SOFTWARE: "1"

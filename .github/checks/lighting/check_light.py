@@ -5,9 +5,13 @@ import numpy as np
 from PIL import Image
 where=Path(os.environ['LIGHTING_OUT'])
 category=os.environ['LIGHTING_KIND']
-expected={'city':72,'land':72,'dungeon':41,'depth':76,**{'rooms'+str(k):63 for k in range(4)}}[category]
+expected={'sky28':126,'city':72,'land':72,'dungeon':41,'depth':76,**{'rooms'+str(k):63 for k in range(4)}}[category]
 files=sorted(where.glob('*_0.png'))
 assert len(files)==expected,(len(files),expected)
+if category=='sky28':
+    views=[f"biome{i:02d}" for i in range(12)]+['pier','bank']
+    labels={f'{view}_{hour}_s{shadow}' for view in views for hour in ('day','night','weather') for shadow in range(3)}
+    assert labels=={f.stem[:-2] for f in files}
 def values(path):
     with Image.open(path) as pic:
         pix=np.asarray(pic.convert('RGB'),dtype=np.float32)
@@ -29,6 +33,13 @@ for f in files:
     stats.append(series)
     print('ZONE22',name,' '.join(','.join(f'{v:.3f}' for v in s) for s in series))
 d=np.stack(stats)
+if category=='sky28':
+    indexed={path.stem[:-2]:row for path,row in zip(files,d)}
+    for view in views:
+        for shadow in range(3):
+            day=indexed[f'{view}_day_s{shadow}']
+            night=indexed[f'{view}_night_s{shadow}']
+            assert (night[:,0]<day[:,0]).all(),f'{view} s{shadow}: check night brightness'
 for j,metric in enumerate(['mean','white','bright','shadow','local','std']):
     for q in (1,2,3):
         a=d[:,q,j]; diff=a-d[:,0,j]

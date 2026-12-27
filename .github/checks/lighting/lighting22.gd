@@ -15,14 +15,17 @@ func _initialize():
 	OS.set_environment("ECHO_QA","1")
 	go.call_deferred()
 
-func photograph(label:String):
+func photograph(label:String,shadows:=2,climate=null):
 	for q in [0,1,2,3]:
 		game.quality=q
-		game.display16.shadow_mode=2
+		game.display16.shadow_mode=shadows
 		game.tune_rendering()
+		if climate:
+			climate._forecast(0.,true)
+			climate._follow()
 		await process_frame
 		var fx=game.display16.lighting
-		check(game.sun.shadow_enabled,"sun "+label)
+		check(game.sun.shadow_enabled==(shadows>0) and game.display16.effective_shadows()==shadows,"sun "+label)
 		check(fx.post.visible==(q>0) and fx.last==q,"pass "+label)
 		check(game.hero._parts[0].has_meta("court_original")== (q>0),"hero "+label)
 		if folder!="":
@@ -42,6 +45,61 @@ func inspect_view(label:String,hour:=12):
 	await photograph(label+"_%02d"%hour)
 	game.quality=0
 	game.tune_rendering()
+
+# Pick a clear and a wet sample from each region's own climate. The marsh
+# always gets rain, the glacier only snow and the volcanic canyon stays dry.
+func sample(zone:int,wet:bool)->float:
+	var clock:=0.
+	var best:=-INF
+	for t in 480:
+		var fall:Vector2=game.wild.climate._weather(t,zone)
+		var value:float=(fall.x+fall.y)*(1. if wet else -1.)
+		if value>best:
+			best=value
+			clock=float(t)
+	return clock
+
+func weather_views():
+	var w=game.wild
+	for r in 14:
+		seed(612+r)
+		var bridge:=r==13
+		var name:="biome%02d"%r
+		var target:Vector3
+		var offset:=Vector3(6.,8.15,10.5)
+		if bridge:
+			name="bank"
+			game.quest_taken=true
+			game.spawn_stage(1)
+			target=Vector3(3.46,.44,2.3)
+			offset=Vector3(3.25,2.34,4.6)
+		else:
+			if r==12:
+				name="pier"
+				w.enter(Vector2(-239.4,11.1))
+				target=Vector3(-245.65,.29,17.17)
+				offset=Vector3(-2.55,2.98,5.7)
+			else:
+				w.enter(w.center(r)+Vector2(3.,9.))
+				check(w.biome(w.region(w.pos()))==r,"biome "+name)
+				target=game.hero.position+Vector3(0.,.7,-1.7)
+		game.camera.position=target+offset
+		game.camera.look_at(target)
+		var climate=game.bridge28 if bridge else w.climate
+		for n in 3:
+			if bridge:
+				game.watch.elapsed=[528.,248.,1008.][n]-w.travel_time
+			else:
+				w.travel_time=sample(w.biome(w.region(w.pos())),n==2)
+				game.watch.elapsed=fposmod((248. if n==1 else 48.)-w.travel_time,480.)
+			game.watch.tick(.001)
+			check(game.watch.night()==(n==1),"clock "+name)
+			for shadows in 3:
+				var key:="%s_%s_s%d"%[name,["day","night","weather"][n],shadows]
+				await photograph(key,shadows,climate)
+			print("SKY28 ",name," ",n," rain ",climate._rain," snow ",climate._snow," energy ",game.sun.light_energy)
+		game.quality=0
+		game.tune_rendering()
 
 func go():
 	seed(78)
@@ -81,6 +139,7 @@ func go():
 	d.reset()
 	game.quality=0
 	game.tune_rendering()
+	if group=="sky28":await weather_views()
 	for env in ["city","dungeon","land"]:
 		if group!="" and group!=env:continue
 		for r in 36:
@@ -111,14 +170,15 @@ func go():
 		var p:Vector3=game.hero.position+Vector3(0.,.7,-1.7)
 		game.camera.position=p+Vector3(6.,8.15,10.5)
 		game.camera.look_at(p)
-		await photograph("bridge_12")
+		game.watch.elapsed=528.-game.wild.travel_time
+		await photograph("bridge_12",2,game.bridge28)
 		for t in [6,12,18,22]:
 			game.watch.elapsed=fposmod(t*20.-192.-game.wild.travel_time,480.)
 			game.watch.tick(.001)
 			var edge:=Vector3(3.46,.44,2.3)
 			game.camera.position=edge+Vector3(3.25,2.34,4.6)
 			game.camera.look_at(edge)
-			await photograph("bank_%02d"%t)
+			await photograph("bank_%02d"%t,2,game.bridge28)
 	if group.begins_with("rooms"):
 		var start:=int(group.substr(5))*9
 		for r in range(start,start+9):
