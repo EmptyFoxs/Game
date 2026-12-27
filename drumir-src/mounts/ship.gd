@@ -15,6 +15,7 @@ const SEAT=Vector3(0,.53,.27)
 var boat:Node3D
 var helm:MeshInstance3D
 var sweeps:=[]
+var deck_edge:=PackedVector3Array()
 var flags:=[]
 var hull:=0
 var rank:=0
@@ -44,6 +45,8 @@ func _hull():
 	var wood:=Color("8b4930") if hull<2 else Color("53302b")
 	var x:float=BEAM[hull]
 	var len:float=LENGTH[hull]
+	deck_edge.clear()
+	for i in 10:deck_edge.append(_at(i/9.,1,.51))
 	for side in [-1,1]:
 		for i in 18:
 			var a:float=i/9.-1.
@@ -61,7 +64,16 @@ func _hull():
 			var p2:=_at(b,side,.51)
 			var axis1:=Vector3(0,p1.y,p1.z)
 			var axis2:=Vector3(0,p2.y,p2.z)
-			form.quad(axis1,p1,p2,axis2,Color("946445") if i%2 else Color("ad8058"),Vector3.UP)
+			# Bevel the boards into their tarred seams and pick out the
+			# ends. All three bands share the existing planking surface.
+			var seam:=p1.lerp(p2,.052)
+			var mid:=axis1.lerp(axis2,.052)
+			var plank:=Color("a66c42") if i%2 else Color("b67d53")
+			form.quad(axis1,p1,seam,mid,Color("593a2b"),Vector3.UP)
+			var end1:=seam.lerp(mid,.24)
+			var end2:=p2.lerp(axis2,.24)
+			form.quad(mid,end1,end2,axis2,plank,Vector3.UP)
+			form.quad(end1,seam,p2,end2,plank.darkened(.17),Vector3.UP)
 			if i%2==0 and i>1 and i<17:
 				var head:=p1.lerp(axis1,.18)
 				form.rod(head,head+Vector3.UP*.024,.022,.018,BRASS,5)
@@ -179,8 +191,11 @@ func build(parent:Node3D,kind:int,tier:int):
 	for side in [-1,1]:
 		var left:=Vector3(side,0.,0.)
 		form.rod(left*-.29,left*.84,.026,.031,Color("b77b46"))
-		form.block(left*.98,Vector3(.42,.046,.136),FLEET[hull])
-		form.block(left*1.158,Vector3(.065,.049,.142),GOLD)
+		form.rod(left*-.31,left*-.14,.033,.029,LEATHER)
+		form.rod(left*-.06,left*.06,.038,.038,BRASS)
+		# A tapered shoulder and brass shoe replace the rectangular blade.
+		form.profile([left*.76,left*.88,left*1.10,left*1.15],[.026,.026,.022,.022],[.029,.068,.087,.083],FLEET[hull],8)
+		form.profile([left*1.15,left*1.178,left*1.19],[.023,.022,.016],[.084,.077,.052],GOLD,8)
 		var blade:MeshInstance3D=form.place(boat,"Oar")
 		blade.position=Vector3(side*BEAM[hull],.435+hull*.055,-.26)
 		sweeps.append(blade)
@@ -227,7 +242,7 @@ func motion(dt:float,running:bool,pos:=Vector2.ZERO,forward:=Vector2.UP,storm:=0
 	var width:float=BEAM[hull]*.94
 	var bow:=_level(pos+forward*reach,storm)
 	var stern:=_level(pos-forward*reach,storm)
-	var right:=forward.orthogonal()
+	var right:=Vector2(-forward.y,forward.x)
 	var starboard:=_level(pos+right*width,storm)
 	var port:=_level(pos-right*width,storm)
 	var heave:float=(bow+stern+starboard+port)*.25
@@ -246,4 +261,10 @@ func motion(dt:float,running:bool,pos:=Vector2.ZERO,forward:=Vector2.UP,storm:=0
 	if canvas:
 		canvas.set_shader_parameter("wind",.7*force+.3*storm)
 		canvas.set_shader_parameter("helm",steering)
-	return Transform3D(Basis.from_euler(Vector3(pitch,0,roll)),Vector3.UP*heave)
+	var tilt:=Basis.from_euler(Vector3(pitch,0,roll))
+	# Deck vertices are symmetric about X and Z. Project the lowest of
+	# each quartet. The seam vertices are linear interpolations. Keep a
+	# small dry margin above the highest coastal shelf, even at full heel.
+	var down:=Vector3(-absf(tilt.x.y),tilt.y.y,-absf(tilt.z.y))
+	for edge in deck_edge:heave=maxf(heave,-.042-down.dot(edge))
+	return Transform3D(tilt,Vector3.UP*heave)

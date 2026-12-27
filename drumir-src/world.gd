@@ -50,6 +50,7 @@ var saved_gift := -1
 var muted := false
 var shadows := true
 var sun := DirectionalLight3D.new()
+var rim:=DirectionalLight3D.new()
 var elapsed := 0.0
 var hp := max_hp
 var potions := 3
@@ -89,6 +90,7 @@ var touchpad=preload("res://input/touchpad.gd").new()
 var assist=preload("res://convenience/assist.gd").new()
 var world26=preload("res://house26/world.gd").new()
 var watch=preload("res://watch/watch.gd").new()
+var bridge28=preload("res://wild/climate.gd").new()
 var legacy20=preload("res://legacy20/book.gd").new()
 var bonds20=preload("res://bonds20/bonds.gd").new()
 var arms20=preload("res://arms20/legacy.gd").new()
@@ -436,7 +438,6 @@ func setup_lighting():
 	sun.directional_shadow_max_distance=[26.,40.,47.,54.][detail_quality()]
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
-	var rim:=DirectionalLight3D.new()
 	rim.light_color=Color("a5d4ee")
 	rim.light_energy=.21
 	rim.rotation_degrees=Vector3(-25,145,0)
@@ -681,6 +682,7 @@ func sync_lighting22(unit):
 		display16.lighting.apply(self,detail_quality(),display16.effective_shadows())
 
 func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
+	bridge28.stop()
 	watch.unload()
 	hunts14.unload()
 	locals.unload()
@@ -749,6 +751,7 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	camera_target=hero.position
 	hero.pose(.01,"idle",0)
 	for service in [expedition,retinue,elements,realm,relics]:service.enter()
+	if stage==1 and abbey.visible:bridge28.start_bridge(self)
 	sync_lighting22.call_deferred(hero)
 
 func panel(name:String):
@@ -2043,6 +2046,7 @@ func step(dt:float):
 	if not siege.active:politics.tick(dt)
 	if page!="":return
 	watch.tick(dt)
+	if stage==1 and abbey.visible:bridge28.update(dt)
 	for service in [expedition,realm,elements,relics,retinue,events17]:
 		service.step(dt)
 		if page!="" or hp<=0:return

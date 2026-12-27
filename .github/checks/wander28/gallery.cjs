@@ -6,6 +6,9 @@ const assert=require('node:assert/strict'), {execFileSync}=require('node:child_p
 const [before,after,target]=process.argv.slice(2);
 assert(target,'Usage: node gallery.cjs views28-before views28-after preview.html');
 const pairs=[
+ ['helm','Поворот','Круто на правый борт','Открой новый кадр целиком кнопкой «Стало». Проследи за пеной от кормы до конца дуги. Снаружи поворота гребень шире, а под вёслами расходятся круги.'],
+ ['moon','Ночной ход','Под холодным небом','В десять вечера свет на воде синеет. Лодка проходит тот же поворот. Сравни пену с тёмной полосой под бортом.'],
+ ['squall','Ливень','Ветер с запада','Снова полдень. Облака закрыли солнце, а на гребнях волн прибавилось пены. След за кормой держится на воде, даже когда лодка уже повернула.'],
  ['landing','Пристань','Три белые рубашки','Потяни границу влево. На месте пустого берега теперь мостки. Рассмотри мачту над водой. Издали Домна принимала эти рубашки за чаек.'],
  ['huts','Сетные Дворы','Дома под лодками','Здесь перевернули две старые лодки и накрыли ими избы. Во дворе сушат сети. Слева ищи столб с гнездом.'],
  ['village','Медный Лог','Дом с синей ставней','Потяни границу влево. На поляне, где раньше была только трава, стоит мастерская. Видишь колесо у правой стены? Присмотрись, куда уходит цепь.'],
@@ -57,7 +60,17 @@ const walk=[
  ['clamps','33 · Штыри','Если выбрал медную рыбу, под рукой будут штыри. Удары по краям держат доски. Оставь средний штырь для петли.'],
  ['float','34 · Трос','Сюда можно приплыть и без подсказок Домны. Проведи золотую стрелку вверх между камнями. Ошибка вернёт сходню на исходную позицию.'],
  ['sleeves','35 · Четвёртая рубашка','Лёнька поднимает ещё одну рубашку. На рукаве Нина вышила его имя. На берегу теперь можно сосчитать все четыре рубашки.'],
- ['siblings','36 · Две ласточки','При другом ответе на следующее утро дети обменяются резными птицами. Чтобы первой заметить лодку, Нина забралась на катушку.']
+ ['siblings','36 · Две ласточки','При другом ответе на следующее утро дети обменяются резными птицами. Чтобы первой заметить лодку, Нина забралась на катушку.'],
+ ['piles','37 · Вода у свай','Полдень в Сетных Дворах. По расходящимся полосам пены можно прочитать направление течения.'],
+ ['midnight','38 · Десять вечера','Те же мостки после заката. В темноте течение видно по светлым завиткам у дерева.'],
+ ['drizzle','39 · Под дождём','Дождь разбивает ровную кромку воды. На мелком месте волна рассыпается на пузырьки.'],
+ ['simple','40 · Ретро','Крутой поворот на лёгком режиме графики. Игра реже рассчитывает изгибы следа и рисует меньше брызг. Тени здесь оставлены включёнными.'],
+ ['coast','41 · Вёсла подняты','Прошло четыре десятых секунды с остановки. Отделившаяся пена ещё отмечает поворот.'],
+ ['still','42 · На волне','Через 1,7 секунды след растаял. Лодка продолжает покачиваться на месте.'],
+ ['cutter','43 · Шлюп «Бриз»','Парус и оснастка выше, палуба шире. Волна касается обшивки ниже сиденья рулевого.'],
+ ['dragon','44 · Драккар «Змей»','На длинном корпусе хорошо виден разворот. Внешнее весло проходит большую дугу.'],
+ ['banknight','45 · Правый берег ночью','Камера стоит там же, что в сравнении «Переправа». У фонарей тёплый свет, а у воды видны тени.'],
+ ['bankrain','46 · Ливень у моста','Правый берег в полдень под дождём. Рассмотри край моста и камни рядом с фонарём.']
 ];
 function metrics(dir,expected){
  const lines=fs.readFileSync(path.join(dir,'metrics.txt'),'utf8').trim().split(/\r?\n/);
@@ -78,8 +91,8 @@ function frame(dir,key) {
  assert.equal(execFileSync('identify',['-format','%wx%h',file]).toString(),'1152x648');
  return 'data:image/webp;base64,'+convert(file,'-quality','90','webp:-').toString('base64');
 }
-function glare(dir) {
- const rgb=convert(path.join(dir,'bank.webp'),'-depth','8','rgb:-');
+function glare(dir,key) {
+ const rgb=convert(path.join(dir,key+'.webp'),'-depth','8','rgb:-');
  assert.equal(rgb.length,1152*648*3);
  let n=0;
  for(let i=0;i<rgb.length;i+=3) if(2126*rgb[i]+7152*rgb[i+1]+722*rgb[i+2]>2350000)n++;
@@ -92,14 +105,24 @@ const shots=pairs.map(([key,label,title,tip])=>{
  const [dc,tris]=old.cost[key], [newDc,newTris]=current.cost[key];
  const human=n=>n.toLocaleString('ru-RU');
  const cost='«'+title+'». Вызовы отрисовки '+dc+' → '+newDc+'. Примитивы '+human(tris)+' → '+human(newTris)+'.'+
-  (key==='bank'?' Доля пикселей с яркостью выше 235 из 255 на исходных кадрах '+glare(before)+' → '+glare(after)+'.':'');
+  (['bank','helm','moon','squall','landing'].includes(key)?' Доля пикселей с яркостью выше 235 из 255 на исходных кадрах '+glare(before,key)+' → '+glare(after,key)+'.':'');
  return {title,tip,cost,before:frame(before,key),after:frame(after,key)};
 });
+for(const key of ['bank','banknight','bankrain','piles','midnight','drizzle','helm','squall','moon','coast','still','cutter','dragon','simple']){
+ const hot=glare(after,key);
+ console.log('Light28',key,hot);
+ assert(parseFloat(hot.replace(',','.'))<0.5,'Check highlights in '+key);
+}
+for(const keys of [['bank','banknight','bankrain'],['piles','midnight','drizzle'],['helm','moon','squall']]){
+ const [day,night,rain]=keys.map(k=>current.pairs[k]);
+ assert(day[2]>night[2] && day[2]>rain[2],'Weather was not applied');
+ for(const other of [night,rain])for(const i of [0,1,4,5,6,7])assert.equal(day[i],other[i],keys.join(' '));
+}
 const slots={...shots[0]};
 delete shots[0].before;delete shots[0].after;
 slots.buttons=pairs.map(([,label],i)=>'<button aria-pressed="'+(i===0)+'">'+label+'</button>').join('\n');
 slots.shots=JSON.stringify(shots).replaceAll('<','\\u003c');
-slots.trail=walk.map(([key,title,body])=>(key==='lenka'?'<h2 id="pier">Сетные Дворы · Четвёртая рубашка</h2>':key==='room'?'<h2 id="log">Медный Лог</h2>':key==='sand'?'<h2>Погода и следы</h2>':key==='bowls'?'<h2 id="spring">Письмо за водопадом</h2>':'')+'<figure><img src="'+frame(after,key)+'" alt="'+title.slice(5)+'" width="1152" height="648" loading="lazy"><figcaption><h3>'+title+'</h3><p>'+body+'</p></figcaption></figure>').join('\n');
+slots.trail=walk.map(([key,title,body])=>(key==='piles'?'<h2 id="water">По воде · От пристани до переправы</h2>':key==='lenka'?'<h2 id="pier">Сетные Дворы · Четвёртая рубашка</h2>':key==='room'?'<h2 id="log">Медный Лог</h2>':key==='sand'?'<h2>Погода и следы</h2>':key==='bowls'?'<h2 id="spring">Письмо за водопадом</h2>':'')+'<figure><img src="'+frame(after,key)+'" alt="'+title.slice(5)+'" width="1152" height="648" loading="lazy"><figcaption><h3>'+title+'</h3><p>'+body+'</p></figcaption></figure>').join('\n');
 const doc=fs.readFileSync(path.join(__dirname,'gallery.html'),'utf8').replace(/@@(\w+)@@/g,(_,k)=>{assert(slots[k]);return slots[k]});
 fs.writeFileSync(target,doc);
 console.log('Verified '+pairs.length+' pairs, '+walk.length+' views, bytes',fs.statSync(target).size,shots.at(-1).cost);

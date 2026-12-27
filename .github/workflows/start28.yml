@@ -7,6 +7,10 @@ on:
       - '.github/checks/drumir-android.py'
       - '.github/checks/upgrade28/migrate28.gd'
       - '.github/checks/upgrade28/run.sh'
+      - '.github/checks/upgrade28/berth.*'
+      - '.github/tests/drumir/*28.gd'
+      - 'drumir-src/wild/**'
+      - 'drumir-src/mounts/**'
   workflow_dispatch:
 
 permissions:
@@ -34,6 +38,13 @@ jobs:
           sparse-checkout: |
             drumir-src
             .github/checks
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 3ab5265e4ef043deafc90118796261f68343feb8
+          path: baseline5
+          sparse-checkout: |
+            drumir-src
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -82,6 +93,16 @@ jobs:
 
       - name: Проверить переход на новую кампанию в Godot
         run: bash .github/checks/upgrade28/run.sh prior
+      - name: Проверить рейс из dev5 и обратную высадку в dev6
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/checks/upgrade28/berth.sh baseline5
+          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28; do
+            log="$RUNNER_TEMP/$scene.log"
+            timeout 300 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/$scene.gd" 2>&1 | tee "$log"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
+          done
       - name: Собрать два APK для одного эмулятора без ключа издателя
         shell: bash
         run: |

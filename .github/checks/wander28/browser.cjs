@@ -70,7 +70,7 @@ async function inspect(browser, name, width, height, mobile) {
     await page.goto(pathToFileURL(path.resolve(html)).href, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     assert.equal(await page.evaluate(() => navigator.onLine), false);
-    assert.equal(await buttons.count(), 14);
+    assert.equal(await buttons.count(), 17);
     assert.equal(await slider.getAttribute('type'), 'range');
     assert.equal(await slider.evaluate(input => Number(input.min || 0)), 0);
     assert.equal(await slider.evaluate(input => Number(input.max || 100)), 100);
@@ -90,7 +90,7 @@ async function inspect(browser, name, width, height, mobile) {
 
     const names = new Set();
     const seen = new Set();
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 17; i++) {
       await press(buttons.nth(i));
       const subject = (await page.locator('#subject').innerText()).trim();
       assert(subject && !names.has(subject), name + ' repeated or missing heading at scene ' + (i + 1));
@@ -105,12 +105,14 @@ async function inspect(browser, name, width, height, mobile) {
     assert.equal(await page.locator('#spring').count(), 1);
     assert.equal(await page.locator('#log').count(), 1);
     assert.equal(await page.locator('#pier').count(), 1);
-    assert.equal(await trail.count(), 36);
-    for (let i = 0; i < 36; i++) await trail.nth(i).scrollIntoViewIfNeeded();
-    await frames(trail, 36);
+    assert.equal(await page.locator('#water').count(), 1);
+    assert.equal(await page.evaluate(() => location.hash), '#water');
+    assert.equal(await trail.count(), 46);
+    for (let i = 0; i < 46; i++) await trail.nth(i).scrollIntoViewIfNeeded();
+    await frames(trail, 46);
     await checkLayout();
     assert.deepEqual(errors, [], name + ' browser errors');
-    console.log(name, width + 'x' + height, 'offline: 14 pairs, 36 trail images, slider and presets OK');
+    console.log(name, width + 'x' + height, 'offline: 17 pairs, 46 trail images, slider and presets OK');
   } finally {
     await context.close();
   }

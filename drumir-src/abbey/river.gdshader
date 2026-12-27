@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 
 uniform int craft24=0;
+uniform vec2 bridge_weather=vec2(0.); // night, rainfall
 uniform sampler2D shore_map : repeat_disable, filter_linear;
 uniform sampler2D noise_map : repeat_enable, filter_linear_mipmap;
 
@@ -36,6 +37,8 @@ void fragment() {
 
 	// Broad swells and fine cross-ripples bend the reflected sky independently.
 	vec2 slope = vec2(stream + ripple * 0.66, chop + cross_wave * 0.85) * (0.55 + 0.21 * wake);
+	// Rain breaks the smooth reflection before it reaches the mill.
+	slope += bridge_weather.y * vec2(cross_wave, ripple) * .28;
 	slope = clamp(slope + swell, vec2(-0.62), vec2(0.62));
 	vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 	NORMAL = mat3(VIEW_MATRIX) * n;
@@ -52,6 +55,7 @@ void fragment() {
 	vec3 storm = mix(vec3(0.65, 0.76, 0.82), vec3(0.23, 0.35, 0.43), smoothstep(0.1, 0.85, reflection.y));
 	float glint = pow(max(dot(reflection, vec3(-0.508, 0.479, -0.716)), 0.0), 65.0);
 	vec3 light = storm * (fresnel + 0.21 * glint) * sky;
+	light *= mix(vec3(1.),vec3(.19,.32,.51),bridge_weather.x)*(1.-.42*bridge_weather.y);
 	vec2 torch = (abs(river + reflection.xz * (4.60 / max(0.20, reflection.y))) - vec2((river.x > 0.0 ? 4.85 : 3.85), 5.31)) * vec2(0.87, 1.06);
 	float flare = 1.0 / (1.0 + 3.8 * dot(torch, torch));
 	light += vec3(0.35, 0.20, 0.08) * flare * flare;
@@ -80,8 +84,19 @@ void fragment() {
 		base*=.87+.13*smoothstep(.086,.28,shore.r);
 		if(craft24==3)base*=1.+.05*sin(river.y*17.+4.*ripple+TIME*1.81);
 	}
+	if(craft24>1 && bridge_weather.y>.016){
+		// Stagger impacts in world space. Rings drift downstream while
+		// expanding. The existing moving noise breaks up each rim.
+		vec2 cell=river*2.3;
+		float seed=fract(dot(floor(cell),vec2(.38197,.75488)));
+		float age=fract(TIME*1.86+seed*8.37);
+		vec2 drop=fract(cell)-vec2(.36+.25*age,.39+.22*seed);
+		float dist=abs(length(drop)-age*.31+.021*ripple);
+		float ring=(1.-smoothstep(.011,.062,dist))*(1.-age);
+		base=mix(base,vec3(.44,.59,.64),ring*bridge_weather.y*.53);
+	}
 	ALBEDO = OUTPUT_IS_SRGB ? base : pow(base, vec3(2.2));
 	EMISSION = OUTPUT_IS_SRGB ? glow : pow(glow, vec3(2.2));
-	ROUGHNESS = mix(0.205 + wake * 0.08, 0.76, foam);
+	ROUGHNESS = mix(0.205 + wake * 0.08 + .14*bridge_weather.y, 0.76, foam);
 	SPECULAR = mix(0.24, 0.16, foam);
 }

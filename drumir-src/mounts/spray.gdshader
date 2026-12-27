@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 
 uniform float clock;
+uniform bool retro=false;
+uniform vec3 sea_light=vec3(1.);
 varying float height;
 varying float alpha;
 varying float age;
@@ -20,7 +22,7 @@ void vertex() {
         float s=(.125+.69*sqrt(t))*step(.01,power);
         point.xz+=UV*s;
         alpha=power*INSTANCE_CUSTOM.w*(1.-smoothstep(.0,.78,t));
-    } else {
+    } else if(!retro) {
         // Six particles leave the blade at slightly different speeds.
         // Project world-space parabolas into camera-facing droplets.
         float n=fract(seed+.618*i);
@@ -38,14 +40,15 @@ void vertex() {
 
 void fragment() {
     float r=length(UV);
+    vec3 tint=OUTPUT_IS_SRGB?sqrt(sea_light):sea_light;
     if(height<.5) {
         float wave=r+.027*sin(UV.y*13.+age*7.)+.039*cos(UV.x*12.);
         float rim=1.-smoothstep(.013,.085,abs(wave-.86));
         float lace=1.-smoothstep(.01,.062,abs(wave-.54));
         ALPHA=alpha*(rim+.43*lace)*.84;
-        ALBEDO=vec3(.62,.89,.97);
+        ALBEDO=vec3(.59,.85,.92)*tint;
     } else {
         ALPHA=alpha*(1.-smoothstep(.45,1.,r));
-        ALBEDO=vec3(.87,.99,1.);
+        ALBEDO=vec3(.81,.92,.96)*tint;
     }
 }

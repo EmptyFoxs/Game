@@ -13,7 +13,8 @@ func _initialize():
 
 func take(id:String,center:Vector3,offset:Vector3,ui:=false):
 	if not ui:
-		g.watch.elapsed=fposmod(240.-192.-g.wild.travel_time,480.)
+		g.watch.elapsed=528. if g.stage==1 and not g.wild.active else fposmod(240.-192.-g.wild.travel_time,480.)
+		if "bridge28" in g and g.stage==1 and not g.wild.active:g.bridge28._forecast(0.,true)
 		g.watch.tick(.001)
 		if g.wild.active:g.wild.climate._forecast(0.,true)
 		g.camera.position=center+offset
@@ -338,6 +339,115 @@ func fishing_story(route:int):
 	else:await take("siblings",Vector3.ZERO,Vector3.ZERO,true)
 	g.command("wander28_back")
 
+# Use a uniform heading profile in both checkouts. Only the inputs are
+# prescribed. The actual helmsman, ship, water and effects run at 60 Hz.
+func sea_clock(origin:Vector2,rain:bool)->float:
+	var w=g.wild
+	var zone:int=w.biome(w.region(origin))
+	for t in range(2,480):
+		var wet:float=w.climate._weather(t,zone).x
+		if (wet>.74 if rain else wet<.001):return float(t)
+	push_error("No weather window at "+str(origin))
+	bad+=1
+	return 0.
+
+func frame_at(id:String,center:Vector3,offset:Vector3):
+	g.camera.position=center+offset
+	g.camera.look_at(center)
+	g.tune_rendering()
+	await take(id,center,offset,true)
+
+func crossing():
+	for t in [528.,248.,1008.]:
+		if t!=528. and not "bridge28" in g:continue
+		g.watch.elapsed=t-g.wild.travel_time
+		g.watch.tick(.001)
+		if "bridge28" in g:
+			g.bridge28._forecast(0.,true)
+			g.bridge28._follow()
+		var id:String={528.:"bank",248.:"banknight",1008.:"bankrain"}[t]
+		await frame_at(id,Vector3(3.46,.44,2.3),Vector3(3.25,2.34,4.6))
+	g.watch.elapsed=48.
+
+func voyage(id:String,kind:int,night:=false,rain:=false):
+	var w=g.wild
+	var start:=Vector2(-278.,21.2)
+	var pos:=start
+	var dt:=1./60.
+	g.stable.levels[3+kind]=0
+	g.stable.ship=kind
+	var age:=92.*dt
+	w.travel_time=sea_clock(start,rain)-age
+	g.watch.elapsed=fposmod((248. if night else 48.)-w.travel_time-age+.001,480.)
+	w.enter(start)
+	w.places.set_focus(Vector2(10000.,10000.))
+	var heading:=Vector2.UP
+	for i in 92:
+		w.travel_time+=dt
+		heading=Vector2.UP.rotated(maxf(i-60,0.)*.044)
+		pos+=heading*.12
+		g.hero.position=Vector3(pos.x,0.,pos.y)
+		g.aim(g.hero,heading)
+		g.state="run"
+		w.sea.update(g,pos,true,dt)
+		if w.data.land(pos):
+			push_error("Capture crossed land")
+			bad+=1
+			return
+	w.climate._forecast(0.,true)
+	w.climate._follow()
+	print("SEA28 ",id," ",pos," ",g.watch.clock()," rain ",w.climate._rain)
+	if rain!=(w.climate._rain>.74) or night!=g.watch.night():
+		bad+=1
+		push_error("Wrong weather "+id)
+	var center:Vector3=g.hero.position+Vector3(-.98,.44+kind*.22,1.22)
+	var offset:=Vector3(-2.5,6.54,-6.98)*(1.+kind*.096)
+	await frame_at(id,center,offset)
+	if id!="helm" or not "wander" in w:return
+	g.state="idle"
+	for i in 102:
+		w.travel_time+=dt
+		w.sea.update(g,pos,true,dt)
+		if i==23:await frame_at("coast",center,offset)
+	if w.sea.wake.visible or w.sea.spray.multimesh.visible_instance_count!=0:
+		push_error("Wake while drifting")
+		bad+=1
+	await frame_at("still",center,offset)
+
+func sea_views():
+	var w=g.wild
+	g.hud.get_parent().hide()
+	await voyage("helm",0)
+	await voyage("moon",0,true)
+	await voyage("squall",0,false,true)
+	if "wander" in w:
+		await voyage("cutter",1)
+		await voyage("dragon",2)
+		g.quality=0
+		g.tune_rendering()
+		await voyage("simple",0)
+		g.quality=mode
+		g.tune_rendering()
+		g.stable.ship=0
+		g.hero.hide()
+		var base:=Vector2(-239.4,11.1)
+		for n in 3:
+			w.travel_time=sea_clock(base,n==2)
+			g.watch.elapsed=fposmod((248. if n==1 else 48.)-w.travel_time,480.)
+			w.enter(base)
+			g.hero.hide()
+			w.places.set_focus(Vector2(10000.,10000.))
+			w.climate._forecast(0.,true)
+			w.climate._follow()
+			var key:String=["piles","midnight","drizzle"][n]
+			print("SEA28 ",key," ",g.watch.clock()," rain ",w.climate._rain)
+			await frame_at(key,Vector3(-245.65,.29,17.17),Vector3(-2.55,2.98,5.7))
+		g.hero.show()
+	g.stable.ship=0
+	w.travel_time=0.
+	g.watch.elapsed=48.
+	w.enter(Vector2(-239.4,11.1))
+
 func run():
 	seed(878)
 	g=load("res://world.tscn").instantiate()
@@ -358,6 +468,7 @@ func run():
 	g.display16.reset()
 	g.tune_rendering()
 	g.quest_taken=true
+	g.watch.elapsed=528.
 	g.spawn_stage(1)
 	g.hero.position=Vector3(0,0,6.65)
 	g.aim(g.hero,Vector2(.08,1.))
@@ -365,7 +476,7 @@ func run():
 	var center:Vector3=g.hero.position+Vector3.UP*1.1
 	await take("hero",center,Vector3(1.33,.32,4.32))
 	await take("cape",center,Vector3(-1.88,.52,-4.13))
-	await take("bank",Vector3(3.46,.44,2.3),Vector3(3.25,2.34,4.6))
+	await crossing()
 	g.spawn_stage(0)
 	for id in [0,2]:
 		var f=g.foes[id].node
@@ -387,6 +498,7 @@ func run():
 	await river_pair()
 	await log_pair()
 	await pier_pair()
+	await sea_views()
 	if "wander" in g.wild:
 		g.wild.enter(Vector2(-25.5,2.))
 		g.hud.get_parent().show()

@@ -5,9 +5,11 @@ uniform vec3 sea_light=vec3(1.);
 uniform vec3 glint=vec3(0.);
 uniform vec2 sunlight=vec2(-.42,.09);
 uniform float storm=0.;
+uniform highp vec2 pier_center;
 uniform int surface_detail=0;
 uniform vec3 solar_axis=vec3(.5,.7,.5);
-uniform vec4 keel=vec4(0.);
+uniform highp mat4 to_boat;
+uniform float thrust=0.;
 uniform vec2 hull_span=vec2(0.);
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying highp vec2 world_xz;
@@ -17,6 +19,30 @@ void vertex(){
     world_xz=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
     // Coastal shelves have negative UV.y; the open ocean is an ordinary plane.
     sand=UV.y<-.5 ? UV.x : 0.;
+}
+
+// Fold the two rows onto the nearest of the eight piles in pier_deck.gd.
+// The current flows towards +Z. The first wake dies beneath the deck
+// before the next pile starts. Neither streaming nor steering moves it.
+float pile_wash(vec2 dock, float wave, float ripple){
+    float post_x=dock.x<0. ? (dock.x< -2.015 ? -2.96 : -1.07) : (dock.x<1.805 ? 1.07 : 2.54);
+    vec2 rel=vec2(dock.x-post_x,dock.y<0. ? dock.y+.80 : dock.y-.80);
+    float radius=length(rel);
+    float collar=1.-smoothstep(.15,.30,radius+.042*ripple);
+    if(surface_detail==0){return .68*collar;}
+    float downstream=dock.y<0. ? 1.-smoothstep(.49,.80,rel.y) : 1.-smoothstep(1.48,2.92,rel.y);
+    float flank=smoothstep(-.18,.19,rel.y)*downstream;
+    float curl=sin(rel.y*7.-TIME*3.7+post_x*3.);
+    float cross_stream=abs(rel.x+.063*curl*flank+.055*wave);
+    float span=.144+max(rel.y,0.)*.175+.033*ripple;
+    float wake=(1.-smoothstep(.016,.124,abs(cross_stream-span)))*flank;
+    float eddies=0.;
+    if(surface_detail>=2){
+        // Alternating crests detach and fan out as they drift past each pile.
+        float arc=abs(fract((rel.y-cross_stream*.71)*1.86-TIME*.89+post_x+ripple*.19)-.5);
+        eddies=(1.-smoothstep(.023,.21,arc))*flank*(1.-smoothstep(.0,.27,abs(cross_stream-span*.69)));
+    }
+    return clamp(.82*collar+wake*(.49+.21*curl+.44*ripple)+.46*eddies,0.,1.);
 }
 
 void fragment(){
@@ -48,16 +74,37 @@ void fragment(){
     vec3 reflected=glint*mix(.08,1.,lane)*(.125+.74*sheen+.84*foam);
     reflected+=vec3(1.,.844,.621)*glimmer*lane*lane*sunlight.y;
     float sky=smoothstep(.03,.44,VIEW.y+slope.x*.75);
+    // Land coverage grows towards the bank. Drive the crests *into* it on
+    // all shores, including islands. At zero coverage this joins the open
+    // water exactly. Use only the noise already sampled above on every tier.
+    float froth=0.;
     if(sand>.001){
-        // Refraction, two broken wave fronts, and a wet-sand undertone.
-        float level=sand+wave*.18+chop*.16;
-        float shoals=smoothstep(.01,.6,level);
-        float lace=abs(fract(level*2.39-t*.27+ripple*.17)-.53);
-        float wash=(1.-smoothstep(.024,.141,lace))*smoothstep(.03,.44,level);
-        vec3 shallows=mix(vec3(.016,.35,.343),vec3(.181,.47,.357),deep*.83+wave*.35);
-        col=mix(col,shallows+vec3(.04,.18,.16)*outline,shoals);
-        col+=vec3(.53,.641,.58)*wash*(.51+chop)+vec3(.21,.41,.42)*smoothstep(.28,.62,level);
+        float level=sand+wave*.066+chop*.033+swell*.078;
+        float shelf=smoothstep(.0,.28,sand);
+        float beach=smoothstep(.17,.51,level);
+        vec3 shallows=mix(vec3(.012,.26,.262),vec3(.198,.477,.327),beach);
+        col=mix(col,shallows+vec3(.042,.132,.139)*(outline+wave+.31*deep),shelf*.82);
+        float run=fract(level*4.51-TIME*.328+ripple*.089);
+        float head=1.-smoothstep(.016,.126+.045*storm,abs(run-.78));
+        float bubbles=smoothstep(-.245,.151,chop+ripple*.69+storm*.077);
+        float breaker=head*(.58+.42*bubbles);
+        if(surface_detail>0){
+            // A broken, aerated sheet trails the bright edge. Water sinks
+            // back into the trough between waves, leaving thin marbling.
+            float trail=smoothstep(.18,.69,run)*(1.-smoothstep(.67,.82,run));
+            float swash=smoothstep(.37,.54,sand+.046*line+.07*wave);
+            float lace=1.-smoothstep(.035,.21,abs(chop+1.15*ripple+.35*wave));
+            breaker+=trail*(.16+.44*lace)*bubbles+swash*(.21+.51*lace);
+            col*=1.-.19*shelf*(1.-smoothstep(.0,.26,abs(run-.26)));
+        }
+        froth=smoothstep(.0,.16,sand)*min(.94,breaker);
     }
+    highp vec2 dock=p-pier_center;
+    if(abs(dock.x)<4. && abs(dock.y)<3.8){
+        froth=max(froth,pile_wash(dock,wave,ripple));
+    }
+    col=mix(col,vec3(.62,.798,.749),froth);
+    reflected*=1.-.86*froth;
     vec3 water=(col+sky*vec3(.027,.071,.104))*sea_light+reflected;
     if(surface_detail>0){
         // Reflect the sky about the local water normal in world space. A
@@ -84,19 +131,34 @@ void fragment(){
         }
         vec3 ambient=mix(col*sea_light,skyColor,min(.67,fresnel+.07));
         water=ambient+reflected*.38+vec3(1.,.80,.57)*spec*sunlight.y;
-        float peak=max(max(water.r,water.g),water.b);
-        float high=max(peak-.51,0.);
-        water*=1.-high*(1.-1./(1.+high*3.5))/max(peak,.0001);
     }
+    // Limit reflected glints on Retro as well. Keep dark tones unchanged.
+    float peak=max(max(water.r,water.g),water.b);
+    float high=max(peak-.51,0.);
+    water*=1.-high*(1.-1./(1.+high*3.5))/max(peak,.0001);
     if(hull_span.x>.01){
-        vec2 delta=p-keel.xy;
-        vec2 at=vec2(dot(delta,vec2(keel.w,-keel.z)),dot(delta,keel.zw))/hull_span;
-        float radius=length(at);
-        float hull=1.-smoothstep(.72,1.58,radius+.18*wave);
-        float ring=abs(fract(radius*2.-t*.71+wave*.46)-.42);
-        float eddy=(1.-smoothstep(.02,.17,ring))*smoothstep(.84,1.12,radius)*(1.-smoothstep(.96,1.85,radius));
-        water*=1.-hull*.79;
-        water+=vec3(.32,.54,.56)*eddy*(.64+ripple)*sea_light;
+        // Transform the water plane into the pitching, banked hull.
+        // Match Ship._at rather than drawing an ellipse around the mast.
+        highp vec3 at=(to_boat*vec4(p.x,-.078,p.y,1.)).xyz;
+        if(abs(at.x)<hull_span.x+.82 && abs(at.z)<hull_span.y+.66){
+            float along=abs(at.z)/hull_span.y;
+            float rise=smoothstep(0.,1.,along);
+            float kind=clamp(floor((hull_span.y-1.6)*2.),0.,2.);
+            float height=.60+.054*kind+rise*rise*(.35+.12*kind);
+            float level=clamp((at.y+.17)/height,0.,1.);
+            float side=hull_span.x*(1.-pow(min(along,1.),2.82))*(.74+.26*level);
+            float gap=max(abs(at.x)-side,abs(at.z)-hull_span.y);
+            float contact=1.-smoothstep(-.035,.43,gap);
+            water*=1.-contact*.69;
+            if(surface_detail>0){
+                float bow=smoothstep(-.34,.88,-at.z/hull_span.y);
+                float lip_width=.052+thrust*(.062+.117*bow);
+                float edge=1.-smoothstep(.008,lip_width,abs(gap-.051-wave*.093));
+                float lace=smoothstep(-.37,.25,ripple+.58*chop+.25*wave);
+                float wash=edge*(.12+thrust*(.36+.33*bow))*(.48+.52*lace);
+                water=mix(water,vec3(.52,.76,.74)*sea_light,wash);
+            }
+        }
     }
     ALBEDO=OUTPUT_IS_SRGB?sqrt(max(water,vec3(0.))):water;
 }

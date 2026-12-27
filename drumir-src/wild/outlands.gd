@@ -155,6 +155,7 @@ func unload():
 	last_cell=Vector2i(-200,-200)
 	focus=""
 func enter(at:Vector2,resuming:=false):
+	var restoring:=resuming and saved and at==loc
 	if not inside(at):at=START
 	g.locals.saved=false
 	g.trail.resume_trail=false
@@ -172,8 +173,9 @@ func enter(at:Vector2,resuming:=false):
 	climate.start(self)
 	stream(loc,true)
 	if not valid(loc,.35):
-		loc=nearest_free(at,.4)
+		loc=_resume_free(at,.4) if restoring else nearest_free(at,.4)
 		g.hero.position=g.floor_pos(loc)
+		g.camera_target=g.hero.position
 	sea.update(g,loc,not data.land(loc),0.)
 	g.stable.tick(0.)
 	places.set_focus(loc)
@@ -189,6 +191,24 @@ func enter(at:Vector2,resuming:=false):
 	g.save_game()
 	if not resuming and at==START:
 		g.note("Коснись имени  ·  Ная ведёт к маякам, Рада — в город",4.)
+
+func _resume_free(p:Vector2,r:float)->Vector2:
+	# Old profiles store only XZ. A new building or pier can now occupy
+	# that spot. Prefer a nearby point with room to step or row away.
+	var on_land:bool=data.land(p)
+	# Scan loaded chunks once for all 12 rings, no pathfinder or streaming.
+	var obstacles:=blockers(p,3.+r)
+	for ring in range(1,13):
+		for i in 16:
+			var q:=p+Vector2.from_angle(i*TAU/16.)*(ring*.25)
+			if not inside(q) or not _fits(q,r,obstacles) or data.land(q)!=on_land:continue
+			for direction:Vector2 in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
+				var next:=q+direction*.8
+				if clear(q,next,r) and data.land(next)==on_land:return q
+	# No matching surface within three metres. Keep the ordinary local
+	# fallback instead of chasing the shoreline to a distant landing.
+	return nearest_free(p,r)
+
 func nearest_free(p:Vector2,r:float)->Vector2:
 	if valid(p,r):return p
 	for k in range(1,21):
@@ -492,8 +512,9 @@ func blockers(p:Vector2,reach:float)->Array:
 				if absf(ob.x-p.x)<reach+ob.z and absf(ob.y-p.y)<reach+ob.z:out.append(ob)
 	return out
 func valid(p:Vector2,r:=.36)->bool:
-	if not inside(p):return false
-	for ob in blockers(p,r):
+	return inside(p) and _fits(p,r,blockers(p,r))
+func _fits(p:Vector2,r:float,obstacles:Array)->bool:
+	for ob in obstacles:
 		if p.distance_squared_to(Vector2(ob.x,ob.y))<(ob.z+r)*(ob.z+r):return false
 	return true
 func clear(a:Vector2,b:Vector2,r:=0.)->bool:

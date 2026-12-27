@@ -22,21 +22,43 @@ var _rain:=0.
 var _snow:=0.
 var _wet:=0.
 var tracks:Tracks
+var _bridge:=false
+var _river:ShaderMaterial
+var _base:Environment
+var _rim_energy:=0.
 
 func start(wild):
-	if _game!=null:stop()
-	_game=wild.g
+	_begin(wild.g,wild.root,false)
 	wild.scenery.quality=_game.detail_quality()
 	wild.scenery.surf=wild.sea.style
+	wild.sea.style.set_shader_parameter("grain",wild.scenery.grain())
+	_forecast(0.,true)
+	wild.scenery.passage28(wild.pos(),0.)
+	_follow()
+
+# The old crossing has no outdoor chunks, boats or tracks. It owns a
+# separate weather field and uses civil time, including hours spent in town.
+func start_bridge(game):
+	_begin(game,game.abbey,true)
+	_rim_energy=game.rim.light_energy
+	var river:=game.abbey.find_child("River",true,false) as MeshInstance3D
+	if river:_river=river.material_override
+	_forecast(0.,true)
+	_follow()
+
+func _begin(game,parent:Node3D,bridge:bool):
+	if _game!=null:stop()
+	_game=game
+	_bridge=bridge
 	var sun:DirectionalLight3D=_game.sun
 	_sun_state={"basis":sun.basis,"light_color":sun.light_color,
 		"light_energy":sun.light_energy,"shadow_opacity":sun.shadow_opacity,
 		"sky_mode":sun.sky_mode}
 	# A mobile reflection cubemap should not be re-baked for each shadow angle.
-	sun.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	if not _bridge:sun.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	_original=_game.camera.environment
-	var base:Environment=_original if _original else _game.get_world_3d().environment
-	_env=base.duplicate()
+	_base=_original if _original else _game.get_world_3d().environment
+	_env=_base.duplicate()
 	_game.camera.environment=_env
 	if not _drops:
 		_drops=_weather_field()
@@ -45,17 +67,22 @@ func start(wild):
 	_fall.name="Weather"
 	_fall.multimesh=_drops
 	_fall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	wild.root.add_child(_fall)
-	wild.sea.style.set_shader_parameter("grain",wild.scenery.grain())
+	parent.add_child(_fall)
 	_age=0.
-	_forecast(0.,true)
-	wild.scenery.passage28(wild.pos(),0.)
-	_follow()
 
 func stop():
 	if not is_instance_valid(_game):return
 	if is_instance_valid(_game.hero) and _game.hero.cape28:_game.hero.cape28.clear_weather()
 	_clear_tracks()
+	if is_instance_valid(_fall):
+		_fall.hide()
+		_fall.queue_free()
+	if _bridge:
+		_game.rim.light_energy=_rim_energy
+		if _river:_river.set_shader_parameter("bridge_weather",Vector2.ZERO)
+		_river=null
+		_bridge=false
+	_base=null
 	_game.camera.environment=_original
 	for key in _sun_state:_game.sun.set(key,_sun_state[key])
 	_env=null
@@ -124,7 +151,7 @@ func chunk(section:Node3D,area:int,hub:bool):
 func update(dt:float):
 	if not is_instance_valid(_game):return
 	_age+=dt
-	if _game.detail_quality()>=2:
+	if not _bridge and _game.detail_quality()>=2:
 		_game.wild.scenery.passage28(_game.wild.pos(),dt)
 		if not tracks and _game.hero._taking_step:
 			tracks=Tracks.new()
@@ -146,7 +173,7 @@ func _clear_tracks():
 func _follow():
 	if not _fall.visible:return
 	_fall.position=_game.hero.position
-	_drops.mesh.material.set_shader_parameter("clock",_game.wild.travel_time)
+	_drops.mesh.material.set_shader_parameter("clock",_game.watch.time() if _bridge else _game.wild.travel_time)
 
 func _weather(t:float,zone:int)->Vector2:
 	# Wet coasts and marshland keep drizzle between showers. The glacier
@@ -161,8 +188,8 @@ func _weather(t:float,zone:int)->Vector2:
 
 func _forecast(dt:float,first:bool):
 	var w=_game.wild
-	var t:float=w.travel_time
-	var zone:int=w.biome(w.region(w.pos()))
+	var t:float=_game.watch.time() if _bridge else w.travel_time
+	var zone:int=0 if _bridge else w.biome(w.region(w.pos()))
 	var target:=_weather(t,zone)
 	var blend:=1. if first else 1.-exp(-dt*.83)
 	_rain=lerpf(_rain,target.x,blend)
@@ -173,6 +200,13 @@ func _forecast(dt:float,first:bool):
 		_drops.visible_instance_count=COUNTS[_game.detail_quality()]
 		_drops.mesh.material.set_shader_parameter("fall",Vector2(_rain,_snow))
 
+	var wet:=lerpf(_wet,_rain,1. if first else 1.-exp(-dt*(.4 if _rain>_wet else .095)))
+	var change:=absf(wet-_wet)>.001 or first
+	_wet=wet
+	if _game.hero.cape28:_game.hero.cape28.weather(_rain,_snow,_wet,t,dt,first)
+	if _bridge:
+		_crossing()
+		return
 	var phase:=TAU*(fposmod(_game.watch.time(),DAY)/DAY+.4)
 	var height:=-cos(phase)
 	var day:=smoothstep(-.21,.28,height)
@@ -207,10 +241,6 @@ func _forecast(dt:float,first:bool):
 	var old_light:=_light
 	_light=(1.-smoothstep(-.21,.19,height))+.25*clouds
 	_lanterns.set_shader_parameter("strength",1.33*_light)
-	var wet:=lerpf(_wet,_rain,1. if first else 1.-exp(-dt*(.4 if _rain>_wet else .095)))
-	var change:=absf(wet-_wet)>.001 or first
-	_wet=wet
-	if _game.hero.cape28:_game.hero.cape28.weather(_rain,_snow,_wet,t,dt,first)
 	if change:w.scenery.weather28(_wet)
 	var toggle:=(old_light>.01)!=(_light>.01)
 	if not toggle and not change:return
@@ -222,3 +252,22 @@ func _forecast(dt:float,first:bool):
 		if change:
 			var soil:=section.get_node_or_null("Soil") as MeshInstance3D
 			if soil:soil.material_override.set_shader_parameter("rainfall",_wet)
+
+
+func _crossing():
+	# Preserve the original angle, exposure and filmic curve. The two
+	# brazier reflections stay visible after the skylight fades.
+	var height:=-cos(_game.watch.hour()*TAU/24.)
+	var dark:=1.-smoothstep(-.21,.28,height)
+	var sun:DirectionalLight3D=_game.sun
+	var daylight:Color=_sun_state.light_color
+	sun.light_color=daylight.lerp(Color("bdcee1"),_rain*.81).lerp(Color("829fe7"),dark)
+	sun.light_energy=_sun_state.light_energy*(1.-.68*dark)*(1.-.48*_rain)
+	sun.shadow_opacity=_sun_state.shadow_opacity*(1.-.31*dark)*(1.-.63*_rain)
+	_game.rim.light_energy=_rim_energy*(1.-.58*dark)*(1.-.32*_rain)
+	_env.ambient_light_color=_base.ambient_light_color.lerp(Color("758add"),dark)
+	_env.ambient_light_energy=_base.ambient_light_energy*(1.-.42*dark)*(1.-.16*_rain)
+	_env.fog_density=_base.fog_density+.0035*dark+.0085*_rain
+	_env.fog_light_color=_base.fog_light_color.lerp(Color("5e758c"),_rain).lerp(Color("293d67"),dark)
+	_env.background_color=_base.background_color.lerp(Color("687c8a"),_rain).lerp(Color("1f3156"),dark)
+	if _river:_river.set_shader_parameter("bridge_weather",Vector2(dark,_rain))

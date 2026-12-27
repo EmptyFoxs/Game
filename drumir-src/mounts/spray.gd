@@ -12,6 +12,18 @@ var expiry:=PackedFloat32Array()
 var run:=0.
 var stamps:=0
 var oars:=0
+var coast
+var retro:=false
+var light:=Vector3.ONE
+
+func set_water(data,quality:int,tint=null):
+	coast=data
+	if retro!=(quality==0):
+		retro=quality==0
+		material.set_shader_parameter("retro",retro)
+	if tint is Vector3 and light!=tint:
+		light=tint
+		material.set_shader_parameter("sea_light",light)
 
 func setup(parent:Node3D):
 	name="Spray"
@@ -51,7 +63,13 @@ func reset():
 	oars=0
 	multimesh.visible_instance_count=0
 
-func _shed(at:Vector2,dir:Vector2,power:float,ring:float):
+# A ring grows to .74 m. The longest drop travels .79 m. Skip
+# contacts within a circumscribed dry margin, including diagonal banks.
+func _shed(at:Vector2,dir:Vector2,power:float,ring:float)->bool:
+	if coast!=null:
+		if coast.land(at):return false
+		for i in 8:
+			if coast.land(at+Vector2.from_angle(i*TAU/8.)*.94):return false
 	var slot:=stamps%CAP
 	var basis:=Basis(Vector3.UP,atan2(dir.x,dir.y))
 	var mark:=Transform3D(basis,Vector3(at.x,WATER+.017,at.y))
@@ -60,6 +78,7 @@ func _shed(at:Vector2,dir:Vector2,power:float,ring:float):
 	expiry[slot]=clock+LIFE
 	stamps+=1
 	multimesh.visible_instance_count=mini(CAP,stamps)
+	return true
 
 func advance(g,vessel,dt:float,pos:Vector2,distance:float,forward:Vector2):
 	if dt<=0.:
@@ -79,7 +98,7 @@ func advance(g,vessel,dt:float,pos:Vector2,distance:float,forward:Vector2):
 	# plane. Hull heave and banking can put one blade in first.
 	for i in 2:
 		var side:=1. if i else -1.
-		var tip:Vector3=vessel.sweeps[i].global_transform*Vector3(1.158*side,0.,0.)
+		var tip:Vector3=vessel.sweeps[i].global_transform*Vector3(1.19*side,0.,0.)
 		if i>=previous.size():
 			previous.append(tip)
 			continue
@@ -87,10 +106,9 @@ func advance(g,vessel,dt:float,pos:Vector2,distance:float,forward:Vector2):
 		previous[i]=tip
 		if vessel.force<.18 or (tip.y<WATER)==(prev.y<WATER):continue
 		var contact:Vector2=g.xz(prev.lerp(tip,(WATER-prev.y)/(tip.y-prev.y)))
-		if g.wild.data.land(contact):continue
+		if coast==null and g.wild.data.land(contact):continue
 		var power:=clampf(absf(tip.y-prev.y)/dt*.32,.36,1.)
-		_shed(contact,right*side-forward*.52,power,1.)
-		oars+=1
+		if _shed(contact,right*side-forward*.52,power,1.):oars+=1
 	# A fast bow sheds a pair of small fans per metre, with the larger
 	# fan on the loaded side in a turn. Low-detail mode keeps oars only.
 	if g.detail_quality()>0 and vessel.force>.5 and distance/dt>3.5:
@@ -99,7 +117,7 @@ func advance(g,vessel,dt:float,pos:Vector2,distance:float,forward:Vector2):
 			run=fposmod(run,1.05)
 			for side in [-1.,1.]:
 				var bow:Vector2=pos+forward*vessel.LENGTH[vessel.hull]*.68+right*side*vessel.BEAM[vessel.hull]*.68
-				if g.wild.data.land(bow):continue
+				if coast==null and g.wild.data.land(bow):continue
 				var power:float=vessel.force*(.49+.15*vessel.steering*side)
 				_shed(bow,right*side-forward*.72,power,.24)
 	if multimesh.visible_instance_count>0:material.set_shader_parameter("clock",fposmod(clock,8.))

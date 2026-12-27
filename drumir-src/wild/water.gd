@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Ship=preload("res://mounts/ship.gd")
+const Pier=preload("res://wander28/pier.gd")
+const PILES=Pier.ORIGIN+Vector2(Pier.Deck.OFFSET.x,Pier.Deck.OFFSET.z)
 var life=preload("res://wild/wildlife.gd").new()
 var boat:Node3D
 var ocean:MeshInstance3D
@@ -32,6 +34,7 @@ func build(parent:Node3D):
 	ocean.material_override=style
 	parent.add_child(ocean)
 	style.set_shader_parameter("hull_span",Vector2.ZERO)
+	style.set_shader_parameter("pier_center",PILES)
 	life.create(ocean)
 
 func _launch(g):
@@ -99,8 +102,12 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 	var storm:float=clampf(g.wild.climate._rain+.69*g.wild.climate._snow,0.,1.)
 	var motion:Transform3D=vessel.motion(dt,underway,pos,forward,storm,g.wild.travel_time,speed)
 	boat.transform=g.hero.transform*motion
-	var keel:=boat.basis.z
-	style.set_shader_parameter("keel",Vector4(pos.x,pos.y,keel.x,keel.z))
+	style.set_shader_parameter("to_boat",boat.global_transform.affine_inverse())
+	style.set_shader_parameter("thrust",vessel.force)
+	var tint=style.get_shader_parameter("sea_light")
+	var quality:int=g.detail_quality()
+	wake.set_water(g.wild.data,quality,tint)
+	spray.set_water(g.wild.data,quality,tint)
 	wake.advance(dt,pos,forward,vessel.force,storm,vessel.heel/Ship.BANK[hull])
 	spray.advance(g,vessel,dt,pos,distance,forward)
 	g.hero.sit(dt,motion.translated_local(Ship.SEAT),false,vessel.steering,vessel.force)
