@@ -197,7 +197,7 @@ func log_pair():
 	g.hero.hide()
 	if "wander" in w:w.wander.village.update(w,0.)
 	# Absolute targets, including height, also work in the old empty clearing.
-	await take("village",Vector3(-47.7,3.06,-36.2),Vector3(5.35,2.77,12.95))
+	await take("village",Vector3(-47.7,3.06,-36.2),Vector3(7.46,2.52,12.42))
 	await take("yard",Vector3(-38.,2.05,-37.5),Vector3(3.21,3.22,9.73))
 	g.hero.show()
 

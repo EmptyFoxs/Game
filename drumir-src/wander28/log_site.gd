@@ -25,7 +25,7 @@ static func floor_height(relief,p:Vector2,ground:float)->float:
 
 static func clip_grass(p:Vector2)->bool:
 	var v:=p-HOME
-	return absf(v.x)<4.03 and v.y> -3.54 and v.y<(4.25 if absf(v.x)<1.45 else 3.48)
+	return absf(v.x)<4.34 and v.y> -3.92 and v.y<(4.65 if absf(v.x)<1.65 else 3.97)
 
 static func collision(solid:Array):
 	# Radii overlap even for a ray of zero width. Leave a two-metre opening

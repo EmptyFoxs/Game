@@ -132,6 +132,9 @@ func run():
 	g.command("enter")
 	check(g.has_save and g.build.hero_name=="Искра" and g.save_path==NEW,"first new hero")
 	fresh_hero()
+	# A new-generation hero may have left both puzzles unfinished.
+	g.wild.wander.village.stitches=2
+	g.wild.wander.village.die=1
 	g.town.data.silver=137
 	g.command("world_open")
 	check(g.wild.active,"travel")
@@ -146,6 +149,7 @@ func run():
 	changed_settings()
 	g.command("continue")
 	check(g.wild.active and g.town.data.silver==137 and not g.wild.wander.survey.enabled,"world survives real restart")
+	check(g.wild.wander.village.stitches==2 and g.wild.wander.village.die==1,"new workshop progress after restart")
 	g.command("pause")
 	g.command("title")
 	g.command("profiles")
@@ -155,6 +159,7 @@ func run():
 	check(g.profiles.cards.size()==2 and g.profiles.selected==0,"new transfer appends")
 	g.command("hero_play1")
 	check(g.build.hero_name=="Искра" and g.town.data.silver==137 and g.profiles.selected==1,"load transferred new hero")
+	check(g.wild.wander.village.stitches==2 and g.wild.wander.village.die==1,"new workshop progress in DR28")
 	await shutdown()
 	for file in before:check(FileAccess.get_sha256(file)==hashes[file],"untouched "+file)
 	print("UPGRADE27_28 ",scenario," ",checks," checks, failures ",failures)

@@ -255,7 +255,17 @@ func trip(water:int,outcome:int):
 		trail(true)
 	print("LOG28 journey ",water," signal ",outcome," day ",v.day," returned ",g.watch.day()," at ",w.pos())
 
+func floor_clearance():
+	var plants=preload("res://light22/biome_field.gd").new()
+	plants.open_world=true
+	for i in range(-7,8):
+		for j in range(-6,7):
+			var p:=HOME+Vector2(i*.5,j*.5)
+			verify(Site.clip_grass(p) and not plants._clear(p,Vector2.ZERO,0,0,.11,[],[]),"no plants through boards")
+	plants.free()
+
 func run():
+	floor_clearance()
 	var record=preload("res://wander28/village.gd").new()
 	var cfg:=ConfigFile.new()
 	cfg.set_value("explore","signal28",1)

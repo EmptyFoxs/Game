@@ -216,7 +216,7 @@ func frame(a,who:int):
 	center.y+=1.05
 	var camera:Camera3D=a.g.camera
 	var side:=1. if family.water==1 else -1.
-	camera.position=center+Vector3((-.52 if who==1 else .37)*side,.65,4.07)
+	camera.position=center+Vector3((-.52 if who==1 else .37)*side,.28,4.07)
 	camera.look_at(center)
 	var height:=2.*tan(deg_to_rad(camera.fov*.5))*camera.position.distance_to(center)
 	camera.translate_object_local(Vector3(height*.401,0.,0.))

@@ -5,6 +5,7 @@ const Plant=preload("res://light22/biome_leaf.gdshader")
 const Mineral=preload("res://light22/biome_stone.gdshader")
 const Relief=preload("res://wild/terrain/relief.gd")
 const Atelier=preload("res://wild/places/atelier.gd")
+const Workshop=preload("res://wander28/log_site.gd")
 const TILE:=6.
 const BLADE:=0
 const TUFT:=1
@@ -263,6 +264,8 @@ func _sow(k:Vector2i,origin:Vector2)->Array:
 
 func _clear(p:Vector2,home:Vector2,id:int,biome:int,r:float,blocks:Array,bridges:Array)->bool:
 	if open_world:
+		# This near-camera layer is generated separately from the scenery chunks.
+		if id==0 and Workshop.clip_grass(p):return false
 		var rel:=p-home
 		if rel.length_squared()<24.*24.:
 			if rel.length()<6.5+r or minf(absf(rel.x),absf(rel.y))<2.22+r:return false

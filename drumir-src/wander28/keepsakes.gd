@@ -131,13 +131,16 @@ func _flask():
 func _linen():
 	_use("head")
 	var scarf:=Color("983e38")
-	lathe(Vector3.ZERO,[Vector4(78,172,196,-21),Vector4(155,191,218,-32),
-		Vector4(251,170,182,-26),Vector4(305,95,89,-28),Vector4(322,5,4,-35)],scarf,WEAVE,18)
-	lathe(Vector3.ZERO,[Vector4(135,191,218,-32),Vector4(154,194,221,-32)],TWINE,WEAVE,18)
+	# Keep the broad folded edge above the eyebrows, including on the
+	# original low-detail head. Only the side panels reach the cheeks.
+	lathe(Vector3.ZERO,[Vector4(185,142,163,-15),Vector4(217,155,177,-20),
+		Vector4(261,136,155,-29),Vector4(312,88,96,-45),Vector4(331,5,4,-43)],scarf,WEAVE,24)
+	lathe(Vector3.ZERO,[Vector4(187,146,168,-15),Vector4(201,154,176,-19)],TWINE,WEAVE,24)
 	for s:float in S:
-		var low:=Vector3(128*s,-95,-95)
-		tube(Vector3(156*s,103,-13),Vector3(151*s,17,-65),low,64.,37.,scarf,WEAVE,9)
-		oval(low,Vector3(34,30,31),BRASS,METAL24)
+		var low:=Vector3(134*s,-79,-91)
+		tube(Vector3(126*s,202,-14),Vector3(149*s,66,-50),low,42.,33.,scarf,WEAVE,11)
+		tube(Vector3(109*s,196,48),Vector3(125*s,123,53),Vector3(107*s,66,50),15.,4.,Color("b8a494"),HAIR,9)
+		oval(low,Vector3(29,24,26),BRASS,METAL24)
 	_use("handL")
 	var grip:=Vector3(22,-232,164)
 	for j in 5:

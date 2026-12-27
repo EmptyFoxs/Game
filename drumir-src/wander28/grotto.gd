@@ -251,7 +251,7 @@ func plant(w,channel:Node3D):
 	var prev:=Resident._resident
 	Resident._resident=3
 	actor.setup("citizen")
-	actor._look24="citizen"
+	actor._look24="citizen_free"
 	Resident._resident=prev
 	actor._time=2.2
 	actor.process_mode=Node.PROCESS_MODE_ALWAYS
