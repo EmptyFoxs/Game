@@ -66,6 +66,7 @@ func fresh_hero():
 	check(not road.grotto.opened and road.grotto.choice==0 and road.grotto.claimed<0,"new spring")
 	check(not road.reunion.ready(road) and road.reunion.request==0 and not road.reunion.tied,"no old sign or visitors")
 	check(not road.village.evidence and not road.village.ending and not road.village.paid and road.village.workday<0,"new cottage")
+	check(not road.pier.work and not road.pier.repair and not road.pier.story and not road.pier.found and not road.pier.answer and not road.pier.paid,"new landing")
 	check(road.survey.enabled and road.survey.tiles==0,"blank map")
 
 func run():
@@ -135,6 +136,9 @@ func run():
 	# A new-generation hero may have left both puzzles unfinished.
 	g.wild.wander.village.stitches=2
 	g.wild.wander.village.die=1
+	g.wild.wander.pier.work=3
+	g.wild.wander.pier.step=1
+	g.wild.wander.pier.story=2
 	g.town.data.silver=137
 	g.command("world_open")
 	check(g.wild.active,"travel")
@@ -150,6 +154,7 @@ func run():
 	g.command("continue")
 	check(g.wild.active and g.town.data.silver==137 and not g.wild.wander.survey.enabled,"world survives real restart")
 	check(g.wild.wander.village.stitches==2 and g.wild.wander.village.die==1,"new workshop progress after restart")
+	check(g.wild.wander.pier.work==3 and g.wild.wander.pier.step==1 and g.wild.wander.pier.story==2,"partial landing after restart")
 	g.command("pause")
 	g.command("title")
 	g.command("profiles")
@@ -160,6 +165,7 @@ func run():
 	g.command("hero_play1")
 	check(g.build.hero_name=="Искра" and g.town.data.silver==137 and g.profiles.selected==1,"load transferred new hero")
 	check(g.wild.wander.village.stitches==2 and g.wild.wander.village.die==1,"new workshop progress in DR28")
+	check(g.wild.wander.pier.work==3 and g.wild.wander.pier.step==1 and g.wild.wander.pier.story==2,"partial landing in DR28")
 	await shutdown()
 	for file in before:check(FileAccess.get_sha256(file)==hashes[file],"untouched "+file)
 	print("UPGRADE27_28 ",scenario," ",checks," checks, failures ",failures)

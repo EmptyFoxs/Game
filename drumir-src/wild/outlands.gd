@@ -334,6 +334,7 @@ func build_chunk(k:Vector2i):
 		empty.append(Vector3(c.x+b.x,c.y+b.y,b.z))
 	for item in things:spawn_site(k,item)
 	wander.village.plant(self,k,section,empty)
+	wander.pier.plant(self,k,section,empty)
 func spawn_site(k:Vector2i,item:Dictionary):
 	var key:String=item.key
 	var holder:=Node3D.new()
@@ -354,7 +355,7 @@ func spawn_site(k:Vector2i,item:Dictionary):
 		item.port=region(item.pos)
 		places.beacon(holder,item.port)
 		places.set_lit(holder,tales.lit(item.port))
-	elif kind not in ["city","road18","log28"]:places.prop("lamp" if kind=="legacy" else kind,holder)
+	elif kind not in ["city","road18","log28","pier28"]:places.prop("lamp" if kind=="legacy" else kind,holder)
 	item.node=holder
 	objs[key]=item
 	tile.ids.append(key)
@@ -383,6 +384,7 @@ func refresh():
 		if it.kind=="beacon":places.set_lit(it.node,tales.lit(it.port))
 		if not it.node.visible:continue
 		if it.kind=="grotto28" and not wander.grotto.reaches(self,it.site):continue
+		if it.kind=="pier28" and not wander.pier.reaches(self,it.site):continue
 		if it.kind=="log28" and not wander.village.reaches(self,it.site):continue
 		var dd:=p.distance_squared_to(it.pos)
 		if dd<d:
@@ -419,6 +421,7 @@ func use(selected:=""):
 	refresh()
 	if selected!="":
 		if not objs.has(selected) or not available(objs[selected]) or pos().distance_to(objs[selected].pos)>DIST:return
+		if objs[selected].kind=="pier28" and not wander.pier.reaches(self,objs[selected].site):return
 		if objs[selected].kind=="log28" and not wander.village.reaches(self,objs[selected].site):return
 		focus=selected
 	if focus.is_empty():
@@ -427,7 +430,7 @@ func use(selected:=""):
 	if g.hp<=0 or g.page!="":return
 	stop_walk()
 	var s:Dictionary=objs[focus]
-	if s.kind in ["ferry28","grotto28","log28"]:wander.arrive(s.site)
+	if s.kind in ["ferry28","grotto28","log28","pier28"]:wander.arrive(s.site)
 	elif s.kind=="road18":g.command("trail_map")
 	elif s.kind=="vault":g.locals.enter_vault(s.area)
 	elif s.kind in ["door","depth"]:
@@ -621,8 +624,8 @@ func tap(target:Vector2)->bool:
 	var best:=62.
 	for item in objs.values():
 		if not item.node.visible:continue
-		if item.kind in ["grotto28","log28"]:
-			var owner=wander.village if item.kind=="log28" else wander.grotto
+		if item.kind in ["grotto28","log28","pier28"]:
+			var owner=wander.pier if item.kind=="pier28" else wander.village if item.kind=="log28" else wander.grotto
 			if not owner.reaches(self,item.site):continue
 			if g.camera.unproject_position(g.floor_pos(item.pos,.95)).distance_to(target)<62.:
 				use(item.key)
@@ -659,6 +662,7 @@ func tick(dt:float):
 	climate.update(dt)
 	wander.grotto.update(self,dt)
 	wander.village.update(self,dt)
+	wander.pier.update(self,dt)
 	check_area(p)
 	since_scan-=dt
 	if since_scan<=0 or tales.revision!=live_revision:
@@ -678,7 +682,7 @@ func marker_overlay(h):
 	var p:=pos()
 	var occupied:=[]
 	for it in objs.values():
-		if it.kind in ["ferry28","grotto28","log28"]:continue
+		if it.kind in ["ferry28","grotto28","log28","pier28"]:continue
 		if not it.node.visible or p.distance_squared_to(it.pos)>135.:continue
 		if it.key==focus and p.distance_squared_to(it.pos)<1.:continue
 		var place:Vector3=g.floor_pos(it.pos,2.52 if it.kind in ["npc","road18"] else 1.64)
@@ -768,7 +772,7 @@ func command(cmd:String)->bool:
 		return true
 	if cmd.begins_with("site:") and g.page=="":
 		var key:=cmd.substr(5)
-		if objs.has(key) and objs[key].kind not in ["grotto28","log28"] and available(objs[key]):
+		if objs.has(key) and objs[key].kind not in ["grotto28","log28","pier28"] and available(objs[key]):
 			navigate(objs[key].pos)
 			auto_interact=key
 		return true

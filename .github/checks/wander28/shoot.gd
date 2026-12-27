@@ -260,6 +260,84 @@ func copper_story(route:int):
 	await take("together" if route==1 else "journey",Vector3.ZERO,Vector3.ZERO,true)
 	g.command("wander28_back")
 
+func pier_pair():
+	var w=g.wild
+	w.travel_time=0.
+	g.watch.elapsed=48.
+	w.enter(Vector2(-239.4,11.1))
+	g.hero.hide()
+	w.places.set_focus(Vector2(10000.,10000.))
+	await take("landing",Vector3(-245.94,2.34,16.1),Vector3(4.6,3.7,10.5))
+	await take("huts",Vector3(-234,2.67,4),Vector3(1.7,4.73,14.6))
+	g.hero.show()
+
+func fishing_story(route:int):
+	var w=g.wild
+	var a=w.wander
+	a.fresh()
+	w.travel_time=0.
+	g.watch.elapsed=48.
+	g.hud.get_parent().show()
+	if route<3:
+		a.village.evidence=3
+		a.village.ending=route
+		a.village.day=1
+	var shore=a.pier
+	w.enter(Vector2(-241.25,15.5))
+	w.use()
+	var buttons:Array=[[],["cloth","port","port","port","starboard","starboard","starboard","port"],
+		["iron","pin0","pin2"],["rope","ahead","west","ahead","east","ahead"]][route]
+	for i in buttons.size():
+		g.command("wander28_pier_"+buttons[i])
+		if i==1:
+			await take(["","sheet","clamps","float"][route],Vector3.ZERO,Vector3.ZERO,true)
+	if a.scene!=13 or shore.repair!=route:
+		bad+=1
+		push_error("Repair "+str(route))
+		return
+	g.command("wander28_back")
+	if route==3:return
+	if route==1:
+		g.hud.get_parent().hide()
+		g.hero.hide()
+		w.places.set_focus(Vector2(10000.,10000.))
+		await take("wings",Vector3(-246,2.34,16.2),Vector3(-5.4,3.15,10.5))
+		g.hero.show()
+		g.hud.get_parent().show()
+	w.enter(Vector2(-232.22,9.2))
+	w.use()
+	for i in 27:shore.update(w,1./60.)
+	if route==1:await take("lenka",Vector3.ZERO,Vector3.ZERO,true)
+	g.command("wander28_pier_count")
+	g.command("wander28_back")
+	w.enter(Vector2(-238,9.65))
+	w.use()
+	g.command("wander28_pier_feather")
+	if route==1:await take("letter",Vector3.ZERO,Vector3.ZERO,true)
+	g.command("wander28_back")
+	w.enter(Vector2(-232.22,9.2))
+	w.use()
+	g.command("wander28_pier_"+("flag" if route==1 else "pair"))
+	if shore.answer!=route:
+		bad+=1
+		push_error("Letter "+str(route))
+		return
+	g.command("wander28_back")
+	g.watch.elapsed+=480.
+	shore.update(w,.02)
+	w.use()
+	for i in 46:shore.update(w,1./60.)
+	if not shore.boy.nina or not shore.boy.nina.visible:
+		bad+=1
+		push_error("Sister "+str(route))
+		return
+	if route==1:
+		g.hud.get_parent().hide()
+		await take("sleeves",Vector3(-246,2.84,16.2),Vector3(4.3,1.34,9.32))
+		g.hud.get_parent().show()
+	else:await take("siblings",Vector3.ZERO,Vector3.ZERO,true)
+	g.command("wander28_back")
+
 func run():
 	seed(878)
 	g=load("res://world.tscn").instantiate()
@@ -308,6 +386,7 @@ func run():
 	await take("meadow",g.hero.position+Vector3(.2,.8,-1.23),Vector3(1.58,1.45,4.21))
 	await river_pair()
 	await log_pair()
+	await pier_pair()
 	if "wander" in g.wild:
 		g.wild.enter(Vector2(-25.5,2.))
 		g.hud.get_parent().show()
@@ -324,6 +403,7 @@ func run():
 		await weather_shots()
 		for route in [1,2]:await water_story(route)
 		for route in [1,2]:await copper_story(route)
+		for route in [1,2,3]:await fishing_story(route)
 	g.queue_free()
 	await process_frame
 	await process_frame

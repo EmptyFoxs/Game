@@ -18,6 +18,7 @@ var w
 var visitors:=Visitors.new()
 var reunion:=Reunion.new()
 var grotto=preload("res://wander28/grotto.gd").new()
+var pier=preload("res://wander28/pier.gd").new()
 var village=preload("res://wander28/village.gd").new()
 var _reunited:=false
 var _on_duty:=false
@@ -42,6 +43,7 @@ func fresh():
 	reunion.reset()
 	grotto.reset()
 	village.reset()
+	pier.reset()
 	_reunited=false
 	_on_duty=false
 	clues=0
@@ -50,7 +52,8 @@ func fresh():
 	clear()
 
 func clear():
-	if scene>=9:village.close(self)
+	if scene in [9,10,11,12]:village.close(self)
+	if scene>=pier.DOCK and w.active:w.places.set_focus(w.pos())
 	if scene==8 and grotto.channel_at(self)!=null:
 		var actor=grotto.channel_at(self).get_node("Domna")
 		actor.attend(0.,false,false,"market")
@@ -83,6 +86,7 @@ func read_save(cfg:ConfigFile):
 	reunion.read_save(cfg,result)
 	grotto.read_save(cfg)
 	village.read_save(cfg)
+	pier.read_save(cfg,village.ending)
 	last_meal=clampi(int(cfg.get_value("explore","stew28",-1)),-1,1000000000)
 
 func write(cfg:ConfigFile):
@@ -90,6 +94,7 @@ func write(cfg:ConfigFile):
 	reunion.write(cfg)
 	grotto.write(cfg)
 	village.write(cfg)
+	pier.write(cfg)
 	cfg.set_value("explore","ferry28",clues)
 	cfg.set_value("explore","light28",result)
 	cfg.set_value("explore","stew28",last_meal)
@@ -97,6 +102,7 @@ func write(cfg:ConfigFile):
 func anchors(k:Vector2i,c:Vector2,specials:Array,items:Array):
 	grotto.anchors(w,k,items)
 	village.anchors(w,k,items)
+	pier.anchors(w,k,items)
 	for i in POINTS.size():
 		var p:Vector2=POINTS[i]
 		if w.cell(p)!=k:continue
@@ -188,6 +194,9 @@ func campsite()->Vector2:
 	return Vector2.INF
 
 func hint()->String:
+	if scene in [3,4]:
+		if w.pos().distance_squared_to(pier.ORIGIN)<32.*32. or (pier.found or pier.story or pier.repair) and not pier.paid:return pier.hint(self)
+		if village.paid and not pier.paid:return pier.TRAIL
 	if scene in [3,4] and (village.ending or village.evidence or w.pos().distance_to(village.Site.HOME)<10.):return village.hint(self)
 	if grotto.choice and (not result or reunion.tied) and scene in [3,4]:return grotto.outcome()
 	if grotto.opened and not grotto.choice and scene in [3,4]:return "За водопадом у западных ворот открыт проход. Осмотри ларец в глубине грота."
@@ -200,7 +209,12 @@ func hint()->String:
 
 func arrive(id:int):
 	if g.hp<=0 or not w.active:return
-	if id>=9:
+	if id>=pier.DOCK:
+		if not pier.reaches(w,id):return
+		if g.stable.is_mounted():
+			g.note("Спешься у пристани.",2.)
+			return
+	elif id>=9:
 		if not village.reaches(w,id):return
 		if g.stable.is_mounted():
 			g.note("Спешься у дома.",2.)
@@ -236,6 +250,9 @@ func arrive(id:int):
 			clues|=1<<id
 			g.save_game()
 	g.panel(PAGE)
+	if scene>=pier.DOCK:
+		pier.open(self)
+		return
 	if scene>=9:
 		village.open(self)
 		return
@@ -334,6 +351,9 @@ func command(cmd:String)->bool:
 		return true
 	if g.page!=PAGE:return true
 	if cmd=="wander28_back":back();return true
+	if scene>=pier.DOCK:
+		pier.command(self,cmd)
+		return true
 	if scene>=9:
 		village.command(self,cmd)
 		return true
@@ -411,6 +431,9 @@ func draw(h):
 		h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("06121bd2"))
 		c=mid
 	a._badge(h,Rect2(c-Vector2(276,318),Vector2(552,636)),Color("08151ef5"))
+	if scene>=pier.DOCK:
+		pier.draw(self,h,c)
+		return
 	if scene>=9:
 		village.draw(self,h,c)
 		return
@@ -455,7 +478,7 @@ func draw(h):
 			h.button("wander28_meal","Каша  ·  1 древесина",c+Vector2(0,66),450,false,63)
 			h.button("wander28_wait","До рассвета" if g.watch.night() else "До сумерек",c+Vector2(0,142),450,true,63)
 		4:
-			second=village.TRAIL if grotto.opened else "От весла на северо-запад, через мелководье. Ищи три медные чаши у водопада."
+			second=pier.TRAIL if village.ending and not village.paid else village.TRAIL if grotto.opened else "От весла на северо-запад, через мелководье. Ищи три медные чаши у водопада."
 			h.button("wander28_walk","Идти к воротам",c+Vector2(0,2),450,false,62)
 			h.button("wander28_fire","Разбить лагерь",c+Vector2(0,78),450,true,62)
 			h.button("wander28_face","Портрет",c+Vector2(-116,155),215,false,62)

@@ -70,6 +70,7 @@ var _area := -1
 var _hub := false
 var _specials := []
 var _relief_tile
+const NetYards=preload("res://wander28/pier_hamlet.gd")
 const Workshop=preload("res://wander28/log_site.gd")
 var relief:=preload("res://wild/terrain/relief.gd").new()
 
@@ -452,7 +453,7 @@ func _rand(a:float,b:float) -> float:
 	return _rng.randf_range(a,b)
 
 func _piece(key:String, p:Vector2, yaw:=0., width:=1., height:=1., y:=0.) -> void:
-	if _area==0 and key in SMALL and Workshop.clip_grass(_world+p):return
+	if _area>=0 and key in SMALL and ((_area==0 and Workshop.clip_grass(_world+p)) or NetYards.clear_at(_world+p)):return
 	var basis := Basis(Vector3.UP,yaw).scaled_local(Vector3(width,height,width))
 	if not _instances.has(key):
 		_instances[key]=[]

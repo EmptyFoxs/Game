@@ -2112,6 +2112,8 @@ func _process(delta:float):
 	# Only the moving water and the lid animate while the puzzle pauses the world.
 	if page==wild.wander.PAGE and wild.wander.scene in [6,7]:
 		wild.wander.grotto.update(wild,minf(delta,.08))
+	if page==wild.wander.PAGE and wild.wander.scene>=wild.wander.pier.DOCK:
+		wild.wander.pier.update(wild,minf(delta,.08))
 	if page==wild.wander.PAGE and wild.wander.scene in [9,10,11]:
 		wild.wander.village.update(wild,minf(delta,.08))
 	if page==trail.ford.PAGE:trail.ford.tick(trail,delta)

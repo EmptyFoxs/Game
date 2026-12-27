@@ -147,6 +147,12 @@ func run():
 					road.village.promised=(1 if companion else 2) if outcome>1 else 0
 					road.village.paid=outcome>1 and post>=0
 					road.village.workday=3 if road.village.paid else -1
+					road.pier.repair=3 if outcome==1 else outcome-1
+					road.pier.story=1 if companion else 2
+					road.pier.found=post>=0
+					road.pier.answer=road.pier.story if road.pier.found else 0
+					road.pier.day=4 if road.pier.found else 0
+					road.pier.paid=post>=0 and watch>=0
 					road.write(updated)
 					var house_cfg=codec.decode(codec.encode(updated))
 					check(house_cfg!=null,"house transfer")
@@ -154,6 +160,10 @@ func run():
 					var household=t.get_script().new()
 					household.read_save(house_cfg)
 					road.read_save(house_cfg)
+					check(road.pier.repair==(3 if outcome==1 else outcome-1),"landing method")
+					check(road.pier.story==(1 if companion else 2) and road.pier.found==(post>=0),"letter under the nest")
+					check(road.pier.answer==(road.pier.story if post>=0 else 0) and road.pier.day==(4 if post>=0 else 0),"fourth sleeve or two birds")
+					check(road.pier.paid==(post>=0 and watch>=0),"sister reward")
 					check(road.result==outcome-1 and road.clues==3,"western lamp retained")
 					check(road.reunion.lit_day==(2 if outcome>1 else 0),"lamp day")
 					check(road.reunion.request==((1 if companion else 2) if outcome>1 else 0),"arrow or knot")

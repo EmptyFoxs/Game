@@ -365,6 +365,7 @@ func draw(a,h,c:Vector2):
 			if workday!=a.g.watch.day():
 				h.button("wander28_trade","Отдать доску за 2 мотка льна" if ending==1 else "Отдать лён за 2 руды",c+Vector2(0,61),456,true,66)
 			else:sub="Мастерская откроется завтра."
+			if not a.pier.repair:sub=a.pier.TRAIL
 	elif a.scene==Site.BELL:
 		title="Кто звонил?"
 		body="Цепь уходит от языка колокольчика за ставню. Оттуда доносится скрип." if not brake else "Колесо замерло. Всё это время за Стешу звонил ручей."

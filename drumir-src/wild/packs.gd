@@ -121,6 +121,9 @@ func _field(k:Vector2i)->Dictionary:
 	# Random encounters must not add a second, visually identical wave.
 	for site in w.tales.sites():
 		if site.kind in ["npc","gate"] and p.distance_squared_to(site.pos)<144.:return {}
+	# The Net Yards have a permanent crew. Don't spawn a wild pack in
+	# their courtyard. Scripted fights and pursuers remain on the road.
+	if p.distance_squared_to(Vector2(-234,8))<144.:return {}
 	var tile:={"pos":p,"roles":[],"key":"f%d,%d"%[k.x,k.y],"area":area}
 	Ranges.encounter(tile,k,relative,rng)
 	tile.elite=rng.randf()<.14 and (w.level(area)>1 or p.length()>64.)
