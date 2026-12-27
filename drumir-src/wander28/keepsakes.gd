@@ -65,11 +65,11 @@ func _line():
 	strap(grip-X*177.-Z*159.-Y*44.,grip-X*177.-Z*159.-Y*112.,29.,BLUE,WEAVE)
 	_use("head")
 	lathe(Vector3.ZERO,[Vector4(163,169,189,-9),Vector4(210,174,184,-12),
-		Vector4(211,165,168,-11),Vector4(308,133,143,-27),
+		Vector4(236,170,182,-10),Vector4(308,133,143,-27),
 		Vector4(335,75,92,-33),Vector4(346,2,2,-44)],Color("284c62"),WEAVE,18)
 	lathe(Vector3.ZERO,[Vector4(182,173,191,-9),Vector4(195,175,190,-9)],TWINE,WEAVE,18)
 	for s:float in S:
-		tube(Vector3(113*s,152,32),Vector3(116*s,57,99),Vector3(58*s,7,130),15.,5.,Color("b1a594"),HAIR)
+		tube(Vector3(117*s,155,66),Vector3(128*s,54,102),Vector3(54*s,3,155),17.,8.,Color("b1a594"),HAIR)
 
 # Fold the chart and its ink together. The guide shows a dashed crossing
 # drawn across the river on the old chart rather than a passable bridge.

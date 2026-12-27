@@ -78,10 +78,13 @@ func build(id:int,lit:bool)->ArrayMesh:
 				for s in S:rod(Vector3(.17*d,1.23+s*.14,.06),Vector3(.42*d,1.23,.06),.039,IVORY,CLOTH,6)
 			else:
 				for s in S:
-					var v:=Vector3(.23*s,1.35,.04)
-					rod(Vector3(0,1.12,.06),v,.041,blue,CLOTH,7)
-					rod(v,Vector3(.26*s,1.16,.06),.041,blue,CLOTH,7)
-					rod(Vector3(.26*s,1.16,.06),Vector3(0,1.12,.01),.041,blue,CLOTH,7)
+					var previous:=Vector3(0,1.12,.074)
+					for j in range(1,15):
+						var t:=TAU*j/14.
+						var here:=Vector3(s*(.161*(1.-cos(t))+.03),1.12+.099*sin(t)+.071*(1.-cos(t)),.075+.039*sin(2.*t))
+						rod(previous,here,.038,blue,CLOTH,7)
+						previous=here
+				jewel(0,1.13,.098,.077,BRASS,METAL)
 			band(0,0,1.04,.094,.1,blue,CLOTH,9)
 			for s in S:rod(Vector3(.03*s,1.1,.07),Vector3(s*.14,.6+s*.1,.18),.053,blue,CLOTH,6,.019)
 		7:

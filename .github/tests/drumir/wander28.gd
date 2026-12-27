@@ -298,12 +298,24 @@ func return_trip(choice:int,sign:int):
 	await transfer_back()
 	duty(choice)
 	verify(a.reunion.request==sign and a.reunion.tied and a.result==choice,"commit transferred")
-	verify(w.objs["ferry28_"+str(1-id)].node.has_node("Knot28"),"sign remains")
+	var post=w.objs["ferry28_"+str(1-id)].node.get_node_or_null("Knot28")
+	verify(post!=null,"sign remains")
+	if post:
+		verify(post.material_override!=w.places._material and post.material_override.get_shader_parameter("focus").length()>1000.,"marker exempt from wall cutaway")
 	verify(w.objs["ferry28_"+str(id)].node.has_node("Aftermath28"),"second visible effect remains")
 	await approach(id)
 	verify(a.reunion.line(a)[1]==a.reunion.ENDING[choice-1][sign-1],"epilogue")
 	verify(not g.hud.zones.has("wander28_arrow") and g.gear.stock(4)==original+1,"no new reward")
 	await press("wander28_back")
+	if choice==2:
+		g.stable.saddle=1
+		g.stable.levels[1]=0
+		g.stable.tick(0.)
+		verify(g.stable.is_mounted() and g.stable.steed.mount.visible,"saddle at oar")
+		await press("world_use")
+		verify(g.stable.is_mounted() and not g.stable.steed.mount.visible,"no horse in dialogue")
+		await press("wander28_back")
+		verify(g.stable.steed.mount.visible and g.hero.visible and g.hero._seated,"rider and horse restored")
 	print("RETURN28 ",choice," ",sign," ",g.watch.clock()," ",a.hint())
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -348,6 +360,59 @@ func weather_route():
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
+
+func steer(goal:Vector2):
+	var base:=Vector2(159,g.hud.size.y-157)
+	var contact:=InputEventScreenTouch.new()
+	contact.index=3
+	contact.position=base
+	contact.pressed=true
+	g.hud._input(contact)
+	verify(g.hud.stick_id==3,"stick latched")
+	var drag:=InputEventScreenDrag.new()
+	drag.index=3
+	for i in 380:
+		var line:Vector2=goal-w.pos()
+		if line.length()<.32:break
+		var point:Vector3=g.hero.position+Vector3(line.x,0.,line.y)
+		var aim:Vector2=g.camera.unproject_position(point)-g.camera.unproject_position(g.hero.position)
+		drag.position=base+aim.normalized()*(88. if line.length()>1.4 else 52.)
+		g.hud._input(drag)
+		tick(1)
+	contact.position=drag.position
+	contact.pressed=false
+	g.hud._input(contact)
+	tick(4)
+	verify(w.pos().distance_to(goal)<.7 and g.hud.stick_id==-20 and w.travel_target==null,"walk by touch to "+str(goal)+" got "+str(w.pos()))
+
+func stick_route():
+	path="user://stick28_%d.cfg"%Time.get_ticks_usec()
+	await start()
+	g.draft.preset()
+	g.command("enter")
+	await press("world_open")
+	tick(6)
+	for i in 3:
+		var offset:Vector2=[Vector2(0,1.3),Vector2(1.8,.34),Vector2(1.8,.1)][i]
+		steer(a.POINTS[i]+offset)
+		w.refresh()
+		verify(w.focus=="ferry28_"+str(i),"find nearby without markers "+str(i))
+		await press("world_use")
+		verify(g.page=="wander28" and a.scene==i,"stick approach")
+		if not failures.is_empty():return
+		if i==2:
+			await press("wander28_road")
+			verify(a.result==2,"lamp via stick")
+		await press("wander28_back")
+		if i==1:
+			await press("world_map")
+			await press("wander28_open")
+			await press("wander28_fire")
+			await press("wander28_wait")
+			await press("wander28_back")
+	await finish()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
 func run():
 	var r=preload("res://wander28/reunion.gd").new()
 	var cfg:=ConfigFile.new()
@@ -371,5 +436,6 @@ func run():
 			await return_trip(choice,sign)
 			if not failures.is_empty():break
 	if failures.is_empty():await weather_route()
+	if failures.is_empty():await stick_route()
 	print("WANDER28 ",checks," checks, ",steps," ticks, failures ",failures)
 	quit(int(not failures.is_empty()))

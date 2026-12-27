@@ -41,7 +41,7 @@ class Pair extends Node3D:
 			var talking:=speaker==i
 			var listening:=speaker>=0 and not talking
 			var side:=1. if i==0 else -1.
-			var yaw:=side*.69 if listening else (.32-actor.rotation.y if talking else 0.)
+			var yaw:=side*.49 if listening else (.32-actor.rotation.y if talking else 0.)
 			turn[i]=move_toward(turn[i],yaw,dt*2.7)
 			emphasis[i]=move_toward(emphasis[i],float(talking),dt*3.4)
 			var voice:float=emphasis[i]
@@ -79,7 +79,7 @@ func build(w,parent:Node3D,outcome:int)->Node3D:
 		if outcome==2:
 			var point:=parent.global_position+actor.position
 			actor.position.y=w.scenery.elevation(Vector2(point.x,point.z))-parent.global_position.y
-		actor.rotation.y=.64 if i==0 else -.22
+		actor.rotation.y=.64 if i==0 else .06
 		# Select the existing citizen / mason / courier / pilgrim rigs without
 		# advancing the rotation of background townsfolk on the next tile.
 		var next:=Resident._resident

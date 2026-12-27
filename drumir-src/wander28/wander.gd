@@ -19,6 +19,7 @@ var visitors:=Visitors.new()
 var reunion:=Reunion.new()
 var _on_duty:=false
 var _hidden_hero:Node3D
+var _hidden_mount:Node3D
 var survey:=Survey.new()
 var clues:=0
 var result:=0
@@ -28,6 +29,7 @@ var note:=""
 var fire:Node3D
 var companion:=-1
 var _meshes:={}
+var _sign_material:ShaderMaterial
 var _before:Transform3D
 var _night:=false
 
@@ -43,6 +45,8 @@ func fresh():
 func clear():
 	if is_instance_valid(_hidden_hero):_hidden_hero.show()
 	_hidden_hero=null
+	if is_instance_valid(_hidden_mount):_hidden_mount.show()
+	_hidden_mount=null
 	if scene in [0,1] and reunion.audience(self):cue(-1)
 	reunion.close()
 	if is_instance_valid(fire):
@@ -84,7 +88,14 @@ func prop(parent:Node3D,id:int,lit:=false):
 	if not _meshes.has(key):_meshes[key]=Props.new().build(id,lit)
 	var mesh:=MeshInstance3D.new()
 	mesh.mesh=_meshes[key]
-	mesh.material_override=w.places._material
+	# The town wall shader normally cuts a hole between the eye and the
+	# rider. Tiny signs and evidence should remain legible at arm's length.
+	if id>=5:
+		if not _sign_material:
+			_sign_material=w.places._material.duplicate()
+			_sign_material.set_shader_parameter("focus",Vector2(10000.,10000.))
+		mesh.material_override=_sign_material
+	else:mesh.material_override=w.places._material
 	mesh.visibility_range_end=42.
 	parent.add_child(mesh)
 	return mesh
@@ -93,7 +104,7 @@ func build(item:Dictionary,parent:Node3D):
 	var i:int=item.site
 	prop(parent,i,i==2 and lit())
 	if i==1 and result==1:prop(parent,4).position=Vector3(-1,0,1)
-	if i==0 and result==2:prop(parent,4).position=Vector3(.92,0,0)
+	if i==0 and result==2:prop(parent,4).position=Vector3(1.48,0,-.17)
 
 	if not reunion.ready(self):return
 	if i==2-result:
@@ -183,17 +194,23 @@ func arrive(id:int):
 			clues|=1<<id
 			g.save_game()
 	g.panel(PAGE)
-	if reunion.audience(self):
+	if reunion.audience(self) or reunion.errand(self):
 		# Keep both speakers in the left part of the frame on a narrow phone.
 		var at:Vector3=g.floor_pos(POINTS[id])
 		at+=Vector3(.1,1.17,.03) if id==1 else Vector3(-.06,1.04,.65)
 		if g.hero.visible:
 			_hidden_hero=g.hero
 			g.hero.hide()
-		g.camera.position=at+Vector3(1.48,1.38,4.76)
+		var steed=g.stable.steed
+		if steed and is_instance_valid(steed.mount) and steed.mount.visible:
+			_hidden_mount=steed.mount
+			_hidden_mount.hide()
+		if reunion.errand(self):
+			at=g.floor_pos(POINTS[id])+Vector3(.87 if id==1 else -.41,1.09,.32)
+		g.camera.position=at+(Vector3(1.48,1.38,4.76) if reunion.audience(self) else Vector3(1.15,1.24,4.12))
 		g.camera.look_at(at)
 		g.camera.translate_object_local(Vector3(1.15,0.,0.))
-		reunion.begin(self)
+		if reunion.audience(self):reunion.begin(self)
 
 func cue(who:int):
 	var site=w.objs.get("ferry28_"+str(scene))
