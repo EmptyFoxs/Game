@@ -90,11 +90,29 @@ func run():
 		await tap("trail_verdict1" if survived else "trail_verdict3")
 		check(t.ending()==(1 if survived else 3),"committed charter")
 		check((t.name27.heard==4)==survived,"witnesses")
-		g.town.go_home()
+		# Return via the same commands as the player so the next save
+		# records the city, without leaving the outdoor checkpoint active.
+		g.command("trail_back")
+		g.command("pause")
+		g.command("home")
+		check(g.in_city and not g.wild.saved,"home after council")
 		g.watch.streets.tick(g.watch,.1)
 		var city:Node3D=g.watch.streets.root.get_node_or_null("NewCharter")
 		check(city!=null and city.get_meta("contract")==("Второй ключ" if survived else "Сигналы без голоса"),"real street props")
 		check(g.watch.streets.root.has_node("CharterWitness")==survived,"real street cast")
+		# Optional hand-off for the two-project upgrade test in migrate28.gd.
+		var folder:=OS.get_environment("DRUMIR_QA_27")
+		if folder!="" and ProjectSettings.get_setting("application/config/version")=="0.27.0":
+			g.wild.known={0:true,4:true,23:true}
+			g.quality=3 if survived else 0
+			g.display16.shadow_mode=1 if survived else 0
+			g.shadows=survived
+			g.muted=not survived
+			g.build.hero_name="Рассвет" if survived else "Сумрак"
+			g.save_game()
+			var snap:=ConfigFile.new()
+			check(snap.load(g.save_path)==OK,"load old profile")
+			check(snap.save(folder.path_join("case%d.cfg"%int(survived)))==OK,"export old profile")
 	g.queue_free()
 	await process_frame
 	print("NAME27 ",checks," checks ",failed," failures")
