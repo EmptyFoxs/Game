@@ -4,6 +4,8 @@ extends RefCounted
 # meshes. The saddle and the skin follow one articulated torso.
 const Form=preload("res://mounts/form.gd")
 const SEAT:=Vector3(0,1.485,0)
+const TREAD:=Vector3(.426,.946,-.14)
+const TREAD_SIZE:=Vector3(.167,.024,.125)
 const GOLD:=Color("e9b65f")
 const HIDE:=Color("533124")
 const FLAX:=Color("ffe5b6")
@@ -22,14 +24,21 @@ var mane:=Color("301f28")
 var cloth:=Color("206054")
 var time:=0.
 var phase:=0.
+var tail_phase:=0.
 var weight:=0.
 var lean:=Vector2.ZERO
 var speed:=0.
 var balance:=0.
+var brace:=0.
+var sag:=Vector2(.14,.14)
+var hoof_basis:=[Basis.IDENTITY,Basis.IDENTITY,Basis.IDENTITY,Basis.IDENTITY]
+var offsets:=[.0,.5,.25,.75]
+var released:=[false,false,false,false]
 var bend:=0.
 var course:=Vector2.ZERO
 var ground:Callable
 var prints
+var dry_land:Callable
 var planted:=[false,false,false,false]
 var anchors:=PackedVector3Array([Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO])
 var reins:MultiMesh
@@ -79,9 +88,12 @@ func _barrel():
 		var badge:=rear+Vector3(.026*side,.012,0)
 		form.block(badge,Vector3(.02,.152,.152),GOLD,Vector3(PI*.25,0,0))
 		form.block(badge+Vector3(.012*side,0,0),Vector3(.018,.086,.086),cloth,Vector3(PI*.25,0,0))
-		var strap:=Vector3(side*.345,1.32,-.085)
-		form.rod(strap,strap+Vector3(.104*side,-.354,0),.021,.021,HIDE)
-		form.block(Vector3(side*.426,.946,-.14),Vector3(.167,.024,.125),GOLD)
+		# The leather runs behind the boot and turns under its heel at the iron.
+		var strap:=Vector3(side*.345,1.32,.02)
+		var heel:=Vector3(side*.424,.97,-.016)
+		form.rod(strap,heel,.021,.021,HIDE)
+		form.rod(heel,Vector3(side*.424,.956,-.088),.021,.015,HIDE)
+		form.block(Vector3(side*TREAD.x,TREAD.y,TREAD.z),TREAD_SIZE,GOLD)
 		if tier>0:
 			form.block(rear+Vector3(.052*side,.012,0),Vector3(.155,.212,.279),HIDE,Vector3(.12,0,0))
 			form.block(rear+Vector3(.07*side,.076,0),Vector3(.164,.084,.289),Color("ae663c"),Vector3(.12,0,0))
@@ -143,16 +155,28 @@ func _leather():
 	traces.multimesh=reins
 	body.add_child(traces)
 
-func _tension():
+func rider_load()->Vector4:
+	return Vector4(bend,clampf(balance-.25*brace,-1.,1.),speed,sin(TAU*phase)*weight)
+
+func _tension(dt:float):
+	# A loose rein hangs vertically even on a sidehill. The inside hand
+	# takes up slack first in a bend. Both tighten when the rider checks
+	# the mount. Keep both endpoints pinned while the leather settles.
+	var down:=body.basis.transposed()*Vector3.DOWN
+	var across:=Vector3.RIGHT.slide(down).normalized()
 	for i in 2:
 		var side:=1. if i else -1.
 		var bit:Vector3=neck.transform*Vector3(.152*side,.497,-.88)
 		var hand:=SEAT+Vector3(.15*side,.31,-.52)
-		var slack:=.09-.047*weight+.025*side*bend
+		var pull:=clampf(.24*weight+.29*smoothstep(2.,7.,speed)+.59*brace+.38*side*bend,0.,1.)
+		var target:=lerpf(.143,.018,pull)
+		var response:=22. if target<sag[i] else 8.
+		sag[i]=lerpf(sag[i],target,1.-exp(-response*dt)) if dt>0. else target
+		var bow:=across*(side*(.097+.15*sag[i]))+down*sag[i]
 		var at:=bit
 		for j in 5:
 			var t:=(j+1)*.2
-			var end:=bit.lerp(hand,t)+Vector3(.104*side,-slack,0)*sin(PI*t)
+			var end:=bit.lerp(hand,t)+bow*(4.*t*(1.-t))
 			var axis:=Basis(Quaternion(Vector3.UP,at.direction_to(end)))
 			axis.y*=at.distance_to(end)
 			reins.set_instance_transform(i*5+j,Transform3D(axis,at))
@@ -212,7 +236,10 @@ func motion(dt:float,distance:float,grade:=Vector2.ZERO,wet:=0.,snow:=0.)->Trans
 	var pace:=distance/dt if dt>0. else 0.
 	if dt<=0.:
 		planted.fill(false)
+		released.fill(false)
+		for i in 4:offsets[i]=WALK[i]
 		balance=0.
+		brace=0.
 		bend=0.
 		speed=0.
 		weight=0.
@@ -222,37 +249,50 @@ func motion(dt:float,distance:float,grade:=Vector2.ZERO,wet:=0.,snow:=0.)->Trans
 	var settling:=1.-exp(-dt*10.)
 	bend=lerpf(bend,turn*smoothstep(.45,4.4,pace),settling)
 	balance=lerpf(balance,clampf((pace-speed)*.38,-1.,1.),settling)
+	# A hard stop on a wet trail takes a longer, lower stance. The
+	# controller has already integrated velocity, never alter travel here.
+	var slick:=clampf(maxf(wet,.72*snow),0.,1.)
+	var check_load:=smoothstep(.13,1.6,speed-pace)*(.64+.36*slick)
+	var response:=17. if check_load>brace else lerpf(10.,5.6,slick)
+	brace=lerpf(brace,check_load,1.-exp(-dt*response))
 	speed=lerpf(speed,pace,1.-exp(-dt*13.))
 	weight=move_toward(weight,smoothstep(.025,.74,pace),dt*10.)
 	var trot:=smoothstep(1.55,3.45,speed)
 	var gallop:=smoothstep(4.05,6.15,speed)
 	var stride:=lerpf(lerpf(1.31,2.34,trot),3.95 if stag else 3.66,gallop)
-	phase=fposmod(phase+distance/stride,1.)
+	var advance:=distance/stride
+	phase=fposmod(phase+advance,1.)
 	var beat:=sin(TAU*phase)*weight
-	var rise:=lerpf(.024*trot+.011,.055,gallop)
+	var rise:=lerpf(.024*trot+.011,.073 if stag else .055,gallop)
 	var pulse:=lerpf(-cos(2.*TAU*phase)*weight,beat,gallop)
-	var pitch:=clampf(atan(grade.x)*.58,-.174,.174)
-	var roll:=clampf(atan(grade.y)*.48,-.1,.1)
+	var pitch:=clampf(atan(grade.x)*.78,-.25,.25)
+	var roll:=clampf(atan(grade.y)*.64,-.168,.168)
 	var rest:=Vector2(pitch,roll)
 	lean=lean.lerp(rest,1.-exp(-dt*11.)) if dt>0. else rest
 	# Tilt around the ribcage, leaving the legs to support the weight and
 	# the rider to follow the saddle. Positive acceleration raises the head.
-	body.rotation.x=lean.x+.041*balance+.038*weight*cos(TAU*phase)*gallop
+	body.rotation.x=lean.x+.041*balance+.038*weight*cos(TAU*phase)*gallop-.048*brace
 	body.rotation.z=lean.y-.112*bend+.022*beat*(1.-gallop)
 	var pivot:=Vector3(0,1.08,0)
-	body.position=pivot-body.basis*pivot+Vector3(0,.008*sin(time*2.7)+rise*pulse,0.)
-	neck.rotation.x=.019*sin(time*2.07)-.058*pulse+.063*balance
+	var settle:=Vector3(.032*bend,.008*sin(time*2.7)+rise*pulse-.078*brace,.052*brace)
+	body.position=pivot-body.basis*pivot+settle
+	neck.rotation.x=.019*sin(time*2.07)-.058*pulse+.063*balance+.122*brace-.39*lean.x
+	neck.rotation.z=-.52*lean.y+.044*bend
 	neck.rotation.y=-.17*bend+.042*sin(time*1.31)*(1.-weight)
 	tail.rotation.x=-.34*weight-.082*beat
-	tail.rotation.y=.22*sin(time*(3.+.19*speed))+.4*bend
-	_tension()
+	tail_phase=fposmod(tail_phase+dt*(3.+.19*speed),TAU)
+	tail.rotation.y=.22*sin(tail_phase)+.4*bend
+	_tension(dt)
 	var transform:=mount.transform
 	var local:=transform.affine_inverse()
 	for i in legs.size():
 		var leg=legs[i]
 		var rear:=i>=2
 		var offset:=lerpf(lerpf(WALK[i],TROT[i],trot),CANTER[i],gallop)
-		var cycle:=fposmod(phase+offset,1.)
+		# Never wind the leg backwards when leaving a trot. Move its
+		# footfall by less than the travel this frame, even under braking.
+		offsets[i]=move_toward(offsets[i],offset,minf(.56*advance,.92*dt))
+		var cycle:=fposmod(phase+offsets[i],1.)
 		var reach:=lerpf(.38,.43,trot)
 		var stance:=2.*reach/stride
 		var swing:=maxf(0.,(cycle-stance)/(1.-stance))
@@ -260,38 +300,73 @@ func motion(dt:float,distance:float,grade:=Vector2.ZERO,wet:=0.,snow:=0.)->Trans
 		var hip:Vector3=body.transform*leg[0]
 		var foot:=Vector3(hip.x,0.,leg[0].z+z*weight)
 		var touch:=cycle<=stance and weight>.66 and pace>.55
-		var strike:bool=touch and not planted[i]
-		# During stance a turning mount pivots over the planted hoof. Release
-		# an anchor if a blocked step or a hard reversal would twist a knee.
+		if not touch:released[i]=false
+		# A sharp change of course can lift a hoof before the nominal
+		# swing. Never plant it twice in the same stance. Keep the toe's
+		# heading fixed with its contact point as the body turns above it.
 		if touch and planted[i]:
 			var fixed:Vector3=local*anchors[i]
-			if Vector2(fixed.x-foot.x,fixed.z-foot.z).length_squared()<.047 and fixed.x*hip.x>0.:
-				foot.x=fixed.x
-				foot.z=fixed.z
-			else:touch=false
-		elif touch:anchors[i]=transform*foot
-		planted[i]=touch
-		var height:=grade.y*foot.x-grade.x*foot.z
-		if ground.is_valid():
-			var site:Vector3=transform*foot
-			height=ground.call(Vector2(site.x,site.z))-transform.origin.y
+			if absf(fixed.x-hip.x)>.19 or fixed.x*hip.x<=0. or absf(fixed.z-hip.z)>.49 or fixed.distance_to(hip)>leg[1]+leg[2]+.176:
+				released[i]=true
+			else:foot=fixed
+		touch=touch and not released[i]
+		var strike:bool=touch and not planted[i]
 		var lift:=weight*sin(PI*swing)
-		foot.y=.1+lift*lerpf(.125,.243,gallop)+clampf(height,-.29,.29)
-		if strike and prints and absf(height)<.29:
-			var surface:=Basis.from_euler(Vector3(atan(grade.x),0.,atan(grade.y)))
-			var mark:=Transform3D(surface,Vector3(foot.x,height+.023,foot.z))
-			prints.strike(transform*mark,speed,wet,snow)
+		if touch and not strike:
+			leg[5].basis=local.basis*hoof_basis[i]
+		else:
+			if dt>0.:
+				# A planted hoof may be behind its nominal track when the
+				# mount brakes or pivots. Sweep it back through the air
+				# rather than snapping to the new phase on release.
+				var last:Vector3=leg[5].position
+				var prior:=Vector2(last.x,last.z)
+				var target:=Vector2(foot.x,foot.z)
+				var step:=dt*lerpf(4.,9.,gallop)
+				var travel:=prior.distance_to(target)
+				if travel>step:
+					var point:=prior.move_toward(target,step)
+					foot.x=point.x
+					foot.z=point.y
+					if not strike:lift=maxf(lift,.38*smoothstep(.0,.31,travel-step))
+			var height:=grade.y*foot.x-grade.x*foot.z
+			if ground.is_valid():
+				var site:Vector3=transform*foot
+				height=ground.call(Vector2(site.x,site.z))-transform.origin.y
+			# Do not claim a planted hoof on the far side of a cliff.
+			# Ordinary 35–45% hills must still use the true ground plane.
+			if absf(height)>.54:
+				touch=false
+				strike=false
+			var up:=Vector3(-clampf(grade.y,-.5,.5),1.,clampf(grade.x,-.5,.5)).normalized()
+			var surface:=Basis(Quaternion(Vector3.UP,up))
+			foot.y=.1+lift*lerpf(.125,.263 if stag else .243,gallop)+clampf(height,-.54,.54)
+			if dt>0. and not strike:
+				foot.y=maxf(.1+clampf(height,-.54,.54),move_toward(leg[5].position.y,foot.y,dt*5.))
+			leg[5].basis=surface*Basis(Vector3.RIGHT,-.31*lift)
+			if strike:
+				anchors[i]=transform*foot
+				hoof_basis[i]=transform.basis*surface
+				if prints and (not dry_land.is_valid() or dry_land.call(Vector2(anchors[i].x,anchors[i].z))):
+					var mark:=Transform3D(surface,Vector3(foot.x,height+.023,foot.z))
+					prints.strike(transform*mark,speed,wet,snow)
+		planted[i]=touch
+		# Let the shoulder blade slide forward under the skin instead
+		# of stretching the whole leg to reach a downhill foothold.
+		var excess:float=hip.distance_to(foot)-leg[1]-leg[2]
+		if excess>0.:hip=hip.move_toward(foot,minf(.136,excess*.85))
 		var d:=hip.distance_to(foot)
-		var along:float=(leg[1]*leg[1]-leg[2]*leg[2]+d*d)/(2.*d)
-		var flex:=sqrt(maxf(0.,leg[1]*leg[1]-along*along))
+		# At the far end of a stride stretch both sections equally, so
+		# even the fully extended knee stays at the end of the thigh.
+		var stretch:float=maxf(1.,d/(leg[1]+leg[2]))
+		var upper:float=leg[1]*stretch
+		var lower:float=leg[2]*stretch
+		var along:float=(upper*upper-lower*lower+d*d)/(2.*d)
+		var flex:=sqrt(maxf(0.,upper*upper-along*along))
 		var dir:=hip.direction_to(foot)
 		var knee:=hip+dir*along+Vector3(0,-dir.z,dir.y).normalized()*flex*(-1. if rear else 1.)
-		leg[3].transform=Transform3D(Basis(Quaternion(Vector3.DOWN,hip.direction_to(knee))),hip)
-		leg[4].transform=Transform3D(Basis(Quaternion(Vector3.DOWN,knee.direction_to(foot))),knee)
-		if d>leg[1]+leg[2]:
-			var scale_y:float=d/(leg[1]+leg[2])
-			leg[3].scale.y=scale_y
-			leg[4].scale.y=scale_y
+		var size:=Vector3(1.,stretch,1.)
+		leg[3].transform=Transform3D(Basis(Quaternion(Vector3.DOWN,hip.direction_to(knee))).scaled_local(size),hip)
+		leg[4].transform=Transform3D(Basis(Quaternion(Vector3.DOWN,knee.direction_to(foot))).scaled_local(size),knee)
 		leg[5].position=foot
-		leg[5].rotation=Vector3(clampf(grade.x,-.3,.3)-.31*lift,0.,clampf(grade.y,-.22,.22))
 	return body.transform.translated_local(SEAT)

@@ -34,10 +34,12 @@ var cooldown:=0.
 var previous:=Vector2.ZERO
 var momentum:=0.
 var last_mode:=-1
+var transfer:=preload("res://mounts/transfer.gd").new()
 
 func setup(game):g=game
 
 func fresh():
+	transfer.clear()
 	salon.close()
 	if is_instance_valid(footprints):footprints.queue_free()
 	footprints=null
@@ -197,7 +199,14 @@ func tick(dt:float):
 	var here:Vector2=g.wild.pos()
 	var id:int=3+ship if g.wild.sail() else (saddle if is_mounted() else 0)
 	var distance:=previous.distance_to(here)
-	var reset:bool=dt==0. or id!=last_mode or distance>maxf(.65,25.*dt)
+	var rebase:=dt<=0. or distance>maxf(.65,25.*dt)
+	var reset:bool=rebase or id!=last_mode
+	var riding:=id in [1,2]
+	var changed:bool=(riding and last_mode>=3) or (id>=3 and last_mode in [1,2])
+	# A map entry, gear swap, combat dismount or ordinary walk starts a
+	# clean pose. A continuous crossing alone releases the current grip.
+	var snap:bool=rebase or id==0 or (reset and not changed)
+	transfer.advance(dt,riding,snap)
 	if reset:
 		momentum=0.
 		heading=Vector2.ZERO
@@ -222,9 +231,13 @@ func tick(dt:float):
 	_steps(0. if reset else dt,id,distance)
 	if steed and (not is_instance_valid(steed.mount) or steed.mount.get_parent()!=g.wild.root):
 		steed=null
-	if id==0 or id>=3:
+	if not riding:
 		if steed:steed.mount.hide()
-		if id==0 and g.hero._seated:g.hero.pose(0.,"idle",0.)
+		if id==0:
+			if g.hero._seated:g.hero.pose(0.,"idle",0.)
+		elif g.wild.sea.needs_pose:
+			transfer.pose(g.hero,dt)
+			g.wild.sea.needs_pose=false
 		return
 	if not steed or model_id!=id or model_tier!=levels[id]:
 		if steed:
@@ -234,16 +247,19 @@ func tick(dt:float):
 		model_id=id
 		model_tier=levels[id]
 		steed.ground=g.wild.scenery.elevation
+		steed.dry_land=g.wild.data.land
 		steed.build(g.wild.root,id,model_tier)
 	steed.mount.visible=true
-	steed.mount.transform=g.hero.transform
+	steed.mount.transform=g.hero.transform.translated_local(transfer.approach())
+	if transfer.moving():here=g.xz(steed.mount.position)
 	# Resolve grade in the steed's current heading, including across a hill.
 	var forward:Vector2=g.xz(-g.hero.transform.basis.z)
 	var right:Vector2=g.xz(g.hero.transform.basis.x)
 	var grade:=Vector2(incline(here,forward),incline(here,right))
 	var seat:Transform3D=steed.motion(0. if reset else dt,distance,grade,g.wild.climate._wet,g.wild.climate._snow)
 	var sway:float=clampf(steed.bend-(steed.body.rotation.x-steed.lean.x)*12.,-1.2,1.2)
-	g.hero.sit(dt,seat,true,sway,steed.weight)
+	transfer.hold_reins(seat,sway,steed)
+	transfer.pose(g.hero,dt)
 
 func open():
 	if g.page!="" or not g.has_save:return

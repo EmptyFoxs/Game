@@ -10,6 +10,7 @@ var wake
 var spray
 var last_pos:=Vector2.ZERO
 var mode:=false
+var needs_pose:=false
 var style:ShaderMaterial
 var vessel
 var hull:=-1
@@ -56,6 +57,7 @@ func _launch(g):
 	last_pos=g.wild.pos()
 
 func update(g,pos:Vector2,sailing:bool,dt:float):
+	needs_pose=false
 	ocean.position=Vector3(pos.x,-.08,pos.y)
 	if sailing:
 		g.hero.position.y=0.
@@ -84,7 +86,7 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 				wake.erase()
 				spray.reset()
 				boat.hide()
-			g.hero.pose(0.,"idle",0.)
+			if not g.stable.is_mounted():g.hero.pose(0.,"idle",0.)
 			g.note("Суша   ·   Судно у берега",1.3)
 	if not sailing:return
 	_launch(g)
@@ -110,4 +112,12 @@ func update(g,pos:Vector2,sailing:bool,dt:float):
 	spray.set_water(g.wild.data,quality,tint)
 	wake.advance(dt,pos,forward,vessel.force,storm,vessel.heel/Ship.BANK[hull])
 	spray.advance(g,vessel,dt,pos,distance,forward)
-	g.hero.sit(dt,motion.translated_local(Ship.SEAT),false,vessel.steering,vessel.force)
+	var s=g.stable
+	var frame:=motion.translated_local(Ship.SEAT)
+	s.transfer.hold_wheel(frame,vessel.steering,vessel.force)
+	# A departure from a saddle is solved once in Stable.tick, after both
+	# modes have been classified. Standalone sea updates still pose the helm.
+	needs_pose=dt>0. and (s.last_mode in [1,2] or s.transfer.moving()) and pos.distance_to(s.previous)<=maxf(.65,25.*dt)
+	if not needs_pose:
+		s.transfer.seat=frame
+		g.hero.sit(dt,frame,false,vessel.steering,vessel.force)

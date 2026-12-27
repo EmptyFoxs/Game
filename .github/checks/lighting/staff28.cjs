@@ -25,7 +25,7 @@ const views=entries.map(([code,title,caption])=>{
  return {title,caption,pair}
 })
 const html=fs.readFileSync(path.join(__dirname,'staff28.html'),'utf8').replace('/*CAPTURES*/',JSON.stringify(views))
-const file=path.join(out,'Drumir-0.28-dev7-Grip.html')
+const file=path.join(out,'Drumir-0.28-dev8-Grip.html')
 fs.writeFileSync(file,html)
 console.log(views.length+' matched lenses, '+Buffer.byteLength(html)+' bytes')
 if(!process.env.CHROME_BIN)throw Error('Set CHROME_BIN for the offline touch check')

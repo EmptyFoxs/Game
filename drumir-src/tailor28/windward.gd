@@ -13,7 +13,9 @@ var bends:=PackedVector3Array()
 var speeds:=PackedVector3Array()
 var thread:ShaderMaterial
 var tier:=-1
-var gathered:=false
+var fold:=0.
+var gathered:bool:
+	get:return fold>0.
 var exposure:=Vector3.ZERO # water held in wool, snow cover, fresh rain
 var wind:=Vector3.ZERO
 
@@ -198,26 +200,27 @@ func fit(a,level:int):
 	thread.set_shader_parameter("close_up",level==3)
 	palette(a)
 
-func _gather(aboard:bool):
-	if aboard==gathered:return
-	gathered=aboard
+func _gather(amount:float):
+	if amount==fold:return
+	fold=amount
 	# Keep the yoke pinned and draw both edges into folds towards the
 	# narrow stern. Hitch up the trailing section clear of the lamps.
 	for col in COLS:
 		for r in range(1,ROWS):
 			var k:=col*ROWS+r
 			var p:=rig.get_bone_rest(k).origin
-			if aboard:
-				p.x+=(1.-col)*.067
-				if r>=2:p.y*=.84
+			p.x+=(1.-col)*.067*fold
+			if r>=2:p.y*=1.-.16*fold
 			rig.set_bone_pose_position(k,p)
 
 # Damped hinges, integrated at a bounded step even after an OS pause.
 # Lower hinges are softer. The outers lag independently on turns.
-func update(a,dt:float,mount_speed:=0.,riding:=false,helm:=0.):
+func update(a,dt:float,mount_speed:=0.,riding:=false,helm:=0.,saddle_blend:=-1.):
 	rig.transform=a._rig.get_bone_global_pose(a._mantle)
-	var aboard:bool=a._seated and not riding
-	_gather(aboard)
+	# The hem used to jump a full fold on the frame the vehicle changed.
+	# Follow the rider's seat fraction even when a landing is interrupted.
+	var land:=float(riding) if saddle_blend<0. else clampf(saddle_blend,0.,1.)
+	_gather(1.-land if a._seated else 0.)
 	if dt<=0. and not a._seated:return
 	var stride:float=TAU*a._stride_phase
 	var turn:float=clampf(a._turn+a._pivot,-1.,1.)
@@ -232,10 +235,9 @@ func update(a,dt:float,mount_speed:=0.,riding:=false,helm:=0.):
 	# Steering, not the stale yaw from the last footfall, drives the
 	# lag of the hem. The rider's sway includes trot as well as banking.
 	if a._seated:
-		drag=helm*mount_speed*(-.16 if aboard else .21)
-		if aboard:
-			lift+=.15
-			pace=mount_speed
+		drag=helm*mount_speed*lerpf(.21,-.16,fold)
+		lift+=.15*fold
+		pace=lerpf(pace,mount_speed,fold)
 	# Water weighs down the hem and damps oscillation. Keep enough clearance
 	# for the saddle. The skeleton basis includes the animated shoulder tilt.
 	var weight:=minf(1.,exposure.x+.48*exposure.y)
@@ -263,9 +265,9 @@ func update(a,dt:float,mount_speed:=0.,riding:=false,helm:=0.):
 				goal.x+=maxf(-.017,headwind*.113)+.041*absf(crosswind)
 				goal.z+=crosswind*(.067+.012*r)
 				goal.y+=crosswind*(.045-.024*side)
-			if aboard:
-				goal.y*=.31
-				goal.z*=.47
+			if gathered:
+				goal.y*=1.-.69*fold
+				goal.z*=1.-.53*fold
 			if a._state=="dead":goal=Vector3.ZERO
 			var stiffness:=(246.-35.*r)*(1.-.24*weight)
 			var damping:=(23.-3.*r)*(1.+.21*weight)
@@ -277,13 +279,15 @@ func update(a,dt:float,mount_speed:=0.,riding:=false,helm:=0.):
 			# A unilateral contact at the back of the seat also holds on
 			# the first frame, before the springs advance in a static preview.
 			if a._seated:
-				var stop:float=(.246 if aboard else .205)-r*.052
+				var stop:float=lerpf(.205,.246,fold)-r*.052
 				if p.x<stop:
 					p.x=stop
 					v.x=maxf(0.,v.x)
-				if aboard:
-					p.y=clampf(p.y,-.021,.021)
-					p.z=clampf(p.z,-.035,.035)
+				if gathered:
+					var side_limit:=lerpf(.21,.021,fold)
+					var roll_limit:=lerpf(.21,.035,fold)
+					p.y=clampf(p.y,-side_limit,side_limit)
+					p.z=clampf(p.z,-roll_limit,roll_limit)
 			p.x=clampf(p.x,-.054,.30)
 			p.z=clampf(p.z,-.21,.21)
 			bends[k]=p

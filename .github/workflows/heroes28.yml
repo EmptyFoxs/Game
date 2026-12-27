@@ -119,7 +119,7 @@ jobs:
             sudo apt-get -qq install imagemagick
           fi
           mkdir -p "$RUNNER_TEMP/preview"
-          file="$RUNNER_TEMP/preview/Drumir-0.28-dev7.html"
+          file="$RUNNER_TEMP/preview/Drumir-0.28-dev8-Heroes.html"
           node .github/checks/lighting/heroes28.cjs "$RUNNER_TEMP/pairs/heroes28-before" "$RUNNER_TEMP/pairs/heroes28-after" "$file"
           sha256sum "$file"
           npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/qa" playwright-core@1.55.1

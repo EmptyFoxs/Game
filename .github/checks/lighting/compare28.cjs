@@ -49,7 +49,7 @@ const [file,out]=process.argv.slice(2);
    await page.locator('#duelist').tap();
    await page.locator('#elf').tap();
    await page.locator('#prev').tap();
-   assert.equal(await page.locator('#now').getAttribute('alt'),'Дуэлянт, За штурвалом, dev7');
+   assert.equal(await page.locator('#now').getAttribute('alt'),'Дуэлянт, За штурвалом, dev8');
    assert.deepEqual(errors,[]);
    console.log('OFFLINE28',width,height,'18 pairs, 36 images, touch, keyboard, split presets, no requests');
    await ctx.close();

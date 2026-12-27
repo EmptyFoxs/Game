@@ -4,15 +4,27 @@ on:
   push:
     branches: [feature/drumir-0.28]
     paths:
-      - '.github/checks/lighting/riders28.gd'
+      - '.github/checks/lighting/riders28*'
+      - '.github/tests/drumir/reins.gd'
+      - 'drumir-src/mounts/beast.gd'
+      - 'drumir-src/mounts/stable.gd'
+      - 'drumir-src/wild/water.gd'
+      - 'drumir-src/mounts/transfer.gd'
       - '.github/workflows/riders28.yml'
 permissions:
   contents: read
 jobs:
   capture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 16
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [before, after]
+        take: [views, horse, stag]
     env:
+      SAMPLE: ${{ matrix.sample }}
+      TAKE: ${{ matrix.take }}
       LIBGL_ALWAYS_SOFTWARE: "1"
       GODOT_SILENCE_ROOT_WARNING: "1"
     steps:
@@ -23,6 +35,13 @@ jobs:
             drumir-src
             .github/checks/lighting
             .github/tests/drumir
+      - uses: actions/checkout@v7
+        if: matrix.sample == 'before'
+        with:
+          persist-credentials: false
+          ref: 59bc81e316a0c3c110ba977b63d43a05ef870e04
+          path: dev7
+          sparse-checkout: drumir-src
       - name: Godot 4.8
         shell: bash
         run: |
@@ -33,23 +52,81 @@ jobs:
           unzip -q godot.zip
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Сверить руки с поводьями и снять четыре положения каждого всадника
+      - name: Снять всадника на склоне и пересадку у Сетных Дворов
+        shell: bash
         run: |
           set -euo pipefail
           scene=drumir-src
-          size=1152x648
-          export SHOT_OUTPUT="$RUNNER_TEMP/capture"
-          mkdir -p "$SHOT_OUTPUT"
+          if [ "$SAMPLE" = before ]; then scene=dev7/drumir-src; fi
+          out="$RUNNER_TEMP/capture"
+          mkdir -p "$out"
           godot --headless --path "$scene" --import > "$RUNNER_TEMP/import.log" 2>&1
-          xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution "$size" --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/tests/drumir/reins.gd" 2>&1 | tee "$SHOT_OUTPUT/reins.txt"
-          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOT_OUTPUT/reins.txt"; then exit 1; fi
-          grep '^REINS 30240 .* failures 0' "$SHOT_OUTPUT/reins.txt"
-          xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution "$size" --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/riders28.gd" 2>&1 | tee "$SHOT_OUTPUT/metrics.txt"
-          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOT_OUTPUT/metrics.txt"; then exit 1; fi
-          grep 'RIDERS28 8 errors 0' "$SHOT_OUTPUT/metrics.txt"
+          capture() {
+            xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution "$size" --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/$1" 2>&1 | tee "$out/$2.txt"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$out/$2.txt"; then exit 1; fi
+          }
+          if [ "$TAKE" = views ]; then
+            echo "bundle=riders28-$SAMPLE" >> "$GITHUB_ENV"
+            size=1152x648
+            if [ "$SAMPLE" = after ]; then
+              capture tests/drumir/reins.gd reins
+              grep '^REINS 30240 .* failures 0' "$out/reins.txt"
+              grep '^HILLS28 .* failures 0' "$out/reins.txt"
+            fi
+            export SHOT_OUTPUT="$out"
+            capture checks/lighting/riders28.gd metrics
+            grep '^RIDERS28 12 errors 0' "$out/metrics.txt"
+            test "$(find "$out" -name '*.png' | wc -l)" -eq 12
+          else
+            echo "bundle=riders28-$TAKE-$SAMPLE" >> "$GITHUB_ENV"
+            if ! command -v ffmpeg >/dev/null; then
+              sudo apt-get -qq update
+              sudo apt-get -qq install ffmpeg
+            fi
+            size=960x540
+            export SHOT_OUTPUT="$RUNNER_TEMP/frames"
+            export RIDER_FILM="$TAKE"
+            mkdir "$SHOT_OUTPUT"
+            capture checks/lighting/riders28.gd crossing
+            grep "^FILM28 $TAKE 210 errors 0" "$out/crossing.txt"
+            ffmpeg -loglevel error -framerate 30 -i "$SHOT_OUTPUT/%04d.png" -an -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart "$out/$TAKE.mp4"
+            test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$out/$TAKE.mp4")" -eq 210
+          fi
       - uses: actions/upload-artifact@v7
-        if: always()
         with:
-          name: riders28
+          name: ${{ env.bundle }}
           path: ${{ runner.temp }}/capture
+          if-no-files-found: error
           retention-days: 3
+
+  compare:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/checks/lighting
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: riders28-*
+          path: ${{ runner.temp }}/pairs
+      - name: Сверить камеры, движение, свет и момент пересадки
+        run: python3 .github/checks/lighting/riders28.py "$RUNNER_TEMP/pairs"
+      - name: Собрать автономное сравнение и проверить касания в Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/rider-qa" sharp@0.34.3 playwright-core@1.55.1
+          export NODE_PATH="$RUNNER_TEMP/rider-qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          test -x "$CHROME_BIN"
+          node .github/checks/lighting/riders28.cjs "$RUNNER_TEMP/pairs" "$RUNNER_TEMP/preview"
+          sha256sum "$RUNNER_TEMP/preview/Drumir-0.28-dev8.html"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: riders28-gallery
+          path: ${{ runner.temp }}/preview
+          if-no-files-found: error
+          retention-days: 7

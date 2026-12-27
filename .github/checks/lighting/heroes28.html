@@ -72,7 +72,7 @@ footer{font-size:13px;gap:12px;border-top:1px solid var(--line);margin-top:24px;
 }
 </style>
 <main>
-<header><div class="mark"><svg viewBox="0 0 36 44" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M18 2 33 11 30 29 18 42 6 29 3 11Z M18 7V35 M3 11 18 21 33 11 M5 19 18 28 31 19"/><path d="m18 8 4 6-4 6-4-6z" fill="currentColor"/></svg>Эхо Друмира</div><small>0.28 &nbsp; / &nbsp; dev6 — dev7</small></header>
+<header><div class="mark"><svg viewBox="0 0 36 44" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M18 2 33 11 30 29 18 42 6 29 3 11Z M18 7V35 M3 11 18 21 33 11 M5 19 18 28 31 19"/><path d="m18 8 4 6-4 6-4-6z" fill="currentColor"/></svg>Эхо Друмира</div><small>0.28 &nbsp; / &nbsp; dev6 — dev8</small></header>
 <article>
 <section>
 <div class="cap">Земли неизведанного</div>
@@ -85,7 +85,7 @@ footer{font-size:13px;gap:12px;border-top:1px solid var(--line);margin-top:24px;
 <figure>
 <div id="frame">
 <img id="now" alt="Стало" draggable="false"><img id="old" alt="Было" draggable="false">
-<span class="badge" id="left">Было · dev6</span><span class="badge" id="right">Стало · dev7</span>
+<span class="badge" id="left">Было · dev6</span><span class="badge" id="right">Стало · dev8</span>
 <div id="rule"><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="#0b191c" stroke="#f7d395" stroke-width="2"/><path d="m18 17-6 6 6 6m10-12 6 6-6 6" stroke="#f7d395" stroke-width="2.5" fill="none"/></svg></div>
 <input id="bar" type="range" min="0" max="100" value="50" aria-label="Доля кадра из dev6">
 </div>
@@ -126,7 +126,7 @@ function draw(){
  $('count').textContent=String(Object.keys(shots).indexOf(key)+1).padStart(2,'0')+' / 18';
  $('note').textContent=details[job][idx];
  for(const [n,id] of ['old','now'].entries()){
-  $(id).src=shots[key][n];$(id).alt=jobs[job]+', '+views[view]+', dev'+(6+n);
+  $(id).src=shots[key][n];$(id).alt=jobs[job]+', '+views[view]+', dev'+(n===0?6:8);
  }
 }
 function step(delta){const keys=Object.keys(shots);[job,view]=keys[(keys.indexOf(job+'-'+view)+delta+keys.length)%keys.length].split('-');draw()}

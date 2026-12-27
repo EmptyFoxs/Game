@@ -1,6 +1,7 @@
 extends Node3D
 
 const Grip28=preload("res://tailor28/grip.gd")
+const Beast28=preload("res://mounts/beast.gd")
 const Rounded=preload("res://actors/rounded.gd")
 const Regalia=preload("res://actors/insignia.gd")
 const MODELS := {
@@ -1013,9 +1014,41 @@ func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -
 	if _loadout in ["knight","archer","boss"] and is_instance_valid(sculpt24.detail):
 		preload("res://foe28/hyena.gd").pose28(self,state,phase)
 
+# Saddle stirrups are fixed to the barrel. The three rigs have the same
+# bind lengths but different external scales. Solve in unscaled bone space,
+# keeping the sole on the tread as the rider loads the outside stirrup.
+func _stirrup28(leg:PackedInt32Array,side:float,pelvis:Basis,pressure:float,blend:float):
+	var align:=Quaternion(Vector3.RIGHT,PI)
+	var thigh:Quaternion
+	var shin:Quaternion
+	if blend<1.:
+		thigh=Quaternion(Vector3.DOWN,Vector3(.075*side,-.035,.436).normalized())*align
+		shin=Quaternion(Vector3.DOWN,Vector3(.028*side,-.415,.08).normalized())*align
+	if blend>0.:
+		var hip:=pelvis*_rig.get_bone_pose_position(leg[0])
+		# Turn the boot out slightly and keep the heel clear of the leather.
+		const TREAD:=Beast28.TREAD+Vector3(.017,Beast28.TREAD_SIZE.y*.5,-.053)-Beast28.SEAT
+		var ankle:=Vector3(side*TREAD.x,TREAD.y,-TREAD.z)/_model.scale+Vector3.UP*.119
+		var ray:=hip.direction_to(ankle)
+		var d:=hip.distance_to(ankle)
+		var proj:=(_thigh*_thigh-_shin*_shin+d*d)/(2.*d)
+		var pole:=Vector3(side*(.89+.08*pressure),0.,1.).slide(ray).normalized()
+		var knee:=hip+ray*proj+pole*sqrt(maxf(0.,_thigh*_thigh-proj*proj))
+		var upper:=Quaternion(Vector3.DOWN,hip.direction_to(knee))*align
+		var lower:=Quaternion(Vector3.DOWN,knee.direction_to(ankle))*align
+		thigh=thigh.slerp(upper,blend) if blend<1. else upper
+		shin=shin.slerp(lower,blend) if blend<1. else lower
+	var toes:=_rig.get_bone_rest(leg[3]).basis
+	var level:=atan2(toes.y.y,toes.y.z)
+	var sole:=Quaternion(Vector3.UP,.14*side)*Quaternion(Vector3.RIGHT,lerpf(2.38,level,blend))
+	_rig.set_bone_pose_rotation(leg[0],pelvis.get_rotation_quaternion().inverse()*thigh)
+	_rig.set_bone_pose_rotation(leg[1],thigh.inverse()*shin)
+	_rig.set_bone_pose_rotation(leg[2],shin.inverse()*sole)
+	_rig.set_bone_pose_rotation(leg[3],toes.get_rotation_quaternion())
+
 # Seat axes match the actor's collider: -Z is forward. Transforming the
 # skinned body, rather than its collider, keeps movement and range on land.
-func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.) -> void:
+func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.,ride:=Vector4.ZERO,saddle_blend:=-1.) -> void:
 	if not is_instance_valid(_rig) or _job<0:return
 	_gait_weight=0.
 	_taking_step=false
@@ -1035,40 +1068,47 @@ func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.) -> 
 	_rig.set_bone_pose_position(_root,Vector3.ZERO)
 	_rig.set_bone_pose_rotation(_root,Quaternion.IDENTITY)
 	_rig.set_bone_pose_position(_hips,Vector3(0,.812,0))
-	_rig.set_bone_pose_rotation(_hips,Quaternion.IDENTITY)
-	# A taller torso leans in slightly at the low side of the wheel.
-	var lean:=.18 if riding else .1+.25*maxf(0.,tall-1.)
-	_rig.set_bone_pose_rotation(_spine,Quaternion(Vector3.RIGHT,lean+.018*sway))
-	_rig.set_bone_pose_rotation(_chest,Quaternion(Vector3.UP,sway*.035))
-	_rig.set_bone_pose_rotation(_head,Quaternion(Vector3.RIGHT,-.09)*Quaternion(Vector3.UP,sin(_time*1.2)*.08))
-	var align:=Quaternion(Vector3.RIGHT,PI)
+	# The hull and saddle move relative to this actor. Counter the pitch of
+	# the seat with the rider's back and turn the head into the next arc.
+	# rider_load supplies signed turn, drive/brake load, m/s and stride beat.
+	var mix:=float(riding) if saddle_blend<0. else clampf(saddle_blend,0.,1.)
+	var transfer:=4.*mix*(1.-mix)
+	var grade:=seat.basis.get_euler()
+	var cant:=clampf(.78*grade.z+.161*ride.x,-.145,.145)*mix
+	# A tall rider must stay within reach of the inside rein under braking.
+	var reach:=.114+.044*absf(ride.x)+maxf(0.,tall-1.)*.42
+	var pace:=.144+.136*smoothstep(1.45,6.2,ride.z)
+	var pitch:=clampf(pace+.82*grade.x+.13*ride.y+.03*ride.w,reach,.51)
+	var lean:=lerpf(.1+.25*maxf(0.,tall-1.)+.018*sway,pitch,mix)+.07*transfer
+	var tilt:=Vector3(.061*ride.y+.042*ride.w,-.058*ride.x,.053*ride.x+.023*ride.w)*mix
+	var pelvis:=Basis.from_euler(tilt)
+	_rig.set_bone_pose_rotation(_hips,pelvis.get_rotation_quaternion())
+	_rig.set_bone_pose_rotation(_spine,pelvis.get_rotation_quaternion().inverse()*Quaternion.from_euler(Vector3(lean,0.,cant)))
+	_rig.set_bone_pose_rotation(_chest,Quaternion(Vector3.UP,lerpf(sway*.035,-.105*ride.x,mix)))
+	var gaze:=sin(_time*1.2)*.08-.17*ride.x*mix
+	var nod:=Quaternion(Vector3.RIGHT,lerpf(-.09,-.57*lean,mix))
+	_rig.set_bone_pose_rotation(_head,nod*Quaternion(Vector3.UP,gaze)*Quaternion(Vector3.BACK,-.5*cant))
 	for i in 2:
 		var side:=1. if i==0 else -1.
-		var leg:=_legs[i]
-		var thigh:=Vector3(.269*side,-.206,.29) if riding else Vector3(.075*side,-.035,.436)
-		var lower:=Vector3(.062*side,-.37,-.185) if riding else Vector3(.028*side,-.415,.08)
-		var q:=Quaternion(Vector3.DOWN,thigh.normalized())*align
-		var shin:=Quaternion(Vector3.DOWN,lower.normalized())*align
-		_rig.set_bone_pose_rotation(leg[0],q)
-		_rig.set_bone_pose_rotation(leg[1],q.inverse()*shin)
-		_rig.set_bone_pose_rotation(leg[2],shin.inverse()*Quaternion(Vector3.UP,.14*side)*Quaternion(Vector3.RIGHT,2.38))
-		_rig.set_bone_pose_rotation(leg[3],_rig.get_bone_rest(leg[3]).basis.get_rotation_quaternion())
+		_stirrup28(_legs[i],side,pelvis,ride.x*side+ride.y+.4*ride.w,mix)
 		# Project the actual rim and its tangent back through the mount and
 		# the nonuniform race scale. The model faces local +Z after import.
-		var turn:=.28*sway if not riding else 0.
-		var grip:=Vector3(.15*side,.31,.52) if riding else Vector3(.21*side*cos(turn),.325-.21*side*sin(turn),.5)
+		var turn:=.28*sway*(1.-mix)
+		var rim:=Vector3(.21*side*cos(turn),.325-.21*side*sin(turn),.5)
+		var grip:=rim.lerp(Vector3(.15*side,.31,.52),mix)
+		grip+=Vector3(.032*side,.085,-.114)*transfer
 		var tangent:=(Vector3(sin(turn),cos(turn),0.)/_model.scale).normalized()
 		var hand:=grip/_model.scale+Vector3.UP*.812
-		_reach_handle(".l" if i==0 else ".r",side,hand,tangent)
+		_reach_handle(".l" if i==0 else ".r",side,hand,tangent,mix)
 	# On the two-bone cloak, gather the loose cloth clear of the bench
 	# and aft lights. Restore its full span on land and on the fine rig.
 	if _mantle>=0:
-		var folded:bool=not cape28 and not riding
-		_rig.set_bone_pose_scale(_mantle,Vector3(.62,.9,1.) if folded else Vector3.ONE)
-		var pitch:=.16 if cape28 else (.59 if riding else .53)
-		_rig.set_bone_pose_rotation(_mantle,Quaternion(Vector3.RIGHT,pitch+.08*speed+.028*sway))
+		var width:=Vector3(.62,.9,1.).lerp(Vector3.ONE,mix)
+		_rig.set_bone_pose_scale(_mantle,Vector3.ONE if cape28 else width)
+		var fold:=.16 if cape28 else lerpf(.53,.59,mix)
+		_rig.set_bone_pose_rotation(_mantle,Quaternion(Vector3.RIGHT,fold+.08*speed+.028*sway))
 	if _hem>=0:_rig.set_bone_pose_rotation(_hem,Quaternion(Vector3.RIGHT,.51+.17*speed+.04*sway))
-	if cape28:cape28.update(self,dt,speed,riding,sway)
+	if cape28:cape28.update(self,dt,speed,riding,sway,mix)
 	# Free both hands, retaining item IDs and the original attachments.
 	for joint in [_sword,_shield]:
 		if joint>=0:_rig.set_bone_pose_scale(joint,Vector3.ONE*.0001)
@@ -1081,7 +1121,7 @@ func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.) -> 
 # Solve the elbow and the wrist together. In the imported animation the
 # hand socket can be nearly perpendicular to the wheel (especially on the
 # staff track). Its origin is also 23 mm inside the palm, off the arm axis.
-func _reach_handle(tag:String,side:float,target:Vector3,tangent:Vector3):
+func _reach_handle(tag:String,side:float,target:Vector3,tangent:Vector3,saddle:float):
 	var shoulder:=_rig.find_bone("upperarm"+tag)
 	var elbow:=_rig.find_bone("lowerarm"+tag)
 	var wrist:=_rig.find_bone("wrist"+tag)
@@ -1101,6 +1141,11 @@ func _reach_handle(tag:String,side:float,target:Vector3,tangent:Vector3):
 	var goal:=target
 	# One correction for the change in wrist pitch as the elbow swings out.
 	for pass_id in 2:
+		# A rein can turn inside the glove. Let the hand follow the
+		# forearm on horseback, keeping the rigid wheel tangent aboard.
+		if saddle>0.:
+			var pivot:=side*tangent
+			axis=pivot.slerp(pivot.slide(direction).normalized(),saddle*.58)
 		var advance:=direction.slide(axis).normalized()
 		frame=Basis(axis,advance,axis.cross(advance))
 		goal=target-frame*palm
