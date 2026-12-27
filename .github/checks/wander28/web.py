@@ -8,7 +8,7 @@ import sys
 
 pck, site = map(Path, sys.argv[1:])
 src = Path("drumir")
-version = "0.28.0-dev9"
+version = "0.28.0-dev10"
 site.mkdir()
 (site / "packs").mkdir()
 for f in [*src.glob("index.*"), src / "cover.webp", src / "map.png"]:
@@ -27,7 +27,7 @@ if "const drumirVersion = '0.27.0';" not in prefix:
 
 data = pck.read_bytes()
 if not data.startswith(b"GDPC") or version.encode() not in data:
-    raise SystemExit("Expected the fresh 0.28.0-dev9 PCK")
+    raise SystemExit("Expected the fresh 0.28.0-dev10 PCK")
 parts = []
 unit = 4_500_000
 for offset in range(0, len(data), unit):

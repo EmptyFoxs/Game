@@ -178,6 +178,7 @@ func _process(dt: float) -> void:
 		game.visual14.status(arcana,reduced)
 		game.elements.paint(arcana,reduced)
 		game.legacy20.paint(arcana,reduced)
+		if game.trail.active:game.trail.company.Aid.paint(game,arcana,reduced)
 		arcana.finish()
 		if not game.powder_mark.is_empty():
 			burn(game.powder_mark.target,Vector2.DOWN,game.POWDER_RADIUS,1,game.powder_mark.time/game.POWDER_FLIGHT,Color("ffcb69"))
@@ -327,6 +328,9 @@ func _draw() -> void:
 		var p: Vector2 = game.xz(f.node.position)
 		if f.kind != "boss" or game.wild.active or f.get("pressure",0.)>0. or f.get("breach",0.)>0.:
 			var at:=project(p,2.30).round()
+			# Head height can cross the camera plane before the feet. Do not
+			# triangulate the stun icon at arbitrarily large screen coordinates.
+			if not at.is_finite() or not Rect2(Vector2.ZERO,size).grow(104.).has_point(at):continue
 			health(f,at)
 			if not game.floating.is_empty():labels.append(Rect2(at-Vector2(35,11),Vector2(70,22)))
 			if game.paths.arts.charged(f):

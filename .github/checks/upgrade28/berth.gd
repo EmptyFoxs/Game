@@ -10,7 +10,7 @@ func _initialize():
 func run():
 	var stage:=OS.get_environment("DRUMIR_QA_BERTH")
 	var phase:=OS.get_cmdline_user_args()[0]
-	var previous:=phase in ["dev5","dev6","dev7","dev8"]
+	var previous:=phase in ["dev5","dev6","dev7","dev8","dev9"]
 	if stage.is_empty() or not OS.get_user_data_dir().begins_with(stage+"/"):
 		quit(2)
 		return

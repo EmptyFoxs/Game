@@ -23,7 +23,7 @@ func _initialize():
 func check(ok:bool,reason:String):
 	checks+=1
 	if ok:return
-	if failures<10:printerr("FAIL pathparty ",reason," at ",frames," hero ",g.xz(g.hero.position))
+	if failures<20:printerr("FAIL pathparty ",c.party," ",reason," at ",frames," hero ",g.xz(g.hero.position))
 	failures+=1
 
 func pos(i:int)->Vector2:
@@ -36,20 +36,21 @@ func spawn(at:Vector2,direction:Vector2):
 	g.face=direction
 	g.hero.position=g.floor_pos(at)
 	t.tick(DT)
-	check(m.members.size()==2,"party")
-	for i in [0,1]:
+	check(m.members.size()==c.party.size(),"party")
+	for i in c.party:
 		check(g.in_bounds(pos(i),.345),"spawn")
 		check(m.members[i].look.dot(direction)>.98,"rig direction")
 
 func record(dt:float):
-	var old:=[pos(0),pos(1)]
+	var old:={}
+	for i in c.party:old[i]=pos(i)
 	t.tick(dt)
 	frames+=1
 	var hero:Vector2=g.xz(g.hero.position)
 	var window:Vector4=v.land._scenery.get_shader_parameter("followers")
-	check(Vector2(window.x,window.y).distance_to(pos(c.party[0])-hero)<.001 and Vector2(window.z,window.w).distance_to(pos(c.party[1])-hero)<.001,"live roof opening")
-	min_pair=minf(min_pair,pos(0).distance_to(pos(1)))
-	for i in [0,1]:
+	check(Vector2(window.x,window.y).distance_to(pos(c.party[0])-hero)<.001 and Vector2(window.z,window.w).distance_to(pos(c.party[1])-hero if c.party.size()>1 else Vector2.ZERO)<.001,"live roof opening")
+	if c.party.size()>1:min_pair=minf(min_pair,pos(c.party[0]).distance_to(pos(c.party[1])))
+	for i in c.party:
 		var at:=pos(i)
 		min_hero=minf(min_hero,at.distance_to(hero))
 		max_lag=maxf(max_lag,at.distance_to(hero))
@@ -59,7 +60,7 @@ func record(dt:float):
 
 func settle(dt:float):
 	for j in ceili(1.45/dt):record(dt)
-	for i in [0,1]:
+	for i in c.party:
 		var member:Dictionary=m.members[i]
 		check(member.velocity.length()<.05 and not member.walk,"idle")
 		check(member.look.dot(pos(i).direction_to(g.xz(g.hero.position)))>.98,"face the hero")
@@ -77,13 +78,13 @@ func gates(speed:float,dt:float,turn:float,offset:float,pause:=true):
 			var h:Vector2=g.xz(g.hero.position)
 			g.move_unit(g.hero,h.move_toward(goal,speed*dt)-h)
 			record(dt)
-			if absf((pos(0)-CENTRE).dot(axis))<.25:
-				var spread:=pos(1)-pos(0)
+			if absf((pos(c.party[0])-CENTRE).dot(axis))<.25:
+				var spread:Vector2=pos(c.party[1])-pos(c.party[0]) if c.party.size()>1 else g.xz(g.hero.position)-pos(c.party[0])
 				if absf(spread.dot(axis))>.9 and absf(spread.cross(axis))<.4:queue=true
 		check(g.xz(g.hero.position).distance_to(goal)<.01,"route")
-		if turn>=7.:check(queue,"single file")
+		if turn>=7. and c.party.size()>1:check(queue,"single file")
 		if pause or goal==start:settle(dt)
-		if turn>=7.:check(pos(0).distance_to(pos(1))>2.25,"wings reopen")
+		if turn>=7. and c.party.size()>1:check(pos(c.party[0]).distance_to(pos(c.party[1]))>2.25,"wings reopen")
 
 func corners():
 	# Follow the outer edge only 6 mm beyond clearance on a 90° turn.
@@ -100,7 +101,7 @@ func corners():
 				g.move_unit(g.hero,leg*(5./30.))
 				record(1./30.)
 		settle(1./30.)
-		for i in [0,1]:
+		for i in c.party:
 			check(pos(i).distance_to(g.xz(g.hero.position))<2.8,"both rounded the corner")
 
 func arrive():
@@ -120,18 +121,18 @@ func arrive():
 		settle(DT)
 		check(v.can_use(g),"reach speaker")
 		var here:Vector2=g.xz(g.hero.position)
-		for i in [0,1]:
+		for i in c.party:
 			var at:=pos(i)
 			var closest:=Geometry2D.get_closest_point_to_segment(at,here,speaker)
 			check(closest.distance_to(at)>1.,"clear interaction")
 			for focus in [speaker,here]:
 				var d:Vector2=at-focus
 				check(d.dot(front)<=.04 or d.dot(front)>2.35 or absf(d.cross(front))>.78,"clear sight line")
-	var before:=[pos(0),pos(1)]
+	var before:Array=c.party.map(pos)
 	g.command("voy_use")
 	check(g.page=="trail_voyage","open dialogue")
 	for k in 20:c.tick(t,DT)
-	check(before==[pos(0),pos(1)],"freeze during dialogue")
+	check(before==c.party.map(pos),"freeze during dialogue")
 
 func run():
 	g=load("res://world.tscn").instantiate()
@@ -148,23 +149,29 @@ func run():
 	m=c.march
 	t.decisions[0]=0
 	t.index=12
-	c.party=[0,1]
 	v._launch(t,0,true)
-	gates(5.,DT,8.,0.)
-	gates(5.,DT,0.,0.)
-	gates(5.,DT,2.,0.)
-	gates(5.,DT,1.,0.,false)
-	c.party=[1,0]
-	gates(7.,1./30.,8.,.3)
-	gates(2.,1./30.,8.,-.3)
-	check(min_pair>.78 and min_hero>.78,"spacing")
-	check(max_lag<4.2,"companions stay near")
-	print("PATH28 gate radii %.3f..%.3f m, separation %.3f m"%[min_hero,max_lag,min_pair])
-	corners()
-	arrive()
-	c.clear()
-	v.land.focus(g.xz(g.hero.position))
-	check(v.land._scenery.get_shader_parameter("followers")==Vector4.ZERO,"solo opening restored")
+	for i in 5:
+		for j in range(-1,5):
+			if i==j:continue
+			c.party=[i] if j<0 else [i,j]
+			var errors:=failures
+			if g.page!="":g.panel("")
+			gates(5.,DT,8.,0.)
+			gates(5.,DT,0.,0.)
+			gates(5.,DT,2.,0.)
+			gates(5.,DT,1.,0.,false)
+			gates(7.,1./30.,8.,.3)
+			gates(2.,1./30.,8.,-.3)
+			if j>=0:
+				corners()
+				arrive()
+			check(min_pair>.78 and min_hero>.78,"spacing")
+			check(max_lag<4.2,"companions stay near")
+			c.clear()
+			v.land.focus(g.xz(g.hero.position))
+			check(v.land._scenery.get_shader_parameter("followers")==Vector4.ZERO,"solo opening restored")
+			print("PATH28 ",c.party," failures ",failures-errors," hero %.3f..%.3f m, separation %.3f m"%[min_hero,max_lag,min_pair])
+			await process_frame
 	t.set_area(false)
 	check(m.members.is_empty() and not m.started,"leave")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))

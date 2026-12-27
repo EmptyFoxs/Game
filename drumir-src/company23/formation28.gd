@@ -123,9 +123,10 @@ func _steer(g,p:Vector2,goal:Vector2)->Vector2:
 	for point in _trail:
 		if g.clear_path(p,point,RADIUS):
 			# Carry momentum through the turn. Braking to rest just
-			# short of the corner blocks sight of the next sample.
+			# short of the corner blocks sight of the next sample. At 6/s,
+			# .65 m keeps a 3.9 m/s approach until the bend is visible.
 			if p.distance_squared_to(point)>.000001:
-				return p.direction_to(point)*maxf(.4,p.distance_to(point))
+				return p.direction_to(point)*maxf(.65,p.distance_to(point))
 			break
 	return g.direction_to(p,goal,RADIUS)*p.distance_to(goal)
 

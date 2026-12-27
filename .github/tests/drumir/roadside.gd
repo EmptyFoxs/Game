@@ -76,8 +76,11 @@ func run():
 		await process_frame
 		await process_frame
 		smallest=21
-		for branch in [0,1,2]:
-			var id:=mini(branch,1)
+		for branch in V.ROADSIDE.size():
+			var id:=branch if branch<2 else branch-1
+			c.clear()
+			c.party=[1,0] if branch<3 else [[2,3],[3,4],[4,2]][branch-3]
+			for n in 90:c.tick(t,1./60.)
 			t.decisions[5]=-1 if branch==2 else 1
 			for turn in 8:
 				g.muted=turn<4
@@ -103,7 +106,7 @@ func run():
 				check(c.replies.is_empty(),"delayed reply delivered")
 				if remaining>.05:
 					check(member.act>1.8,"the next reply starts only after the previous gesture")
-				check(member.reply and member.spoken==(branch!=2) and member.act>0.,"gesture")
+				check(member.answer==i and member.reply and member.spoken==(branch!=2) and member.act>0.,"gesture")
 				check(g.notice==c.name_of(id)+"   ·   "+V.ROADSIDE[branch][i],"unexpected caption "+g.notice)
 				if branch==2 or g.muted:
 					check(t.speech.queued.is_empty(),"silent reply")

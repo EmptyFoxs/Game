@@ -875,6 +875,7 @@ func battle():
 		bar(Vector2(size.x*.5-202,62),404,clampf(float(boss.hp)/boss.maximum,0,1))
 	menu_icon("pause",Vector2(size.x-57,51))
 	menu_icon("sound",Vector2(size.x-130,51))
+	if game.trail.active:game.trail.company.Aid.draw(self,game.trail.company)
 	if game.notice_time>0:
 		var p:=Vector2(size.x*.5,120 if game.stage==3 else 53)
 		var px:=21 if touch else 19
@@ -914,6 +915,7 @@ func in_play_area(p:Vector2)->bool:
 	if p.y<169. and p.x<351.:return false
 	if p.y<110. and p.x>size.x-205.:return false
 	if game.trail.active and p.y<300. and p.x<380.:return false
+	if game.trail.active and p.y<100. and game.trail.company.Aid.covers(self,game.trail.company,p):return false
 	if p.y<94. and (game.notice_time>0 or game.stage==3) and absf(p.x-size.x*.5)<296.:return false
 	if touch:
 		var pad:=Vector2(159,size.y-157) if stick_id==-20 else stick_base

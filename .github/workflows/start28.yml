@@ -11,6 +11,7 @@ on:
       - '.github/checks/upgrade28/early.*'
       - '.github/tests/drumir/roadside.gd'
       - '.github/tests/drumir/support.gd'
+      - '.github/tests/drumir/*10.gd'
       - '.github/tests/drumir/trail_save.gd'
       - '.github/tests/drumir/*28.gd'
       - '.github/tests/drumir/reins.gd'
@@ -88,6 +89,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          ref: 2544f2c9a5a6ddc04afaa49fbe7f73a7889fd7ac
+          path: baseline9
+          sparse-checkout: |
+            drumir-src
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
           ref: 53984763452ea27eded676068533d1feac873e90
           path: baseline3
           sparse-checkout: drumir-src
@@ -122,7 +130,7 @@ jobs:
           set -euo pipefail
           bash .github/checks/upgrade28/early.sh baseline3
           bash .github/checks/upgrade28/early.sh baseline4
-      - name: Проверить рейсы из dev5–dev8, спутников и высадку в dev9
+      - name: Проверить рейсы из dev5–dev9, спутников и высадку в dev10
         shell: bash
         run: |
           set -euo pipefail
@@ -130,7 +138,8 @@ jobs:
           bash .github/checks/upgrade28/berth.sh baseline6
           bash .github/checks/upgrade28/berth.sh baseline7
           bash .github/checks/upgrade28/berth.sh baseline8
-          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17 gearparty pathparty campaignparty gestureparty roadside support trail_save company23 bonds20 inheritance23; do
+          bash .github/checks/upgrade28/berth.sh baseline9
+          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17 gearparty pathparty campaignparty gestureparty roadside support regalia10 relief10 duet10 requests10 trail_save company23 bonds20 inheritance23; do
             log="$RUNNER_TEMP/$scene.log"
             timeout 300 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/$scene.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi

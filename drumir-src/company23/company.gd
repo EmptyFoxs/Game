@@ -1,6 +1,7 @@
 extends RefCounted
 ## The trail owns this ledger. No reference back to the running world is kept.
 const V=preload("voices.gd")
+const Aid=preload("aid28.gd")
 const March=preload("march.gd")
 const PAGE="trail_company"
 const OPEN_FROM=["trail_map","trail_reward","trail_final","pause"]
@@ -161,7 +162,7 @@ func command(t,cmd:String)->bool:
 	elif cmd=="company23_talk%d_%d"%[selected,state] and state in [0,2,3,5]:
 		# A reply belongs to this particular exchange, once play resumes.
 		# Never queue ambient lines while planning a quest from the map.
-		if t.active and previous=="pause" and selected<2 and has(selected):
+		if t.active and previous=="pause" and has(selected):
 			replies.erase(selected)
 			replies.append(selected)
 		requests[selected]+=1
@@ -178,19 +179,35 @@ func _report(t,i:int):
 	t.g.note("%s   ·   Поговори со спутником в отряде"%V.REQUESTS[i][requests[i]/3][0],2.5)
 	t.g.save_game()
 
-func _finish(t,i:int):
-	# A completed step remains visible for several frames. _report changes
-	# the state immediately so that the reward can only be earned once.
+func _fulfilled(t,i:int)->bool:
 	match i*10+requests[i]:
-		1:if t.kind=="craft":_report(t,i)
-		4:if t.kind in ["walk","escort","ward"]:_report(t,i)
-		11:if t.kind=="listen" and t.misses==0:_report(t,i)
-		14:if t.kind=="trace" and t.completed==3:_report(t,i)
-		24:if t.kind=="boss":_report(t,i)
-		31:if t.kind=="rescue":_report(t,i)
-		34:if t.kind=="hunt" and t.g.hp>=t.g.max_hp*.8:_report(t,i)
-		41:if t.kind=="beacon" and t.light_clock<=15.:_report(t,i)
-		44:if t.kind=="ambush" and t.second_party and t.g.hp>=t.g.max_hp*.5:_report(t,i)
+		1:return t.kind=="craft"
+		4:return t.kind in ["walk","escort","ward"]
+		11:return t.kind=="listen" and t.misses==0
+		14:return t.kind=="trace" and t.completed==3
+		24:return t.kind=="boss"
+		31:return t.kind=="rescue"
+		# Match all combat chests in Trail.prepare, excluding stealth.
+		34:return t.kind in ["hunt","ambush","boss"] and t.g.hp>=t.g.max_hp*.8
+		41:return t.kind=="beacon" and t.light_clock<=15.
+		44:return t.kind=="ambush" and t.second_party and t.g.hp>=t.g.max_hp*.5
+	return false
+
+func _finish(t):
+	# A checkpoint stays complete for several ticks. Record both promises
+	# together before the game advances. Neither can trigger again.
+	var first:=-1
+	for i in party:
+		if not _fulfilled(t,i):continue
+		if first<0:
+			first=i
+			continue
+		requests[first]+=1
+		requests[i]+=1
+		t.g.note("Ждут ответа   ·   %s и %s"%[name_of(first),name_of(i)],2.5)
+		t.g.save_game()
+		return
+	if first>=0:_report(t,first)
 
 func _reply(t,here:Vector2):
 	var g=t.g
@@ -203,10 +220,15 @@ func _reply(t,here:Vector2):
 	if m.act>0. or m.walk or here.distance_squared_to(g.xz(m.node.position))>12.25:return
 	if t.kind=="infiltrate" or t.voyage.active and t.voyage.kind=="stealth":return
 	replies.pop_front()
-	var spoken:bool=i==0 or t.choice(5)>=0
-	var line:String=V.ROADSIDE[i if spoken else 2][mini(3,requests[i]/2)]
+	var spoken:bool=i!=1 or t.choice(5)>=0
+	var voice:=i+1 if i>=2 else (i if spoken else 2)
+	# A request can finish before a quiet spot is reached. Play the
+	# accepted line until the player actually hands in the request.
+	m.answer=[0,0,0,1,2,2,3][requests[i]]
+	var line:String=V.ROADSIDE[voice][m.answer]
 	m.spoken=spoken
-	March.Signals.cue(m,here,true)
+	if i<2:March.Signals.cue(m,here,true)
+	else:March.Relief.cue(m,here,true)
 	g.note(name_of(i)+"   ·   "+line,3.8)
 	if spoken:t.speech.say(t,line,name_of(i))
 
@@ -216,7 +238,7 @@ func tick(t,dt:float):
 	for i in delay.size():delay[i]=maxf(0.,delay[i]-dt)
 	march.move(t,party,dt)
 	if t.done:
-		for i in party:_finish(t,i)
+		_finish(t)
 		return
 	if t.kind=="infiltrate" and not g.watch.alert():return
 	var here:Vector2=g.xz(g.hero.position)
@@ -269,20 +291,24 @@ func tick(t,dt:float):
 				if near.size()>=2:
 					for f in near:
 						if f.kind!="boss":f.shove+=here.direction_to(g.xz(f.node.position))*6.
+					var before:=floori(g.mana)
 					g.mana=minf(g.max_mana,g.mana+21.)
-					_help(t,i,here,"Отбой")
+					var gained:=floori(g.mana)-before
+					_help(t,i,here,"Отбой   +%d маны"%gained if gained>0 else "Отбой")
 
 	if not replies.is_empty():_reply(t,here)
 
 func _help(t,i:int,at:Vector2,text:String):
 	delay[i]=_seconds(t,i)
-	if i<2:March.Signals.cue(march.members[i],at)
-	else:march.members[i].act=1.15
+	var m:Dictionary=march.members[i]
+	if i<2:March.Signals.cue(m,at)
+	else:March.Relief.cue(m,at)
+	m.caption=text
+	m.remaining=Aid.HOLD
 	var g=t.g
 	var color:Color=V.COLORS[i]
 	g.ring(at,4.4 if i==4 else 1.35,color,.85)
 	g.sparks(at,color)
-	g.note(name_of(i)+"   ·   "+text,1.65)
 
 func _fit(t,h,s:String,p:Vector2,size:int,col:Color,width:=656.):
 	t.journal.fit(h,s,p,size,width,col,h.BODY)

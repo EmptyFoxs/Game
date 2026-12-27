@@ -2,12 +2,15 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 const sharp=require('sharp')
-const [base,out]=process.argv.slice(2)
+const [base,out,edition="party28"]=process.argv.slice(2)
 assert(base && out,'node party28.cjs captureFolder outputFolder')
-const dirs=['before','after'].map(k=>path.join(base,'party28-'+k))
-const companions=['master','mel'], angles=['tools','work','talk','road','turn']
+assert(['aid28','party28'].includes(edition))
+const trio=edition==='aid28'
+const dirs=['before','after'].map(k=>path.join(base,edition+'-'+k))
+const companions=trio?['smith','priest','drum']:['master','mel']
+const angles=trio?['work','tools','talk','battle']:['tools','work','talk','road','turn']
 const keys=companions.flatMap(name=>angles.map(view=>name+'-'+view))
-const target=path.join(out,'Drumir-0.28-dev9.html')
+const target=path.join(out,trio?'Drumir-0.28-dev10.html':'Drumir-0.28-dev9.html')
 function metrics(dir){
  const rows={}
  for(const line of fs.readFileSync(path.join(dir,'metrics.txt'),'utf8').split(/\r?\n/)){
@@ -35,10 +38,10 @@ async function packageViews(){
   assert(pair[0]!==pair[1],key+' did not change')
   frames[key]=pair
  }
- const html=fs.readFileSync(path.join(__dirname,'party28.html'),'utf8').replace('/*CAPTURES*/',JSON.stringify(frames))
+ const html=fs.readFileSync(path.join(__dirname,edition+'.html'),'utf8').replace('/*CAPTURES*/',JSON.stringify(frames))
  fs.mkdirSync(out,{recursive:true})
  fs.writeFileSync(target,html)
- console.log('10 matching views, 20 images, '+Buffer.byteLength(html)+' bytes')
+ console.log(keys.length+' matching views, '+(2*keys.length)+' images, '+Buffer.byteLength(html)+' bytes')
 }
 async function inspect(){
  const {chromium}=require('playwright-core')
@@ -90,7 +93,7 @@ async function inspect(){
    assert.equal(await people[0].getAttribute('aria-pressed'),'true')
    assert.equal(await views[0].getAttribute('aria-pressed'),'true')
    await page.locator('#prev').tap()
-   assert.equal(await people[1].getAttribute('aria-pressed'),'true')
+   assert.equal(await people.at(-1).getAttribute('aria-pressed'),'true')
    assert.equal(await views.at(-1).getAttribute('aria-pressed'),'true')
    const pos=await range.boundingBox()
    const cdp=await ctx.newCDPSession(page)
@@ -100,7 +103,7 @@ async function inspect(){
    }
    assert(Math.abs(78-(+await range.inputValue()))<2,'drag '+await range.inputValue())
    assert.deepEqual(errors,[])
-   console.log(width,height,'10 views, both companions, tap, drag, keyboard, 3 presets, wrap OK')
+   console.log(width,height,keys.length,'views, all companions, tap, drag, keyboard, 3 presets, wrap OK')
    await ctx.close()
   }
  }finally{await browser.close()}
