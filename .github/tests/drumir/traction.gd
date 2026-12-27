@@ -128,8 +128,18 @@ func sea():
 	check(not w.sail() and is_equal_approx(g.hero.position.y,g.floor_pos(w.pos()).y),"Land with ground height")
 	check(w.sea.vessel.heel==0. and w.sea.vessel.course.is_zero_approx(),"Discard bank ashore")
 	g.move_dir=Vector2.LEFT
-	steps(50)
-	check(w.sail() and g.hero.position.y==0. and g.hero._seated,"Board and resume")
+	# Time the half-second hand-off from the actual shoreline, not from
+	# stick reversal. At tick 50 the rider is still reaching for the rim.
+	var boarded:=-1
+	for j in 55:
+		steps(1)
+		if w.sail() and boarded<0:boarded=j
+		if j==49:check(w.sail() and g.hero.position.y==0. and g.hero._seated,"Board and resume")
+		if boarded>=0:
+			var remaining:=maxf(0.,1.-float(j-boarded+1)/30.)
+			check(absf(s.transfer.phase-remaining)<.0001 and not g.hero.stepped,"continuous boarding")
+			if remaining==0.:grip()
+	check(boarded>=0 and boarded<=25 and not s.transfer.moving(),"grip restored within 30 ticks of launch")
 	grip()
 	check(w.sea.style.get_shader_parameter("hull_span").x>0.,"Restore wake after reboarding")
 

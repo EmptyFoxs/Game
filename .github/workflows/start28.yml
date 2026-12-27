@@ -11,6 +11,8 @@ on:
       - '.github/tests/drumir/*28.gd'
       - '.github/tests/drumir/reins.gd'
       - '.github/tests/drumir/crossing.gd'
+      - '.github/tests/drumir/traction.gd'
+      - '.github/tests/drumir/bankride.gd'
       - 'drumir-src/project.godot'
       - 'drumir-src/export_presets.cfg'
       - '.github/tests/drumir/trials17.gd'
@@ -123,7 +125,7 @@ jobs:
           bash .github/checks/upgrade28/berth.sh baseline5
           bash .github/checks/upgrade28/berth.sh baseline6
           bash .github/checks/upgrade28/berth.sh baseline7
-          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing trials17; do
+          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17; do
             log="$RUNNER_TEMP/$scene.log"
             timeout 300 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/$scene.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
