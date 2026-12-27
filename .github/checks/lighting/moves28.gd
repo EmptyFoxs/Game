@@ -66,6 +66,12 @@ func wheel():
 		await frame(g.hero.global_transform*Vector3(0,.91,.11),g.hero.global_basis*Vector3(3.15+.21*t,1.38+.51*t,-1.8+2.91*t))
 	check(peak>.02 and w.sea.wake.track.size()>=12,"banked turn")
 
+func sequence():
+	await portrait()
+	await contact()
+	await wheel()
+	check(count==144,"frames")
+
 func run():
 	folder=OS.get_environment("VOYAGE_OUT")
 	var job:=JOBS.find(shot)
@@ -90,12 +96,9 @@ func run():
 	g.quality=3
 	g.display16.reset()
 	g.tune_rendering()
-	await portrait()
-	await contact()
-	await wheel()
+	await sequence()
 	g.queue_free()
 	await process_frame
 	await process_frame
-	check(count==144,"frames")
 	print("MOVES28 ",shot," ",count," frames, ",errors," errors")
 	quit(int(errors>0))

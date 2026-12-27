@@ -5,6 +5,7 @@ on:
     branches: [feature/drumir-0.28]
     paths:
       - '.github/checks/lighting/moves28.gd'
+      - '.github/checks/lighting/wrist28.gd'
       - '.github/workflows/moves28.yml'
 permissions:
   contents: read
@@ -15,9 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shot: [mage, duelist, guard]
+        shot: [mage, duelist, guard, wrist-before, wrist-after]
     env:
-      VOYAGE: ${{ matrix.shot }}
+      SHOT: ${{ matrix.shot }}
       LIBGL_ALWAYS_SOFTWARE: "1"
       GODOT_SILENCE_ROOT_WARNING: "1"
     steps:
@@ -27,6 +28,13 @@ jobs:
           sparse-checkout: |
             drumir-src
             .github/checks/lighting
+      - uses: actions/checkout@v7
+        if: matrix.shot == 'wrist-before'
+        with:
+          persist-credentials: false
+          ref: 8a8cf47a03cf45d24c4c915a0c2ca8d243840a98
+          path: initial
+          sparse-checkout: drumir-src
       - name: Godot 4.8
         shell: bash
         run: |
@@ -47,11 +55,19 @@ jobs:
           set -euo pipefail
           export VOYAGE_OUT="$RUNNER_TEMP/frames"
           mkdir "$VOYAGE_OUT"
-          godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
-          xvfb-run -a -s '-screen 0 1280x800x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --disable-vsync --fixed-fps 24 --path drumir-src --script "$PWD/.github/checks/lighting/moves28.gd" 2>&1 | tee "$RUNNER_TEMP/film.log"
+          scene=drumir-src
+          camera=moves28
+          export VOYAGE="$SHOT"
+          if [[ "$SHOT" = wrist-* ]]; then
+            export VOYAGE=mage
+            camera=wrist28
+            if [[ "$SHOT" = wrist-before ]]; then scene=initial/drumir-src; fi
+          fi
+          godot --headless --path "$scene" --import > "$RUNNER_TEMP/import.log" 2>&1
+          xvfb-run -a -s '-screen 0 1280x800x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --disable-vsync --fixed-fps 24 --path "$scene" --script "$PWD/.github/checks/lighting/$camera.gd" 2>&1 | tee "$RUNNER_TEMP/film.log"
           if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/film.log"; then exit 1; fi
           grep "^MOVES28 $VOYAGE .* frames, 0 errors" "$RUNNER_TEMP/film.log"
-          ffmpeg -loglevel error -framerate 24 -i "$VOYAGE_OUT/%04d.png" -an -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart "$RUNNER_TEMP/$VOYAGE.mp4"
+          ffmpeg -loglevel error -framerate 24 -i "$VOYAGE_OUT/%04d.png" -an -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart "$RUNNER_TEMP/$SHOT.mp4"
       - uses: actions/upload-artifact@v7
         with:
           name: moves28-${{ matrix.shot }}
