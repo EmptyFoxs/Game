@@ -1,4 +1,4 @@
-"""Create a 0.26.0 hero and verify the hero and equipped passive survive the in-place update."""
+"""Create a 0.26.0 hero and test the save policy across an update and a cold start."""
 from pathlib import Path
 import subprocess
 import sys
@@ -8,6 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests" / "drumir")
 from web import Frame
 
 package = "io.github.emptyfoxs.drumir"
+isolated = "--start28" in sys.argv
+if isolated:
+    package += ".ci"
 output = Path("smoke")
 output.mkdir(exist_ok=True)
 
@@ -36,6 +39,8 @@ def tap(frame, point):
 
 
 def install_and_launch(apk, code):
+    if isolated:
+        code = {"previous.apk": 35, "game.apk": 36}[apk]
     installed = adb("install", "-r", apk, timeout=180)
     assert "Success" in installed, installed
     version = adb("shell", "pm", "list", "packages", "--show-versioncode", package)
@@ -43,6 +48,7 @@ def install_and_launch(apk, code):
     print(version)
     time.sleep(6)
     launch()
+    return code
 
 
 def launch():
@@ -201,10 +207,15 @@ def run():
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
     adb("logcat", "-c")
-    install_and_launch("previous.apk", 34)
+    previous = install_and_launch("previous.apk", 34)
     create_hero("previous")
-    # Check the existing hero without clearing application data.
-    install_and_launch("game.apk", 35)
+    # Install in place. Only the 0.27 -> 0.28 transition retires the old roster.
+    current = install_and_launch("game.apk", 35)
+    fresh_start = previous < 36 <= current
+    if fresh_start:
+        create_hero("fresh")
+        launch()
+        print("PASS Android fresh start after in-place upgrade", previous, "->", current)
 
     def resume(f):
         return min(round(f.width * .27), 470), f.cy + 154
@@ -220,7 +231,7 @@ def run():
         tap(city, city.wild)
         check_settings(screen("open-world", Frame.roam, 150))
         assert adb("shell", "pidof", package)
-        print("PASS Android 14: updated 0.26 profile, speech preview & graphics controls")
+        print("PASS Android 14: post-update profile, speech preview & graphics controls")
         return
     # Open the watch through the clock in town and verify the two column layout.
     def watch_panel(f):
@@ -319,11 +330,19 @@ def run():
     entrances = screen("dungeon-routes", Frame.entrances)
     tap(entrances, entrances.close_dungeons)
     chart = screen("back-to-map", Frame.chart)
-    tap(chart, chart.close_chart)
+    if current >= 36:
+        tap(chart, chart.wander)
+        trail = screen("on-foot", lambda f: f.button(f.camp, 450, 18) and not f.chart())
+        tap(trail, trail.back_to_chart)
+        chart = screen("from-wander", Frame.chart)
+        tap(chart, chart.close_chart28)
+    else:
+        tap(chart, chart.close_chart)
     world = screen("back-in-world", Frame.roam)
     check_settings(world)
     assert adb("shell", "pidof", package)
-    print("PASS Android 14: signed update 0.26.0 -> 0.27.0, retained hero and passive across update and restart, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
+    policy = "new hero and passive after restart" if fresh_start else "retained hero and passive after update and restart"
+    print(f"PASS Android 14: update {previous} -> {current}, {policy}, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")
 
 
 if __name__ == "__main__":
