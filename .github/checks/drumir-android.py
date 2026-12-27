@@ -199,8 +199,9 @@ def check_settings(world):
 
 def run():
     assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
-    adb("shell", "wm", "size", "540x960")
-    adb("shell", "wm", "density", "200")
+    # Match the boot framebuffer only in the isolated 0.28 test.
+    adb("shell", "wm", "size", "360x640" if isolated else "540x960")
+    adb("shell", "wm", "density", "140" if isolated else "200")
     print("Test display", adb("shell", "wm", "size"), adb("shell", "wm", "density"))
     adb("shell", "wm", "dismiss-keyguard")
     # Confirm the system's first-use hint on this disposable AVD. It covers the hero selector.

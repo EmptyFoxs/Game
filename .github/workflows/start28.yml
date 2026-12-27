@@ -8,6 +8,10 @@ on:
       - '.github/checks/upgrade28/migrate28.gd'
       - '.github/checks/upgrade28/run.sh'
       - '.github/checks/upgrade28/berth.*'
+      - '.github/checks/upgrade28/early.*'
+      - '.github/tests/drumir/roadside.gd'
+      - '.github/tests/drumir/support.gd'
+      - '.github/tests/drumir/trail_save.gd'
       - '.github/tests/drumir/*28.gd'
       - '.github/tests/drumir/reins.gd'
       - '.github/tests/drumir/crossing.gd'
@@ -34,9 +38,9 @@ concurrency:
   group: start28-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  emulator:
+  gameplay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 26
     steps:
       - uses: actions/checkout@v7
         with:
@@ -81,6 +85,76 @@ jobs:
           path: baseline8
           sparse-checkout: |
             drumir-src
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 53984763452ea27eded676068533d1feac873e90
+          path: baseline3
+          sparse-checkout: drumir-src
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 97e0275cf00f2048e7d47daa01431e455b6edc05
+          path: baseline4
+          sparse-checkout: drumir-src
+      - name: Установить Godot 4.8
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release=https://github.com/godotengine/godot/releases/download/4.8-stable
+          for file in Godot_v4.8-stable_linux.x86_64.zip; do
+            curl --fail --silent --show-error --location --retry 3 "$release/$file" -o "$file"
+          done
+          sha512sum --check <<'CHECKSUMS'
+          3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  Godot_v4.8-stable_linux.x86_64.zip
+          CHECKSUMS
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/data" >> "$GITHUB_ENV"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/config" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/cache" >> "$GITHUB_ENV"
+      - name: Проверить переход на новую кампанию в Godot
+        run: bash .github/checks/upgrade28/run.sh prior
+      - name: Дважды загрузить ранних героев dev3 и dev4
+        run: |
+          set -euo pipefail
+          bash .github/checks/upgrade28/early.sh baseline3
+          bash .github/checks/upgrade28/early.sh baseline4
+      - name: Проверить рейсы из dev5–dev8, спутников и высадку в dev9
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/checks/upgrade28/berth.sh baseline5
+          bash .github/checks/upgrade28/berth.sh baseline6
+          bash .github/checks/upgrade28/berth.sh baseline7
+          bash .github/checks/upgrade28/berth.sh baseline8
+          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17 gearparty pathparty campaignparty gestureparty roadside support trail_save company23 bonds20 inheritance23; do
+            log="$RUNNER_TEMP/$scene.log"
+            timeout 300 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/$scene.gd" 2>&1 | tee "$log"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
+          done
+
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/tests/drumir
+            .github/checks
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 6fbaec2852d6b90b460acd2782c370ad78232bfb
+          path: prior
+          sparse-checkout: |
+            drumir-src
+            .github/checks
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -127,19 +201,12 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           SETTINGS
 
-      - name: Проверить переход на новую кампанию в Godot
-        run: bash .github/checks/upgrade28/run.sh prior
-      - name: Проверить рейсы из dev5–dev8, спутников и высадку в dev9
-        shell: bash
+      - name: Подготовить ресурсы обеих игр к экспорту
         run: |
           set -euo pipefail
-          bash .github/checks/upgrade28/berth.sh baseline5
-          bash .github/checks/upgrade28/berth.sh baseline6
-          bash .github/checks/upgrade28/berth.sh baseline7
-          bash .github/checks/upgrade28/berth.sh baseline8
-          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17 gearparty pathparty campaignparty gestureparty company23 bonds20 inheritance23; do
-            log="$RUNNER_TEMP/$scene.log"
-            timeout 300 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/$scene.gd" 2>&1 | tee "$log"
+          for project in prior/drumir-src drumir-src; do
+            log=$(mktemp)
+            godot --headless --path "$project" --import > "$log" 2>&1 || { tail -n 40 "$log"; exit 1; }
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
           done
       - name: Собрать два APK для одного эмулятора без ключа издателя
@@ -176,18 +243,18 @@ jobs:
           target: default
           profile: pixel_6
           ram-size: 4096M
-          # Match the framebuffer to the test surface before Android boots.
+          # Keep the web test aspect ratio and avoid stalling the software GPU.
           # A wm override alone still leaves the Pixel 6 compositor at 1080x2400.
           cores: 4
           pre-emulator-launch-script: |
             sed -i '/^hw.lcd.width[ ]*=/d; /^hw.lcd.height[ ]*=/d; /^hw.lcd.density[ ]*=/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
-            printf 'hw.lcd.width=540\nhw.lcd.height=960\nhw.lcd.density=200\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
-          emulator-options: -no-window -skin 540x960 -gpu swangle -noaudio -no-boot-anim -no-snapshot
+            printf 'hw.lcd.width=360\nhw.lcd.height=640\nhw.lcd.density=140\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
+          emulator-options: -no-window -skin 360x640 -gpu swangle -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
           script: '"$RUNNER_TEMP/qa/bin/python" -u .github/checks/drumir-android.py --start28'
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: Start28-Android-34
+          name: Start28-Android-34-${{ github.run_attempt }}
           path: smoke/
           retention-days: 2
