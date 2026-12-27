@@ -9,10 +9,12 @@ on:
       - '.github/checks/upgrade28/run.sh'
       - '.github/checks/upgrade28/berth.*'
       - '.github/checks/upgrade28/early.*'
+      - '.github/checks/upgrade28/return11.gd'
       - '.github/tests/drumir/roadside.gd'
       - '.github/tests/drumir/support.gd'
       - '.github/tests/drumir/*10.gd'
       - '.github/tests/drumir/*11.gd'
+      - '.github/tests/drumir/*12.gd'
       - '.github/tests/drumir/trail_save.gd'
       - '.github/tests/drumir/*28.gd'
       - '.github/tests/drumir/reins.gd'
@@ -44,7 +46,7 @@ concurrency:
 jobs:
   gameplay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 26
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v7
         with:
@@ -105,6 +107,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          ref: d5f064cff0a20cf9b101f239bbe46e586c2135fe
+          path: baseline11
+          sparse-checkout: drumir-src
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
           ref: 53984763452ea27eded676068533d1feac873e90
           path: baseline3
           sparse-checkout: drumir-src
@@ -139,7 +147,7 @@ jobs:
           set -euo pipefail
           bash .github/checks/upgrade28/early.sh baseline3
           bash .github/checks/upgrade28/early.sh baseline4
-      - name: Проверить рейсы из dev5–dev10, спутников, высадку и мастерскую в dev11
+      - name: Проверить рейсы из dev5–dev11 и доставку свёртка в dev12
         shell: bash
         run: |
           set -euo pipefail
@@ -149,11 +157,25 @@ jobs:
           bash .github/checks/upgrade28/berth.sh baseline8
           bash .github/checks/upgrade28/berth.sh baseline9
           bash .github/checks/upgrade28/berth.sh baseline10
-          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 log28 workshop28 threshold11 hearth11 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17 gearparty pathparty campaignparty gestureparty roadside support regalia10 relief10 duet10 requests10 trail_save company23 bonds20 inheritance23; do
+          bash .github/checks/upgrade28/berth.sh baseline11
+      - name: Проверить дороги, лица, жесты и спутников
+        shell: bash
+        run: |
+          set -euo pipefail
+          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 log28 workshop28 threshold11 hearth11 family12 children12 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17 gearparty pathparty campaignparty gestureparty roadside support regalia10 relief10 duet10 requests10 trail_save company23 bonds20 inheritance23; do
             log="$RUNNER_TEMP/$scene.log"
             timeout 300 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/$scene.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
           done
+
+      - name: Пройти четыре пути от водопада к Лёньке и Нине без подстановки решений
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/return11.log"
+          timeout 480 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/checks/upgrade28/return11.gd" 2>&1 | tee "$log"
+          grep -E '^RETURN11 [0-9]+ checks, 0 failures$' "$log"
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
 
   emulator:
     runs-on: ubuntu-24.04

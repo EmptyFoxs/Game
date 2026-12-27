@@ -156,7 +156,7 @@ func update(w,dt:float):
 		_last=state
 	if w.pos().distance_squared_to(ORIGIN)>44.*44.:return
 	deck.tick(dt)
-	boy.tick(dt,w.pos(),w.wander.scene==BOY,repair,found)
+	boy.tick(dt,w.pos(),w.wander.scene==BOY,repair,found,delivered)
 
 func reaches(w,id:int)->bool:
 	if id<DOCK or id>NEST or not w.active or w.sail():return false
@@ -198,7 +198,7 @@ func parcel_view(a):
 
 func _frame(a):
 	if dawn(a):
-		_aim(a,boy.actor.global_position+Vector3(.41,.93,0.),Vector3(.12,.28,3.65))
+		_aim(a,boy.actor.global_position+Vector3(.43,1.07,.01),Vector3(.11,.19,3.43))
 		return
 	var close_up:=story>0 or found
 	_aim(a,boy.actor.global_position+Vector3(-.05,1.10 if close_up else .91,0.),Vector3(-.33 if beat%2 else .29,.22,2.42 if close_up else 3.56))
@@ -237,6 +237,7 @@ func line(a)->Array:
 		"[Паренёк крутит за ножку деревянную ласточку.]" if not found else "[Лёнька узнаёт почерк на свёртке.]"]
 
 func _speak(a):
+	boy.begin_line()
 	a.g.trail.speech.say(a.g.trail,line(a)[0],"Лёнька")
 
 func command(a,cmd:String):

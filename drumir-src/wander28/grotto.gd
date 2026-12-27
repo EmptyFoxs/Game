@@ -9,8 +9,7 @@ const KINDS=[BOWLS,CACHE]
 const SMALL=3
 const LARGE=5
 const MARK=4
-const Resident=preload("res://folk/npc.gd")
-const Keepsakes=preload("res://wander28/keepsakes.gd")
+const Resident=preload("res://wander28/kin_actor.gd")
 const TITLE=["Три медные чаши","Ларец за водой"]
 var opened:=false
 var choice:=0
@@ -247,18 +246,8 @@ func plant(w,channel:Node3D):
 	actor.position=Vector3(1.13,0.,-.105) if choice==1 else Vector3(-1.11,0.,-.26)
 	var at:=channel.global_position+actor.position
 	actor.position.y+=w.scenery.elevation(Vector2(at.x,at.z))-at.y
-	actor.rotation.y=-.51 if choice==1 else .54
-	var prev:=Resident._resident
-	Resident._resident=3
-	actor.setup("citizen")
-	actor._look24="citizen_free"
-	Resident._resident=prev
-	actor._time=2.2
-	actor.process_mode=Node.PROCESS_MODE_ALWAYS
-	actor.walking(false)
-	actor.distant=true
+	actor.dress(w,true,1 if choice==1 else -1)
 	actor.attend(0.,false,false,"market")
-	Keepsakes.new().dress(actor,4)
 	channel.add_child(actor)
 
 func channel_at(a):
@@ -299,11 +288,12 @@ func meet(a):
 	a.scene=8
 	a.note=""
 	dialogue=0
-	var center:=actor.global_position+Vector3(.34 if choice==2 else -.34,1.04,0)
+	var center:=actor.global_position+Vector3(0.,1.28,0.)
 	var camera:Camera3D=a.g.camera
-	camera.position=center+Vector3(.86 if choice==2 else -.88,1.01,3.98)
+	camera.position=center+Vector3(.52 if choice==2 else -.52,.39,3.12)
 	camera.look_at(center)
-	camera.translate_object_local(Vector3(.97,0.,0.))
+	var height:=2.*tan(deg_to_rad(camera.fov*.5))*camera.position.distance_to(center)
+	camera.translate_object_local(Vector3(.405*height,0.,0.))
 	_say(a)
 
 func collect(a,cmd:String):
