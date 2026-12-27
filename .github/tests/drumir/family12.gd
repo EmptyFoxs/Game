@@ -99,6 +99,14 @@ func scene_test(water:int,choice:int,quality:int):
 	follow(fam,71)
 	if not failures.is_empty():return
 	verify(fam.travel==float(choice==1) and (girl.palm_up>.94)==(choice==2),"open palm or shared thread")
+	var fingers:Skeleton3D=girl.rig
+	var palm:=fingers.get_bone_global_pose(7 if girl.side>0 else 4)
+	for i in range(1,4):
+		var offset:=palm.affine_inverse()*fingers.get_bone_global_pose(7+i)
+		var root_point:=Vector3(girl.side*(-.029+i*.0195),.004,.072-i*.002)
+		var tip:=Vector3(root_point.x,-.022-.012*i,.134-.008*i)
+		verify((offset*root_point).distance_to(root_point)<.0001,"fixed knuckle")
+		verify(((offset*tip).y>-.015)==(choice==2),"unfold free fingers for invitation")
 	await capture("choice-"+str(quality))
 	await press("wander28_kin_next")
 	follow(fam,54)

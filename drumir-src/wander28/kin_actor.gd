@@ -42,7 +42,9 @@ func dress(w,mom:bool,inward:int):
 	eyes=1.588 if mother else 1.638
 	_world=weakref(w.g)
 	add_child(rig)
-	for key in ["ground","yoke","arm-1","fore-1","palm-1","arm1","fore1","palm1"]:
+	var joints:=["ground","yoke","arm-1","fore-1","palm-1","arm1","fore1","palm1"]
+	if not mother:joints.append_array(["finger1","finger2","finger3"])
+	for key in joints:
 		rig.add_bone(key)
 		binding.add_named_bind(key,Transform3D.IDENTITY)
 	rig.reset_bone_poses()
@@ -121,6 +123,11 @@ func _arm(s:int,shoulder:Vector3,at:Vector3,roll:float):
 	if s==side:
 		contact=wrist+palm*Vector3(-s*.026,-.002,.148)
 		thread_tip=wrist+palm*Vector3(-s*.027,.005,.151)
+		if not mother:
+			for i in range(1,4):
+				var knuckle:=Vector3(s*(-.029+i*.0195),.004,.072-i*.002)
+				var open:=Basis(Vector3.RIGHT,-palm_up*(.32+i*.28))*Basis(UP,s*(i-1.)*.114*palm_up)
+				_joint_pose(7+i,palm*open,wrist+palm*(knuckle-open*knuckle))
 	elif not mother:
 		spool=wrist+palm*Vector3(.099,-.001,.062)
 
@@ -141,22 +148,24 @@ func act(dt:float,gaze:float,offer:float,invite:float,thank:float,warm:float,nod
 	var sway:=waist+Vector3(side*(.023*reach+.006*sin(t*1.9)),.005*lift,0)-body*waist
 	_joint_pose(1,body,sway)
 	head.position=body*Vector3(0,eyes,0)+sway
-	head.rotation=Vector3(.063+.14*reach+.08*lean+.024*sin(t*3.5),side*(.52*look+.021*sin(t*2.2)),-.052*side*(look+.36*lift))
+	head.rotation=Vector3(.063+.14*reach+.08*lean+.024*sin(t*3.5),side*(.65*look+.021*sin(t*2.2)),-.052*side*(look+.36*lift))
 	var blink:=1.-smoothstep(.017,.091,absf(fposmod(t+.39,3.57)-.87))
 	var speech:=0.
 	if greeting and time_left>0.:
 		speech=(.50+.34*sin(t*19.)+.16*sin(t*33.))*smoothstep(.0,.16,time_left)*smoothstep(-.86,-.38,sin(t*4.6))
-	head.pose(blink,speech,side*look,warm)
+	head.pose(blink,speech,.69*side*look,warm)
 	bend=0.
 	for s in [-1,1]:
 		var shoulder:=body*Vector3(s*(.226 if mother else .21),eyes-.252,0)+sway
-		var pos:=Vector3(s*.269,eyes-.633+.018*lift,.225)
+		var pos:=Vector3(s*.221,eyes-.615+.018*lift,.278)
 		var roll:=.62
 		if s==side:
 			# Aim both inside hands just short of the shared centre line.
 			var p:=Vector3(s*.352,(1.205 if mother else 1.247)+.011*lift,.482)
 			pos=pos.lerp(p,reach)
-			roll=lerpf(.68,2.72,palm_up)
+			# Let the open hand face up and towards the listener.
+			pos+=Vector3(-s*.11,.015,.015)*palm_up
+			roll=lerpf(.55,2.86,palm_up)
 		else:
 			if not mother:
 				pos=Vector3(s*.174,1.075+.102*reach+.02*lift,.346)

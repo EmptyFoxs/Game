@@ -13,7 +13,6 @@ var mother:=false
 var hand_skin:=Color.WHITE
 var _side:=1
 var _hips:=0.
-var _shoulder:=0.
 
 func _v(p:Vector3,n:Vector3,col:Color,slot:int,uv:Vector2):
 	super(p,n,col,slot,uv)
@@ -29,7 +28,6 @@ func sew(binding:Skin,mom:bool,side:int,detail:bool)->ArrayMesh:
 	jacket=Color("913930") if mom else Color("17677b")
 	skirt=Color("473748") if mom else Color("163857")
 	_hips=926. if mom else 976.
-	_shoulder=_hips+410.
 	_use("ground")
 	_gown()
 	_use("yoke")
@@ -77,15 +75,19 @@ func _gown():
 			var t:float=[0.,.031,.081,.107,.165,.63,1.][k]
 			var y:=lerpf((335. if mother else 412.)+38.*x*x,height,t)
 			var amp:=lerpf(169.,137.,t)
-			var p:=Vector3(amp*x,y,lerpf(244.,154.,t)-42.*x*x+cos(x*11.)*(6.-5.*t))
+			# Continue the apron under the belt and make the waist follow the
+			# same yoke as the lower edge of the jacket, including during a nod.
+			var p:=Vector3(amp*x,y,lerpf(244.,164.,t)-32.*x*x+cos(x*11.)*(6.-5.*t))
+			_use("yoke" if k==6 else "ground")
 			var col:=linen if mother else Color("2c8898")
 			if k in [0,2]:col=jacket if mother else Color("83d7ca")
 			_v(p,Vector3(x*.48,.12,1).normalized(),col.darkened(.08*cos(x*8.)+.08),WEAVE,Vector2(x,t))
 		if j:stitch(7)
+	_use("ground")
 	if fine:
 		for j in 5:
 			var x:float=(j-2)*59.
-			var p:=Vector3(x,(437. if mother else 510.)+.0016*x*x,244.-.00145*x*x+7.*cos(x*.067))
+			var p:=Vector3(x,(437. if mother else 510.)+.0016*x*x,246.-.00106*x*x+6.*cos(x*.067))
 			for s:float in S:
 				strap(p+Y*21.,p+X*s*19.,3.,jacket if mother else FLAX,WEAVE)
 				strap(p-Y*21.,p+X*s*19.,3.,jacket if mother else FLAX,WEAVE)
@@ -98,7 +100,7 @@ func _gown():
 func _bodice():
 	var o:=Y*_hips
 	var w:=1.093 if mother else .994
-	lathe(o,[Vector4(-40,192*w,152,0),Vector4(46,179*w,143,0),Vector4(125,157*w,135,0),
+	lathe(o,[Vector4(-30,163*w,126,0),Vector4(46,175*w,138,0),Vector4(125,157*w,135,0),
 		Vector4(198,168*w,141,2),Vector4(286,192*w,166,12),Vector4(361,211*w,149,4),
 		Vector4(400,212*w,125,0),Vector4(438,159,104,0),Vector4(451,80,77,0),Vector4(445,1,1,0)],jacket,WEAVE,26)
 	lathe(o,[Vector4(412,78,70,0),Vector4(500,67,64,-4),Vector4(577,78,69,6)],hand_skin,SKIN)
@@ -129,7 +131,7 @@ func _bodice():
 const OCHRE=Color("bc6936")
 # Both arm pieces point along local +Y. Elbows overlap the gathered sleeve.
 func _sleeve():
-	lathe(Vector3.ZERO,[Vector4(-70,9,9,0),Vector4(-46,72,76,0),Vector4(6,92,94,0),Vector4(81,89,91,0),
+	lathe(Vector3.ZERO,[Vector4(-70,9,9,0),Vector4(-46,55,60,0),Vector4(6,82,84,0),Vector4(81,87,89,0),
 		Vector4(141,80,84,0),Vector4(167,84,85,0),Vector4(186,76,76,0),Vector4(236,69,71,0),
 		Vector4(279,67,68,0),Vector4(313,56,54,0),Vector4(339,8,8,0)],jacket,WEAVE,16)
 	for t in [127.,143.]:
@@ -152,6 +154,9 @@ func _hand(s:int,grip:bool):
 	oval(Vector3(0,1,40),Vector3(48,29,60),hand_skin,SKIN,14)
 	oval(Vector3(-s*26.,9,46),Vector3(25,21,32),hand_skin,SKIN,9)
 	for i in 4:
+		# The thumb and index hold the thread. Independently open the
+		# three free fingers about their own knuckles on the invitation.
+		if not mother and s==_side and i>0:_use("finger"+str(i))
 		var x:float=s*(-29.+i*19.5)
 		var root:=Vector3(x,4.,72.-i*2.)
 		var n:=Vector3(x,-1.,[117.,113.,108.,97.][i])
@@ -166,6 +171,7 @@ func _hand(s:int,grip:bool):
 		tube(root,n,tip,12.,8.6,hand_skin,SKIN,6)
 		oval(tip,Vector3(8,9,9),hand_skin,SKIN,7)
 		if fine:oval(tip+Vector3(0,6,2),Vector3(6,3,6),hand_skin.lightened(.25),SKIN,6)
+	_use("palm"+str(s))
 	var end:=Vector3(-s*25.,-9.,146.)
 	if grip:end=Vector3(-s*17.,-43.,69.)
 	tube(Vector3(-s*32.,6,40),Vector3(-s*68.,-14.,88.),end,18.,11.,hand_skin,SKIN,7)
