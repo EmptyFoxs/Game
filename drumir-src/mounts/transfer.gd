@@ -14,7 +14,10 @@ var pull:=0.
 var sway:=0.
 var weight:=0.
 var load_pose:=Vector4.ZERO
-const SIDE:=-1.
+# For the first 150 ms the departing support stays at the bank.
+# A reversal retains the current support until the new take-off.
+const PUSH:=.30
+var launch_from_saddle:=false
 
 func clear():
 	phase=0.
@@ -32,15 +35,21 @@ func advance(dt:float,land:bool,snap:bool):
 	var target:=float(land)
 	if snap:
 		phase=target
+		launch_from_saddle=land
 	elif phase!=target:
+		if not moving():launch_from_saddle=phase==1.
 		phase=move_toward(phase,target,dt/DURATION)
 		if absf(phase-target)<.00001:phase=target
 	blend=smoothstep(0.,1.,phase)
 
 # Approach the left stirrup. The mount runs alongside until the rider
 # clears the saddle. Keep this visual offset out of pathfinding.
+func show_saddle()->bool:
+	if not moving():return phase==1.
+	return phase>=(1.-PUSH if launch_from_saddle else PUSH)
+
 func approach()->Vector3:
-	return Vector3(-SIDE*1.02,0.,.32)*(1.-smoothstep(.45,.94,blend))
+	return Vector3(1.02,0.,.32)*(1.-smoothstep(.45,.94,blend))
 
 func hold_wheel(frame:Transform3D,turn:float,force:float):
 	deck=frame
@@ -63,6 +72,6 @@ func pose(h,dt:float):
 	# have zero relative velocity, including on a banked hull.
 	var arc:=4.*blend*(1.-blend)
 	seat=deck.interpolate_with(saddle,blend)
-	seat.origin+=Vector3(SIDE*.186,.535,-.065)*arc
-	seat.basis=seat.basis*Basis(Vector3.FORWARD,SIDE*.095*arc)
+	seat.origin+=Vector3(-.186,.535,-.065)*arc
+	seat.basis=seat.basis*Basis(Vector3.FORWARD,-.095*arc)
 	h.sit(dt,seat,blend>=.5,lerpf(rudder,sway,blend),lerpf(pull,weight,blend),load_pose,blend)

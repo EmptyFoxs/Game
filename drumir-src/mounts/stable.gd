@@ -231,8 +231,14 @@ func tick(dt:float):
 	_steps(0. if reset else dt,id,distance)
 	if steed and (not is_instance_valid(steed.mount) or steed.mount.get_parent()!=g.wild.root):
 		steed=null
+	# The previous vehicle waits at the last valid shore position during
+	# push-off. Only one is rendered. Navigation already uses the new mode.
+	var show_mount:=transfer.show_saddle()
+	var sea=g.wild.sea
+	if is_instance_valid(sea.boat):
+		sea.boat.visible=id!=0 and not show_mount
 	if not riding:
-		if steed:steed.mount.hide()
+		if steed:steed.mount.visible=show_mount
 		if id==0:
 			if g.hero._seated:g.hero.pose(0.,"idle",0.)
 		elif g.wild.sea.needs_pose:
@@ -249,7 +255,7 @@ func tick(dt:float):
 		steed.ground=g.wild.scenery.elevation
 		steed.dry_land=g.wild.data.land
 		steed.build(g.wild.root,id,model_tier)
-	steed.mount.visible=true
+	steed.mount.visible=show_mount
 	steed.mount.transform=g.hero.transform.translated_local(transfer.approach())
 	if transfer.moving():here=g.xz(steed.mount.position)
 	# Resolve grade in the steed's current heading, including across a hill.

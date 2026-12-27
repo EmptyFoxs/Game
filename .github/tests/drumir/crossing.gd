@@ -73,7 +73,11 @@ func drive(mount:int,hull:int,hz:int):
 		prev=at
 		check(w.root==root_at_start and g.page=="","same map")
 		check(g.hero._seated and not g.hero.stepped,"footfall in saddle or boat")
-		check(w.sea.boat.visible==wet and s.is_mounted()!=wet,"one seat")
+		var visible_mount:bool=s.steed!=null and s.steed.mount.visible
+		check(w.sea.boat.visible!=visible_mount and s.is_mounted()!=wet,"one visible support")
+		var leaving:bool=phase>=.7 if wet else phase<.3
+		check(w.sea.boat.visible==(wet!=leaving),"retain push-off support")
+		if not wet:check(w.sea.wake.vertices==0 and not w.sea.wake.visible and w.sea.spray.multimesh.visible_instance_count==0,"foam on shore")
 		if not wet and s.steed==null:
 			check(false,"no steed")
 			break

@@ -1038,6 +1038,20 @@ func _stirrup28(leg:PackedInt32Array,side:float,pelvis:Basis,pressure:float,blen
 		var lower:=Quaternion(Vector3.DOWN,knee.direction_to(ankle))*align
 		thigh=thigh.slerp(upper,blend) if blend<1. else upper
 		shin=shin.slerp(lower,blend) if blend<1. else lower
+	# Draw the heels back under the body, then lift the far knee over
+	# the saddle. The near foot extends first to receive the tread.
+	if blend>0. and blend<1.:
+		var drive:=smoothstep(0.,.21,blend)*(1.-smoothstep(.34,.80,blend))
+		var over:=smoothstep(.21,.59,blend)*(1.-smoothstep(.62,.96,blend))
+		var knee_arc:=Vector3(.14*side,-.33,.23)
+		var heel_arc:=Vector3(.02*side,-.38,-.18)
+		thigh=thigh.slerp(Quaternion(Vector3.DOWN,knee_arc.normalized())*align,drive)
+		shin=shin.slerp(Quaternion(Vector3.DOWN,heel_arc.normalized())*align,drive)
+		if side<0.:
+			thigh=thigh.slerp(Quaternion(Vector3.DOWN,Vector3(-.37,.045,.21).normalized())*align,over)
+			shin=shin.slerp(Quaternion(Vector3.DOWN,Vector3(-.285,-.215,-.21).normalized())*align,over)
+		else:
+			shin=shin.slerp(Quaternion(Vector3.DOWN,Vector3(.08,-.40,-.08).normalized())*align,over)
 	var toes:=_rig.get_bone_rest(leg[3]).basis
 	var level:=atan2(toes.y.y,toes.y.z)
 	var sole:=Quaternion(Vector3.UP,.14*side)*Quaternion(Vector3.RIGHT,lerpf(2.38,level,blend))
@@ -1079,12 +1093,12 @@ func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.,ride
 	var reach:=.114+.044*absf(ride.x)+maxf(0.,tall-1.)*.42
 	var pace:=.144+.136*smoothstep(1.45,6.2,ride.z)
 	var pitch:=clampf(pace+.82*grade.x+.13*ride.y+.03*ride.w,reach,.51)
-	var lean:=lerpf(.1+.25*maxf(0.,tall-1.)+.018*sway,pitch,mix)+.07*transfer
+	var lean:=lerpf(.1+.25*maxf(0.,tall-1.)+.018*sway,pitch,mix)+.32*transfer
 	var tilt:=Vector3(.061*ride.y+.042*ride.w,-.058*ride.x,.053*ride.x+.023*ride.w)*mix
 	var pelvis:=Basis.from_euler(tilt)
 	_rig.set_bone_pose_rotation(_hips,pelvis.get_rotation_quaternion())
 	_rig.set_bone_pose_rotation(_spine,pelvis.get_rotation_quaternion().inverse()*Quaternion.from_euler(Vector3(lean,0.,cant)))
-	_rig.set_bone_pose_rotation(_chest,Quaternion(Vector3.UP,lerpf(sway*.035,-.105*ride.x,mix)))
+	_rig.set_bone_pose_rotation(_chest,Quaternion(Vector3.UP,lerpf(sway*.035,-.105*ride.x,mix)-.21*transfer))
 	var gaze:=sin(_time*1.2)*.08-.17*ride.x*mix
 	var nod:=Quaternion(Vector3.RIGHT,lerpf(-.09,-.57*lean,mix))
 	_rig.set_bone_pose_rotation(_head,nod*Quaternion(Vector3.UP,gaze)*Quaternion(Vector3.BACK,-.5*cant))
@@ -1096,7 +1110,8 @@ func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.,ride
 		var turn:=.28*sway*(1.-mix)
 		var rim:=Vector3(.21*side*cos(turn),.325-.21*side*sin(turn),.5)
 		var grip:=rim.lerp(Vector3(.15*side,.31,.52),mix)
-		grip+=Vector3(.032*side,.085,-.114)*transfer
+		# Swing the left arm for balance and lead with the rein hand.
+		grip+=Vector3(.16*side-.075,.038*side-.075,-.17-.07*side)*transfer
 		var tangent:=(Vector3(sin(turn),cos(turn),0.)/_model.scale).normalized()
 		var hand:=grip/_model.scale+Vector3.UP*.812
 		_reach_handle(".l" if i==0 else ".r",side,hand,tangent,mix)

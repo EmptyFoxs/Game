@@ -31,9 +31,9 @@ func tick(n:int):
 			changes+=1
 		if wet:
 			sea_ticks+=1
-			verify(w.sea.boat.visible and not s.steed.mount.visible,"boat only")
+			verify(w.sea.boat.visible!=s.steed.mount.visible,"one departure support")
 		else:
-			if s.steed.mount.visible:
+			if s.is_mounted() or s.steed.mount.visible:
 				if on_foot:remounts+=1
 				on_foot=false
 				reins_ticks+=1
@@ -44,7 +44,7 @@ func tick(n:int):
 				on_foot=true
 			if w.sea.wake:
 				verify(w.sea.wake.vertices==0 and not w.sea.wake.visible and w.sea.spray.multimesh.visible_instance_count==0,"dry land")
-		if wet or s.steed.mount.visible:verify(g.hero._seated and not g.hero.stepped,"no footstep")
+		if wet or s.steed.mount.visible or s.transfer.moving():verify(g.hero._seated and not g.hero.stepped,"no footstep")
 		var rig:Skeleton3D=g.hero._rig
 		var y:float=(rig.global_transform*rig.get_bone_global_pose(g.hero._hips).origin).y
 		if s.transfer.moving() or (last_phase>0. and last_phase<1.):
@@ -140,7 +140,7 @@ func reverse_course():
 				else:g.move_dir=Vector2.ZERO
 				g.step(1./hz)
 				verify(w.root==scene_root and g.hero._seated and not g.hero.stepped,"continuous turn")
-				verify(w.sea.boat.visible==w.sail() and not w.sea.needs_pose,"single pose")
+				verify(w.sea.boat.visible!=bool(s.steed and s.steed.mount.visible) and not w.sea.needs_pose,"single pose")
 				var phase:float=s.transfer.phase
 				var delta:=absf(prior-phase)
 				if wet!=w.sail():
