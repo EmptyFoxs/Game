@@ -1,5 +1,8 @@
 extends SceneTree
 var game
+# The last case creates a second hero and an active slot pointer. Reusing
+# just the primary filename can reactivate that hero on the next run.
+var profile:="user://trail_resume_%d_%d.cfg"%[OS.get_process_id(),Time.get_ticks_usec()]
 var fails:=0
 var checks:=0
 var dump:=OS.get_environment("CAPTURE")
@@ -51,7 +54,7 @@ func visit(key:String):
 	check(game.page=="talk" and game.town.speaker==key,"meet "+key)
 func spawn():
 	game=load("res://world.tscn").instantiate()
-	game.save_path="user://trail_resume.cfg"
+	game.save_path=profile
 	root.add_child(game)
 	game.sound.set_enabled(false)
 	game.set_process(false)
@@ -90,7 +93,6 @@ func reach_next():
 func start():
 	var wh:=OS.get_environment("SIZE").split("x")
 	if wh.size()==2:root.size=Vector2i(int(wh[0]),int(wh[1]))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://trail_resume.cfg"))
 	await spawn()
 	print("trail viewport ",root.size," logical ",game.hud.size)
 	await press("class0")
@@ -195,7 +197,11 @@ func start():
 	await press("next")
 	await press("enter")
 	check(game.in_city and game.trail.index==0 and game.trail.kills==0 and game.trail.choice(0)==-1 and game.trail.seconds==0 and not game.trail.resume_trail,"fresh hero")
+	check(game.profiles.selected==1,"second hero keeps the original slot")
+	var files:=[profile,profile+".profiles",game.profiles.path(1)]
 	game.queue_free()
 	await frames()
+	for file in files:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	print("CAMPAIGN ",checks," checks, ",fails," failures")
 	quit(1 if fails else 0)
