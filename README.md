@@ -1,14 +1,14 @@
 # Игры
 
-[Эхо Друмира 0.25.0 · Цена войны](https://emptyfoxs.github.io/Game/drumir/legends.html#ford) · [Играть](https://emptyfoxs.github.io/Game/drumir/) · [Android](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.25.0)
+[Эхо Друмира 0.27.0 · Великая сага](https://emptyfoxs.github.io/Game/drumir/legends.html#legacy) · [Играть](https://emptyfoxs.github.io/Game/drumir/) · [Android](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.27.0)
 
-[Эхо Друмира · План обновлений 0.23–0.27 и ход разработки](DRUMIR_ROADMAP.md)
+**Разработка «Эхо Друмира»** · [Продолжить с последнего этапа](DEVELOPMENT_STATUS.md) · [Память проекта](PROJECT_MEMORY.md) · [План 0.23–0.32](DRUMIR_ROADMAP.md) · [Задачи](https://github.com/EmptyFoxs/Game/issues)
 
 Браузерные игры для телефона и компьютера. Играть: откройте сайт этого репозитория на GitHub Pages.
 
 | Игра | Папка | Жанр |
 |---|---|---|
-| [Эхо Друмира](https://emptyfoxs.github.io/Game/drumir/) | `drumir/` | Изометрическая RPG с боями в реальном времени. 100 уровней героя, 20 рангов мастерства, 36 областей, 19 отдельных прогулок по местам из книг, 36 больших залов и 85 ярусов подземелий. Три класса, 12 специализаций, 30 активных и 12 пассивных способностей. 270 миссий книжной саги и 48 глав кампании. Кузница, владение, Камни Душ, караваны и эволюция умений. В 0.17.0 начните нового героя. [Android](https://emptyfoxs.github.io/Game/drumir/android.html) · [Наследие Друмира 0.17.0](https://emptyfoxs.github.io/Game/drumir/legends.html#legacy) · [Проект Godot](drumir-src/) |
+| [Эхо Друмира](https://emptyfoxs.github.io/Game/drumir/) | `drumir/` | Изометрическая RPG с боями в реальном времени. 100 уровней героя, 20 рангов мастерства, 36 областей, 19 отдельных прогулок по местам из книг, 36 больших залов и 85 ярусов подземелий. Три класса, 12 специализаций, 30 активных и 12 пассивных способностей. 270 миссий книжной саги и 48 глав кампании. Кузница, владение, Камни Душ, караваны и эволюция умений. [Android](https://emptyfoxs.github.io/Game/drumir/android.html) · [Хроники Друмира](https://emptyfoxs.github.io/Game/drumir/legends.html#legacy) · [Проект Godot](drumir-src/) |
 | Последний фонарь | `lantern/` | сюжетная 3D-RPG: исследование, пошаговые бои отрядом, 4 финала; готова к сборке под Android и iOS |
 | Тессеракт | `tesseract/` | 4D-головоломка: повороты 3D-среза в четвёртое измерение, сюжет, 48 уровней |
 | 5D: Ветви | `5d/` | головоломка с параллельными ветвями времени: 89 уровней, ежедневный и бесконечный режимы |
