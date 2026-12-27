@@ -241,7 +241,9 @@ def plan(old, new, code, previous, fresh, notes):
     smoke = text(ANDROID)
     old_code = int(single(r'install_and_launch\("game.apk", (\d+)\)', smoke))
     require(code > old_code, "Android version/code must increase")
-    older = single(r'Create a (' + VERSION + r') hero', smoke)
+    # The first chunk is regenerated with each APK's own manifest. Take
+    # the previous version from that input, independent of test prose.
+    older = single(r'^drumir/android/\{(' + VERSION + r')-00,', prior)
     smoke = smoke.replace(old, new).replace(older, old)
     smoke = re.sub(r'install_and_launch\("previous.apk", \d+\)',
                    f'install_and_launch("previous.apk", {old_code})', smoke)

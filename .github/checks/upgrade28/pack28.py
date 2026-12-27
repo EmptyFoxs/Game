@@ -36,6 +36,10 @@ def plan(delta):
     assert 'install_and_launch("game.apk", 36)' in smoke
     assert '--route 28 ' in changes[pkg['WEB']]
     assert pkg['START28'] in changes[pkg['CI']]
+    suites = pkg['single'](r'^ +for suite in ([\w ]+); do$', changes[pkg['CI']]).split()
+    assert len(set(suites)) == len(suites)
+    assert {'grip28', 'fitting28', 'gunwale28', 'trials17', 'reins', 'crossing', 'wardrobe'} <= set(suites)
+    assert 'ANR in ' in smoke and 'am_anr' in smoke
     previous = pkg['paths']('android', '0.27.0', old['android'])
     current = pkg['paths']('android', '0.28.0', new['android'])
     for key, groups in [('AVD', [previous, current]), ('CI', [current])]:
