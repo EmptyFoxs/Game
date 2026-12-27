@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/start28.yml'
       - '.github/checks/drumir-android.py'
+      - '.github/checks/upgrade28/migrate28.gd'
+      - '.github/checks/upgrade28/run.sh'
   workflow_dispatch:
 
 permissions:

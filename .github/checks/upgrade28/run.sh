@@ -14,7 +14,10 @@ run_godot() {
   local project=$1 log=$2
   shift 2
   timeout 240 godot --headless --path "$project/drumir-src" "$@" > "$stage/$log" 2>&1 || { cat "$stage/$log"; return 1; }
-  if grep -E 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$stage/$log"; then return 1; fi
+  if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|ObjectDB instances leaked' "$stage/$log"; then
+    tail -n 60 "$stage/$log"
+    return 1
+  fi
 }
 run_godot "$old" import27 --import
 run_godot "$new" import28 --import
@@ -23,6 +26,6 @@ grep '^NAME27 .* 0 failures' "$stage/council"
 for scenario in first second preview; do
   export DRUMIR_QA_CASE="$scenario" XDG_DATA_HOME="$stage/$scenario"
   mkdir -p "$XDG_DATA_HOME"
-  run_godot "$new" "upgrade-$scenario" --script "$new/.github/checks/upgrade28/migrate28.gd"
+  run_godot "$new" "upgrade-$scenario" --verbose --script "$new/.github/checks/upgrade28/migrate28.gd"
   grep -E '^UPGRADE27_28 .* failures \[\]' "$stage/upgrade-$scenario"
 done

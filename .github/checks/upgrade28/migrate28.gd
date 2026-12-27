@@ -27,7 +27,13 @@ func launch():
 	check(g.save_path==NEW and g.profiles.selected==0,"current profile path")
 
 func shutdown():
+	# Playing a transferred profile restores unmuted output synchronously.
+	# Let the audio thread retire pending streams before freeing the scene.
+	g.sound.set_enabled(false)
+	g.trail.speech.stop()
+	await create_timer(.15,true,false,true).timeout
 	g.queue_free()
+	g=null
 	await process_frame
 	await process_frame
 
