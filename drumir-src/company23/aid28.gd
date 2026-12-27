@@ -6,9 +6,12 @@ const R=preload("relief28.gd")
 const HOLD:=2.65
 
 static func slot(h,count:int,index:int)->Rect2:
-	var width:=minf(324.,(h.size.x-620.)*.5)
-	var x:float=h.size.x*.5+66.+(index-.5*(count-1))*(width+10.)
-	return Rect2(roundf(x-width*.5),16,width,76)
+	# Keep the HP/MP cluster to the left and the satchel, sound and
+	# pause buttons to the right. Satchel draws after the combat overlay.
+	var lane:=Rect2(374,16,h.size.x-684.,76)
+	var width:=minf(324.,floorf((lane.size.x-10.)*.5))
+	var x:float=lane.get_center().x+(index-.5*(count-1))*(width+10.)
+	return Rect2(roundf(x-width*.5),lane.position.y,width,lane.size.y)
 
 static func covers(h,c,p:Vector2)->bool:
 	for j in c.party.size():
@@ -28,8 +31,8 @@ static func draw(h,c):
 		var mid:=box.get_center()
 		h.draw_colored_polygon(h.bevel(box,10),Color(h.INK,.86*fade))
 		h.rim(box,10,Color(tint,.72*fade),Color(tint,.15*fade))
-		h.gem(mid-Vector2(133,0),6.,tint)
-		h.gem(mid+Vector2(133,0),6.,tint)
+		h.gem(mid-Vector2(box.size.x*.5-20.,0),6.,tint)
+		h.gem(mid+Vector2(box.size.x*.5-20.,0),6.,tint)
 		h.words(V.NAMES[i],mid-Vector2(0,16),21,tint,h.TITLE)
 		h.words(m.caption,mid+Vector2(0,13),22,Color(h.IVORY,fade))
 		h.draw_rect(Rect2(box.position+Vector2(14,71),Vector2((box.size.x-28.)*m.remaining/HOLD,2)),tint)

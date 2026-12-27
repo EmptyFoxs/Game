@@ -69,8 +69,10 @@ func try_pair(pair:Array,size:Vector2i,room:int):
 		var m:Dictionary=c.march.members[i]
 		check(m.remaining==Aid.HOLD and m.caption==captions[i] and not m.reply,"combat before talk "+str(i))
 		var box:=Aid.slot(g.hud,2,j)
-		check(not box.intersects(prev) and box.position.x>=374 and box.end.x<=g.hud.size.x-231 and box.end.y<102,"two slots above notice")
-		check(g.hud.BODY.get_string_size(m.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x<box.size.x-76,"caption width")
+		check(not box.intersects(prev) and box.position.x>=374 and box.end.x<=g.hud.size.x-310 and box.end.y<102,"two slots above notice")
+		for button in ["bag_open","pause","sound"]:
+			check(g.hud.zones.has(button) and not g.hud.zones[button].grow(6.).intersects(box),"clear "+button)
+		check(g.hud.BODY.get_string_size(m.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x<box.size.x-64,"caption width")
 		check(not g.hud.in_play_area(box.get_center()),"avoid enemy markers")
 		prev=box
 	g.panel("pause")
