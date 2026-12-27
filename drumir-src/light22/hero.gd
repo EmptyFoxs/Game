@@ -18,6 +18,7 @@ func apply(g, enabled:bool) -> void:
 	var parent := source.get_parent()
 	var detail:MeshInstance3D = parent.get_node_or_null(DETAIL)
 	if not enabled:
+		if actor.cape28:actor.cape28.unpin(source)
 		if detail:
 			actor._parts.erase(detail)
 			detail.free()
@@ -27,6 +28,7 @@ func apply(g, enabled:bool) -> void:
 			source.remove_meta(ORIGINAL)
 		return
 	if not detail:
+		if actor.cape28:actor.cape28.unpin(source)
 		var kind:String = actor._loadout
 		if not _patterns.has(kind):
 			_patterns[kind] = Tailor.new().cut(source.skin, kind)
@@ -34,6 +36,7 @@ func apply(g, enabled:bool) -> void:
 			_bodies[kind] = Finish.refine(source.mesh)
 		source.set_meta(ORIGINAL, source.mesh)
 		source.mesh = _bodies[kind]
+		if actor.cape28:actor.cape28.pin(source)
 		detail = MeshInstance3D.new()
 		detail.name = DETAIL
 		detail.mesh = _patterns[kind]

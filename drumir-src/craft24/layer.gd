@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Carver=preload("res://craft24/trim.gd")
+const Carver=preload("res://biome28/arcade.gd")
 const Wheel=preload("res://craft24/mill.gd")
 const Wall=preload("res://city/district.gdshader")
 const Street=preload("res://districts/paving.gdshader")

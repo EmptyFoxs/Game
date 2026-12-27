@@ -331,6 +331,7 @@ func _picture(h,box:Rect2):
 	_badge(h,box.grow(6),NIGHT)
 	h.draw_texture_rect_region(CHART,box,_source,Color("dce5eb"))
 	h.draw_rect(box,Color("1813211f"))
+	w.wander.survey.paint(h,box,_source)
 	h.rim(box.grow(2),5,AMBER,BRASS)
 	var inside:=box.grow(-14)
 	var here:=_screen(_player())
@@ -465,7 +466,8 @@ func _lineup(h,box:Rect2):
 			elif w.danger():msg="Закончи бой перед поездкой"
 			else:msg="Перейди на площадь для быстрой переправы" if ferry else "Караваны отправляются с площади поселения"
 		_two_lines(h,msg,Vector2(x,y+508),width,18,MUTED)
-	h.button("chart_back","К игре",Vector2(x,y+603),width,false,61)
+	h.button("wander28_open","В пути",Vector2(x-width*.25-5,y+603),width*.5-10,true,61)
+	h.button("chart_back","К игре",Vector2(x+width*.25+5,y+603),width*.5-10,false,61)
 
 func draw(h):
 	var size:Vector2=h.size
@@ -599,6 +601,7 @@ func _radar(h,at:Vector2,p:Vector2,area:int,goal,nearby:Array):
 		_hub_icon(h,area,at+hub.rotated(g.YAW)*scale,BRASS,9.)
 	var treasure:=_nearest_chest(p,range_m) if w.sail() else Vector2.INF
 	for object in nearby:
+		if object.kind=="ferry28":continue
 		var delta:Vector2=(object.pos-p).rotated(g.YAW)*scale
 		if object.kind=="flotsam" and w.sail():continue
 		if delta.length_squared()>pow(RADIUS-6,2):continue

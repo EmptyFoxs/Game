@@ -47,6 +47,7 @@ func start(wild):
 	wild.sea.style.set_shader_parameter("grain",wild.scenery.grain())
 	_age=0.
 	_forecast(0.,true)
+	wild.scenery.passage28(wild.pos(),0.)
 	_follow()
 
 func stop():
@@ -119,6 +120,8 @@ func chunk(section:Node3D,area:int,hub:bool):
 func update(dt:float):
 	if not is_instance_valid(_game):return
 	_age+=dt
+	if _game.detail_quality()>=2:
+		_game.wild.scenery.passage28(_game.wild.pos(),dt)
 	# Only the rainfall needs frame-rate motion. Lighting is slow and smooth.
 	if _age>=.125:
 		_forecast(_age,false)
@@ -192,6 +195,7 @@ func _forecast(dt:float,first:bool):
 	var wet:=lerpf(_wet,_rain,1. if first else 1.-exp(-dt*(.4 if _rain>_wet else .095)))
 	var change:=absf(wet-_wet)>.001 or first
 	_wet=wet
+	if change:w.scenery.weather28(_wet)
 	var toggle:=(old_light>.01)!=(_light>.01)
 	if not toggle and not change:return
 	for tile in w.chunks.values():

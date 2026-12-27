@@ -1026,6 +1026,7 @@ func _draw():
 		controls()
 	elif game.page=="talents":game.paths.draw(self)
 	elif game.page=="workshop":game.gear.draw(self)
+	elif game.page=="wander28":game.wild.wander.draw(self)
 	elif game.page=="caravan":game.wild.trade.draw(self)
 	elif game.page=="tale":game.wild.tales.draw(self)
 	elif game.page=="atlas" and game.wild.active:game.wild.atlas.draw(self)

@@ -2,6 +2,7 @@ extends RefCounted
 ## Immutable surfaces are shared across all districts and cutscenes. Every
 ## frame is driven by the owner's existing Skeleton3D, including hit pauses.
 const Builder=preload("res://sculpt24/person.gd")
+const Foes28=preload("res://foe28/hyena.gd")
 const FINISH=preload("res://sculpt24/fibre.gdshader")
 static var meshes:={}
 static var outfits:={}
@@ -89,6 +90,7 @@ func person(item:MeshInstance3D,kind:String,level:int):
 
 func actor(a,level:int):
 	if a._race<0 or not is_instance_valid(a._detail):return
+	if a._loadout in ["knight","archer","boss"]:Foes28.refit28(a,level)
 	if level<2:
 		if is_instance_valid(detail):
 			a._parts.erase(detail)
@@ -97,13 +99,16 @@ func actor(a,level:int):
 	var item:MeshInstance3D=a._parts[0]
 	var key:String=a._loadout+str(a._race)+"/"+str(level)
 	if key==variant:return
-	if not meshes.has(key):meshes[key]=Builder.new().knight(item.skin,a._loadout,a._race,level==3)
+	if not meshes.has(key):
+		var cutter=Foes28 if a._loadout in ["knight","archer","boss"] else Builder
+		if a._job>=0:cutter=preload("res://tailor28/trim.gd")
+		meshes[key]=cutter.new().knight(item.skin,a._loadout,a._race,level==3)
 	_wear(item,level,key)
 	if not detail in a._parts:a._parts.append(detail)
 	if a._job>=0:
 		detail.material_override=detail.material_override.duplicate()
 		detail.material_override.set_shader_parameter("dye",a._garb.Cloth.albedo_color)
 		detail.material_override.set_shader_parameter("plate",a._garb.Plate.albedo_color)
-	else:
+	elif a._loadout=="hermit":
 		detail.visibility_range_end=34. if level==3 else 28.
 		detail.visibility_range_end_margin=2.

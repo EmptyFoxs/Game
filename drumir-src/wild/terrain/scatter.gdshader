@@ -13,6 +13,10 @@ uniform bool spruce;
 uniform bool ultra_foliage;
 uniform bool blackwood;
 uniform int craft24=0;
+uniform bool grove28=false;
+uniform bool birch28=false;
+uniform vec4 walker28;
+uniform float wet28=0.;
 varying vec3 world;
 varying vec3 tint;
 varying vec3 axis;
@@ -36,6 +40,29 @@ void vertex(){
     }else if(UV.x>8.5 && UV.x<9.5){
         float gust = sin(p.x*24.+p.z*8.34+TIME*11.);
         VERTEX.xyz += vec3(.055,.185,.033)*gust*UV.y;
+    }
+    if(craft24>1) {
+        // Bend the wood and its leaf fans together. The same wave drives every
+        // vertex at the branch joint, and the roots stay fixed even in storms.
+        if(tree || grove28) {
+            float sway=sin(dot(anchor.xz,vec2(.31,.18))-TIME*1.17);
+            float reach=smoothstep(.35,6.8,above_ground);
+            float flex=reach*(.15+.09*wet28)*(.45+sway);
+            vec2 offset=vec2(1.,.33)*flex;
+            VERTEX.xz+=vec2(dot(MODEL_MATRIX[0].xz,offset),dot(MODEL_MATRIX[2].xz,offset));
+        } else if((UV.x>9.5 && UV.x<12.5) || (UV.x>3.5 && UV.x<4.5)) {
+            // Compress around both feet and let the stems recover behind a
+            // moving walker. The tail is smoothed in world space, even at 30 Hz.
+            vec2 dir=walker28.zw-walker28.xy;
+            vec2 contact_delta=p.xz-walker28.xy;
+            float t=clamp(dot(contact_delta,dir)/max(.001,dot(dir,dir)),0.,1.);
+            contact_delta-=dir*t;
+            float force=(1.-smoothstep(.06,.68,length(contact_delta)))*(1.-.56*t);
+            float bend=max(.0,above_ground)*force;
+            vec2 offset=(contact_delta*1.6-dir*.14)*bend;
+            VERTEX.xz+=vec2(dot(MODEL_MATRIX[0].xz,offset),dot(MODEL_MATRIX[2].xz,offset));
+            VERTEX.y-=max(.0,VERTEX.y)*force*.79;
+        }
     }
     float shade = sin(dot(anchor.xz,vec2(23.161,4.117)));
     tint = (OUTPUT_IS_SRGB?COLOR.rgb*.87:COLOR.rgb*COLOR.rgb) * vec3(1.+shade*.11,1.+shade*.066,1.-shade*.07);
@@ -170,6 +197,17 @@ void fragment(){
                 float ridges=sin(38.*(world.x+world.z)+1.9*skin.r+sin(world.y*5.));
                 c*=.94+.14*ridges;
                 rough=.91;
+                if(birch28 && above_ground>.24) {
+                    // Short dark lenticels break up the pale paper bark. Reuse
+                    // its existing texture sample, filtering out distant strokes.
+                    float y=above_ground*10.1+skin.r*.73+sin(world.x*3.+world.z*4.)*.36;
+                    float lenticel=(1.-smoothstep(.043,.144,abs(fract(y)-.5)))*
+                        smoothstep(.33,.86,sin(world.x*8.+world.z*11.+floor(y)*1.72));
+                    float penumbra=smoothstep(.33,1.22,above_ground);
+                    vec3 bark_color=mix(vec3(.39,.34,.28),vec3(.69,.66,.54),penumbra);
+                    if(!OUTPUT_IS_SRGB)bark_color*=bark_color;
+                    c=mix(c,bark_color,.61*penumbra)*(1.-.78*lenticel);
+                }
             }
             float lichen=(1.-smoothstep(.08,1.93,above_ground))*smoothstep(.23,.72,skin.r+.16*a.y);
             if(zone>=4 && zone<=9)c=mix(c,vec3(.18,.28,.086),lichen*.72);
@@ -239,6 +277,14 @@ void fragment(){
         vec3 moon=mix(vec3(.085,.081,.129),vec3(.188,.246,.287),smoothstep(.24,3.5,above_ground));
         c*=moon;
         e=e*vec3(.187,.295,.438);
+    }
+    if(craft24>1 && (tree || grove28 || (k>9.5 && k<12.5))) {
+        // Wet needles cool and darken; keep enough roughness to avoid a
+        // specular flash under the directional light on mobile.
+        float runoff=wet28*smoothstep(.01,.74,above_ground);
+        c*=mix(vec3(1.),vec3(.69,.78,.85),runoff);
+        e*=1.-runoff*.36;
+        rough=mix(rough,.47,runoff);
     }
     float base=smoothstep(-.075,.56,above_ground);
     ALBEDO=c*mix(.57,1.,base);

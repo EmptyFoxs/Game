@@ -1,6 +1,7 @@
 extends RefCounted
 
 var g
+var wander=preload("res://wander28/wander.gd").new()
 var active:=false
 var gates=preload("res://journey/gates.gd").new()
 var data=preload("res://wild/geo.gd").new()
@@ -64,7 +65,7 @@ const SALVAGE_TIME=300.
 
 func setup(game):
 	g=game
-	for item in [tales,packs,atlas,trade,harvest]:
+	for item in [tales,packs,atlas,trade,harvest,wander]:
 		item.w=self
 		item.g=g
 	scenery.biome_at=func(p:Vector2):return biome(region(p))
@@ -86,7 +87,7 @@ func fresh():
 	last_hp=1.
 	last_mp=1.
 	remaining=3
-	for m in [packs,tales,trade,harvest]:m.fresh()
+	for m in [packs,tales,trade,harvest,wander]:m.fresh()
 
 func count()->int:return data.NAMES.size()
 func center(i:int)->Vector2:return data.center(i)
@@ -123,7 +124,7 @@ func read_save(cfg):
 	last_hp=clampf(cfg.get_value("explore","hp",1.),0.,1.)
 	last_mp=clampf(cfg.get_value("explore","mana",1.),0.,1.)
 	remaining=clampi(cfg.get_value("explore","flasks",3),0,5)
-	for m in [packs,tales,trade,harvest]:m.read_save(cfg)
+	for m in [packs,tales,trade,harvest,wander]:m.read_save(cfg)
 func write(cfg):
 	if active:
 		loc=pos() if g.hp>0 else center(marker)+START
@@ -135,9 +136,10 @@ func write(cfg):
 	var fields={"active":saved,"at":loc,"clock":travel_time,"pin":waypoint,"home":marker,
 		"known":known,"empty":depleted,"hp":last_hp,"mana":last_mp,"flasks":remaining}
 	for key in fields:cfg.set_value("explore",key,fields[key])
-	for m in [packs,tales,trade,harvest]:m.write(cfg)
+	for m in [packs,tales,trade,harvest,wander]:m.write(cfg)
 	save_age=0.
 func unload():
+	wander.clear()
 	harvest.clear()
 	if not active:return
 	stop_walk()
@@ -215,6 +217,7 @@ func danger()->bool:
 		if not f.dead and f.active and pos().distance_squared_to(g.xz(f.node.position))<144.:return true
 	return false
 func check_area(p:Vector2):
+	wander.tick(p)
 	var i:=region(p)
 	if i!=last_area:
 		last_area=i
@@ -322,6 +325,7 @@ func build_chunk(k:Vector2i):
 		if lair.length_squared()<1600.:spec.append(lair)
 	var jetty:Array=places.pier(data,k,section,spec)
 	Deposits.populate(self,k,seed_id,spec,things)
+	wander.anchors(k,c,spec,things)
 	var blocks:Array=scenery.build(biome(i),seed_id,section,hub,spec,i,g.locals.DEPTH)
 	blocks.append_array(jetty)
 	if hub:blocks.append_array(places.build(i,section))
@@ -336,7 +340,8 @@ func spawn_site(k:Vector2i,item:Dictionary):
 	tile.root.add_child(holder)
 	holder.position=g.floor_pos(item.pos)-tile.root.position
 	var kind:String=item.kind
-	if kind in ["door","depth","vault"]:gates.build(self,item,holder,tile.solid)
+	if kind=="ferry28":wander.build(item,holder)
+	elif kind in ["door","depth","vault"]:gates.build(self,item,holder,tile.solid)
 	elif kind=="npc":
 		var unit=Npc.new()
 		holder.add_child(unit)
@@ -413,7 +418,8 @@ func use(selected:=""):
 	if focus.is_empty() or g.hp<=0 or g.page!="":return
 	stop_walk()
 	var s:Dictionary=objs[focus]
-	if s.kind=="road18":g.command("trail_map")
+	if s.kind=="ferry28":wander.arrive(s.site)
+	elif s.kind=="road18":g.command("trail_map")
 	elif s.kind=="vault":g.locals.enter_vault(s.area)
 	elif s.kind in ["door","depth"]:
 		g.locals.enter(s.area,"city" if s.kind=="door" else "dungeon")
@@ -651,6 +657,7 @@ func marker_overlay(h):
 	var p:=pos()
 	var occupied:=[]
 	for it in objs.values():
+		if it.kind=="ferry28":continue
 		if not it.node.visible or p.distance_squared_to(it.pos)>135.:continue
 		if it.key==focus and p.distance_squared_to(it.pos)<1.:continue
 		var place:Vector3=g.floor_pos(it.pos,2.52 if it.kind in ["npc","road18"] else 1.64)
@@ -693,6 +700,9 @@ func marker_overlay(h):
 			h.draw_dashed_line(path_from,endpoint,Color("ffe8a682"),2.4,8.)
 			path_from=endpoint
 func back()->bool:
+	if g.page==wander.PAGE:
+		wander.back()
+		return true
 	match g.page:
 		"atlas":
 			if active:
@@ -723,6 +733,7 @@ func command(cmd:String)->bool:
 	if cmd=="title":
 		g.save_game()
 		return false
+	if wander.command(cmd):return true
 	if g.page=="atlas" and atlas.command(cmd):return true
 	if g.page=="caravan" and trade.command(cmd):return true
 	if tales.command(cmd):return true

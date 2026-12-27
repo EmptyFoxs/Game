@@ -1,0 +1,308 @@
+extends RefCounted
+
+const Props=preload("res://wander28/set.gd")
+const Survey=preload("res://wander28/survey.gd")
+const PAGE="wander28"
+const POINTS=[Vector2(-16,7),Vector2(-27,2),Vector2(-45,1)]
+const SIGNS=["Синяя лента","Старая пошлина","Бронзовый колокол"]
+const TALK=[
+	"Мёрзлую верёвку не режь. Отогрей в ладонях, и узел сам покажет, куда тянули.",
+	"[Мел ставит две кружки рядом. Под одну прячет уголёк. Издалека обе кажутся тёплыми.]",
+	"Две ложки вырезал один мастер. На второй пропил под левый палец. Я сыну такую делал.",
+	"Они уходили не вместе. В одной чашке молоко с плёнкой. В другой давно пророс овёс.",
+	"Слышишь, как ложка стучит о котелок? Если ответят, дай им закончить. Там всё ещё ждут смену."]
+var g
+var w
+var survey:=Survey.new()
+var clues:=0
+var result:=0
+var last_meal:=-1
+var scene:=-1
+var note:=""
+var fire:Node3D
+var companion:=-1
+var _meshes:={}
+var _before:Transform3D
+var _night:=false
+
+func fresh():
+	survey.fresh()
+	clues=0
+	result=0
+	last_meal=-1
+	clear()
+
+func clear():
+	if is_instance_valid(fire):
+		fire.hide()
+		fire.queue_free()
+	fire=null
+	scene=-1
+	note=""
+	companion=-1
+
+func read_save(cfg:ConfigFile):
+	fresh()
+	survey.read_save(cfg)
+	for i in w.known:
+		if i is int and i>=0 and i<w.count() and w.visited(i):
+			survey.reveal(w.data.pixel(w.center(i)),false)
+	clues=clampi(int(cfg.get_value("explore","ferry28",0)),0,3)
+	result=clampi(int(cfg.get_value("explore","light28",0)),0,2)
+	last_meal=clampi(int(cfg.get_value("explore","stew28",-1)),-1,1000000000)
+
+func write(cfg:ConfigFile):
+	survey.write(cfg)
+	cfg.set_value("explore","ferry28",clues)
+	cfg.set_value("explore","light28",result)
+	cfg.set_value("explore","stew28",last_meal)
+
+func anchors(k:Vector2i,c:Vector2,specials:Array,items:Array):
+	for i in POINTS.size():
+		var p:Vector2=POINTS[i]
+		if w.cell(p)!=k:continue
+		specials.append(p-c)
+		items.append({"key":"ferry28_"+str(i),"pos":p,"kind":"ferry28","title":SIGNS[i],"site":i})
+
+func prop(parent:Node3D,id:int,lit:=false):
+	var key:=id+int(lit)*10
+	if not _meshes.has(key):_meshes[key]=Props.new().build(id,lit)
+	var mesh:=MeshInstance3D.new()
+	mesh.mesh=_meshes[key]
+	mesh.material_override=w.places._material
+	mesh.visibility_range_end=42.
+	parent.add_child(mesh)
+	return mesh
+
+func build(item:Dictionary,parent:Node3D):
+	var i:int=item.site
+	prop(parent,i,i==2 and lit())
+	if i==1 and result==1:prop(parent,4).position=Vector3(-1,0,1)
+	if i==0 and result==2:prop(parent,4).position=Vector3(.92,0,0)
+
+func rebuild():
+	for i in POINTS.size():
+		var item=w.objs.get("ferry28_"+str(i))
+		if item==null:continue
+		for child in item.node.get_children():
+			child.hide()
+			child.queue_free()
+		build(item,item.node)
+
+func lit()->bool:
+	return result==0 and (g.watch.night() or w.climate._rain>.35)
+
+func tick(p:Vector2):
+	survey.reveal(w.data.pixel(p))
+	if _night!=lit():
+		_night=lit()
+		if w.objs.has("ferry28_2"):rebuild()
+
+func camp_reason()->String:
+	if w.sail() or not w.data.land(w.pos()):return "Выбери сухой берег."
+	if g.stable.is_mounted():return "Сначала спешься."
+	if w.danger() or g.state in ["attack","dodge","block"]:return "Сначала выйди из боя."
+	if w.pos().distance_to(w.center(w.region(w.pos())))<14.:return "Выйди за ворота, хотя бы на 14 м от площади."
+	if not campsite().is_finite():return "Здесь тесно для костра. Отойди на пару шагов."
+	return ""
+
+func campsite()->Vector2:
+	for i in 12:
+		var p:Vector2=w.pos()+Vector2(-1.28,-.43).rotated(i*TAU/12.)
+		if not w.data.land(p) or not w.valid(p,.91) or w.scenery.slope(p).length()>.35:continue
+		var open:=true
+		for item in w.objs.values():
+			if item.node.visible and item.pos.distance_squared_to(p)<1.9:open=false;break
+		if open:return p
+	return Vector2.INF
+
+func hint()->String:
+	if result==1:return "В старой будке дежурят лодочники. У огня можно передохнуть без платы за ночлег."
+	if result==2:return "У синей ленты горит путевой фонарь. Его свет открывает окрестности на карте."
+	if clues&2:return "От будки пройди ещё 18 м на запад. Ночью или в дождь внутри колокола видно зелёное стекло."
+	if clues&1:return "Примерно в 12 м к западу от весла стоит будка сборщика пошлины. На столе две чашки."
+	return "За западными воротами Ясного города к веслу привязана синяя лента. Ищи чуть южнее дороги."
+
+func arrive(id:int):
+	if g.hp<=0 or not w.active:return
+	w.stop_walk()
+	scene=id
+	note=""
+	_before=g.camera.transform
+	if id==3:
+		var reason:=camp_reason()
+		if not reason.is_empty():
+			scene=4
+			note=reason
+		else:
+			var p:=campsite()
+			fire=Node3D.new()
+			fire.name="TrailHearth"
+			w.root.add_child(fire)
+			fire.position=g.floor_pos(p)
+			w.places.prop("hearth",fire)
+			prop(fire,3)
+			var party:Array=g.trail.company.party
+			companion=party[0] if not party.is_empty() else -1
+			_focus(g.hero.position.lerp(fire.position,.5),false)
+	elif id<3:
+		_focus(g.floor_pos(POINTS[id]),false)
+		if id<2:
+			clues|=1<<id
+			g.save_game()
+	g.panel(PAGE)
+
+func _focus(at:Vector3,portrait:bool):
+	var away:=Vector3(sin(g.hero.rotation.y),0,cos(g.hero.rotation.y))*(-1.)
+	var right:=Vector3.UP.cross(away)
+	var center:=at+Vector3.UP*(1.55 if portrait else .85)
+	var offset:=away*2.12+right*.57+Vector3.UP*.15 if portrait else Vector3(3.88,3.8,5.15)
+	g.camera.position=center+offset
+	g.camera.look_at(center)
+	g.camera.translate_object_local(Vector3(.0 if portrait else .92,-.13 if portrait else -.12,0))
+
+func leave():
+	g.camera.transform=_before
+	clear()
+	g.panel("")
+	w.refresh()
+
+func back():
+	if scene in [4,5]:
+		g.camera.transform=_before
+		clear()
+		g.panel("atlas")
+	else:leave()
+
+func _choose(n:int):
+	if scene!=2 or result!=0 or not lit() or not (clues&2) or w.pos().distance_to(POINTS[2])>w.DIST:return
+	result=n
+	rebuild()
+	if n==2:
+		for dx in range(-4,5):
+			for dy in range(-3,4):
+				var at:Vector2=POINTS[0]+Vector2(dx*38,dy*38)
+				if at.distance_to(POINTS[0])<130.:survey.reveal(w.data.pixel(at),false)
+	g.sound.play("rune")
+	w.gain(18,0,[0,0,0,0,1])
+	note="В жестяной коробке нашёлся кристалл. "+hint()
+
+func _wait():
+	var now:float=g.watch.hour()
+	g.watch.elapsed+=(6.-now if now<6. else (30.-now if now>=18. else 18.-now))*20.+.01
+	g.watch.streets.refresh=true
+	w.climate._forecast(0.,true)
+	tick(w.pos())
+	g.save_game()
+	note=("Гаснут угли. Наступил рассвет." if not g.watch.night() else "На западе между деревьями качнулся зелёный огонёк." if w.region(w.pos())==0 and not result else "Стемнело. Часовой сменился.")
+
+func _meal():
+	if last_meal==g.watch.day():note="На сегодня котелок пуст.";return
+	if g.hp>=g.max_hp and g.mana>=g.max_mana:note="Ты полон сил. Дрова пригодятся позже.";return
+	if g.gear.stock(1)<1:note="Для котелка с походной крупой нужна древесина.";return
+	g.gear.materials[1]-=1
+	last_meal=g.watch.day()
+	g.hp=minf(g.max_hp,g.hp+g.max_hp*.35)
+	g.mana=g.max_mana
+	note="Каша с лесным луком. Мана восстановлена, раны затянулись."
+	g.save_game()
+
+func command(cmd:String)->bool:
+	if not cmd.begins_with("wander28_"):return false
+	if g.page=="atlas" and not w.atlas._confirm and cmd=="wander28_open":
+		arrive(4)
+		return true
+	if g.page!=PAGE:return true
+	if cmd=="wander28_back":back();return true
+	if scene==4:
+		match cmd:
+			"wander28_mist":survey.enabled=not survey.enabled;g.save_game()
+			"wander28_fire":arrive(3)
+			"wander28_face":
+				if w.sail() or g.stable.is_mounted():note="Для портрета встань на землю.";return true
+				scene=5
+				_focus(g.hero.position,true)
+			"wander28_walk":
+				var start:Vector2=w.center(0)+Vector2(-12,6)
+				leave()
+				w.waypoint=start
+				w.navigate(start,true)
+	elif scene==3:
+		match cmd:
+			"wander28_wait":_wait()
+			"wander28_meal":_meal()
+			"wander28_talk":
+				var party:Array=g.trail.company.party
+				if companion<0:note=hint()
+				else:
+					var speaker:String=g.trail.company.name_of(companion)
+					note=speaker+"  ·  "+TALK[companion]
+					g.trail.speech.say(g.trail,TALK[companion],speaker)
+					companion=party[(party.find(companion)+1)%party.size()]
+	elif scene==1 and result==1 and cmd=="wander28_rest":
+		if w.danger():
+			note="Сначала оторвись от погони."
+		elif last_meal!=g.watch.day():
+			last_meal=g.watch.day()
+			g.hp=g.max_hp
+			g.mana=g.max_mana
+			g.save_game()
+			note="Лодочница сняла с огня вторую кружку. Здоровье и мана восстановлены."
+		else:note="Сегодня ты уже ел у огня. Приходи завтра."
+	elif scene==2:
+		if cmd=="wander28_inn":_choose(1)
+		if cmd=="wander28_road":_choose(2)
+	return true
+
+func draw(h):
+	var a=w.atlas
+	var mid:Vector2=h.size*.5
+	if scene==5:
+		h.button("wander28_back","К карте",Vector2(h.size.x-150,h.size.y-71),232,false,65)
+		return
+	var c:=Vector2(h.size.x-301,mid.y)
+	if scene==4:
+		h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("06121bd2"))
+		c=mid
+	a._badge(h,Rect2(c-Vector2(276,318),Vector2(552,636)),Color("08151ef5"))
+	var headline:String=[SIGNS[0],SIGNS[1],SIGNS[2],"У костра","В пути"][scene]
+	h.words("ЗЕМЛИ НЕИЗВЕДАННОГО     /     "+g.watch.clock(),c+Vector2(0,-277),18,h.GOLD)
+	a._fit(h,headline,c+Vector2(0,-221),492.,47,h.IVORY,true)
+	a._divider(h,c-Vector2(0,177),222.)
+	var text:=hint()
+	var second:=""
+	match scene:
+		0:
+			text="На весле ножом вырезано «Пока горит фонарь, я жду тебя на старой пошлине»."
+			second=hint()
+		1:
+			text="Одна чашка полна дождя. В другой записка. «Папа, я спрятала огонь в колоколе. Днём он слепой»."
+			second=hint()
+			if result==1:h.button("wander28_rest","Отдохнуть",c+Vector2(0,130),450,true,66)
+		2:
+			if not result and clues&2 and lit():
+				text="Вместо языка в бронзе спрятан фонарь. В его свете проступают слова на крышке тайника."
+				second="«Для тех, кто ждёт, или для тех, кто ищет?» Где оставить единственный огонь?"
+				h.button("wander28_inn","В будке  ·  ночлег",c+Vector2(0,72),450,true,65)
+				h.button("wander28_road","У дороги  ·  открыть карту",c+Vector2(0,155),450,false,65)
+			elif not result:
+				text="На бронзе две чашки. Под ободом прячется что-то стеклянное."
+				second=hint()
+		3:
+			text=hint()
+			var who:String=g.trail.company.name_of(companion) if companion>=0 else "Записи"
+			h.button("wander28_talk",who,c+Vector2(0,-10),450,false,63)
+			h.button("wander28_meal","Каша  ·  1 древесина",c+Vector2(0,66),450,false,63)
+			h.button("wander28_wait","До рассвета" if g.watch.night() else "До сумерек",c+Vector2(0,142),450,true,63)
+		4:
+			second="Ясный город  ·  западные ворота"
+			h.button("wander28_walk","Идти к воротам",c+Vector2(0,2),450,false,62)
+			h.button("wander28_fire","Разбить лагерь",c+Vector2(0,78),450,true,62)
+			h.button("wander28_face","Портрет",c+Vector2(-116,155),215,false,62)
+			h.button("wander28_mist","Туман  ·  "+("да" if survey.enabled else "нет"),c+Vector2(116,155),215,false,62)
+	if note!="":
+		text=note
+		second=""
+	a._two_lines(h,text,c+Vector2(0,-121),490.,19,h.IVORY)
+	if second!="":a._two_lines(h,second,c+Vector2(0,-56),490.,19,h.BLUE)
+	h.button("wander28_back","К карте" if scene==4 else "В путь",c+Vector2(0,255),450,false,65)

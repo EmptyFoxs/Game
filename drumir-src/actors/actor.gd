@@ -114,11 +114,22 @@ var _detail: MeshInstance3D
 var _metalwork: ShaderMaterial
 var _palette:=PackedColorArray()
 var _race:=-1
+var cape28
 var sculpt24=preload("res://sculpt24/rig.gd").new()
 
 func refit_sculpt24():
 	if not is_inside_tree():return
-	sculpt24.actor(self,get_tree().get_meta(&"sculpt24",1))
+	var quality:int=get_tree().get_meta(&"sculpt24",1)
+	sculpt24.actor(self,quality)
+	if quality>=2 and _job>=0 and not creature and _mantle>=0:
+		if not cape28:cape28=preload("res://tailor28/windward.gd").new()
+		cape28.fit(self,quality)
+	elif cape28:_stow_cape28()
+
+func _stow_cape28():
+	if cape28:
+		cape28.take_off(self)
+		cape28=null
 
 # Switch only the existing skinned ornament surface. The base actor,
 # skeleton, dyes, hit effects and weapon sockets remain untouched.
@@ -161,6 +172,7 @@ func _enamel()->void:
 	# update shader uniforms on a real change, including a fitting preview.
 	if _palette.size()==4 and _palette[0]==_garb.Inlay.albedo_color and _palette[1]==_garb.Plate.albedo_color and _palette[2]==_garb.Cloth.albedo_color and _palette[3]==_rune.emission:return
 	_palette=PackedColorArray([_garb.Inlay.albedo_color,_garb.Plate.albedo_color,_garb.Cloth.albedo_color,_rune.emission])
+	if cape28:cape28.palette(self)
 	if is_instance_valid(sculpt24.detail):
 		sculpt24.detail.material_override.set_shader_parameter("dye",_palette[2])
 		sculpt24.detail.material_override.set_shader_parameter("plate",_palette[1])
@@ -168,6 +180,7 @@ func _enamel()->void:
 
 
 func change_species(species:String, boss:bool):
+	_stow_cape28()
 	sculpt24.clear()
 	# A creature replaces the humanoid rig, retaining its world transform,
 	# encounter ID, contact shadow and the shared combat query API.
@@ -187,6 +200,7 @@ func change_species(species:String, boss:bool):
 	if shadow:shadow.scale*=1.17 if species=="marsh" else 1.08
 
 func setup(kind: String) -> void:
+	_stow_cape28()
 	sculpt24.clear()
 	if _seated:_dismount()
 	if is_instance_valid(creature):
@@ -888,6 +902,10 @@ func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -
 		_rig.set_bone_pose_rotation(_mantle, Quaternion.from_euler(Vector3(_lift*.29+wave,_cloth_lag*.38,_cloth_lag*.11)))
 		_rig.set_bone_pose_rotation(_hem, Quaternion.from_euler(Vector3(_lift+wave*2.,_cloth_lag,_cloth_lag*.27)))
 
+	if cape28:cape28.update(self,delta)
+	if _loadout in ["knight","archer","boss"] and is_instance_valid(sculpt24.detail):
+		preload("res://foe28/hyena.gd").pose28(self,state,phase)
+
 # Seat axes match the actor's collider: -Z is forward. Transforming the
 # skinned body, rather than its collider, keeps movement and range on land.
 func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.) -> void:
@@ -930,6 +948,7 @@ func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.) -> 
 		_reach_handle(".l" if i==0 else ".r",side,hand)
 	if _mantle>=0:_rig.set_bone_pose_rotation(_mantle,Quaternion(Vector3.RIGHT,.16+.08*speed+.028*sway))
 	if _hem>=0:_rig.set_bone_pose_rotation(_hem,Quaternion(Vector3.RIGHT,.23+.275*speed+.05*sway))
+	if cape28:cape28.update(self,dt,speed)
 	# Free both hands, retaining item IDs and the original attachments.
 	for joint in [_sword,_shield]:
 		if joint>=0:_rig.set_bone_pose_scale(joint,Vector3.ONE*.0001)

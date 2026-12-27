@@ -46,11 +46,15 @@ var surf:ShaderMaterial
 var biome_at: Callable
 var is_land: Callable
 var _meshes := {}
-const Carved = preload("res://craft24/field.gd")
+const Carved = preload("res://biome28/wildflowers.gd")
 var _carved:={}
 var _surfaces := {}
 var _dust := {}
 var _styles := {}
+var _passage := Vector4.ZERO
+var _dampness := 0.
+var _passage_age := 0.
+var _grass_materials:Array[ShaderMaterial]=[]
 var _occlusion := {}
 var _noise: Texture2D
 var _base: ShaderMaterial
@@ -318,11 +322,37 @@ func _surface(parent:Node3D) -> void:
 	parent.add_child(floor_node)
 	_tideline(parent)
 
-func _style(tree:bool,spruce:=false)->ShaderMaterial:
-	var key := _zone*2+int(tree)+(24 if _area==15 else 0)+(48 if spruce else 0)
+# Share a single wake per material family, independent of plant/instance count.
+func weather28(moisture:float):
+	_dampness=clampf(moisture,0.,1.)
+	for look:ShaderMaterial in _styles.values():
+		look.set_shader_parameter("wet28",_dampness)
+
+func passage28(p:Vector2,dt:float):
+	_passage_age+=dt
+	if dt>0. and _passage_age<.031:return
+	var tail:=Vector2(_passage.z,_passage.w)
+	if dt<=0. or tail.distance_squared_to(p)>16.:
+		tail=p
+	else:
+		tail=tail.lerp(p,1.-exp(-_passage_age*5.6))
+	_passage_age=0.
+	var wake:=Vector4(p.x,p.y,tail.x,tail.y)
+	if p.distance_squared_to(tail)<.0001:wake=Vector4(p.x,p.y,p.x,p.y)
+	if dt>0. and wake.is_equal_approx(_passage):return
+	_passage=wake
+	for look in _grass_materials:look.set_shader_parameter("walker28",wake)
+
+func _style(tree:bool,spruce:=false,grove:=false,birch:=false)->ShaderMaterial:
+	var key := _zone*2+int(tree)+(24 if _area==15 else 0)+(48 if spruce else 0)+(96 if grove else 0)+(192 if birch else 0)
 	if _styles.has(key): return _styles[key]
 	var look := ShaderMaterial.new()
 	look.shader = SCATTER
+	look.set_shader_parameter("birch28",birch)
+	if not tree and not grove:_grass_materials.append(look)
+	look.set_shader_parameter("walker28",_passage)
+	look.set_shader_parameter("wet28",_dampness)
+	look.set_shader_parameter("grove28",grove)
 	look.set_shader_parameter("stone",preload("res://abbey/stone/castle_brick_01_diff.webp"))
 	look.set_shader_parameter("relief",preload("res://abbey/stone/mossy_rock_nor_gl.webp"))
 	look.set_shader_parameter("rock",preload("res://abbey/stone/mossy_rock_diff.webp"))
@@ -341,7 +371,7 @@ func _style(tree:bool,spruce:=false)->ShaderMaterial:
 # Only decorative batches are culled. Terrain, silhouettes and interactable
 # objects always retain their original visibility and collision rules.
 func _detail(node:MultiMeshInstance3D,key:String):
-	if key in Carved.ACTIVE:
+	if key in Carved.ACTIVE or key in Carved.PATCHES:
 		if not _carved.has(key):_carved[key]={0:_meshes[key]}
 		var tier:=quality if quality>=2 else 0
 		if not _carved[key].has(tier):
@@ -378,7 +408,8 @@ func _commit(parent:Node3D) -> void:
 		var node := MultiMeshInstance3D.new()
 		node.name = key
 		node.multimesh = batch
-		node.material_override = _style(key in TREES,key=="Spruce")
+		var grove:bool=key in ["Field_fir","Field_willow","Field_witch"]
+		node.material_override = _style(key in TREES,key=="Spruce",grove,key=="Birch")
 		_detail(node,key)
 		if key in SMALL:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

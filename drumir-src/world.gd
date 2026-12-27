@@ -783,7 +783,7 @@ func panel(name:String):
 	# The journal and full-screen ledgers cover the scene. Avoid drawing
 	# the entire city behind a book on battery-limited mobile devices.
 	visible=not legacy20.handles(name) and not heirs.handles(name) and name not in ["lands21","watch19","touch16","settings16","growth","tracker","adventure","atlas15","exp15","ret15","rel15","elem15","realm15","saga"] and (hud.cover==null or name not in ["title","prologue"])
-	get_tree().paused=legacy20.handles(page) or heirs.handles(page) or atlas15.is_menu(page) or page.begins_with("trail_") or page in ["lands21","watch19","touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
+	get_tree().paused=legacy20.handles(page) or heirs.handles(page) or atlas15.is_menu(page) or page.begins_with("trail_") or page in ["wander28","lands21","watch19","touch16","tracker","settings16","growth","legends14","arena14","vein14","talents","pause","help","perks","confirm","oath","lore","sheet","talk","journal","atlas","workshop","tale","caravan","saga","stable","life","profiles","district","politics","castbook","bag","crafting","residents","keep","adventure","justice","frontier","dangers","region_book","folio"]
 	hud.queue_redraw()
 
 func command(cmd:String,skill_axis:=Vector2.ZERO):
