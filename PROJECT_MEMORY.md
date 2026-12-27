@@ -47,7 +47,7 @@
 |---|---|
 | Открыть проект и найти точку входа | [Проект Godot](drumir-src/project.godot), [главная сцена](drumir-src/world.tscn) и [игровой цикл](drumir-src/world.gd) |
 | Проверить ввод и карту | [Интерфейс](drumir-src/hud.gd), [открытый мир](drumir-src/wild/outlands.gd), [атлас](drumir-src/wild/atlas.gd) |
-| Проверить посадку, одежду и хват | [Герой](drumir-src/actors/actor.gd), [перчатки](drumir-src/tailor28/grip.gd), [ткань](drumir-src/tailor28/windward.gd), [транспорт](drumir-src/mounts/stable.gd), [ракурсы](.github/checks/lighting/heroes28.gd) |
+| Проверить посадку, одежду и хват | [Герой](drumir-src/actors/actor.gd), [перчатки](drumir-src/tailor28/grip.gd), [ткань](drumir-src/tailor28/windward.gd), [транспорт](drumir-src/mounts/stable.gd), [ракурсы](.github/checks/lighting/heroes28.gd), [привязка кисти и проверка угла](.github/tests/drumir/grip28.gd), [сравнение хвата](.github/checks/lighting/staff28.cjs), [съёмка руки при заклинании](.github/checks/lighting/wrist28.gd) |
 | Проверить профиль и старые данные | [Ячейки](drumir-src/profiles/roster.gd), [перенос героя](drumir-src/profiles/transfer.gd) и [тесты](.github/tests/drumir/) |
 | Сверить выпущенную версию | [Описание для игрока](drumir-src/README.md), [страница сайта](drumir/index.html), [манифест пакетов](drumir/files.js) |
 
