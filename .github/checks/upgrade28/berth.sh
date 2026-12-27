@@ -29,7 +29,7 @@ for version in "$previous" dev7; do
 done
 for phase in "$previous" dev7 restart; do
   project=dev7
-  if [[ "$phase" == "$previous" ]]; then project=dev5; fi
+  if [[ "$phase" == "$previous" ]]; then project="$previous"; fi
   run_godot "$stage/$project" "$phase" --script "$new/.github/checks/upgrade28/berth.gd" -- "$phase"
   grep -E "^BERTH_UPGRADE $phase .* failures \\[\\]" "$stage/$phase.log"
 done
