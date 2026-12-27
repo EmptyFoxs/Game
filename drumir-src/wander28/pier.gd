@@ -7,6 +7,7 @@ const Hamlet=preload("res://wander28/pier_hamlet.gd")
 const Boy=preload("res://wander28/pier_cast.gd")
 const PierPanel=preload("res://wander28/pier_panel.gd")
 const ORIGIN=Vector2(-246,12)
+const PARCEL=Vector3(1.45,.382,.008)
 const DOCK=13
 const BOY=14
 const NEST=15
@@ -108,7 +109,6 @@ func plant(w,k:Vector2i,section:Node3D,solid:Array):
 	keepsake=MeshInstance3D.new()
 	keepsake.name="AtTheLanding28"
 	keepsake.visibility_range_end=32.
-	keepsake.material_override=w.places._material
 	_base.add_child(keepsake)
 	keepsake.hide()
 	hamlet.build(w,_base,solid,_quality,repair,found)
@@ -139,11 +139,11 @@ func update(w,dt:float):
 	var delivered:bool=v.fourth.state==v.fourth.SENT
 	if delivered and not keepsake.visible:
 		keepsake.mesh=v.House.keepsake(v.ending)
+		keepsake.material_override=v.House.make_finish()
 		var shirt:bool=v.ending==1
 		var centre:Vector3=v.House.Trade.SHIRT_AT if shirt else v.House.Trade.PINS_AT
-		var at:=Vector3(2.01,.368,.37)
-		keepsake.scale=Vector3.ONE*1.66
-		keepsake.position=Deck.OFFSET+at-Vector3(centre.x,keepsake.mesh.get_aabb().position.y,centre.z)*1.66
+		keepsake.scale=Vector3.ONE*1.5
+		keepsake.position=Deck.OFFSET+PARCEL-Vector3(centre.x,keepsake.mesh.get_aabb().position.y,centre.z)*1.5
 	keepsake.visible=delivered
 	var morning:=dawn(w.wander)
 	var state:=(_quality<<6)|(repair<<4)|(answer<<2)|(int(found)<<1)|int(morning)
@@ -194,7 +194,7 @@ func open(a):
 		NEST:_nest(a)
 
 func parcel_view(a):
-	_aim(a,_base.global_position+Deck.OFFSET+Vector3(2.01,.54,.37),Vector3(-.81,1.43,1.95))
+	_aim(a,_base.global_position+Deck.OFFSET+PARCEL+Vector3.UP*.12,Vector3(-.28,2.05,1.10))
 
 func _frame(a):
 	if dawn(a):

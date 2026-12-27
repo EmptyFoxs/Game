@@ -196,8 +196,8 @@ func campsite()->Vector2:
 
 func hint()->String:
 	if scene in [3,4]:
-		if w.pos().distance_squared_to(pier.ORIGIN)<32.*32. or (pier.found or pier.story or pier.repair) and not pier.paid:return pier.hint(self)
 		if village.paid and village.fourth.state==village.fourth.PACKED:return village.hint(self)
+		if w.pos().distance_squared_to(pier.ORIGIN)<32.*32. or (pier.found or pier.story or pier.repair) and not pier.paid:return pier.hint(self)
 		if village.paid and not pier.paid:return pier.TRAIL
 	if scene in [3,4] and (village.ending or village.evidence or w.pos().distance_to(village.Site.HOME)<10.):return village.hint(self)
 	if grotto.choice and (not result or reunion.tied) and scene in [3,4]:return grotto.outcome()

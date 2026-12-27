@@ -8,11 +8,13 @@ const SENT=3
 const SEAM=[0,1,1,0]
 const TARGET=[2,1,2]
 var active:=false
+var pending:=0
 var state:=0
 var progress:=0
 var fill:=[0,0,0]
 
 func reset():
+	pending=0
 	active=false
 	state=0
 	progress=0
@@ -47,8 +49,9 @@ func at_home()->bool:
 	return state==HOME or (not state and (progress==4 or fill==TARGET))
 
 func enter(a):
+	pending=0
 	active=true
-	a.note=""
+	a.note="Середина перелита. Слей металл." if fill[1]>1 else ""
 	_frame(a)
 	_read(a)
 
@@ -66,12 +69,15 @@ func _read(a):
 
 func lines(a)->Array:
 	var shirt:bool=a.village.ending==1
-	if state==HOME:return ["Запас на берегу","Сюда порой заходят насквозь мокрые. Теперь мы первым делом открываем дверь.",
+	if state==HOME:return ["Запас на берегу","Сюда порой заходят насквозь мокрые. Наконец есть во что переодеться." if shirt else "В прошлый раз за штырями пришлось идти в метель. Теперь они под рукой.",
 		"Стеша оставила рубашку на столе." if shirt else "Связка ждёт того, кто придёт за штырями."]
 	if state==PACKED:return ["Под синей нитью","Оставь свёрток на крайней доске. Там садятся те, кто ждёт второй лодки.",
 		"На запад, в Сетные Дворы. Сначала почини сходню." if not a.pier.repair else "Отнеси свёрток к старой пристани в Сетных Дворах."]
 	if state==SENT:return ["Пустое место","Вчера на доске мелом написали «трое». Сегодня кто-то исправил на «четверо».",
 		"Свёрток остался на пристани в Сетных Дворах."]
+	if pending:
+		return ["У порога", "Я зажгу свечу у окна. В темноте наш дом с воды не разглядеть." if pending==HOME else "До пристани далеко. Давай я завяжу потуже, а то ещё выронишь по дороге.",
+			"После подтверждения изменить решение нельзя."]
 	if ready(a.village.ending):
 		return ["Четвёртое место","Я не стану вышивать имя. Пусть будет для того, кто придёт последним." if shirt else "Три штыря держат доску. А если один выпадет, кто полезет за ним в воду?",
 			"Оставь запас дома или сам отнеси к сходне. Решение останется в силе."]
@@ -86,8 +92,18 @@ func command(a,cmd:String):
 	var mark:int=a.village.ending
 	a.note=""
 	if ready(mark):
-		if op not in ["home","carry"]:return
-		state=HOME if op=="home" else PACKED
+		if not pending:
+			if op not in ["home","carry"]:return
+			pending=HOME if op=="home" else PACKED
+			_read(a)
+			return
+		if op=="change":
+			pending=0
+			_read(a)
+			return
+		if op!="confirm":return
+		state=pending
+		pending=0
 	elif mark==1:
 		# The embroidered trail is a stitched route, not a timed prompt.
 		if op=="undo":progress=maxi(0,progress-1)
@@ -113,9 +129,12 @@ func command(a,cmd:String):
 
 func draw(a,h,c:Vector2)->Array:
 	var mark:int=a.village.ending
-	if not state and ready(mark):
-		h.button("wander28_craft_home","Оставить в мастерской",c+Vector2(0,23),461,true,65)
-		h.button("wander28_craft_carry","Отнести на пристань",c+Vector2(0,104),461,false,65)
+	if pending:
+		h.button("wander28_craft_change","Выбрать иначе",c+Vector2(0,38),402,false,65)
+		h.button("wander28_craft_confirm","Оставить дома" if pending==HOME else "Взять с собой",c+Vector2(0,161),461,true,65)
+	elif not state and ready(mark):
+		h.button("wander28_craft_home","Оставить в мастерской",c+Vector2(0,9),461,true,65)
+		h.button("wander28_craft_carry","Отнести на пристань",c+Vector2(0,90),461,false,65)
 	elif not state and mark==1:
 		var prev:=c+Vector2(-190,17)
 		for k in SEAM.size():

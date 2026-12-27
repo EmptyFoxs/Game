@@ -25,6 +25,14 @@ var _new_cell:=true
 var opening:=0.
 var craft:=0
 
+static func make_finish()->ShaderMaterial:
+	var finish:=ShaderMaterial.new()
+	finish.shader=Finish
+	finish.set_shader_parameter("planks",preload("res://abbey/wild/weathered_planks_diff.webp"))
+	finish.set_shader_parameter("grain",preload("res://abbey/wild/weathered_planks_nor_gl.webp"))
+	finish.set_shader_parameter("stone",preload("res://abbey/stone/mossy_rock_diff.webp"))
+	return finish
+
 func build(parent:Node3D,quality:int):
 	for part in [_room,_hood,_sign,_trade,_token]:
 		if is_instance_valid(part):part.queue_free()
@@ -33,11 +41,7 @@ func build(parent:Node3D,quality:int):
 	craft=0
 	_position=0.
 	opening=0.
-	_surface=ShaderMaterial.new()
-	_surface.shader=Finish
-	_surface.set_shader_parameter("planks",preload("res://abbey/wild/weathered_planks_diff.webp"))
-	_surface.set_shader_parameter("grain",preload("res://abbey/wild/weathered_planks_nor_gl.webp"))
-	_surface.set_shader_parameter("stone",preload("res://abbey/stone/mossy_rock_diff.webp"))
+	_surface=make_finish()
 	_surface.set_shader_parameter("focus",_focus)
 	_surface.set_shader_parameter("drive",Vector2(_phase,_pull))
 	_cover=_surface.duplicate()

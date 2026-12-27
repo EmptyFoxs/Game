@@ -54,7 +54,7 @@ func _dock(v,a,h,c:Vector2)->Array:
 	if v.repair:
 		var order=a.village.fourth
 		if order.state==order.PACKED:
-			_button(h,c,"deliver","Оставить свёрток у сходни",0,77,452,true)
+			_button(h,c,"deliver","Оставить свёрток у сходни",0,10,452,true)
 			return ["На крайней доске вырезаны три зарубки. Рядом свежая, четвёртая.","Свёрток из Медного Лога ждёт своего места."]
 		if order.state==order.SENT:
 			return ["На доске лежит сухая рубашка. На её вороте вышита синяя ласточка." if a.village.ending==1 else "На доске лежат четыре штыря. Кто-то обвёл их мелом, каждый отдельно.",
