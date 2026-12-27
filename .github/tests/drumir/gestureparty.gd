@@ -136,13 +136,20 @@ func run():
 	g.face=Vector2.UP
 	for level in 4:
 		for hz in [30,60]:sample(hz,level)
+		# Let the render server retire replaced materials between tiers.
+		await process_frame
+		if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
 	check(sole_error<.025,"support foot")
 	for i in 2:
 		for request in [0,2,3,5]:exchange(i,request)
 	c.clear()
 	check(c.replies.is_empty() and c.march.members.is_empty(),"clean exit")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
+	t.set_area(false)
 	g.queue_free()
+	t=null
+	c=null
+	g=null
 	await process_frame
 	await process_frame
 	print("GESTUREPARTY ",checks," checks, ",failures," failures, speed ",worst," reach ",reach," crouch ",squat," foot ",sole_error)

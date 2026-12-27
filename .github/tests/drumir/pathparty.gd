@@ -46,6 +46,8 @@ func record(dt:float):
 	t.tick(dt)
 	frames+=1
 	var hero:Vector2=g.xz(g.hero.position)
+	var window:Vector4=v.land._scenery.get_shader_parameter("followers")
+	check(Vector2(window.x,window.y).distance_to(pos(c.party[0])-hero)<.001 and Vector2(window.z,window.w).distance_to(pos(c.party[1])-hero)<.001,"live roof opening")
 	min_pair=minf(min_pair,pos(0).distance_to(pos(1)))
 	for i in [0,1]:
 		var at:=pos(i)
@@ -160,6 +162,9 @@ func run():
 	print("PATH28 gate radii %.3f..%.3f m, separation %.3f m"%[min_hero,max_lag,min_pair])
 	corners()
 	arrive()
+	c.clear()
+	v.land.focus(g.xz(g.hero.position))
+	check(v.land._scenery.get_shader_parameter("followers")==Vector4.ZERO,"solo opening restored")
 	t.set_area(false)
 	check(m.members.is_empty() and not m.started,"leave")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))

@@ -53,8 +53,11 @@ var _goal:=Vector2.ZERO
 var _mode:=0
 var _tiles:={}
 var _palette:Vector3
+var _march:Dictionary={}
+var _window:=Vector4.ZERO
 
-func build(_t,chapter:int,branch:int):
+func build(t,chapter:int,branch:int):
+	_march=t.company.march.members
 	var row_set:Array=PLANS[chapter]
 	_mode=SURFACES[chapter]
 	_palette=MOODS[chapter]
@@ -156,7 +159,27 @@ func prop(kind:String,at:Vector2)->Node3D:
 	art.rotation.y=.56
 	return art
 
+# One additional uniform, no shader variant or extra transparent pass.
+# Keep the existing opening when travelling alone. A follower is always
+# read from the live roster, including while the hero stands still.
+func _company(pos:Vector2):
+	var ends:=Vector4.ZERO
+	var i:=0
+	for m in _march.values():
+		if not is_instance_valid(m.node) or not m.node.visible:continue
+		var point:Vector3=m.node.position
+		var offset:=Vector2(point.x,point.z)-pos
+		if offset.length_squared()>36.:continue
+		ends[i]=offset.x
+		ends[i+1]=offset.y
+		i+=2
+		if i==4:break
+	if ends!=_window:
+		_window=ends
+		_scenery.set_shader_parameter("followers",ends)
+
 func focus(pos:Vector2):
+	if not _march.is_empty() or _window!=Vector4.ZERO:_company(pos)
 	_scenery.set_shader_parameter("hero",pos)
 	_tools.set_shader_parameter("visitor",Vector3(pos.x,0.,pos.y))
 	if _goal!=selected:

@@ -4,6 +4,7 @@ uniform sampler2D wood:repeat_enable,filter_linear_mipmap;
 uniform sampler2D stone:repeat_enable,filter_linear_mipmap;
 uniform sampler2D rough:hint_normal,repeat_enable,filter_linear_mipmap;
 uniform vec2 hero;
+uniform vec4 followers=vec4(0.);
 uniform vec2 goal=vec2(200.);
 uniform vec3 mood=vec3(1.);
 varying vec3 world;
@@ -17,11 +18,25 @@ void vertex(){
 	atlas=face.y>max(face.x,face.z)?VERTEX.xz:vec2(face.z>face.x?VERTEX.x:VERTEX.z,-VERTEX.y);
 }
 
+// Connect the silhouettes to the original opening. Project halfway up
+// the body so the head and the boots stay in view when the camera moves.
+bool corridor(vec2 p, vec2 end_point) {
+	float k=clamp(dot(p,end_point)/max(.001,dot(end_point,end_point)),0.,1.);
+	vec2 gap=p-end_point*k;
+	return dot(gap,gap)<2.86;
+}
+
 void fragment(){
 	vec3 ray=normalize(CAMERA_POSITION_WORLD-world);
 	vec2 ground=world.xz-ray.xz*max(0.,world.y-.52)/max(.1,ray.y);
 	if(world.y>.28 && (distance(ground,hero)<1.69 || distance(ground,goal)<1.81)){
 		discard;
+	}
+	if(world.y>.28 && any(notEqual(followers,vec4(0.)))){
+		vec2 group=world.xz-hero-ray.xz*max(0.,world.y-1.02)/max(.1,ray.y);
+		if(dot(group,group)<64. && (corridor(group,followers.xy) || corridor(group,followers.zw))){
+			discard;
+		}
 	}
 	int kind=int(UV.x+.5);
 	vec3 c=COLOR.rgb;

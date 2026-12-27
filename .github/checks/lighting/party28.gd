@@ -43,7 +43,11 @@ func setup(chapter:int):
 
 func finish():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
+	t.set_area(false)
 	g.queue_free()
+	t=null
+	c=null
+	g=null
 	await process_frame
 	await process_frame
 
@@ -108,7 +112,8 @@ func gate():
 			if k==237:await frame("master-turn",centre,Vector3(1.71,7.56,6.17))
 			if k==299:await frame("mel-turn",g.hero.position+Vector3.UP*.86,Vector3(2.07,8.29,6.51))
 		elif k%2==0:
-			await frame("",centre,Vector3(-3.06,9.78,4.23))
+			var reverse:=smoothstep(193.,259.,float(k))
+			await frame("",centre+Vector3(axis.x,0.,axis.y)*reverse*2.7,Vector3(-3.06,10.22,4.23))
 	print("GATE28 ",lag," minimum gap ",together)
 	check(lag>12. if old else lag<3.65,"gate regression")
 	await finish()
@@ -132,7 +137,7 @@ func portrait(i:int):
 			if not old:check(c.march.members[i].act>0. and not c.march.members[i].reply,"wrong gesture")
 		if not film.is_empty() or k==39:
 			var u:=smoothstep(0.,82.,float(k))
-			var view:=Vector3(3.43,.68,1.42) if i else Vector3(-3.61,1.13,-1.64)
+			var view:=Vector3(3.01,.60,-1.28) if i else Vector3(-3.61,1.13,-1.64)
 			var centre:=seat+(Vector3(.1,1.32,-.19) if i else Vector3(.10,.99,-.23))
 			await frame(label+"-work",centre,view.rotated(Vector3.UP,(u-.5)*.49))
 	await finish()
@@ -148,7 +153,7 @@ func portrait(i:int):
 		step()
 		if not film.is_empty() or k==24:
 			var u:=smoothstep(0.,44.,float(k))
-			var view:=Vector3(2.7*side,.55,-.56).rotated(Vector3.UP,side*(u-.5)*.71)
+			var view:=Vector3(2.92*side,.59,.19 if i else -.56).rotated(Vector3.UP,side*(u-.5)*.71)
 			await frame(label+"-tools",seat+Vector3.UP*1.52,view)
 	g.panel("pause")
 	g.command("company23")

@@ -19,6 +19,8 @@ on:
       - 'drumir-src/wild/**'
       - 'drumir-src/mounts/**'
       - 'drumir-src/company23/**'
+      - 'drumir-src/journeys23/land.gd'
+      - 'drumir-src/journeys23/street.gdshader'
       - '.github/tests/drumir/*party.gd'
       - 'drumir-src/actors/**'
       - 'drumir-src/legends/arena.gd'
