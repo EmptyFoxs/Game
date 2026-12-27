@@ -71,10 +71,12 @@ def validate_manifest(data):
 
 
 if __name__ == "__main__":
-    with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(sys.argv[2], "x") as dest:
-        for info in source.infolist():
-            data = source.read(info)
-            if info.filename == "AndroidManifest.xml":
-                data = visibility(data)
-                validate_manifest(data)
-            dest.writestr(info, data)
+    with zipfile.ZipFile(sys.argv[1]) as source:
+        manifest = "AndroidManifest.xml"
+        if source.namelist().count(manifest) != 1:
+            raise ValueError("Expected exactly one Android manifest")
+        patched = visibility(source.read(manifest))
+        validate_manifest(patched)
+        with zipfile.ZipFile(sys.argv[2], "x") as dest:
+            for info in source.infolist():
+                dest.writestr(info, patched if info.filename == manifest else source.read(info))

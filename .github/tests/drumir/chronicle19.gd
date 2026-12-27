@@ -41,7 +41,7 @@ func stage(answer:int):
 	var chapter:Dictionary=t.Story.JOURNEYS[t.index]
 	var script_step:String=t.steps23()[start]
 	check(t.kind in t.LABEL,"named stage")
-	if script_step=="fork":check(t.kind==t.living.answer(t,t.index,answer)[1],"personal route")
+	if script_step=="fork":check(t.kind==t.living.answer(t,t.index,1 if t.index==21 else answer)[1],"personal route")
 	if script_step=="echo":
 		var echo:Array=t.Story.ECHOES[t.index]
 		check(t.kind==echo[answer+1][0],"old decision changed stage")
@@ -94,6 +94,17 @@ func stage(answer:int):
 				g.command("ford25_"+key)
 			g.command("ford25_"+("a" if answer==0 else "b"))
 			check(t.choice(t.index)==answer and t.step==start+1,"ford answer committed")
+			visited+=1
+			return
+		if t.house.covers(t.index):
+			check(g.page==t.house.PAGE,"house interaction")
+			if t.index==21:
+				for i in 2:g.command("house26_a")
+			if t.index<=22:
+				g.command("house26_"+("a" if t.index==21 or answer==1 else "b"))
+				g.command("house26_"+("b" if t.index==21 or answer==1 else "a"))
+			else:g.command("house26_"+("a" if answer==0 else "b"))
+			check(t.choice(t.index)==(1 if t.index==21 else answer) and t.step==start+1,"house answer")
 			visited+=1
 			return
 		check(g.page=="trail_case","case")
@@ -201,7 +212,7 @@ func book(answer:int):
 	var clone=t.get_script().new()
 	clone.read_save(data if imported==null else imported)
 	check(clone.overall()==48 and clone.ending()==answer,"restore ending")
-	for i in 48:check(clone.choice(i)==answer,"restore answer")
+	for i in 48:check(clone.choice(i)==(1 if i==21 else answer),"restore answer")
 
 func legacy():
 	var data:=ConfigFile.new()

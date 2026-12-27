@@ -115,6 +115,26 @@ func run():
 					check(loaded.letters.status==after.letters.status and loaded.imprint.lamp.custody==holder
 						and loaded.living.ending(loaded)==watch,"prior letters, proof and watch preserved")
 					check(loaded.cinema.seen_mask==(1<<20)-1,"twenty scenes")
+					check(loaded.house.owner==0 and loaded.house.copy==0,"old save leaves the address open")
+					loaded.house.heard=3
+					loaded.house.ledger=3
+					loaded.house.proof=3
+					loaded.house.owner=outcome
+					loaded.house.lodging=1+posmod(outcome+post,2)
+					loaded.house.copy=outcome%2+1
+					loaded.house.entries=255
+					loaded.index=28
+					loaded.cinema.seen_mask=(1<<28)-1
+					loaded.write(updated)
+					var house_cfg=codec.decode(codec.encode(updated))
+					check(house_cfg!=null,"house transfer")
+					if house_cfg==null:continue
+					var household=t.get_script().new()
+					household.read_save(house_cfg)
+					check(household.house.owner==outcome and household.house.address()==loaded.house.address(),"house address")
+					check(household.house.copy==loaded.house.copy and household.house.lodging==loaded.house.lodging,"registry and lodging")
+					check(household.ford.bell==after.ford.bell and household.ford.guard==outcome and household.imprint.lamp.custody==holder,"ford inheritance")
+					check(household.letters.status==after.letters.status and household.cinema.seen_mask==(1<<28)-1,"Iva separate and films retained")
 	check(histories.size()==40,"4 guard states x 5 mail outcomes x 2 parties")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
 	g.queue_free()

@@ -89,6 +89,7 @@ var quality := 1
 var display16=preload("res://options/display.gd").new()
 var touchpad=preload("res://input/touchpad.gd").new()
 var assist=preload("res://convenience/assist.gd").new()
+var world26=preload("res://house26/world.gd").new()
 var watch=preload("res://watch/watch.gd").new()
 var legacy20=preload("res://legacy20/book.gd").new()
 var bonds20=preload("res://bonds20/bonds.gd").new()
@@ -184,7 +185,7 @@ func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = true
 	get_tree().quit_on_go_back = false
-	for service in [profiles,life,lands21,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.setup(self)
+	for service in [profiles,life,lands21,politics,saga,stable,locals,siege,castbook,residents,crafting,bag,motion,domain,frontier,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26]:service.setup(self)
 	load_profile()
 	renderer=RenderingServer.get_current_rendering_driver_name().capitalize()
 	tune_rendering()
@@ -218,7 +219,7 @@ func load_profile():
 	has_save=false
 	quest_taken=false
 	gift=-1
-	for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.fresh()
+	for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26]:service.fresh()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path)==OK:
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
@@ -241,7 +242,7 @@ func load_profile():
 			wild.read_save(cfg)
 			# Timed recipes must see the passive duration bonus during restore.
 			guild17.read_save(cfg)
-			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.read_save(cfg)
+			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -485,7 +486,7 @@ func save_game():
 		paths.write(config)
 		gear.write(config)
 		wild.write(config)
-		for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.write(config)
+		for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26]:service.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -902,7 +903,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			paths.fresh()
 			gear.fresh()
 			wild.fresh()
-			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20]:service.fresh()
+			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26]:service.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")

@@ -83,7 +83,8 @@ func news(i:int)->String:
 	if tax:text+="Пошлина %+d%%   ·   "%(tax*5)
 	var supply:int=g.realm.fee(i)
 	if supply:text+="Подвоз %+d%%   ·   "%supply
-	return text+event(i)
+	var route:String=g.world26.news(i)
+	return text+(event(i) if route.is_empty() else route)
 func _demand(i:int,n:int)->int:
 	var index:int=w.resources(i).find(n)
 	var base:=(-2 if index==0 else -1) if index>=0 else (0 if (i+n)%3==0 else 1)
@@ -97,7 +98,7 @@ func _lot(i:int,n:int,buy:bool)->int:
 	if (demand>0 and buy) or (demand<0 and not buy):limit=maxi(1,limit/2)
 	if (n==ample(i) and buy) or (n==wanted(i) and not buy):limit+=maxi(1,limit/2)
 	if g.politics.tariff(i)>0 and buy:limit=maxi(1,limit-limit/4)
-	if buy:limit=clampi(limit+g.realm.supply(i),1,18)
+	if buy:limit=clampi(limit+g.realm.supply(i)-g.world26.shortage(i),1,18)
 	return limit
 func _left(i:int,n:int,buy:bool)->int:
 	return maxi(0,_lot(i,n,buy)-int(orders.get(_key(i,n,buy),0)))
@@ -112,7 +113,7 @@ func _price(i:int,n:int,buy:bool)->int:
 	var ask:=unit*premium*pressure
 	if buy:
 		var fee:int=g.domain.surcharge(i)+5*g.politics.tariff(i)-2*g.life.rank(g.life.reputation[i])
-		fee=maxi(-11,fee+g.realm.fee(i))
+		fee=maxi(-11,fee+g.realm.fee(i)+g.world26.shortage(i)*5)
 		return maxi(2,ceili(ask*(1.+fee*.01)))
 	var ceiling:=ceili(unit*premium*.89*.91)-1
 	return clampi(floori(ask*.79),1,maxi(1,ceiling))
@@ -181,7 +182,7 @@ func _deal(buy:bool):
 	var text:="Куплено" if buy else "Продано"
 	_commit("%s   •   %s × %d     %s%d серебра"%[text,g.gear.MATERIALS[item],amount,"−" if buy else "+",total])
 
-func _cost()->int:return 2+floori(w.tier(hub)/8.)
+func _cost()->int:return g.world26.rest_fee(hub,2+floori(w.tier(hub)/8.))
 func _needs_rest()->bool:return g.hp<g.max_hp or g.mana<g.max_mana or g.potions<3+g.town.data.bag
 
 func _rest():
@@ -226,6 +227,9 @@ func command(cmd:String)->bool:
 	if kind=="inn":_train(cmd)
 	elif kind=="market":
 		match cmd:
+			"cv_guard","cv_repair","cv_deliver":
+				var line:String=g.world26.supply(hub,cmd.trim_prefix("cv_"))
+				if not line.is_empty():_notice(line)
 			"cv_item0","cv_item1","cv_item2","cv_item3","cv_item4","cv_item5":
 				item=int(cmd.right(1))
 				amount=1
@@ -284,7 +288,13 @@ func _market(h,u:Vector2):
 		h.button("cv_buy" if buy else "cv_sell",("Купить за " if buy else "Продать за ")+str(total),c+Vector2(x,226),234,enough,72)
 	h.draw_line(right+Vector2(28,286),right+Vector2(520,286),Color(h.BRASS,.55),1.)
 	var dest:=_best()
-	if dest>=0:
+	if g.world26.enabled(hub):
+		var commands:=[["cv_guard","Охрана · 5"],["cv_repair","Ремонт моста"],["cv_deliver","Сдать груз"]]
+		for n in commands.size():
+			h.button(commands[n][0],commands[n][1],c+Vector2((n-1)*166,379),156,false,63)
+		var brief:String=g.world26.news(hub)
+		skin._fitted(h,brief,c+Vector2(0,460),24,h.HIGHLIGHT,h.BODY,501)
+	elif dest>=0:
 		var unit:=_price(dest,item,false)
 		var gain:=amount*(unit-_price(hub,item,true))
 		var same:=gain<=0

@@ -3,7 +3,8 @@ extends RefCounted
 ## exit restores the original camera and actors before returning to the case.
 const Stage=preload("res://cinema23/tableau.gd")
 const PAGE="trail_film23"
-const MAX_CLIPS=20
+const MAX_CLIPS=28
+const HouseShot=preload("res://house26/shot.gd")
 const FordShot=preload("res://ford25/shot.gd")
 const Tribunal=preload("res://imprint24/shot.gd")
 const RECAPS=["Плата за имя","Последний наряд","Утренний отбой"]
@@ -43,7 +44,7 @@ func seen(t)->bool:
 
 func start(t)->bool:
 	if not t.active or t.index<0 or t.index>=MAX_CLIPS or t.kind!="meet":return false
-	if t.g.page not in ["","trail_case","trail_imprint24","trail_ford25"] or not t.can_touch():return false
+	if t.g.page not in ["","trail_case","trail_imprint24","trail_ford25","trail_house26"] or not t.can_touch():return false
 	return _enter(t,false)
 
 func outro(t)->bool:
@@ -63,10 +64,11 @@ func _enter(t,ending:bool)->bool:
 	var beats:Array
 	if ending or t.index<12:beats=t.speech.scene(t,ending)
 	elif t.index<16:beats=t.imprint.beats(t)
-	else:beats=t.ford.beats(t)
+	elif t.index<20:beats=t.ford.beats(t)
+	else:beats=t.house.beats(t)
 	if beats.is_empty():return false
 	final=ending
-	_replay=g.page in ["trail_case","trail_imprint24","trail_ford25"]
+	_replay=g.page in ["trail_case","trail_imprint24","trail_ford25","trail_house26"]
 	active=true
 	chapter=t.index
 	title=RECAPS[t.living.ending(t)] if final else t.Story.JOURNEYS[chapter].name
@@ -88,7 +90,8 @@ func _enter(t,ending:bool)->bool:
 	cam.near=.055
 	if t.index<12:shot=Stage.new()
 	elif t.index<16:shot=Tribunal.new()
-	else:shot=FordShot.new()
+	elif t.index<20:shot=FordShot.new()
+	else:shot=HouseShot.new()
 	shot.name="StoryShot"
 	t.realm.add_child(shot)
 	shot.stage(t,ending)
@@ -108,7 +111,7 @@ func _reset(t):
 func command(t,cmd:String)->bool:
 	if cmd=="film23_replay":
 		if active and t.g.page==PAGE:_reset(t)
-		elif not active and t.g.page in ["trail_case","trail_imprint24","trail_ford25"] and not (t.g.page=="trail_imprint24" and t.imprint.archive) and not (t.g.page==t.ford.PAGE and t.ford.archive):start(t)
+		elif not active and t.g.page in ["trail_case","trail_imprint24","trail_ford25","trail_house26"] and not (t.g.page=="trail_imprint24" and t.imprint.archive) and not (t.g.page==t.ford.PAGE and t.ford.archive) and not (t.g.page==t.house.PAGE and t.house.archive):start(t)
 		return true
 	if cmd=="film23_skip":
 		skip(t)
@@ -159,6 +162,8 @@ func skip(t):
 		t.seal(false)
 	else:
 		if not restore:t.meeting()
+		elif t.index>=20:
+			t.g.panel(t.house.PAGE)
 		elif t.index>=16:
 			t.g.panel(t.ford.PAGE)
 		elif t.index>=12:
@@ -235,7 +240,8 @@ func draw(t,h):
 		for i in _subtitle.size():h.words(_subtitle[i],Vector2(center,first+i*34.),_font,h.IVORY)
 	else:
 		var heading:="Эхо Друмира" if chapter==0 and place<0 else "Цена имени"
-		if chapter>=16:heading="Право на отбой"
+		if chapter>=20:heading="Дом без адреса"
+		elif chapter>=16:heading="Право на отбой"
 		if final:heading="Цена имени" if place<0 else "Впереди Тронные залы"
 		h.words(heading,Vector2(center,hgt-76),32,h.HIGHLIGHT,h.TITLE)
 		h.linework(Vector2(center,hgt-38),106)

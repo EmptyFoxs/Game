@@ -413,6 +413,8 @@ func choices()->Dictionary:
 	if not voice.is_empty() and not text.is_empty():text[0]=voice
 	elif speaker=="guard" and g.trail.road.guard() and g.tracker.pin==g.tracker.Pin.TRAIL:
 		text=["Семеро остались под завалом. Я пересчитал их фонари.","Ты мне скажи, кто тогда стучит восьмым?"]
+	var rumor:String=g.world26.compact_news(0)
+	if not rumor.is_empty() and speaker in ["merchant","guard","inn"]:text.append(rumor)
 	return {"text":text,"actions":actions}
 
 # One introductory job per hero. The first edge or lining is an

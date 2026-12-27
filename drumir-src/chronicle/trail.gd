@@ -32,6 +32,7 @@ func route_name(i:int)->String:
 	return "Цена имени" if i==0 else Story.REGIONS[i+8]
 
 var voyage=preload("res://journeys23/voyage.gd").new()
+var house=preload("res://house26/house.gd").new()
 var ford=preload("res://ford25/ford.gd").new()
 var imprint=preload("res://imprint24/story.gd").new()
 var cinema=preload("res://cinema23/director.gd").new()
@@ -113,6 +114,7 @@ func fresh():
 	living.fresh()
 	imprint.fresh()
 	ford.fresh()
+	house.fresh()
 	voyage.fresh()
 	cinema.fresh()
 	speech.stop()
@@ -176,6 +178,7 @@ func read_save(cfg:ConfigFile):
 	living.read_save(cfg)
 	imprint.read_save(cfg)
 	ford.read_save(cfg)
+	house.read_save(cfg)
 	voyage.read_save(cfg)
 	cinema.read_save(cfg)
 	restore(clampi(cfg.get_value("chronicle","route",0),0,3))
@@ -188,6 +191,7 @@ func write(cfg:ConfigFile):
 	living.write(cfg)
 	imprint.write(cfg)
 	ford.write(cfg)
+	house.write(cfg)
 	voyage.write(cfg)
 	cinema.write(cfg)
 	company.write(cfg)
@@ -236,6 +240,7 @@ func back():
 		"trail_film23":cinema.skip(self)
 		"trail_imprint24","trail_archive24":imprint.back(self)
 		"trail_ford25":g.panel("trail_notes23" if ford.archive else "")
+		"trail_house26":g.panel("trail_notes23" if house.archive else "")
 		"trail_voyage":voyage.back(self)
 		"trail_dub23":speech.back(self)
 		"trail_company":company.back(self)
@@ -265,11 +270,13 @@ func meeting():
 	if index in [12,13,14,15]:
 		imprint.enter(self,index)
 	elif index in [16,17,18,19]:ford.enter(self)
+	elif house.covers(index):house.enter(self)
 	else:
 		if index<12:voices.enter(self)
 		g.panel("trail_case")
 
 func command(cmd:String)->bool:
+	if house.command(self,cmd):return true
 	if ford.command(self,cmd):return true
 	if imprint.command(self,cmd):return true
 	if speech.command(self,cmd) or cinema.command(self,cmd) or voyage.command(self,cmd):return true
@@ -417,6 +424,9 @@ func seal(play_final:=true):
 	g.panel("trail_lock")
 
 func draw(h):
+	if g.page==house.PAGE:
+		house.draw(self,h)
+		return
 	if g.page==ford.PAGE:
 		ford.draw(self,h)
 		return
@@ -859,6 +869,7 @@ func draw_task(h,y:int):
 		if kind=="meet" and index>=12 and Story.EVIDENCE.has(index):action="Осмотреть"
 		if kind=="meet" and index in [12,13,14,15]:action=imprint.NAMES[index-12]
 		if kind=="meet" and index in [16,17,18,19]:action=ford.NAMES[index-16]
+		if kind=="meet" and house.covers(index):action=house.NAMES[index-house.FIRST]
 		if kind=="craft":action="Срезать узел"
 		if kind in living.DEVICES:action=LABEL[kind]
 		h.button("trail_use",action,h.size*.5+Vector2(0,93),304,true,60)

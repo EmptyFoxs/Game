@@ -108,6 +108,12 @@ func start():
 					game.command("ford25_"+key)
 					game.command("ford25_"+("a" if (mission+job)%2==0 else "b"))
 					actions+=2
+				if game.page==t.house.PAGE:
+					if mission==21:
+						for i in 2:game.command("house26_a")
+					if mission<=22:game.command("house26_a")
+					game.command("house26_"+("b" if mission<=22 or (mission+job)%2!=0 else "a"))
+					actions+=1
 				if game.page=="trail_case":game.command("trail_decide"+str((mission+job)%2))
 				tick+=1
 				if tick%240==0:await process_frame

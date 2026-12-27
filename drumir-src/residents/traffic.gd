@@ -305,7 +305,7 @@ func _drive(w:Dictionary,hero:Vector2,target:String,dt:float):
 			w.pause=1.97+fmod(w.uid*1.83+stop*2.27+w.visits*.89,2.67)
 			w.speed=0.
 
-func _shift(w:Dictionary,hour:float):
+func _shift(w:Dictionary,hour:float,festival:=false):
 	# Daytime trade, evening errands and the night shift share a path.
 	# Residents finish the current leg. No repositioning at shift change.
 	var guard:bool=w.key.begins_with("guard") or w.uid==340
@@ -314,6 +314,9 @@ func _shift(w:Dictionary,hour:float):
 	var post:int=-1
 	if night and not guard:
 		post=0 if market else w.stops.size()-1
+	elif festival and not guard:
+		var inn:int=w.tasks.find("inn")
+		post=0 if inn<0 else inn
 	elif not night and hour>=14. and hour<16. and not market:post=0
 	if not w.has("day_pace"):w.day_pace=w.pace
 	w.pace=w.day_pace*(1.21 if guard and night else (1.11 if night else 1.))
@@ -321,7 +324,7 @@ func _shift(w:Dictionary,hour:float):
 	if w.on_shift and w.site.pos.distance_squared_to(w.stops[post])<.09:
 		w.pause=maxf(w.pause,.36)
 
-func tick(hero:Vector2,target:String,dt:float,hour:=10.):
+func tick(hero:Vector2,target:String,dt:float,hour:=10.,festival:=false):
 	# Keep acceleration and contact distances stable across slow frames.
 	if dt<=0.:return
 	var movement:=hero-hero_at
@@ -332,7 +335,7 @@ func tick(hero:Vector2,target:String,dt:float,hour:=10.):
 	var step:=minf(.05,dt/parts)
 	for j in parts:
 		for w in crowd:
-			_shift(w,hour)
+			_shift(w,hour,festival)
 			var dest:Vector2=w.points[w.next] if w.detour.is_empty() else w.detour[0]
 			w.plan=w.site.pos.direction_to(dest)
 			w.intent=w.velocity.lerp(w.plan*(w.pace if w.pause<=0. else 0.),.56)

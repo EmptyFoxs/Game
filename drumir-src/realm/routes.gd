@@ -125,7 +125,9 @@ func event(kind:String,region:int,detail:String):
 		if detail in ["escort","supply"]:deliver(region,2)
 		elif detail=="hunt":_shift(region,1)
 
-func cycle()->int:return maxi(0,floori(w.travel_time/CYCLE))
+func cycle()->int:
+	var season:=maxi(0,g.watch.day()-1)/6 if g.trail.progress(0)>=20 else 0
+	return maxi(0,floori(w.travel_time/CYCLE)+season)
 func herd_region(i:int,k:int)->int:return HERDS[i][2][k%3][0]
 func herd_point(i:int,k:int)->Vector2:
 	var a:Array=HERDS[i][2][k%3]
@@ -206,6 +208,7 @@ func track(i:int):
 func _point(i:int)->Vector2:
 	var center:Vector2=w.center(i)
 	var to:Vector2=center.direction_to(w.center(g.life.destination(i)))
+	if g.world26.profile(i).get("route",false):to=to.rotated(PI*.59)
 	var best:=Vector2.INF
 	var highest:=-INF
 	for n in 36:

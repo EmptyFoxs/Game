@@ -186,6 +186,8 @@ func tariff(i:int)->int:
 	return int(danger[i]>=2)+damage[i]/40+int(treaties[owner(i)]==-1)-int(allied(i))+g.lands21.duty(i)
 func rumor(i:int)->String:
 	if not _valid(i):return ""
+	var current:String=g.world26.compact_news(i)
+	if not current.is_empty() and danger[i]<2 and damage[i]<30:return current
 	if danger[i]>=2:return "На дороге видели разведку. "+clan(attacker(i))+" собирают войско."
 	if damage[i]>=30:return "После боёв подвоз задерживается. За ночлег просят больше."
 	if allied(i):return "Наши знамёна у ворот. Союзникам уступают в цене за ночлег."

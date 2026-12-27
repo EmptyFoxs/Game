@@ -79,7 +79,9 @@ func _motion(w,i:int):
 		if best>=40.:break
 	if route.size()<2:return
 	var hue:Color=g.politics.color(g.politics.owner(i))
-	for j in (1 if g.politics.damage[i]>=60 else 2):
+	var watch_count:=1 if g.politics.damage[i]>=60 else 2
+	if g.world26.enabled(i) and g.world26.contracts.get(i,-1)==w.day():watch_count+=1
+	for j in watch_count:
 		var a=_actor(g,route[0],"guard")
 		_piece(a,Vector3(.31,1.65,.21),Vector3(.04,1.73,.04),Color("54402d"))
 		_piece(a,Vector3(.51,2.31,.21),Vector3(.426,.32,.045),hue,true)
@@ -125,7 +127,7 @@ func tick(w,dt:float):
 	if g.wild.active and (g.wild.sail() or hero.distance_squared_to(g.wild.center(i))>62.*62.):
 		if root!=null:clear()
 		return
-	var current:="%d:%d:%d:%d:%d:%d"%[i,int(w.night()),g.politics.owner(i),g.politics.damage[i],g.trail.ending(),int(g.wild.active)]
+	var current:="%d:%d:%d:%d:%d:%d:%d"%[i,int(w.night()),g.politics.owner(i),g.politics.damage[i],g.trail.ending(),int(g.wild.active),int(g.world26.contracts.get(i,-1)==w.day())]
 	if key!=current or refresh or not is_instance_valid(root):
 		var lock:=cooldown
 		clear()
@@ -145,7 +147,7 @@ func tick(w,dt:float):
 	var target:Vector2=route[1]
 	var length:=origin.distance_to(target)
 	var dir:=origin.direction_to(target)
-	var distance:=fposmod((w.time()+i*9.3)*1.57,length*2.)
+	var distance:=fposmod((w.time()+i*9.3)*(1.38 if w.night() else 1.57),length*2.)
 	var p:=origin+dir*pingpong(distance,length)
 	var face:=dir if distance<length else -dir
 	for j in patrol.size():

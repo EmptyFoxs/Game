@@ -16,6 +16,10 @@ func trail_id(t)->int:
 
 func answer(t,i:int,option:int)->Array:
 	if i==1 and lead>0 and new_path(i):return TRAILS[(lead-1)*2+option]
+	if i==24 and t.house.owner>0 and option==1:return ["К новому адресу","escort",t.house.address()]
+	if i==25 and t.house.owner>0 and option==0:
+		if t.ford.bell==2:return ["Провести обоз в обход","escort","Доски прибыли сухой колеёй мимо заставы."]
+		return ["Провести обоз по настилу","ward","Доски доставлены к дому через нижний настил."]
 	if i==19 and t.ford.route in [1,2] and option==1:
 		return ["Снять колокол","escort","Смена вынесла колокол с настила."]
 	return t.Story.JOURNEYS[i].answers[option]
@@ -321,4 +325,5 @@ func _notes(t,h,c:Vector2):
 	h.button("letters23","Письма",c+Vector2(107,225),201,true,62)
 	if page<2:h.button("note_next23","Дальше",c+Vector2(315,225),188,false,60)
 	elif t.progress(0)>=12:h.button("ink24_file","Оттиск",c+Vector2(315,225),188,false,60)
-	if page==2 and t.progress(0)>=20:h.button("ford25_archive","Право на отбой",c+Vector2(0,293),248,false,54)
+	if page==2 and t.progress(0)>=20:h.button("ford25_archive","Право на отбой",c+Vector2(-153,293),248,false,54)
+	if page==2 and t.progress(0)>=28:h.button("house26_archive","Дом без адреса",c+Vector2(153,293),248,false,54)
