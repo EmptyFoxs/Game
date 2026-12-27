@@ -18,6 +18,9 @@ func go():
 		root.add_child(g)
 		g.set_process(false)
 		g.set_physics_process(false)
+		# This test repeatedly destroys worlds under the headless audio driver.
+		# Keep the preview's visual assertions independent of queued playback.
+		g.sound.set_enabled(false)
 		var v:=Visit.options(PackedStringArray(["visit24",area,"15",str(i%3),"18",str(i%4),str(i%3),"0"]))
 		Visit.start(g,v)
 		await process_frame
