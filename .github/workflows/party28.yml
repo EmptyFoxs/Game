@@ -1,0 +1,131 @@
+name: Друмир · Мастер и Мел в походе
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/drumir-0.28]
+    paths:
+      - '.github/checks/lighting/party28*'
+      - '.github/tests/drumir/*party.gd'
+      - 'drumir-src/company23/**'
+      - '.github/workflows/party28.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [before, after]
+        take: [views, master, mel, gate]
+    env:
+      SAMPLE: ${{ matrix.sample }}
+      TAKE: ${{ matrix.take }}
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GODOT_SILENCE_ROOT_WARNING: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/checks/lighting
+            .github/tests/drumir
+      - uses: actions/checkout@v7
+        if: matrix.sample == 'before'
+        with:
+          persist-credentials: false
+          ref: f7692a833b7765f21d71d54345f18e33571c0cb7
+          path: dev8
+          sparse-checkout: drumir-src
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Снять спутников в проходе и за работой
+        shell: bash
+        run: |
+          set -euo pipefail
+          scene=drumir-src
+          if [ "$SAMPLE" = before ]; then scene=dev8/drumir-src; fi
+          out="$RUNNER_TEMP/capture"
+          mkdir -p "$out"
+          godot --headless --path "$scene" --import > "$RUNNER_TEMP/import.log" 2>&1
+          capture() {
+            xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution "$size" --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/$1" 2>&1 | tee "$out/$2.txt"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$out/$2.txt"; then exit 1; fi
+          }
+          if [ "$TAKE" = views ]; then
+            echo "bundle=party28-$SAMPLE" >> "$GITHUB_ENV"
+            size=1152x648
+            if [ "$SAMPLE" = after ]; then
+              capture tests/drumir/gestureparty.gd gestures
+              grep '^GESTUREPARTY .* 0 failures' "$out/gestures.txt"
+            fi
+            export SHOT_OUTPUT="$out"
+            capture checks/lighting/party28.gd metrics
+            grep '^PARTY28 10 errors 0' "$out/metrics.txt"
+            test "$(find "$out" -name '*.png' | wc -l)" -eq 10
+          else
+            echo "bundle=party28-$TAKE-$SAMPLE" >> "$GITHUB_ENV"
+            if ! command -v ffmpeg >/dev/null; then
+              sudo apt-get -qq update
+              sudo apt-get -qq install ffmpeg
+            fi
+            size=960x540
+            export SHOT_OUTPUT="$RUNNER_TEMP/frames"
+            export PARTY_FILM="$TAKE"
+            mkdir "$SHOT_OUTPUT"
+            capture checks/lighting/party28.gd crossing
+            length=210
+            if [ "$TAKE" = gate ]; then length=150; fi
+            grep "^PARTY28 $length errors 0" "$out/crossing.txt"
+            ffmpeg -loglevel error -framerate 30 -i "$SHOT_OUTPUT/%04d.png" -an -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart "$out/$TAKE.mp4"
+            test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$out/$TAKE.mp4")" -eq "$length"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.bundle }}
+          path: ${{ runner.temp }}/capture
+          if-no-files-found: error
+          retention-days: 3
+
+  compare:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/checks/lighting
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: party28-*
+          path: ${{ runner.temp }}/pairs
+      - name: Сверить съёмку и отставание у ворот
+        run: python3 .github/checks/lighting/party28.py "$RUNNER_TEMP/pairs"
+      - name: Собрать автономное сравнение и проверить касания в Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/party-qa" sharp@0.34.3 playwright-core@1.55.1
+          export NODE_PATH="$RUNNER_TEMP/party-qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          test -x "$CHROME_BIN"
+          node .github/checks/lighting/party28.cjs "$RUNNER_TEMP/pairs" "$RUNNER_TEMP/preview"
+          sha256sum "$RUNNER_TEMP/preview/Drumir-0.28-dev9.html"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: party28-gallery
+          path: ${{ runner.temp }}/preview
+          if-no-files-found: error
+          retention-days: 7

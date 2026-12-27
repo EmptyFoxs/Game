@@ -10,7 +10,7 @@ func _initialize():
 func run():
 	var stage:=OS.get_environment("DRUMIR_QA_BERTH")
 	var phase:=OS.get_cmdline_user_args()[0]
-	var previous:=phase in ["dev5","dev6","dev7"]
+	var previous:=phase in ["dev5","dev6","dev7","dev8"]
 	if stage.is_empty() or not OS.get_user_data_dir().begins_with(stage+"/"):
 		quit(2)
 		return
@@ -36,6 +36,10 @@ func run():
 		g.draft.hero_name="Грета"
 		g.command("enter")
 		g.muted=true
+		g.trail.decisions[0]=0
+		g.trail.decisions[5]=1
+		g.trail.company.party=[1,0]
+		g.trail.company.requests=[2,4,0,0,0]
 		await press("world_open")
 		# Stage a repaired pier and opened cache. Choose the brooches in
 		# dialogue, return at dawn and claim the reward in the old build.
@@ -61,6 +65,7 @@ func run():
 		verify(w.sea.boat.visible and w.sea.wake.track.is_empty(),"no stale wake")
 		steer(WAY[-2])
 		verify(not w.sail() and not w.sea.boat.visible and w.sea.wake.track.is_empty(),"land and clear foam")
+	verify(g.trail.company.party==[1,0] and g.trail.company.requests==[2,4,0,0,0],"same companions, order and favours")
 	verify(g.build.hero_name=="Грета" and g.muted,"same hero and audio")
 	verify(port.repair==3 and port.story==2 and port.found,"rope, story and letter")
 	verify(port.answer==2 and port.paid and port.boy._paired and port.boy.nina.visible,"brooches and reward")

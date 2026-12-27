@@ -17,6 +17,7 @@ var selected:=0
 var previous:="trail_map"
 var message:=""
 var signal_step:=-1
+var replies:=[]
 
 func name_of(i:int)->String:
 	return V.NAMES[i] if i>=0 and i<V.NAMES.size() else ""
@@ -33,6 +34,7 @@ func unlocked(t,i:int)->bool:
 
 func clear():
 	march.clear()
+	replies.clear()
 	delay.fill(0.)
 	signal_step=-1
 
@@ -90,6 +92,7 @@ func _seconds(t,i:int)->float:
 func _speak(t):
 	t.speech.stop()
 	if not unlocked(t,selected):return
+	if selected==1 and t.choice(5)<0:return # The shard has not returned his voice yet.
 	var state:int=requests[selected]
 	var task:Array=V.REQUESTS[selected][mini(1,state/3)]
 	var part:String=task[4] if state in [2,5,6] else task[1]
@@ -152,9 +155,15 @@ func command(t,cmd:String)->bool:
 	elif cmd=="company23_drop"+str(selected) and has(selected):
 		party.erase(selected)
 		march.dismiss(selected)
+		replies.erase(selected)
 		if party.is_empty():march.clear()
 		g.save_game()
 	elif cmd=="company23_talk%d_%d"%[selected,state] and state in [0,2,3,5]:
+		# A reply belongs to this particular exchange, once play resumes.
+		# Never queue ambient lines while planning a quest from the map.
+		if t.active and previous=="pause" and selected<2 and has(selected):
+			replies.erase(selected)
+			replies.append(selected)
 		requests[selected]+=1
 		t.speech.stop()
 		if state==2:_speak(t)
@@ -183,9 +192,27 @@ func _finish(t,i:int):
 		41:if t.kind=="beacon" and t.light_clock<=15.:_report(t,i)
 		44:if t.kind=="ambush" and t.second_party and t.g.hp>=t.g.max_hp*.5:_report(t,i)
 
+func _reply(t,here:Vector2):
+	var g=t.g
+	if replies.is_empty() or g.notice_time>0. or g.alive_count()>0 or t.done:return
+	var i:int=replies[0]
+	if not has(i):
+		replies.pop_front()
+		return
+	var m:Dictionary=march.members[i]
+	if m.act>0. or m.walk or here.distance_squared_to(g.xz(m.node.position))>12.25:return
+	if t.kind=="infiltrate" or t.voyage.active and t.voyage.kind=="stealth":return
+	replies.pop_front()
+	var spoken:bool=i==0 or t.choice(5)>=0
+	var line:String=V.ROADSIDE[i if spoken else 2][mini(3,requests[i]/2)]
+	m.spoken=spoken
+	March.Signals.cue(m,here,true)
+	g.note(name_of(i)+"   ·   "+line,3.8)
+	if spoken:t.speech.say(t,line,name_of(i))
+
 func tick(t,dt:float):
 	var g=t.g
-	if party.is_empty() or not t.active or g.page!="" or g.hp<=0:return
+	if dt<=0. or party.is_empty() or not t.active or g.page!="" or g.hp<=0:return
 	for i in delay.size():delay[i]=maxf(0.,delay[i]-dt)
 	march.move(t,party,dt)
 	if t.done:
@@ -199,13 +226,18 @@ func tick(t,dt:float):
 		if at.distance_squared_to(here)>36.:continue
 		match i:
 			0:
+				var nearest:Dictionary={}
+				var radius:=3.45*3.45
 				for trap in t.traps:
-					if trap.model.visible and here.distance_squared_to(trap.at)<3.45*3.45:
-						trap.model.activate()
-						_help(t,i,trap.at,"Растяжка снята")
-						break
+					var d:=here.distance_squared_to(trap.at)
+					if trap.model.visible and d<radius:
+						nearest=trap
+						radius=d
+				if not nearest.is_empty():
+					nearest.model.activate()
+					_help(t,i,nearest.at,"Растяжка снята")
 			1:
-				if t.kind=="listen" and t.signal_id<t.points.size():
+				if t.kind=="listen" and t.signal_id>=0 and t.signal_id<t.points.size():
 					var goal:Vector2=t.points[t.signal_id].at
 					if t.guided:g.destination=goal
 					if signal_step!=t.step or here.distance_squared_to(goal)<60.:
@@ -240,9 +272,12 @@ func tick(t,dt:float):
 					g.mana=minf(g.max_mana,g.mana+21.)
 					_help(t,i,here,"Отбой")
 
+	if not replies.is_empty():_reply(t,here)
+
 func _help(t,i:int,at:Vector2,text:String):
 	delay[i]=_seconds(t,i)
-	march.members[i].act=1.15
+	if i<2:March.Signals.cue(march.members[i],at)
+	else:march.members[i].act=1.15
 	var g=t.g
 	var color:Color=V.COLORS[i]
 	g.ring(at,4.4 if i==4 else 1.35,color,.85)

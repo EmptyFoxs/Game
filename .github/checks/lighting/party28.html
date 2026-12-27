@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09171c">
+<title>Спутники в пути · Эхо Друмира 0.28</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:#09171c;color:#fff4dc}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 12% 0%,#22433f 0%,transparent 62%),linear-gradient(135deg,#102429,#061016)}
+main{--accent:#f2ca84;--wash:#393428;width:min(1240px,100%);min-width:0;padding:clamp(12px,2.4vw,32px)}
+main[data-guide=mel]{--accent:#99e3d3;--wash:#133b38}
+header,footer,.story,.index{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+header{color:#f1ce8e;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+header span:first-child{display:flex;align-items:center;gap:10px}
+header span+span{color:#aac9c4;letter-spacing:.07em}
+svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+h1{font:400 clamp(34px,4.2vw,56px)/1.1 Georgia,serif;margin:13px 0 23px;letter-spacing:-.025em}
+.layout{display:grid;gap:14px 28px;grid-template-columns:minmax(0,1fr) clamp(256px,24vw,310px)}
+aside{grid-column:2;grid-row:1/3;align-self:start}
+.guides,.views,.modes{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+button{display:flex;align-items:center;justify-content:center;min-height:46px;color:#e3efea;background:#10272cdf;border:1px solid #335256;border-radius:8px;font:500 15px/1.25 system-ui,sans-serif;padding:6px 3px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:hover{border-color:var(--accent)}
+button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--wash)}
+button:focus-visible,.scene:has(:focus-visible){outline:2px solid #ffe6aa;outline-offset:3px}
+.guides button{flex-direction:column;gap:6px;padding:12px 4px;font:22px/1.1 Georgia,serif}
+.guides svg{width:37px;height:37px}
+.guides button:first-child svg{color:#f2ca84}
+.guides button:last-child svg{color:#99e3d3}
+.guides small{display:block;margin-top:3px;font:400 13px/1.2 system-ui,sans-serif;opacity:.85}
+.index{color:#abcbc6;margin:22px 0 10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.views{grid-template-columns:1fr}
+.views button{justify-content:start;padding-inline:16px;gap:18px}
+.views button:before{content:attr(data-number);font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.05em;color:#9eb8b5}
+.views button[aria-pressed=true]:before{color:inherit}
+.views button[aria-pressed=true]:after{content:'';margin-left:auto;width:6px;height:6px;background:currentColor;transform:rotate(45deg)}
+.story{margin-top:20px;gap:6px;min-height:121px}
+h2{font:400 22px/1.15 Georgia,serif;color:var(--accent);margin:0}
+p{font-size:15px;line-height:1.45;color:#d0e0dd;margin:0}
+.scene{position:relative;width:100%;grid-column:1;grid-row:1;aspect-ratio:16/9;align-self:end;border-radius:10px;overflow:hidden;background:#0b1a20;--p:50%;user-select:none;box-shadow:0 6px 28px #02060948}
+.scene img,.scene input{position:absolute;inset:0;width:100%;height:100%;margin:0;display:block}
+#before{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+input{opacity:0;z-index:5;appearance:none;cursor:ew-resize;touch-action:pan-y pinch-zoom}
+input::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+input::-moz-range-thumb{border:none;width:1px;height:100%}
+.line{position:absolute;left:var(--p);top:0;bottom:0;background:#ffe5b6;width:2px;transform:translateX(-50%);box-shadow:0 0 5px #0007}
+.line svg{position:absolute;top:76%;left:50%;transform:translate(-50%,-50%);color:#ffe0a6;width:42px;height:42px;stroke-width:2}
+.scene b{position:absolute;top:8px;padding:5px 9px;border-radius:5px;font-size:12px;font-weight:600;background:#071418ed}
+#left{left:8px;color:#fbd596}
+#right{right:8px;color:#9cebd9}
+.modes{grid-column:1;grid-template-columns:46px 1fr 1.15fr 1fr 46px;align-self:start}
+.modes button[aria-pressed=true]{color:#b4f3e4;background:#1a3e3a;border-color:#76b9a9}
+.modes svg{width:22px;height:22px}
+footer{color:#acc9c4;font-size:13px;margin-top:20px;border-top:1px solid #2c4b50;padding-top:14px}
+@media(min-width:861px) and (max-width:1070px){
+.layout{gap:10px 18px}.guides button{font-size:20px;padding:8px 4px}.guides svg{width:30px;height:30px}
+.views{grid-template-columns:1fr 1fr}.views button:first-child{grid-column:span 2}
+.views button{justify-content:center;padding:5px 2px;min-height:42px;font-size:14px}
+.views button:before,.views button[aria-pressed=true]:after{display:none}
+.index,.story{margin-top:14px}
+}
+@media(max-width:860px),(orientation:portrait){
+.layout{grid-template-columns:minmax(0,1fr);gap:10px}
+aside{display:contents}.guides{grid-row:1}.scene{grid-row:2}.modes{grid-row:3}
+.guides button{text-align:left;flex-direction:row;gap:10px;font-size:20px;padding:10px 4px}
+.guides svg{width:33px;height:33px}
+.index{grid-row:4;margin:8px 0 0}
+.views{grid-row:5;grid-template-columns:repeat(6,minmax(0,1fr))}
+.views button{grid-column:span 2;justify-content:center;padding:5px 1px}
+.views button:nth-child(n+4){grid-column:span 3}
+.views button:before,.views button[aria-pressed=true]:after{display:none}
+.story{grid-row:6;margin-top:7px;min-height:99px}
+p{min-height:3em}
+h1{margin:10px 0 15px}footer{margin-top:15px;font-size:12px}
+button{min-height:44px;font-size:14px}
+.modes{gap:5px;grid-template-columns:44px 1fr 1.35fr 1fr 44px}
+}
+@media(max-width:389px){
+main{padding:9px}header{font-size:10px}.guides button{font-size:18px;gap:6px}.guides svg{width:28px;height:28px}
+.guides small{font-size:12px}.modes{grid-template-columns:40px 1fr 1.4fr 1fr 40px;gap:4px}
+.views{gap:5px}button{font-size:13px}.scene b{font-size:11px;padding:4px 6px}
+}
+@media(orientation:landscape) and (max-height:560px){
+main{width:min(100vw,calc(175svh + 226px));padding:6px max(9px,env(safe-area-inset-right)) 6px max(9px,env(safe-area-inset-left))}
+.layout{grid-template-columns:minmax(0,1fr) 196px;gap:7px 10px}
+header,h1,footer,.story,.index,.guides small,.views button:before,.views button[aria-pressed=true]:after{display:none}
+aside{display:block;grid-column:2;grid-row:1/3;align-self:center}
+.guides button{font-size:17px;flex-direction:column;gap:4px;padding:6px 3px}.guides svg{height:28px;width:28px}
+.views{grid-template-columns:1fr;gap:5px;margin-top:12px}
+.views button,.views button:nth-child(n){grid-column:1;justify-content:center;padding-inline:2px}
+button{min-height:clamp(37px,12svh,48px);font-size:14px}
+.scene{width:100%;max-width:calc((100svh - 70px)*16/9);align-self:center;justify-self:center;grid-row:1}
+.modes{grid-row:2;align-self:start;grid-template-columns:42px 1fr 1.4fr 1fr 42px;gap:5px}
+}
+</style>
+<main data-guide="master">
+<header>
+<span><svg viewBox="0 0 30 30" width="25" height="25" aria-hidden="true"><path d="M15 1 18 12 29 15 18 18 15 29 12 18 1 15 12 12Z"/><circle cx="15" cy="15" r="10" stroke-width="1"/></svg>Эхо Друмира</span>
+<span>0.28 · dev8 / dev9</span>
+</header>
+<h1>Спутники в пути</h1>
+<div class="layout">
+<aside>
+<nav class="guides" aria-label="Спутник">
+<button data-guide="master">
+<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 25V22A15 15 0 0 1 16 7M24 7A15 15 0 0 1 35 22V25M16 12V6Q20 4 24 6V12M4 25H36L38 29Q20 33 2 29Z"/><circle cx="20" cy="17" r="7"/><path d="M17 17 20 13 23 17 20 21Z" fill="currentColor" stroke="none"/><path d="M9 32V35M31 32V35"/></svg>
+<span>Мастер<small>Крепильщик</small></span>
+</button>
+<button data-guide="mel">
+<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 35 10 32 19 24 23 21 29 15 35 5 31 12 24 12 17 5 10Z M6 10 20 16 34 10 M12 17 20 22 32 16 M12 24 21 29 M9 27 16 31 M24 23 29 33 33 27 38 25 32 19"/></svg>
+<span>Мел<small>Проводник</small></span>
+</button>
+</nav>
+<div class="index"><span>Сцена</span><span id="counter"></span></div>
+<nav class="views" aria-label="Сцена"></nav>
+<div class="story" aria-live="polite"><h2></h2><p></p></div>
+</aside>
+<div class="scene" role="group" aria-label="Сравнение кадров">
+<img id="after" alt="Стало" draggable="false"><img id="before" alt="Было" draggable="false">
+<b id="left">Было · dev8</b><b id="right">Стало · dev9</b>
+<div class="line"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="20" fill="#0b191cee"/><path d="m17 15-6 6 6 6m8-12 6 6-6 6"/></svg></div>
+<input aria-label="Доля кадра dev8" type="range" min="0" max="100" value="50">
+</div>
+<nav class="modes" aria-label="Сравнить версии и листать сцены">
+<button id="prev" aria-label="Предыдущий кадр"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+<button data-p="100">Было</button><button data-p="50">Сравнить</button><button data-p="0">Стало</button>
+<button id="next" aria-label="Следующий кадр"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</nav>
+</div>
+<footer><span>Потяни разделитель на кадре. Стрелки листают сцены.</span><span>Godot 4.8 · Ультра · 1152 × 648</span></footer>
+</main>
+<script>
+const captures=/*CAPTURES*/;
+const get=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const scenes=[
+ ['tools','Снаряжение',
+  ['Шахтёрская лампа','На шлеме у Мастера горит янтарный огонёк. На спине он несёт связку крепей.'],
+  ['Мелок и карта','У Мела за плечом тубус с картами. На бирюзовом шарфе видна белая стрелка.']],
+ ['work','За делом',
+  ['Тихий щелчок','Мастер снимает растяжку. Посмотри, как он наклоняется к ловушке и куда тянется рукой.'],
+  ['Верный знак','Мел показывает, какой знак выбрать. Проследи за его правой рукой и белым мелком.']],
+ ['talk','Разговор',
+  ['Слово Мастера','Крепильщик отвечает герою. Сравни, как держит плечи и что делает рукой.'],
+  ['Ответ Мела','Проводник поворачивается к герою. Взгляни на его жест во время ответа.']],
+ ['road','У ворот',
+  ['Двое за спиной','С высоты игровой камеры найди Мастера по шлему и связке крепей. Сравни расстояние между спутниками у ворот.'],
+  ['Через ворота','Проследи за бирюзовым шарфом Мела. В узком проходе видно, как проводник держится за отрядом.']],
+ ['turn','Разворот',
+  ['Вслед за героем','Герой меняет направление. Сравни, где остановился Мастер и сколько места осталось для прохода.'],
+  ['Плечом к плечу','После поворота найди Мела рядом с Мастером. Сравни положение спутников относительно героя.']]
+];
+const guides=all('button[data-guide]'), names=['Мастер','Мел'], bar=get('input');
+let guide=0,scene=0;
+function split(n){
+ bar.value=n;
+ bar.setAttribute('aria-valuetext','Было '+n+'%, стало '+(100-n)+'%');
+ get('.scene').style.setProperty('--p',n+'%');
+ get('.line').hidden=n===0||n===100;
+ get('#left').hidden=n<36;
+ get('#right').hidden=n>64;
+ for(const b of all('[data-p]'))b.setAttribute('aria-pressed',String(+b.dataset.p===n));
+}
+function update(){
+ const [code,label,...captions]=scenes[scene], id=guides[guide].dataset.guide;
+ const pair=captures[id+'-'+code], index=guide*scenes.length+scene;
+ get('main').dataset.guide=id;
+ guides.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===guide)));
+ all('.views button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===scene)));
+ get('#before').src=pair[0];get('#after').src=pair[1];
+ get('#before').alt=names[guide]+', '+label+', dev8';
+ get('#after').alt=names[guide]+', '+label+', dev9';
+ get('h2').textContent=captions[guide][0];get('p').textContent=captions[guide][1];
+ get('#counter').textContent=String(index+1).padStart(2,'0')+' / '+(guides.length*scenes.length);
+}
+function step(n){
+ const total=guides.length*scenes.length;
+ const next=(guide*scenes.length+scene+n+total)%total;
+ guide=Math.floor(next/scenes.length);scene=next%scenes.length;update();
+}
+for(const b of all('[data-p]'))b.onclick=()=>split(+b.dataset.p);
+guides.forEach((b,i)=>b.onclick=()=>{guide=i;update()});
+scenes.forEach((a,i)=>{
+ const b=document.createElement('button');
+ b.textContent=a[1];b.dataset.number=String(i+1).padStart(2,'0');
+ b.onclick=()=>{scene=i;update()};get('.views').appendChild(b);
+});
+get('#prev').onclick=()=>step(-1);get('#next').onclick=()=>step(1);
+bar.oninput=()=>split(+bar.value);
+split(50);update();
+</script>
+</html>

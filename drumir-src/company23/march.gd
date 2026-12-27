@@ -1,10 +1,12 @@
 extends RefCounted
 const Resident=preload("res://folk/npc.gd")
-const Voices=preload("voices.gd")
+const Signals=preload("signals28.gd")
 const BRASS=Color("cb954e")
 const HIDE=Color("653825")
 const IRON=Color("43485d")
 const CORD=Color("ebc38e")
+var gear=preload("gear28.gd").new()
+var formation=preload("formation28.gd").new()
 var badges:={}
 var members:={}
 var forward:=Vector2.UP
@@ -49,22 +51,8 @@ func _badge(i:int)->ArrayMesh:
 	mat.roughness=.64
 	mat.metallic=.16
 	st.set_material(mat)
-	var col:Color=Voices.COLORS[i]
+	var col:Color=preload("voices.gd").COLORS[i]
 	match i:
-		0: # Hammered lamp-band, ribbed housing and amber lens.
-			_rod(st,Vector3.UP*.134,Vector3.UP*.188,.176,HIDE,.155)
-			var p:=Vector3(0,.161,-.143)
-			_rod(st,p,p+Vector3.FORWARD*.071,.086,BRASS,.069)
-			_rod(st,p,p+Vector3.FORWARD*.081,.058,col,.048)
-			_rod(st,p,p+Vector3.FORWARD*.087,.033,Color("fff2ba"))
-		1: # Chalk stubs tied to a turquoise headband, in the gnoll's bind space.
-			_rod(st,Vector3(0.,1.872,.024),Vector3(0.,1.956,.024),.227,col.darkened(.26),.215)
-			for side in [-1.,1.]:
-				var start:=Vector3(.195*side,1.917,.06)
-				var tip:=Vector3(.32*side,2.084,-.067)
-				_rod(st,start,tip,.036,BRASS,.047)
-				_rod(st,start.lerp(tip,.76),tip+Vector3.UP*.083,.043,Color("efe9cd"),.029)
-				_rod(st,start,Vector3(.33*side,1.706,-.044),.034,col,.015)
 		2: # The smith's long punch and wrapped haft.
 			var p:=Vector3(.206,.567,.207)
 			_rod(st,Vector3(-.25,-.063,.202),p,.031,HIDE)
@@ -116,58 +104,58 @@ func _spawn(t,i:int,at:Vector2):
 		contact.position.y=.052
 		n.add_child(contact)
 		n.position=g.floor_pos(at)
-	var socket:=BoneAttachment3D.new()
-	n._rig.add_child(socket)
-	socket.bone_name="head" if i in [0,1] else "body"
-	var item:=MeshInstance3D.new()
-	item.mesh=_badge(i)
-	if i==1:item.transform=n._rig.get_bone_global_rest(socket.bone_idx).affine_inverse()
-	socket.add_child(item)
+	if i==0:n.set_process(false) # advances with the march, before the gesture
+	if i<2:
+		gear.dress(n,i,g.get_tree().get_meta(&"sculpt24",1))
+	else:
+		var socket:=BoneAttachment3D.new()
+		n._rig.add_child(socket)
+		socket.bone_name="body"
+		var item:=MeshInstance3D.new()
+		item.mesh=_badge(i)
+		if i in [3,4]:item.rotation.y=PI
+		socket.add_child(item)
 	n.name="Companion"+str(i)
-	g.aim(n,forward)
-	members[i]={"node":n,"velocity":Vector2.ZERO,"act":0.}
+	g.aim(n,forward if i==1 else -forward)
+	members[i]={"node":n,"velocity":Vector2.ZERO,"act":0.,"action_at":at,"reply":false}
 
 func move(t,party:Array,dt:float):
+	if dt<=0.:return
 	var g=t.g
 	var here:Vector2=g.xz(g.hero.position)
 	if not started:
 		forward=g.face.normalized()
 		if forward.is_zero_approx():forward=Vector2.UP
-		started=true
-	elif last.distance_squared_to(here)>.00001:
-		var target:=last.direction_to(here)
-		forward=forward.rotated(clampf(forward.angle_to(target),-dt*4.,dt*4.))
+	forward=formation.update(t,here,last,forward,not started,dt)
 	last=here
+	started=true
+	var first:=Vector2.INF
 	for slot in party.size():
 		var i:int=party[slot]
-		var offset:=forward.orthogonal()*(1.28 if slot==0 else -1.28)-forward*1.6
-		var goal:Vector2=g.slide(here,offset,.4)
-		if goal.distance_squared_to(here)<.87:goal=g.slide(here,-offset,.4)
+		var goal:Vector2=formation.place(g,here,forward,slot,first)
+		first=goal
 		if not members.has(i):_spawn(t,i,goal)
 		var m:Dictionary=members[i]
 		var n=m.node
 		var p:Vector2=g.xz(n.position)
-		var speed:Vector2=((goal-p)*3.4).limit_length(7.)
-		if t.voyage.active and not g.clear_path(p,goal,.4):
-			speed=g.direction_to(p,goal,.4)*minf(7.,p.distance_to(goal)*3.4)
-		for other in [g.hero,t.convoy]:
-			if not is_instance_valid(other):continue
-			var diff:Vector2=p-g.xz(other.position)
-			if diff.length()<1.:speed+=diff.normalized()*(1.-diff.length())*9.
-		for other in members:
-			if other==i:continue
-			var diff:Vector2=p-g.xz(members[other].node.position)
-			if diff.length()<1.1:speed+=diff.normalized()*(1.1-diff.length())*6.
-		m.velocity=m.velocity.move_toward(speed.limit_length(7.),dt*19.)
-		var next:Vector2=g.slide(p,m.velocity*dt,.4)
-		var walk:=p.distance_squared_to(next)>.0225*dt*dt
-		var look:=p.direction_to(next if walk else here)
+		var peer:=Vector2.INF
+		if party.size()==2 and members.has(party[1-slot]):
+			peer=g.xz(members[party[1-slot]].node.position)
+		var next:Vector2=formation.step(g,m,p,goal,here,peer,forward,slot,dt)
+		var walk:bool=m.velocity.length_squared()>(.0225 if m.get("walk",false) else .0625)
+		var look:=p.direction_to(next) if walk else next.direction_to(here)
+		var acting:bool=i<2 and m.act>0. and m.has("action_at") and m.velocity.length_squared()<3.24
+		if acting:look=next.direction_to(m.action_at)
 		if not look.is_zero_approx():
-			n.rotation.y=rotate_toward(n.rotation.y,atan2(-look.x,-look.y),dt*6.)
+			# Folk rigs face +Z, while Mel uses the gnoll warrior's -Z.
+			var yaw:=atan2(look.x,look.y)+(PI if i==1 else 0.)
+			n.rotation.y=rotate_toward(n.rotation.y,yaw,dt*(10. if acting else 6.))
 		n.position=g.floor_pos(next)
+		m.walk=walk
+		m.look=Vector2(sin(n.rotation.y),cos(n.rotation.y))*(-1. if i==1 else 1.)
 		m.act=maxf(0.,m.act-dt)
-		if i==1:
-			n.pose(dt,"run" if walk else "idle",0.)
+		if i<2:
+			Signals.animate(m,i,dt,walk)
 		else:
 			n.walking(walk)
 			n.attend(0.,false,m.act>0.,["forge","","smith","temple","herald"][i] if m.act>0. else "")
