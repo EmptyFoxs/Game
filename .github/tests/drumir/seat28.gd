@@ -168,10 +168,15 @@ func run():
 					h.refit_sculpt24()
 					bind_boots()
 					ride(beast)
-					if h.cape28:transfer()
+					if h.cape28:
+						# In live play the wind starts at a per-instance phase.
+						# Cover a whole flutter period, independent of node IDs.
+						for start in 8:
+							h._time=TAU*start/(4.2*8.)
+							transfer()
 					h.pose(0.,"idle",0.)
 		beast.mount.free()
-	check(hem_step<.06 and transfer_frames==3276,"cloak transfer")
+	check(hem_step<.06 and transfer_frames==26208,"cloak transfer")
 	check(grip<.001 and wrist_bend<23. and frames==360,"rein and wrist")
 	check(gap<.001 and strap>0. and knee>0.,"stirrups, straps and armour")
 	h.free()

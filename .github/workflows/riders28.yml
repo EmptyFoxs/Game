@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/checks/lighting/riders28*'
       - '.github/tests/drumir/reins.gd'
+      - 'drumir-src/actors/actor.gd'
+      - 'drumir-src/tailor28/windward.gd'
       - 'drumir-src/mounts/beast.gd'
       - 'drumir-src/mounts/stable.gd'
       - 'drumir-src/wild/water.gd'

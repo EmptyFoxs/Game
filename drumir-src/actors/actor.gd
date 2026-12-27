@@ -1093,7 +1093,7 @@ func sit(dt:float,seat:Transform3D,riding:bool,sway:float=0.,speed:float=0.,ride
 	var reach:=.114+.044*absf(ride.x)+maxf(0.,tall-1.)*.42
 	var pace:=.144+.136*smoothstep(1.45,6.2,ride.z)
 	var pitch:=clampf(pace+.82*grade.x+.13*ride.y+.03*ride.w,reach,.51)
-	var lean:=lerpf(.1+.25*maxf(0.,tall-1.)+.018*sway,pitch,mix)+.32*transfer
+	var lean:=lerpf(.1+.25*maxf(0.,tall-1.)+.018*sway,pitch,mix)+.242*transfer
 	var tilt:=Vector3(.061*ride.y+.042*ride.w,-.058*ride.x,.053*ride.x+.023*ride.w)*mix
 	var pelvis:=Basis.from_euler(tilt)
 	_rig.set_bone_pose_rotation(_hips,pelvis.get_rotation_quaternion())
