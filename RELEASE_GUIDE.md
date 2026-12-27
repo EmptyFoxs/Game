@@ -7,7 +7,7 @@
 | Срез на 27 декабря 2026 года | Состояние |
 |---|---|
 | Тег `drumir-0.27.0` | Стабильная 0.27.0, Android `versionCode=35`. Это база обновления для 0.28. |
-| `feature/drumir-0.28` | Одиннадцатая сборка 0.28.0-dev11, код 36. Экспорт и галерея настроены на рабочую ветку. |
+| `feature/drumir-0.28` | Двенадцатая сборка 0.28.0-dev12, код 36. Экспорт и галерея настроены на рабочую ветку. |
 | Публикация и эмулятор | Готовые пакеты относятся к 0.27 и переходу 0.26 → 0.27. Упаковщик готовит фильтры, сценарий браузера и предупреждение о новом старте для будущего релиза. Тестовые APK проверяются отдельно через `start28.yml`. |
 
 Проверь `git status -sb`, `git rev-parse HEAD` и `git ls-remote origin 'refs/heads/main' 'refs/heads/feature/drumir-*' 'refs/tags/drumir-*'`. Если работа уже начата, продолжай с её актуальной вершины. Включи изменения предыдущей версии до финальных проверок. Не затирай несохранённую работу и не передвигай опубликованные теги.
@@ -23,7 +23,7 @@ qa=$(mktemp -d)
 export XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_CACHE_HOME="$qa/cache"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
 godot --headless --path drumir-src --import
-for suite in save profiles inheritance23 name27 touch16 tailor28 foe28 biome28 dub23 voices23 visitors28 mantle28 tracks28 wander28 grotto28 falls28 spring28 log28 workshop28 threshold11 hearth11 shore28 pier28 coast28 berth28 surf28 wake28 tide28 bridge28 grip28 fitting28 gunwale28 portrait arsenal traction rides reins seat28 crossing bankride wardrobe arena14 gearparty gestureparty pathparty campaignparty company23 bonds20 trail_save support roadside regalia10 relief10 duet10 requests10; do
+for suite in save profiles inheritance23 name27 touch16 tailor28 foe28 biome28 dub23 voices23 visitors28 mantle28 tracks28 wander28 grotto28 falls28 spring28 log28 workshop28 threshold11 hearth11 family12 children12 shore28 pier28 coast28 berth28 surf28 wake28 tide28 bridge28 grip28 fitting28 gunwale28 portrait arsenal traction rides reins seat28 crossing bankride wardrobe arena14 gearparty gestureparty pathparty campaignparty company23 bonds20 trail_save support roadside regalia10 relief10 duet10 requests10; do
   timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
     --script "$PWD/.github/tests/drumir/$suite.gd"
 done
@@ -31,8 +31,14 @@ ALL_TRIALS=1 timeout 420s godot --headless --path drumir-src --fixed-fps 60 \
   --script "$PWD/.github/tests/drumir/trials17.gd"
 timeout 480s godot --headless --path drumir-src --fixed-fps 60 \
   --script "$PWD/.github/checks/upgrade28/return11.gd"
+for test in visit12 fast12; do
+  timeout 480s godot --headless --path drumir-src --fixed-fps 60 \
+    --script "$PWD/.github/checks/upgrade28/$test.gd"
+done
 bash .github/checks/upgrade28/run.sh "${OLD_GAME:?Укажи каталог исходников 0.27.0}"
 ```
+
+В `visit12.gd` герой проходит обе ветви с начала и возвращается от мастерской или пристани к семье. Проверь обе версии финального разговора у каждого ремесла, включая промежуточный ответ, пока вещь в рюкзаке. У `fast12.gd` другая цель. В нём состояния заданы заранее, чтобы проверить мгновенные нажатия и смену качества при разном шаге анимации.
 
 Дополнительный маршрут `return11.gd` начинается с нового героя. Пройди его отдельно от коротких тестов. Должны завершиться четыре захода. По одному на каждое ремесло до и после встречи с детьми, включая ремонт тросом, возврат в мастерскую и повторную загрузку.
 
@@ -43,9 +49,11 @@ bash .github/checks/upgrade28/early.sh "$DEV3_GAME"
 bash .github/checks/upgrade28/early.sh "$DEV4_GAME"
 ```
 
-Для проверки старого рейса укажи корень рабочей копии [dev5](https://github.com/EmptyFoxs/Game/tree/3ab5265e4ef043deafc90118796261f68343feb8) в `DEV5_GAME` и запусти `bash .github/checks/upgrade28/berth.sh "$DEV5_GAME"`. Для [dev6](https://github.com/EmptyFoxs/Game/tree/9d3e5bee55426c56d8873bfb3ece2271943f546c) повтори `bash .github/checks/upgrade28/berth.sh "$DEV6_GAME"`. Для [dev7](https://github.com/EmptyFoxs/Game/tree/59bc81e316a0c3c110ba977b63d43a05ef870e04) выполни `bash .github/checks/upgrade28/berth.sh "$DEV7_GAME"`. Для [dev8](https://github.com/EmptyFoxs/Game/tree/f7692a833b7765f21d71d54345f18e33571c0cb7) запусти `bash .github/checks/upgrade28/berth.sh "$DEV8_GAME"`. Для [dev9](https://github.com/EmptyFoxs/Game/tree/2544f2c9a5a6ddc04afaa49fbe7f73a7889fd7ac) запусти `bash .github/checks/upgrade28/berth.sh "$DEV9_GAME"`. Для [dev10](https://github.com/EmptyFoxs/Game/tree/5210784c110a64b3cb144cc693b7c3f0136ebabe) выполни `bash .github/checks/upgrade28/berth.sh "$DEV10_GAME"`. Скрипт проверяет порядок Мела и Мастера и стадии обеих просьб во временных профилях. Первый процесс сохраняет героя на воде, второй загружает его в новой версии, высаживает и возвращает в лодку, третий проверяет повторную загрузку. [start28.yml](.github/workflows/start28.yml) повторяет эту проверку в Godot до запуска эмулятора. На самом эмуляторе проверяется установка 0.27 → 0.28 с временной подписью.
+Для проверки старого рейса укажи корень рабочей копии [dev5](https://github.com/EmptyFoxs/Game/tree/3ab5265e4ef043deafc90118796261f68343feb8) в `DEV5_GAME` и запусти `bash .github/checks/upgrade28/berth.sh "$DEV5_GAME"`. Для [dev6](https://github.com/EmptyFoxs/Game/tree/9d3e5bee55426c56d8873bfb3ece2271943f546c) повтори `bash .github/checks/upgrade28/berth.sh "$DEV6_GAME"`. Для [dev7](https://github.com/EmptyFoxs/Game/tree/59bc81e316a0c3c110ba977b63d43a05ef870e04) выполни `bash .github/checks/upgrade28/berth.sh "$DEV7_GAME"`. Для [dev8](https://github.com/EmptyFoxs/Game/tree/f7692a833b7765f21d71d54345f18e33571c0cb7) запусти `bash .github/checks/upgrade28/berth.sh "$DEV8_GAME"`. Для [dev9](https://github.com/EmptyFoxs/Game/tree/2544f2c9a5a6ddc04afaa49fbe7f73a7889fd7ac) запусти `bash .github/checks/upgrade28/berth.sh "$DEV9_GAME"`. Для [dev10](https://github.com/EmptyFoxs/Game/tree/5210784c110a64b3cb144cc693b7c3f0136ebabe) выполни `bash .github/checks/upgrade28/berth.sh "$DEV10_GAME"`. Для [dev11](https://github.com/EmptyFoxs/Game/tree/d5f064cff0a20cf9b101f239bbe46e586c2135fe) выполни `bash .github/checks/upgrade28/berth.sh "$DEV11_GAME"`. Проверь работу в мастерской, свёрток, его доставку и повторное открытие игры. Скрипт проверяет порядок Мела и Мастера и стадии обеих просьб во временных профилях. Первый процесс сохраняет героя на воде, второй загружает его в новой версии, высаживает и возвращает в лодку, третий проверяет повторную загрузку. [start28.yml](.github/workflows/start28.yml) повторяет эту проверку в Godot до запуска эмулятора. На самом эмуляторе проверяется установка 0.27 → 0.28 с временной подписью.
 
 [heroes28.yml](.github/workflows/heroes28.yml) использует одну камеру для текущей сборки и dev6. В `compare28` должны быть автономный HTML и три снимка страницы. Проверь `HEROES28 18 errors 0` в обеих съёмках и три строки `OFFLINE28`. Для новой пары замени исходный коммит, подписи, описания и имя файла. [moves28.yml](.github/workflows/moves28.yml) пишет три клипа по 144 кадра с обычным контроллером атаки и управлением лодкой. Для повторной съёмки без изменения сценария выбери рабочую ветку в Actions.
+
+[kin12.yml](.github/workflows/kin12.yml) сравнивает dev11 с кандидатами, содержащими две семьи западной дороги. В задании `poses` открой четыре снимка `choice-0.png`…`choice-3.png` с интерфейсом. Посмотри на руки у обеих сторон диалога, передник Домны и направление взглядов. В задании `compare` проверь, что совпали все 372 пары. Двенадцать снимков каждой версии и два ролика по 180 кадров сняты в 1152 × 648. Скачай `kin12-gallery` и открой `Drumir-0.28-dev12.html` без сети. Сверь ползунок, кнопки и переключение между четырьмя героями. Для независимой проверки распакуй каталоги `kin12-*` рядом и передай путь к родительской папке в `python3 .github/checks/lighting/kin12.py`. Съёмка использует одинаковые заданные точки обзора и подготовленное состояние мира. Путь игрока и сохранения проверяет отдельный сценарий `return11.gd`.
 
 [shutter28.yml](.github/workflows/shutter28.yml) сравнивает с dev10 три состояния дома в четырёх ракурсах. В задании `capture` для статичных видов фиксируются камера и освещение. В проходе камера работает как в игре. Сверь 240 пар кадров, одинаковые координаты героя и свет. В `shutter28-gallery` открой `Drumir-0.28-dev11.html`. В `orders11` отдельно осмотри обе головоломки, выбор и вещи на настиле. В задании `workshop` должны пройти оба ремонта и оба домашних решения. Проверяй результат по коммиту ветки.
 
@@ -71,7 +79,7 @@ for route in "1 1 60 gear solve guard" "2 2 60 gear solve empty"; do
 done
 ```
 
-[Тест перехода на Android](.github/workflows/start28.yml) запускает два независимых задания. В `gameplay` проверяются смена поколения 0.27, ранние герои dev3 и dev4, рейсы dev5–dev10, мастерская и доставка, движение отряда, реплики и кампания. В `emulator` собираются тег 0.27 и исходники рабочей ветки под отдельным именем пакета с суффиксом `.ci`. На эмуляторе Android 14 используется окно 640 × 360. При зависании проверь `activity.txt`, `runtime.txt` и последний снимок в артефакте `Start28-Android-34-<номер попытки>`. Убедись, что оба задания завершились успешно. Для установки на один эмулятор используется временная подпись, созданная на время задания. В артефакт проверки попадают только снимки экрана и журнал. Релизное обновление требует отдельной проверки подписанных файлов.
+[Тест перехода на Android](.github/workflows/start28.yml) запускает два независимых задания. В `gameplay` проверяются смена поколения 0.27, ранние герои dev3 и dev4, рейсы dev5–dev11, мастерская и доставка, движение отряда, реплики и кампания. В `emulator` собираются тег 0.27 и исходники рабочей ветки под отдельным именем пакета с суффиксом `.ci`. На эмуляторе Android 14 используется окно 640 × 360. При зависании проверь `activity.txt`, `runtime.txt` и последний снимок в артефакте `Start28-Android-34-<номер попытки>`. Убедись, что оба задания завершились успешно. Для установки на один эмулятор используется временная подпись, созданная на время задания. В артефакт проверки попадают только снимки экрана и журнал. Релизное обновление требует отдельной проверки подписанных файлов.
 
 Перед упаковкой повтори [проверку плана](.github/workflows/notice28.yml). Версия исходного APK берётся из первой части предыдущей сборки в `drumir-emulator.yml`. Убедись, что в неё попадает манифест нужной версии. Сценарий `pack28.py` проверяет уменьшение и рост числа частей, повторное использование файлов, наборы тестов и предупреждение на сайте в памяти. Перед выдачей файлов повтори сверку с фактическими частями.
 
@@ -79,7 +87,7 @@ done
 
 1. Для стабильной сборки согласуй числовую версию без суффикса в `drumir-src/project.godot`, `drumir-src/export_presets.cfg`, `.github/checks/tts23.py` и `.github/workflows/living23.yml`. Код должен быть выше предыдущего опубликованного. Проверь фильтр ветки, имя артефакта и проверку версии в манифесте. До упаковки оставь прежние размеры, суммы и списки частей.
 2. Зафиксируй SHA исходников. Проверь изменения экспортного сценария. Запусти [living23.yml](.github/workflows/living23.yml) на рабочей ветке. Он экспортирует Web и неподписанный Android, добавляет видимость службы речи и выравнивает APK.
-   Для dev11 скрипт `.github/checks/wander28/web.py` в отдельном временном каталоге формирует чистые части Web из текущего `index.pck` и использует загрузчик 0.27. При смене версии сверь ожидаемую версию в этом скрипте и исходную версию загрузчика. В тесте `.github/tests/drumir/web.py` укажи `--route 28`, чтобы открыть «В пути» и вернуться через правую кнопку карты.
+   Для dev12 скрипт `.github/checks/wander28/web.py` в отдельном временном каталоге формирует чистые части Web из текущего `index.pck` и использует загрузчик 0.27. При смене версии сверь ожидаемую версию в этом скрипте и исходную версию загрузчика. В тесте `.github/tests/drumir/web.py` укажи `--route 28`, чтобы открыть «В пути» и вернуться через правую кнопку карты.
 3. Проверь успешное завершение, репозиторий, ветку, SHA, идентификаторы запуска и артефакта, SHA-256 архива из Actions. В отдельном каталоге вне Git разрешены только `unsigned.apk`, `index.pck`, `apksigner.jar` и список `SHA256SUMS` с этими тремя именами. Проверь список и выполни в каталоге `sha256sum --check SHA256SUMS`. Сверь JAR с доверенным Android SDK перед исполнением. При истёкшем артефакте повтори экспорт из проверенной ревизии.
 
 ## 4. Подписать локально
