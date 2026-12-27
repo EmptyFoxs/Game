@@ -12,6 +12,7 @@ var frames:=0
 var actions:=0
 var route:=0
 var sprint:=false
+var guard_run:=false
 var moving:=0
 var fighting:=0
 var transitions:=0
@@ -28,6 +29,7 @@ func start():
 	best_gear="gear" in args
 	solved="solve" in args
 	sprint="sprint" in args
+	guard_run="guard" in args
 	for entry in args:
 		if entry.begins_with("route"):route=entry.right(1).to_int()
 	root.disable_3d=true
@@ -105,8 +107,14 @@ func start():
 					actions+=script.size()+1
 				if game.page=="trail_ford25":
 					var key:String={16:"mark",17:"witness",18:"letter_b",19:"defend"}[mission]
-					game.command("ford25_"+key)
-					game.command("ford25_"+("a" if (mission+job)%2==0 else "b"))
+					if mission==19 and guard_run:
+						game.command("ford25_arm")
+						t.ford.tick(t,.8)
+						game.command("ford25_parry")
+						game.command("ford25_a")
+					else:
+						game.command("ford25_"+key)
+						game.command("ford25_"+("a" if (mission+job)%2==0 else "b"))
 					actions+=2
 				if game.page==t.house.PAGE:
 					if mission==21:
@@ -151,7 +159,16 @@ func start():
 		await process_frame
 	print("Seconds by phase, hostile ",fighting*HZ," traverse ",moving*HZ," transition ",transitions*HZ," total without transitions ",(moving+fighting)*HZ)
 	print("DONE ",game.page," encounters ",count," wins ",t.index," puzzles ",t.solved," inputs ",actions," kills ",t.kills," simulation ",frames*HZ," s = ",floori(frames*HZ/60)," min ",snappedf(fmod(frames*HZ,60.),.01)," s  diff ",absf(t.seconds-frames*HZ))
-	var ok:bool=game.page=="trail_final" and count==scheduled and t.index==t.limit() and t.solved==(seals if solved else 0) and absf(t.seconds-frames*HZ)<.001
+	var journey_complete:bool=game.page=="trail_final"
+	var aftermath:=true
+	if route==0 and ("guard" in args or "empty" in args):
+		aftermath=t.name27.charter==(1 if guard_run else 3) and (t.name27.heard&4!=0 if guard_run else t.name27.heard==0)
+		game.town.go_home()
+		game.watch.streets.tick(game.watch,.1)
+		var city:Node3D=game.watch.streets.root.get_node_or_null("NewCharter")
+		aftermath=aftermath and city!=null and city.get_meta("contract")==("Второй ключ" if guard_run else "Сигналы без голоса")
+		check_city(aftermath,city,guard_run)
+	var ok:bool=journey_complete and aftermath and count==scheduled and t.index==t.limit() and t.solved==(seals if solved else 0) and absf(t.seconds-frames*HZ)<.001
 	game.queue_free()
 	await process_frame
 	quit(0 if ok else 1)
@@ -187,3 +204,7 @@ func drive(t):
 	if foe.wind>0 and foe.wind<foe.duration*.46:
 		if foe.style in ["sigil","smash"] and dist<4.4:game.action(2,-d)
 		if foe.style=="cleave" and dist<2.1:game.action(1,d)
+
+
+func check_city(passed:bool,city,with_guard:bool):
+	print("AFTERMATH ",passed," ",city.get_meta("contract","") if city!=null else "no contract"," guard ",with_guard)
