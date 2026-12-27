@@ -1,0 +1,15 @@
+name: Эхо Друмира · 0.26 · Проверка опубликованной игры
+on:
+  push:
+    branches: [ci/drumir-026-public-0c1d2b58]
+permissions:
+  contents: read
+jobs:
+  delivery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/checks
+      - run: python3 .github/checks/public26.py
