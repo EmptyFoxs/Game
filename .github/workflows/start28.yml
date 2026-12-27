@@ -155,9 +155,8 @@ jobs:
           # A wm override alone still leaves the Pixel 6 compositor at 1080x2400.
           cores: 4
           pre-emulator-launch-script: |
-            ini="$HOME/.android/avd/test.avd/config.ini"
-            sed -i '/^hw.lcd.width[ ]*=/d; /^hw.lcd.height[ ]*=/d; /^hw.lcd.density[ ]*=/d' "$ini"
-            printf 'hw.lcd.width=540\nhw.lcd.height=960\nhw.lcd.density=200\n' >> "$ini"
+            sed -i '/^hw.lcd.width[ ]*=/d; /^hw.lcd.height[ ]*=/d; /^hw.lcd.density[ ]*=/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
+            printf 'hw.lcd.width=540\nhw.lcd.height=960\nhw.lcd.density=200\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
           emulator-options: -no-window -skin 540x960 -gpu swangle -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
           script: '"$RUNNER_TEMP/qa/bin/python" -u .github/checks/drumir-android.py --start28'
