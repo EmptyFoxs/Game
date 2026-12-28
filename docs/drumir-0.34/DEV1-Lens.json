@@ -1,0 +1,70 @@
+{
+  "at": "ac2b9c6f65886c2084826173d826956e8bf6ab87",
+  "renderer": "Godot 4.8 Compatibility Mesa llvmpipe 1152x648, local software rendering, concurrent processes, 4 frames per sample. Wall time only.",
+  "passes": {
+    "complete": {
+      "calls": 542.0,
+      "ms_per_frame_software": 1377.07825,
+      "objects": 3687.0,
+      "primitives": 1174578.0,
+      "static_bytes": 148308920.0,
+      "texture_bytes": 95722923.0
+    },
+    "material": {
+      "calls": 549.0,
+      "ms_per_frame_software": 1978.50125,
+      "objects": 3728.0,
+      "primitives": 1185988.0,
+      "static_bytes": 148313672.0,
+      "texture_bytes": 95722923.0
+    },
+    "no_river": {
+      "calls": 545.0,
+      "ms_per_frame_software": 1648.681,
+      "objects": 3724.0,
+      "primitives": 1164250.0,
+      "static_bytes": 148313624.0,
+      "texture_bytes": 95722923.0
+    },
+    "no_leaves": {
+      "calls": 543.0,
+      "ms_per_frame_software": 1963.0045,
+      "objects": 3739.0,
+      "primitives": 1126916.0,
+      "static_bytes": 148313816.0,
+      "texture_bytes": 95722923.0
+    },
+    "no_spray": {
+      "calls": 549.0,
+      "ms_per_frame_software": 1754.03025,
+      "objects": 3762.0,
+      "primitives": 1171634.0,
+      "static_bytes": 148314140.0,
+      "texture_bytes": 95722923.0
+    },
+    "no_shadow": {
+      "calls": 465.0,
+      "ms_per_frame_software": 2253.96525,
+      "objects": 3678.0,
+      "primitives": 614767.0,
+      "static_bytes": 148320260.0,
+      "texture_bytes": 95722923.0
+    },
+    "no_effects": {
+      "calls": 404.0,
+      "ms_per_frame_software": 3209.9105,
+      "objects": 1622.0,
+      "primitives": 1171823.0,
+      "static_bytes": 148318596.0,
+      "texture_bytes": 95722923.0
+    },
+    "answer": {
+      "calls": 539.0,
+      "ms_per_frame_software": 1510.40925,
+      "objects": 2768.0,
+      "primitives": 1172499.0,
+      "static_bytes": 148340480.0,
+      "texture_bytes": 95722923.0
+    }
+  }
+}

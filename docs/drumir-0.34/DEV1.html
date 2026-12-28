@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Эхо Друмира · Переправа — кадры 0.33 и 0.34 DEV1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f5ecdb;background:radial-gradient(ellipse at 50% 3%,#1d3031,#0d171a 59%,#0b1214);min-height:100vh;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1152px,96%,145vh);margin:auto;padding:clamp(16px,3vw,36px) 0}
+header,.row,.keys,.presets{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{border-bottom:1px solid #9a8b673f;padding:0 0 12px;color:#d9b677;font-size:clamp(10px,1.3vw,13px);letter-spacing:.15em;font-weight:650;text-transform:uppercase}
+h1{font:normal clamp(31px,4.7vw,55px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:19px 0 16px}
+.row{flex-wrap:wrap;margin-bottom:12px}
+button{color:#d9dfdc;border:1px solid #9cacaa4d;padding:0 clamp(9px,1.5vw,19px);font:500 clamp(13px,1.6vw,15px) system-ui;min-height:42px;border-radius:7px;background:#1a2a2d;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#e4c389}button[aria-pressed=true]{color:#ffde9e;border-color:#c49c59;background:#413625}
+.keys{font-size:clamp(12px,1.5vw,14px);margin:7px 0}.keys span:before{content:'';display:inline-block;width:7px;height:7px;transform:rotate(45deg);background:currentColor;margin:0 7px 2px 2px}
+.keys span:first-child{color:#addad9}.keys span:last-child{color:#f3c985}
+#frame{aspect-ratio:16/9;width:100%;position:relative;overflow:hidden;border-radius:8px;outline:1px solid #e0c9995c;box-shadow:0 9px 28px #0005;background:#0b1417;--p:45%;--x:0%;--y:0%;--z:1}
+#frame img{display:block;width:100%;height:100%;transform-origin:0 0;transform:translate(var(--x),var(--y)) scale(var(--z));user-select:none;pointer-events:none}
+#frame>div,#scrub{position:absolute;inset:0}
+#frame #a{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+#frame #bar{inset:0 auto 0 var(--p);width:2px;transform:translateX(-1px);background:#ffdf9c;box-shadow:0 0 6px #000}
+#bar svg{position:absolute;left:1px;top:68%;width:40px;height:40px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 5px #0008)}
+#scrub{opacity:0;cursor:ew-resize;touch-action:none;width:100%;height:100%;margin:0}
+#frame:focus-within{outline:2px solid #efbc6f}
+.lower{margin-top:16px}p{margin:0;color:#b9c9c8;max-width:65ch;font-size:15px}#detail{margin-top:17px;font-size:clamp(17px,2.1vw,22px);font-family:Georgia,serif;color:#f5ecdb;line-height:1.45}
+footer{margin-top:17px;border-top:1px solid #fff2;padding-top:12px;font-size:13px;color:#9eb2b4}
+@media(max-width:780px){main{width:95%}.presets{width:100%}button{flex:auto;padding:0 5px}.row{gap:9px}#bar svg{width:34px}.lower p{font-size:13px}.lower{margin-top:12px}#frame[data-zoom=yes]{aspect-ratio:1.15}#frame[data-zoom=yes] img{width:154.59%;height:100%}}
+@media(orientation:landscape) and (max-height:550px){main{width:min(99%,145vh);padding:4px 0}header,h1,.lower p{display:none}.presets{width:auto}.row{justify-content:center;margin:3px 0}button{min-height:34px;padding:0 12px}.keys{margin:3px 0}#frame[data-zoom=yes]{aspect-ratio:16/9}#frame[data-zoom=yes] img{width:100%}}
+.choice{justify-content:flex-start;gap:12px} .choice b{font:600 14px system-ui;color:#e3c88d}#compare{width:auto}#compare button{font-size:14px} @media(max-width:500px){.choice b{display:none}#compare{width:100%}#compare button{font-size:13px}} @media(orientation:landscape) and (max-height:550px){main{width:min(99%,126vh)}.choice{justify-content:center}#compare button{font-size:12px}}
+</style></head>
+<body><main>
+<header><span>Эхо Друмира</span><span>0.34 DEV1　 /　 Страж</span></header>
+<div class="row"><h1>На переправе</h1>
+<div class="presets" id="areas" aria-label="Выбрать участок"><button aria-pressed="true">Весь кадр</button><button>Поединок</button><button>Настил</button><button>Колесо</button></div></div>
+<div class="row choice"><div class="presets" id="compare"><button aria-pressed="true">0.33</button><button>Без нового света</button><button>Эскиз</button></div><b>↔　DEV1</b></div>
+<div class="keys"><span id="left">0.33 · Игра</span><span>0.34 DEV1 · Игра</span></div>
+<section id="frame" aria-label="Сравнение переправы">
+<div><img alt="Кадр из Godot 4.8. Страж отражает удар гнолла в DEV1" src="DEV1.webp"></div>
+<div id="a"><img alt="Бой на переправе в версии 0.33" src="Drumir-0.33.webp"></div>
+<div id="bar"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" stroke="#f8d699" fill="#192426" stroke-width="2"/><path d="M16 14l-6 6 6 6 M24 14l6 6-6 6" fill="none" stroke="#f8d699" stroke-linecap="round" stroke-width="2.4"/></svg></div>
+<input type="range" min="0" max="100" step="0.1" value="45" id="scrub" aria-label="Доля исходного кадра"></section>
+<div class="row lower"><div id="modes" class="presets"><button>0.33</button><button aria-pressed="true">Сравнить</button><button>DEV1</button></div><p>Сдвинь границу пальцем или выбери фрагмент для увеличения.</p></div>
+<p id="detail" aria-live="polite"></p>
+<footer>Кадры игры сняты в Godot 4.8 с одной камерой на «Ультра» при полном качестве теней, 1152 × 648. Для сравнения загружен бой с отрядом. В пробной игре по умолчанию выбран поединок. Вариант «Без нового света» сохраняет модели и материалы DEV1, возвращает прежнюю дымку и отключает пятна света от крон. «Эскиз» показывает художественный ориентир, созданный с помощью ИИ.</footer>
+</main><script>
+const el=s=>document.getElementById(s),f=el('frame'),r=el('scrub'),m=el('modes'),areas=el('areas');
+let active=0,prev=45;
+const notes=[
+'Сравни блики на воде, глубину теней и цвет бочек. Огонь на берегах теперь виден сквозь железные корзины.',
+'Следи за щитом Стража. Искры расходятся из точки, до которой дошёл клинок гнолла.',
+'На настиле видны стыки, железные скобы и вставка из свежей древесины. Пятна солнца смещаются на ветру.',
+'Мокрая часть лопасти темнее сухой. У оси колеса на реке видна полоса пены.'];
+const leftImg=el("a").querySelector("img"), choices=[leftImg.src,"DEV1-material.webp","Drumir-0.34.png"];
+const labels=["0.33 · Игра","DEV1 · Прежний свет","0.34 · Эскиз"];
+const compare=el("compare");
+[...compare.children].forEach((button,i)=>button.onclick=()=>{
+  mark(compare,i);leftImg.src=choices[i];el("left").textContent=labels[i];
+  leftImg.alt=labels[i];m.children[0].textContent=["0.33","Прежний свет","Эскиз"][i];split(50)
+});
+const points=[[0,0,1],[.45,.464,2.28],[.39,.713,2.04],[.74,.474,2.05]];
+function mark(group,n){[...group.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))}
+function zoom(n){active=n;mark(areas,n);f.dataset.zoom=n?'yes':'no';let [x,y,z]=points[n],w=f.querySelector('img').offsetWidth/f.offsetWidth;f.style.setProperty('--z',z);f.style.setProperty('--x',100*Math.min(0,Math.max(1/w-z,.5/w-x*z))+'%');f.style.setProperty('--y',100*Math.min(0,Math.max(1-z,.5-y*z))+'%');el('detail').textContent=notes[n]}
+function split(n){n=Math.min(100,Math.max(0,+n));if(n>0&&n<100)prev=n;r.value=n;f.style.setProperty('--p',n+'%');el('bar').hidden=n===0||n===100;mark(m,n===100?0:n===0?2:1);r.setAttribute('aria-valuetext',el('left').textContent+' '+Math.round(n)+'%, DEV1 '+Math.round(100-n)+'%')}
+r.oninput=()=>split(r.value);
+function move(e){let box=f.getBoundingClientRect();split(100*(e.clientX-box.left)/box.width)}
+r.onpointerdown=e=>{e.preventDefault();r.setPointerCapture(e.pointerId);move(e)};r.onpointermove=e=>{if(r.hasPointerCapture(e.pointerId))move(e)};
+[...m.children].forEach((b,i)=>b.onclick=()=>split([100,(prev<14||prev>86)?50:prev,0][i]));
+[...areas.children].forEach((b,i)=>b.onclick=()=>zoom(i));window.onresize=()=>zoom(active);zoom(0);split(45);
+</script></body></html>

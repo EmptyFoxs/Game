@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Эхо Друмира · Переправа 0.34 DEV1</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body,#canvas,#intro{margin:0;width:100%;height:100%;background:#101618;color:#f6ead3;font:16px/1.5 system-ui,sans-serif;overflow:hidden}
+#canvas{display:block;touch-action:none;outline:none}
+#intro{position:absolute;inset:0;text-align:center;overflow:auto;background:radial-gradient(ellipse at 50% 20%,#2b4240,#101b20 67%,#0a1115);padding:4vh 5vw}
+main{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;margin:auto}
+header{margin-bottom:1vh;color:#dcb677;text-transform:uppercase;letter-spacing:.18em;font-size:clamp(11px,2vw,15px)}h1{font:normal clamp(38px,7vw,72px)/1.07 Georgia,serif;margin:1vh 0}p{margin:1vh 0 3vh;color:#c4d4d7;max-width:520px}
+button{color:#2c200f;background:linear-gradient(#ffdf9b,#cc9950);border:1px solid #ffe6ad;border-radius:8px;font-size:18px;font-weight:600;min-height:49px;min-width:222px;box-shadow:0 6px 26px #0005;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.72}#msg{display:block;margin:2.6vh 0 0;color:#a8c9c9;font-size:14px;min-height:2em}
+progress{width:218px;height:7px;accent-color:#ecc885;margin-top:12px}
+@media(max-height:360px){h1{font-size:36px}header{font-size:11px}p{font-size:14px;margin-bottom:8px}#msg{margin-top:5px}}
+</style></head>
+<body><canvas id="canvas" tabindex="0" aria-label="Бой на мосту"></canvas>
+<section id="intro"><main><header>Эхо Друмира · 0.34 DEV1</header><h1>Переправа</h1>
+<p>Пробная сцена боя у мельницы. Посмотри, как свет ложится на доски, и попробуй отбить удар на мосту.</p>
+<button id="start">К переправе</button>
+<progress id="progress" value="0" max="1" hidden></progress><span id="msg">Для игры на телефоне поверни экран горизонтально.</span>
+</main></section>
+<!--RUNTIME-->
+<script>
+const id=s=>document.getElementById(s),start=id('start'),intro=id('intro'),msg=id('msg'),meter=id('progress'),canvas=id('canvas');
+function fail(reason){
+ console.error(reason);intro.hidden=false;meter.hidden=true;msg.textContent='Не удалось запустить сцену. Открой файл в Chrome с поддержкой WebGL 2 и WebAssembly.';
+ start.disabled=false;start.textContent='Повторить';start.onclick=()=>location.reload();
+}
+start.onclick=async()=>{
+ if(!window.Engine||Engine.getMissingFeatures({threads:false}).length){fail('WebGL 2 or WebAssembly unavailable');return}
+ if(navigator.maxTouchPoints>0&&document.documentElement.requestFullscreen){
+  document.documentElement.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});
+ }
+ try{
+  start.disabled=true;start.textContent='Загрузка…';meter.hidden=false;msg.textContent='Подготовка игрового мира…';
+  let engine=new Engine({executable:'index',canvas,canvasResizePolicy:2,
+    persistentPaths:[],focusCanvas:true,ensureCrossOriginIsolationHeaders:false,
+    fileSizes:{'index.wasm':32012415,'index.pck':PACKSIZE},
+    onProgress:(size,total)=>{if(total>0){meter.value=size/total;msg.textContent=size<total?'Загрузка · '+Math.round(100*meter.value)+'%':'Подготовка игрового мира…'}},
+    onExit:()=>{intro.hidden=false;start.disabled=false;start.textContent='Повторить';start.onclick=()=>location.reload();msg.textContent='Игра завершена.'}
+  });
+  await engine.startGame();
+  intro.hidden=true;canvas.focus();
+ } catch(e){fail(e)}
+};
+</script></body></html>
