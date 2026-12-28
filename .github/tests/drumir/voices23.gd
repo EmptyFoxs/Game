@@ -172,8 +172,21 @@ func run():
 	t.active=false
 	for proof in 3:await commit(proof)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
+	# The last case now plays a real Ogg stream. In fixed-FPS QA the
+	# SceneTree can finish before the dummy audio driver mixes a buffer.
+	voices.close()
+	t.speech.stop()
+	if is_instance_valid(t.speech.track):
+		check(not t.speech.track.playing,"preview stopped on teardown")
+		t.speech.track.stream=null
 	g.queue_free()
 	await process_frame
 	await process_frame
+	voices=null
+	t=null
+	g=null
+	for i in 8:
+		OS.delay_msec(35)
+		await process_frame
 	print("VOICES23 checks=",checks," failures=",failures)
 	quit(1 if failures else 0)

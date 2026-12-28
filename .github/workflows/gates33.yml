@@ -6,6 +6,7 @@ on:
     paths:
       - 'drumir-src/**'
       - '.github/tests/drumir/*33.gd'
+      - '.github/tests/drumir/voices23.gd'
       - '.github/checks/voices33/**'
       - '.github/checks/lighting/gates33.gd'
       - '.github/workflows/gates33.yml'
