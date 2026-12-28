@@ -42,6 +42,76 @@ func persistence():
 	copy.set_value("council","arsenal31",valid)
 	c.read_save(copy)
 
+func relief_convoy():
+	var destination:=1
+	var origin_owner:int=c.owner(0)
+	c.owners[destination]=c.CUSTOM
+	c.damage[destination]=0
+	c.guard[destination]=3
+	s.towns[destination]={"rank":[1,0,0],"homes":8,"food":0,"cash":0,"law":0,"lock":false}
+	c.arsenal.stores[destination]=2
+	s.towns[0].food=12
+	var hungry_power:int=c.power(destination)
+	var hungry_tariff:int=c.tariff(destination)
+	await tap("land:tab2")
+	await tap("land:hungry")
+	check(s.dest==destination,"find the hungry chartered garrison")
+	await tap("land:garrison")
+	check(s.trip.has("owners") and s.towns[0].food==7,"five rations reserved at dispatch")
+	g.command("land:garrison")
+	check(s.towns[0].food==7,"repeat tap cannot send a second supply convoy")
+	if s.trip.is_empty():return
+	var cfg:=ConfigFile.new()
+	check(cfg.load(savefile)==OK,"military convoy checkpoint saved")
+	var tr=Transfer.new()
+	var copy=tr.decode(tr.encode(cfg))
+	check(copy!=null,"DR28 carries military convoy")
+	if copy==null:return
+	s.read_save(copy)
+	check(s.trip.get("owners")==[origin_owner,c.CUSTOM] and s.towns[0].food==7,"cargo and parties restore")
+	if s.trip.is_empty():return
+	# Test the last second separately from the settlement's periodic harvest.
+	s.trip.left=1
+	s.elapsed=0.
+	c.danger[destination]=2
+	g.realm._shift(destination,-2)
+	g.panel("")
+	s.tick(1.)
+	check(s.trip.get("left",-1)==0 and s.towns[destination].food==0,"blockade leaves paid cargo waiting")
+	open()
+	await tap("land:tab2")
+	check(not s.convoy_blockade().is_empty(),"blocked road has a visible cause")
+	var restores_before:int=g.realm.supply(destination)
+	c.danger[destination]=0
+	g.panel("")
+	s.tick(1.)
+	check(s.trip.is_empty() and s.towns[destination].food==5,"safe road delivers the full load")
+	check(g.realm.supply(destination)==restores_before+1,"delivery relieves the market supply offset")
+	check(c.power(destination)==hungry_power+2 and c.tariff(destination)==hungry_tariff-2,"rations restore service and prices")
+	var arrived:=ConfigFile.new()
+	check(arrived.load(savefile)==OK and not arrived.has_section_key("council","trip21"),"delivery persists without duplicating cargo")
+	open()
+	await tap("land:tab2")
+	await tap("land:hungry")
+	await tap("land:garrison")
+	check(s.towns[0].food==2,"second load debited")
+	c.owners[destination]=c.INITIAL[destination]
+	g.panel("")
+	s.tick(1.)
+	check(s.trip.is_empty() and s.towns[0].food==6 and s.towns[destination].food==5,"captured town receives nothing and source recovers four rations")
+	c.owners[destination]=c.CUSTOM
+	open()
+	await tap("land:tab2")
+	await tap("land:hungry")
+	await tap("land:garrison")
+	await tap("land:recall")
+	await tap("land:recall")
+	check(s.trip.is_empty() and s.towns[0].food==5,"recall spends one ration and restores four")
+	s.towns.erase(destination)
+	c.arsenal.stores.erase(destination)
+	c.owners[destination]=c.INITIAL[destination]
+	c.danger[destination]=0
+
 func run():
 	root.size=Vector2i(640,360)
 	g=load("res://world.tscn").instantiate()
@@ -77,6 +147,7 @@ func run():
 	check(c.arsenal.stores=={0:6} and g.gear.stock(0)==ore-6,"remote action rejected")
 	await tap("land:here")
 	persistence()
+	await relief_convoy()
 	s.towns[0].food=8
 	check(c.tariff(0)==old_tariff-1,"supplied market discount")
 	s.towns[0].food=2

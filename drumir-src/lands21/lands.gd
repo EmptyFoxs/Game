@@ -60,6 +60,8 @@ func _local(cmd:String):
 		"remove":dismantle()
 		"law0","law1","law2":enact(int(cmd.right(1)))
 		"trade","aid":ship(cmd=="aid")
+		"garrison":
+			if tab==2:supply_garrison()
 		"recruit":commission()
 
 func command(cmd:String)->bool:
@@ -98,6 +100,14 @@ func command(cmd:String)->bool:
 			if trip.is_empty():_next(-1 if action=="west" else 1)
 		"need","best":
 			if trip.is_empty():_best(action=="need")
+		"hungry":
+			if tab==2 and trip.is_empty():
+				var least:=MAX_FOOD
+				for i in w.count():
+					if i!=area and garrison_destination(i) and towns[i].food<least:
+						dest=i
+						least=towns[i].food
+				if least==MAX_FOOD:_post("Нужен другой свой город с оружейным складом и местом в амбаре.")
 		"recall":recall()
 		"cancel":
 			if not order.is_empty():

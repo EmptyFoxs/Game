@@ -177,7 +177,10 @@ func _policies(h,s,p:Vector2):
 func _caravan(h,s,p:Vector2):
 	if not s.trip.is_empty():
 		var a:Dictionary=s.trip
-		_title(h,"Обоз помощи" if a.aid else "Торговый обоз",p+Vector2(398,49),750,h.GOLD,37,.5)
+		var garrison:=a.has("owners")
+		var heading:="Обоз помощи" if a.aid else "Торговый обоз"
+		if garrison:heading="Обоз снабжения"
+		_title(h,heading,p+Vector2(398,49),750,h.GOLD,37,.5)
 		var total:int=s.journey(a.from,a.to)
 		var progress:=clampf(1.-float(a.left)/total,0.,1.)
 		_chip(h,"source",s.w.hub_name(a.from),p+Vector2(204,146),330)
@@ -185,10 +188,12 @@ func _caravan(h,s,p:Vector2):
 		_title(h,"→",p+Vector2(398,146),45,JADE,36,.5)
 		_bar21(h,p+Vector2(44,219),708,progress,JADE)
 		h.gem(p+Vector2(44+708*progress,221),10,h.GOLD)
-		var waiting:bool=s.hostile(a.from) or s.hostile(a.to)
-		var state:="Прибытие через %d с игры"%a.left if not waiting else "Граница закрыта. Нужен мир с обоими городами."
-		_label(h,state,p+Vector2(398,276),736,RED if waiting else JADE,22,.5)
+		var blockade:String=s.convoy_blockade()
+		var waiting:=not blockade.is_empty()
+		var state:=blockade if waiting else "Прибытие через %d с игры"%a.left
+		_text(h,state,p+Vector2(42,269),711,2,RED if waiting else JADE,22)
 		var details:String="В месте назначения запасы пополнятся, а угроза снизится." if a.aid else "Казна отправителя получит до %d серебра по текущему спросу."%s.proceeds(a.from,a.to)
+		if garrison:details="Гарнизону отправлено %d запасов. При смене владельца обоз вернётся с остатком груза."%s.GARRISON_CARGO
 		_text(h,details,p+Vector2(42,333),711,2)
 		h.button("land:recall","Подтвердить" if s.confirm=="recall" else "Отозвать обоз",p+Vector2(398,442),372,false,60)
 		return
@@ -199,14 +204,24 @@ func _caravan(h,s,p:Vector2):
 	_chip(h,"east","›",p+Vector2(726,114),85)
 	_title(h,s.w.hub_name(j),p+Vector2(398,103),533,h.IVORY,31,.5)
 	_label(h,"%s    ·    Путь %d с    ·    Подвоз %+d"%[s.c.clan(s.c.owner(j)),s.journey(i,j),s.g.realm.supply(j)],p+Vector2(398,140),540,RED if s.hostile(j) else MIST,19,.5)
-	_chip(h,"need","Где нужна помощь",p+Vector2(209,199),359)
-	_chip(h,"best","Выгодный путь",p+Vector2(586,199),359)
+	if s.c.allied(i) and s.towns.has(i):
+		_chip(h,"need","Нужна помощь",p+Vector2(144,199),221)
+		_chip(h,"best","Выгодный путь",p+Vector2(398,199),240)
+		_chip(h,"hungry","Голодный гарнизон",p+Vector2(652,199),221)
+	else:
+		_chip(h,"need","Где нужна помощь",p+Vector2(209,199),359)
+		_chip(h,"best","Выгодный путь",p+Vector2(586,199),359)
 	_bar(h,p+Vector2(33,259),734)
 	var points:int=s.influence(j) if s.c.member>=0 and s.c.allied(i) else 0
 	_text(h,"За 3 запаса снизь угрозу на 1, помоги с ремонтом и получи +1 к славе. Влияние +%d."%points,p+Vector2(31,295),342,5,JADE,20)
 	_text(h,"За 2 запаса получи до %d серебра в казну. Цена зависит от спроса в день прибытия. Нужен торговый двор."%s.proceeds(i,j),p+Vector2(417,295),351,5,h.IVORY,20)
-	h.button("land:aid","Отправить помощь",p+Vector2(209,444),359,false,61)
-	h.button("land:trade","Продать груз",p+Vector2(586,444),359,true,61)
+	if s.c.allied(i) and s.towns.has(i) and s.garrison_destination(j):
+		h.button("land:aid","Помощь",p+Vector2(144,444),221,false,61)
+		h.button("land:trade","Продать груз",p+Vector2(398,444),231,false,61)
+		h.button("land:garrison","Снабдить · %d"%s.GARRISON_CARGO,p+Vector2(652,444),221,true,61)
+	else:
+		h.button("land:aid","Отправить помощь",p+Vector2(209,444),359,false,61)
+		h.button("land:trade","Продать груз",p+Vector2(586,444),359,true,61)
 
 func _battle(h,s,p:Vector2):
 	var i:int=s.area

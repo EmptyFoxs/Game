@@ -6,6 +6,7 @@ extends RefCounted
 const PERIOD:=90
 const MAX_FOOD:=18
 const MAX_CASH:=90
+const GARRISON_CARGO:=5
 const PROJECTS:=["Мельница","Торговый двор","Бастион"]
 const POLICIES:=["Льготы","Пошлина","Ополчение"]
 const ORDERS:=["Инженеры","Лекари","Залп клана"]
@@ -73,7 +74,10 @@ func write(cfg:ConfigFile):
 	cfg.set_value(SECTION,"clock21",elapsed)
 	cfg.set_value(SECTION,"works21",works.duplicate(true))
 	cfg.set_value(SECTION,"last21",news)
-	if not trip.is_empty():cfg.set_value(SECTION,"trip21",[trip.from,trip.to,int(trip.aid),trip.left])
+	if not trip.is_empty():
+		var dispatch:=[trip.from,trip.to,int(trip.aid),trip.left]
+		if trip.has("owners"):dispatch.append_array(trip.owners)
+		cfg.set_value(SECTION,"trip21",dispatch)
 	if not order.is_empty():cfg.set_value(SECTION,"order21",[order.area,order.clan,order.id])
 
 func read_save(cfg:ConfigFile):
@@ -98,6 +102,9 @@ func read_save(cfg:ConfigFile):
 	var dispatch=cfg.get_value(SECTION,"trip21",[])
 	if _ints(dispatch,[w.count()-1,w.count()-1,1,144]) and towns.has(dispatch[0]) and dispatch[0]!=dispatch[1]:
 		trip={"from":dispatch[0],"to":dispatch[1],"aid":dispatch[2]==1,"left":dispatch[3]}
+	elif _ints(dispatch,[w.count()-1,w.count()-1,1,144,8,8]) and dispatch[2]==1:
+		if towns.has(dispatch[0]) and towns.has(dispatch[1]) and dispatch[0]!=dispatch[1] and dispatch[5]==c.CUSTOM:
+			trip={"from":dispatch[0],"to":dispatch[1],"aid":true,"left":dispatch[3],"owners":dispatch.slice(4)}
 	var supply=cfg.get_value(SECTION,"order21",[])
 	if _ints(supply,[w.count()-1,8,2]) and rank(supply[0],2)>0:
 		order={"area":supply[0],"clan":supply[1],"id":supply[2]}
@@ -166,6 +173,7 @@ func tick(dt:float):
 	if steps<=0:return
 	elapsed=fposmod(elapsed+.0000001,float(PERIOD))-.0000001
 	if elapsed<0.:elapsed=0.
+	var dispatched:=trip.has("owners")
 	for second in steps:
 		for i in works.keys():
 			works[i][1]-=1
@@ -176,11 +184,14 @@ func tick(dt:float):
 				c._mark(i)
 				_record(w.hub_name(i)+" · "+PROJECTS[work]+" готова." if work==0 else w.hub_name(i)+" · "+PROJECTS[work]+" готов.")
 				g.note(news,2.4)
-		if not trip.is_empty():
+		if trip.has("owners") and not convoy_owners_hold():
+			_return_garrison()
+		elif not trip.is_empty():
 			trip.left=maxi(0,trip.left-1)
-			if not trip.left and not hostile(trip.to) and not hostile(trip.from):_arrive()
+			if trip.left==0 and convoy_blockade().is_empty():_arrive()
 		if (before+second+1)%PERIOD==0:
 			for i in towns:_season(i)
+	if dispatched and trip.is_empty():g.save_game()
 
 func _post(text:String,bad:=true):
 	confirm=""
@@ -270,6 +281,44 @@ func proceeds(i:int,j:int)->int:
 	var market:=2 if w.trade.wanted(j)==local else (-1 if w.trade.ample(j)==local else 0)
 	return 4+2*rank(i,1)+int(distance/18)+demand*3+maxi(0,_rivalry(j))+market
 func influence(i:int)->int:return 2 if c.danger[i]>=2 or c.damage[i]>=40 or g.realm.supply(i)<0 else 1
+func garrison_destination(i:int)->bool:
+	return c.arsenal.active(c,i) and c.allied(i)
+
+func convoy_owners_hold()->bool:
+	return trip.owners==[c.owner(trip.from),c.owner(trip.to)]
+
+func convoy_blockade()->String:
+	if hostile(trip.from) or hostile(trip.to):
+		return "Граница закрыта. Нужен мир с обоими городами."
+	if trip.has("owners"):
+		for i in [trip.from,trip.to]:
+			if c.danger[i]>=2 and g.realm.supply(i)<=-2:
+				return "Тракт перекрыт у «%s». Снизь угрозу или восстанови подвоз."%w.hub_name(i)
+	return ""
+
+func supply_garrison():
+	if not trip.is_empty():return _post("Первый обоз ещё в пути.")
+	if not c.allied(area):return _post("Обоз снабжения отправляется из владения своего клана или союзника.")
+	if dest==area or not valid(dest) or not garrison_destination(dest):
+		return _post("Выбери своё поселение с оружейным складом.")
+	if towns[area].food<GARRISON_CARGO:return _post("Для обоза снабжения нужно %d запасов."%GARRISON_CARGO)
+	if towns[dest].food>=MAX_FOOD:return _post("Амбар назначения полон.")
+	towns[area].food-=GARRISON_CARGO
+	trip={"from":area,"to":dest,"aid":true,"left":journey(area,dest),"owners":[c.owner(area),c.owner(dest)]}
+	c._mark(area)
+	_save("Обоз снабжения отправлен в «%s» · %d запасов."%[w.hub_name(dest),GARRISON_CARGO])
+
+func _return_garrison():
+	var i:int=trip.from
+	var returned:=0
+	if c.owner(i)==trip.owners[0]:
+		returned=mini(GARRISON_CARGO-1,MAX_FOOD-towns[i].food)
+		towns[i].food+=returned
+		c._mark(i)
+	trip.clear()
+	_record("Обоз снабжения вернулся · в амбар принято %d запасов."%returned if returned>0 else "Обоз снабжения потерял груз.")
+	g.note(news,3.8)
+
 func ship(aid:bool):
 	if not trip.is_empty():return _post("Первый обоз ещё в пути.")
 	if not valid(dest) or dest==area:return _post("Выбери другой город.")
@@ -286,9 +335,18 @@ func _arrive():
 	var i:int=trip.from
 	var j:int=trip.to
 	var aid:bool=trip.aid
+	var garrison:=trip.has("owners")
 	trip.clear()
 	var label:String=w.hub_name(i)+" → "+w.hub_name(j)
-	if aid:
+	if garrison:
+		var accepted:=mini(GARRISON_CARGO,MAX_FOOD-towns[j].food)
+		towns[j].food+=accepted
+		var surplus:=mini(GARRISON_CARGO-accepted,MAX_FOOD-towns[i].food)
+		towns[i].food+=surplus
+		c._mark(i)
+		if accepted>0:g.realm.deliver(j)
+		_record("%s · Гарнизон принял %d запасов. Возврат в амбар · %d."%[label,accepted,surplus])
+	elif aid:
 		var points:=influence(j) if c.member>=0 and c.allied(i) else 0
 		c._earn(points)
 		c._relation(c.owner(j),1)
@@ -312,6 +370,9 @@ func recall():
 		msg="Вернуть обоз? Один запас уйдёт на обратную дорогу. Нажми ещё раз."
 		error=true
 		return
+	if trip.has("owners"):
+		_return_garrison()
+		return _save(news)
 	var i:int=trip.from
 	var units:=2 if trip.aid else 1
 	trip.clear()
