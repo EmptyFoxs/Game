@@ -1,10 +1,16 @@
 # Эхо Друмира
 
-EmptyFoxs · Android и браузер 0.31.0 · код версии Android 39
+EmptyFoxs · Android и браузер 0.32.0 · код версии Android 40
 
-[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.31.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.31.0/Echo-Drumir-0.31.0.apk) · [Сравнить режимы графики](https://emptyfoxs.github.io/Game/drumir/trail28.html)
+[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.32.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.32.0/Echo-Drumir-0.32.0.apk) · [Сравнить режимы графики](https://emptyfoxs.github.io/Game/drumir/trail28.html)
 
-**Установите поверх 0.30.0 без удаления игры.** Продолжайте сохранённым героем. При переходе с 0.27 или более ранней версии создайте нового героя.
+**Установите поверх 0.31.0 без удаления игры.** Продолжайте сохранённым героем. При переходе с 0.27 или более ранней версии создайте нового героя.
+
+## Память мира · 0.32.0
+
+Открой «Другие вести» на карте кампании. В Соляных топях расследуй ночной прилив, в Пепельной кузне реши судьбу цеха, в Ледяном пределе встреть Тень. Развязку последней главы можно пройти без боя.
+
+[Путеводитель](https://emptyfoxs.github.io/Game/drumir/legends.html#memory32)
 
 ## Война кланов · 0.31.0
 
