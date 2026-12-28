@@ -1,0 +1,58 @@
+name: Друмир · DEV1 · Повторная установка проверенного APK
+on:
+  push:
+    branches: [feature/drumir-0.34]
+    paths: ['.github/workflows/avd34.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/checks/android34.sh
+      - uses: actions/download-artifact@v5
+        with:
+          name: Apk34
+          run-id: 52349352072
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}
+      - shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          echo 'f0576ffcb2bd55b6427e7b48c1f414bac969cd24264498cd3c8187ca28377276  Drumir-0.34-DEV1.apk' | sha256sum -c -
+          for n in 1 2 3; do
+            if "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'system-images;android-34;default;x86_64' && test -s "$ANDROID_HOME/system-images/android-34/default/x86_64/system.img"; then exit 0; fi
+            sleep 7
+          done
+          exit 1
+      - run: sudo chown "$(id -un)" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          ram-size: 4096M
+          # Keep the web test aspect ratio and avoid stalling the software GPU.
+          # A wm override alone still leaves the Pixel 6 compositor at 1080x2400.
+          cores: 4
+          pre-emulator-launch-script: |
+            sed -i '/^hw.lcd.width[ ]*=/d; /^hw.lcd.height[ ]*=/d; /^hw.lcd.density[ ]*=/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
+            printf 'hw.lcd.width=360\nhw.lcd.height=640\nhw.lcd.density=140\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
+          emulator-options: -no-window -skin 360x640 -gpu swangle -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: bash .github/checks/android34.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Android34
+          path: smoke/
+          retention-days: 7
