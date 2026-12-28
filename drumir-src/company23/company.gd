@@ -13,6 +13,7 @@ var party:=[]
 var requests:=[0,0,0,0,0]
 var delay:=[0.,0.,0.,0.,0.]
 var embers=preload("embers30.gd").new()
+var mercy=preload("mercy30.gd").new()
 var march:=March.new()
 var camp=preload("camp.gd").new()
 var selected:=0
@@ -49,6 +50,7 @@ func detach(i:int):
 func fresh():
 	clear()
 	embers.fresh()
+	mercy.fresh()
 	camp.start()
 	party.clear()
 	requests.fill(0)
@@ -58,6 +60,7 @@ func fresh():
 
 func write(cfg:ConfigFile):
 	embers.write(cfg)
+	mercy.write(cfg)
 	for j in 2:cfg.set_value("chronicle","companion_"+str(j),party[j] if j<party.size() else -1)
 	for i in requests.size():cfg.set_value("chronicle","favour_"+str(i),requests[i])
 
@@ -75,6 +78,7 @@ func read_save(cfg:ConfigFile):
 		var value=cfg.get_value("chronicle","favour_"+str(i),0)
 		if value is int and value>=0 and value<=6:requests[i]=value
 	embers.read_save(cfg,known[1] and known[2])
+	mercy.read_save(cfg,known[mercy.PRIEST])
 	for j in 2:
 		var i=cfg.get_value("chronicle","companion_"+str(j),-1)
 		if not i is int or i<0 or i>=ENTRY.size() or i in party or i==embers.absent:continue
@@ -97,7 +101,7 @@ func trust(t,i:int)->int:
 	var value:=clampi(score,0,2)+int(requests[i]/3)
 	if i==1:
 		value=clampi(value+[0,1,-1,1][t.imprint.lamp.custody]-int(t.ford.witness==2),0,4)
-	return value
+	return mini(4,value+mercy.trust(i))
 
 func _seconds(t,i:int)->float:
 	return BASE_DELAY[i]*(1.-.085*trust(t,i))

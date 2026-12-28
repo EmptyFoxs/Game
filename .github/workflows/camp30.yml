@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/camp30.yml'
       - '.github/checks/lighting/camp30.gd'
+      - '.github/checks/upgrade30/**'
       - '.github/tests/drumir/*30.gd'
       - 'drumir-src/company23/**'
       - 'drumir-src/heirs/*30.gd'
@@ -37,23 +38,31 @@ jobs:
           unzip -q godot.zip
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Проверить три развилки у костра, память камней и прежние просьбы
+      - name: Проверить спор, лекарство, память камней и Звонницу
         run: |
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/reg.log" 2>&1
           if grep -E '^ERROR|SCRIPT ERROR|SHADER ERROR' "$RUNNER_TEMP/reg.log"; then exit 1; fi
-          for suite in company23 camp30 souls17 memory30 inheritance23; do
+          for suite in company23 camp30 mercy30 souls17 memory30 inheritance23 bell29 keeper29; do
             godot --headless --path drumir-src --fixed-fps 60 --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR|^FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
           done
-      - name: Снять спор у костра, примирение и память камня
+      - uses: actions/checkout@v7
+        with:
+          ref: ff5471379b53e9f7d0d782fc3afadc10ffdb202c
+          path: previous
+          persist-credentials: false
+          sparse-checkout: drumir-src
+      - name: Продолжить героя 0.29 в 0.30 напрямую и через DR28
+        run: bash .github/checks/upgrade30/run.sh "$PWD/previous"
+      - name: Снять сцены у костра, примирение и память камня
         run: |
           set -euo pipefail
           export CAMP_SHOTS="$RUNNER_TEMP/views"
           mkdir -p "$CAMP_SHOTS"
           xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path drumir-src --script "$PWD/.github/checks/lighting/camp30.gd" 2>&1 | tee "$RUNNER_TEMP/frames.log"
           if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR' "$RUNNER_TEMP/frames.log"; then exit 1; fi
-          test "$(find "$CAMP_SHOTS" -name '*.webp' | wc -l)" -eq 5
+          test "$(find "$CAMP_SHOTS" -name '*.webp' | wc -l)" -eq 7
       - uses: actions/upload-artifact@v7
         with:
           name: Camp-30

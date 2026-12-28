@@ -10,13 +10,12 @@ var cast:=March.new()
 var beat:=-1
 var came_back:=false
 
-func stage(a):
+func stage(a,ids:Array):
 	var g=a.g
 	var t=g.trail
 	var at:Vector2=g.xz(a.fire.position)
 	var here:Vector2=a.w.pos()
 	var axis:=here.direction_to(at)
-	var ids:Array=[MEL,SMITH] if verdict<0 else ([absent] if near(a) else [])
 	for j in ids.size():
 		var id:int=ids[j]
 		var sign_side:float=-1. if j==0 else 1.
@@ -89,14 +88,16 @@ func near(a)->bool:
 	if absent<0:return false
 	return a.w.pos().distance_to(a.POINTS[1 if absent==SMITH else 0])<=5.
 
+func release(a):
+	a.g.trail.speech.stop()
+	cast.clear()
+	if is_instance_valid(a._hidden_hero):
+		a._hidden_hero.show()
+		a._hidden_hero=null
+	if is_instance_valid(a.fire):a._focus(a.g.hero.position.lerp(a.fire.position,.5),false)
+
 func close(a):
-	if beat>=0:
-		a.g.trail.speech.stop()
-		cast.clear()
-		if is_instance_valid(a._hidden_hero):
-			a._hidden_hero.show()
-			a._hidden_hero=null
-		if is_instance_valid(a.fire):a._focus(a.g.hero.position.lerp(a.fire.position,.5),false)
+	if beat>=0:release(a)
 	beat=-1
 
 func _lines(a)->Array:
@@ -116,15 +117,18 @@ func _lines(a)->Array:
 		[MEL,"[Мел ставит на щепку детский башмачок. Щепка ломается.]" if mute else "Ива тоже знала дорогу. А доски не знают, кто по ним идёт.","[Прячет башмачок за спину.]"],
 		[SMITH,"Сам бы пошёл. Но подо мной и под телегой мост просядет.","Кто первым проверит настил?"]]
 
+func cue(a,id:int):
+	if not cast.members.has(id):return
+	var m:Dictionary=cast.members[id]
+	var at:Vector2=a.g.xz(a.fire.position)
+	if id==MEL:March.Signals.cue(m,at,true)
+	else:March.Relief.cue(m,at,true)
+
 func _speak(a):
 	var t=a.g.trail
 	t.speech.stop()
 	var row:Array=_lines(a)[beat]
-	if cast.members.has(row[0]):
-		var m:Dictionary=cast.members[row[0]]
-		var at:Vector2=a.g.xz(a.fire.position)
-		if row[0]==MEL:March.Signals.cue(m,at,true)
-		else:March.Relief.cue(m,at,true)
+	cue(a,row[0])
 	if row[0]<0 or (row[0]==MEL and t.choice(5)<0):return
 	t.speech.say(t,row[1],t.company.name_of(row[0]))
 
@@ -148,7 +152,7 @@ func command(a,key:String)->bool:
 		if key!="wander28_debate" or not can_open(c):return false
 		a.note=""
 		beat=0
-		stage(a)
+		stage(a,[MEL,SMITH] if verdict<0 else ([absent] if near(a) else []))
 		_speak(a)
 	elif key=="wander28_back":close(a)
 	elif verdict<0 and can_open(c):

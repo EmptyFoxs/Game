@@ -51,6 +51,21 @@ func run():
 	await press("wander28_rejoin")
 	await press("wander28_back")
 	verify(e.cast.members.is_empty(),"actors dismissed")
+	g.trail.company.party=[3,2]
+	await approach(1)
+	await press("wander28_back")
+	await press("world_map")
+	await press("wander28_open")
+	await press("wander28_fire")
+	await press("wander28_mercy")
+	verify(e.cast.members.has(3),"priest by the fire")
+	for frame in 43:e.animate(1./60.)
+	await snap("mercy")
+	await press("wander28_mercy_line0")
+	await press("wander28_mercy_line1")
+	await snap("mercy-choice")
+	await press("wander28_back")
+	await press("wander28_back")
 	var s=g.souls17
 	s.view=0
 	s.levels[0]=6
