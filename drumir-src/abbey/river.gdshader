@@ -98,7 +98,12 @@ void fragment() {
 		vec2 reflected=river+reflection.xz*(1.6/max(.24,reflection.y))-wheel.xy;
 		float vane=1.-smoothstep(1.25,2.1,length(reflected*vec2(1.,1.27)));
 		light*=(1.-.64*vane)*.78;
-		water*=.71+.29*smoothstep(.19,.83,seam);
+		water*=.48+.31*smoothstep(.19,.83,seam);
+		// Darken the open channel, but keep narrow interrupted streaks of
+		// froth where waves cross the masonry and the current accelerates.
+		float line=smoothstep(.06,.32,streaks+.19*eddy+.17*wake);
+		foam=max(foam,line*line*(.11+.42*contact));
+		light*=.42+.52*line;
 		base=mix(water,bubbles,foam);
 		float sparks=flicker*(.07+.45*sky)*(.38+.62*contact);
 		glow=mix(water*.082+light+vec3(.68,.81,.94)*sparks*(1.-bridge_weather.x),bubbles*.115,foam);
@@ -118,5 +123,5 @@ void fragment() {
 	ALBEDO = OUTPUT_IS_SRGB ? base : pow(base, vec3(2.2));
 	EMISSION = OUTPUT_IS_SRGB ? glow : pow(glow, vec3(2.2));
 	ROUGHNESS = mix(0.205 + wake * 0.08 + .14*bridge_weather.y, 0.76, foam);
-	SPECULAR = mix(craft24>1?.115:.24, .16, foam);
+	SPECULAR = mix(craft24>1?.049:.24, .16, foam);
 }

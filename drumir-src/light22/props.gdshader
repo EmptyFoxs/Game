@@ -43,14 +43,14 @@ void fragment(){
 			// Water collects beneath the curb, especially at the joints.
 			wet=edge*smoothstep(.35,1.,edge+.19*face.y);
 			occlusion=1.-edge*.27;
-			col*=mix(vec3(1.),vec3(.66,.79,.74),wet)*(1.+wear*.085);
+			col*=mix(vec3(1.),vec3(.411,.55,.57),wet)*(1.+wear*.085);
 			polish=.81-wear*.15-wet*.23;
 		}else if(role<.08){
 			// Hewn piles are milled vertically. Bind their wet line to
 			// the river below deck. Their sawn caps use the horizontal cut.
 			wood=n.y>.86 ? pos.xz*.52 : vec2(uv.x*.27,pos.y*.31);
 			wet=1.-smoothstep(-1.72,.24,pos.y);
-			col*=mix(vec3(1.),vec3(.57,.69,.65),wet);
+			col*=mix(vec3(.67,.64,.65),vec3(.37,.48,.46),wet);
 			polish=.83-wet*.29;
 		}else if(role<.15){
 			wood=vec2(uv.y*.37+.083,uv.x*.38);
@@ -73,10 +73,10 @@ void fragment(){
 				}
 				// The long opening between the trees follows the traffic lane.
 				float lane=1.-smoothstep(.45,3.8,abs(p.x+.53*sin(p.y*.82)));
-				float beam=smoothstep(.435,.579,gap+.102*lane-.039);
-				vec3 shade=mix(vec3(.41,.478,.56),vec3(1.16,1.08,.98),beam);
+				float beam=smoothstep(.461,.597,gap+.088*lane-.037);
+				vec3 shade=mix(vec3(.248,.302,.366),vec3(1.29,1.19,1.104),beam);
 				col*=mix(vec3(1.),shade,canopy_level==2?1.:.64);
-				polish+=.052*(1.-beam);
+				fiber*=.96+.12*beam;
 			}
 			float rim=1.-smoothstep(.827-aa,1.+aa,face.y+fiber.y*.33);
 			// Stagger shrinkage cracks along the grain at each butt joint.

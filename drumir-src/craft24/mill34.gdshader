@@ -19,7 +19,7 @@ void fragment(){
 	float wet=1.-smoothstep(-2.12,high_water,height+.21*(vein-.6));
 	vec3 c=COLOR.rgb*mix(vec3(1.),vec3(.59,.68,.75),wet);
 	c*=mix(clamp(vein+.22,.47,1.29),.8+.24*vein,iron);
-	c*=.77+.23*smoothstep(.22,.91,radial);
+	c*=mix(vec3(.58,.52,.47),vec3(.83,.82,.79),iron)*(.68+.32*smoothstep(.22,.91,radial));
 	ALBEDO=OUTPUT_IS_SRGB ? c : pow(c,vec3(2.2));
 	ROUGHNESS=mix(.79,.43,iron)-wet*.28;
 	SPECULAR=.26+wet*.13;

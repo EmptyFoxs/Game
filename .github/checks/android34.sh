@@ -2,9 +2,31 @@ set -eu
 pkg=io.github.emptyfoxs.drumir.dev1
 mkdir -p smoke
 trap 'adb logcat -d > smoke/logcat.txt' EXIT
+adb shell wm dismiss-keyguard
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+adb shell am start -W -a android.settings.SETTINGS
+sleep 12
+adb shell svc wifi disable
+adb shell svc data disable
+adb shell cmd connectivity airplane-mode enable
+adb shell settings get global airplane_mode_on | grep -q 1
 adb install "$RUNNER_TEMP/Drumir-0.34-DEV1.apk"
 adb logcat -c
-adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
+launch() {
+  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pkg/com.godot.game.GodotAppLauncher"
+  sleep 6
+}
+launch
+if ! adb shell pidof "$pkg"; then
+  adb logcat -d > smoke/setup.log
+  grep -F 'OnGodotTerminating' smoke/setup.log
+  if grep -E 'FATAL EXCEPTION|Fatal signal|SCRIPT ERROR|SHADER ERROR' smoke/setup.log; then exit 1; fi
+  sleep 4
+  launch
+fi
+adb shell pidof "$pkg"
 await_scene() {
   for i in $(seq 1 90); do
     adb logcat -d > smoke/current.log
@@ -15,9 +37,13 @@ await_scene() {
   exit 1
 }
 await_scene DEV34_READY
-sleep 5
+sleep 16
 adb exec-out screencap -p > smoke/arrival.png
-adb shell input tap 538 324
+for attempt in $(seq 1 4); do
+  adb shell input tap 538 324
+  sleep 7
+  if adb logcat -d | grep -F 'DEV34_FIGHT'; then break; fi
+done
 await_scene DEV34_FIGHT
 sleep 4
 adb exec-out screencap -p > smoke/battle.png

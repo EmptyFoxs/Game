@@ -44,7 +44,7 @@ void fragment(){
 		float bank=(1.-smoothstep(8.,14.,abs(p.x)))*(1.-smoothstep(2.,9.,abs(p.y+8.)));
 		float tread=1.-smoothstep(.98,2.6,UV.x+.43*(mid-.5)+noise*1.7);
 		float opening=smoothstep(.4,.62,mid*.42+grit*.43+.15*macro+.075*tread);
-		float shade=mix(.53,.98,opening)*mix(.82,1.06,tread);
+		float shade=mix(.27,.93,opening)*mix(.63,.98,tread);
 		vec3 compost=mix(litter*vec3(.7,.82,.59),grass*vec3(.78,.87,.49),smoothstep(.37,.68,grit));
 		vec3 bed=mix(compost,dust*vec3(.98,.91,.86),tread);
 		bed*=1.-.19*rut*tread;

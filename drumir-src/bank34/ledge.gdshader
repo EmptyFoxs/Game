@@ -22,7 +22,7 @@ void fragment(){
 	stain*=mix(vec3(1.),vec3(.46,.59,.63),water);
 	float line=abs(fract(place.y*2.36-place.x*.67+seam.y*.24+.13*fleck)-.5);
 	stain*=mix(.67,1.,smoothstep(.0,.039,line+cap));
-	ALBEDO=stain*COLOR.rgb*(OUTPUT_IS_SRGB?1.42:3.64);
+	ALBEDO=stain*COLOR.rgb*(OUTPUT_IS_SRGB?.97:2.28);
 	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(seam.x,seam.y,-seam.y*.44)*1.26);
 	ROUGHNESS=mix(.89,.37,water);
 	SPECULAR=.19+.12*water;

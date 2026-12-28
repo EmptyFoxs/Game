@@ -267,7 +267,10 @@ func _crossing():
 	_game.rim.light_energy=_rim_energy*(1.-.58*dark)*(1.-.32*_rain)
 	_env.ambient_light_color=_base.ambient_light_color.lerp(Color("758add"),dark)
 	_env.ambient_light_energy=_base.ambient_light_energy*(1.-.42*dark)*(1.-.16*_rain)
-	_env.fog_density=_base.fog_density+.0035*dark+.0085*_rain
+	var clear_density:float=_base.fog_density
+	if _game.detail_quality()>=2 and not _game.has_meta(&"legacy_light34"):
+		clear_density*=.27
+	_env.fog_density=clear_density+.0035*dark+.0085*_rain
 	_env.fog_light_color=_base.fog_light_color.lerp(Color("5e758c"),_rain).lerp(Color("293d67"),dark)
 	_env.background_color=_base.background_color.lerp(Color("687c8a"),_rain).lerp(Color("1f3156"),dark)
 	if _river:_river.set_shader_parameter("bridge_weather",Vector2(dark,_rain))

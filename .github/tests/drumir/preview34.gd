@@ -17,6 +17,17 @@ func run():
 	g.sound.set_enabled(false)
 	await process_frame
 	check(g.page=="bridge34" and g.hero._job==0 and g.foes.size()==1 and g.foes[0].kind=="knight","duel entry")
+	g.command("squad34")
+	check(g.foes.size()==4,"squad")
+	g.command("squad34")
+	for i in 3:
+		g.command("shadow34")
+		check(g.sun.shadow_enabled==(i!=0),"shadow level")
+	for i in 4:
+		g.command("layers%d"%i)
+		check(not g.parts34[i],"layer off")
+		g.command("layers%d"%i)
+		check(g.parts34[i],"layer on")
 	for i in 4:
 		g.command("grade34")
 		check(g.detail_quality()==(6-i)%4,"quality %d"%i)

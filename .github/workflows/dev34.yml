@@ -8,8 +8,8 @@ on:
       - '.github/checks/android34.sh'
       - '.github/checks/lighting/film34.gd'
       - '.github/tests/drumir/*34.gd'
-      - '.github/checks/wander28/web.py'
-      - '.github/tests/drumir/web.py'
+      - '.github/checks/lighting/lens34.gd'
+      - '.github/tests/drumir/bridge28.gd'
       - '.github/workflows/dev34.yml'
   workflow_dispatch:
 
@@ -179,6 +179,11 @@ jobs:
             xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/gates33.gd" 2>&1 | tee "$SHOTS33/metrics.txt"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOTS33/metrics.txt"; then exit 1; fi
           done
+          export LENS34="$RUNNER_TEMP/gates33/lens"
+          mkdir -p "$LENS34"
+          xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path drumir-src --script "$PWD/.github/checks/lighting/lens34.gd" 2>&1 | tee "$LENS34/metrics.txt"
+          grep -F 'LENS34 DONE 0' "$LENS34/metrics.txt"
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$LENS34/metrics.txt"; then exit 1; fi
           cd "$RUNNER_TEMP/gates33"
           for take in previous current; do
             grep -E '^PAIR33 (.*-cape|.*-front|gate|retro|bridge|bank|parry|answer) ' "$take/metrics.txt" > "$take/fixed"

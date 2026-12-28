@@ -531,7 +531,11 @@ func clash34(center:Vector2,t:float):
 	var scale34:=size.y/720.
 	var heat:float=1.-t
 	glow(center,42.*scale34,Color("ff9735"),.76*heat*heat)
-	glow(center,14.*scale34,Color("fff1a9"),heat)
+	glow(center,19.*scale34,Color("fff1a9"),heat)
+	draw_circle(center,(1.6+3.6*heat)*scale34,Color(Color("fffbdb"),heat),true,-1.,true)
+	for ray34 in 7:
+		var tip34:=Vector2.from_angle(2.69*ray34)*(21.+ray34*5.)*heat*scale34
+		draw_line(center,center+tip34,Color(Color("ffdb86"),heat),1.6*scale34,true)
 	for i in 23:
 		var v:=Vector2.from_angle(2.4*i)*Vector2(1.09,.86)
 		var d:=float(32+(i*53)%87)

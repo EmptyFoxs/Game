@@ -2,6 +2,11 @@ extends "res://world.gd"
 
 # A self-contained encounter. The full campaign keeps its own main scene.
 var light34:=0
+var group34:=false
+var analysis34:=false
+var parts34:=[true,true,true,true]
+const LAYERS34:=["Река","Листва","Брызги","Искры"]
+
 var result34:=""
 var tries34:=0
 var elapsed34:=0.
@@ -42,12 +47,16 @@ func reset34():
 	checkpoint=1
 	spawn_stage(1)
 	for i in range(foes.size()-1,0,-1):
+		if group34:
+			foes[i].node.position=Vector3(-1.35 if i%2 else 1.37,0,-4.-1.05*i)
+			aim(foes[i].node,Vector2.DOWN)
+			continue
 		foes[i].node.hide()
 		foes[i].node.queue_free()
 		foes.remove_at(i)
 	var f=foes[0]
-	f.hp=320
-	f.maximum=320
+	f.hp=180 if group34 else 320
+	f.maximum=f.hp
 	hero.position=Vector3(0,0,1.25)
 	f.node.position=Vector3(0,0,-1.25)
 	face=Vector2.UP
@@ -61,10 +70,26 @@ func reset34():
 func illuminate34():
 	watch.elapsed=[528.,1008.,248.][light34]-wild.travel_time
 	watch.tick(.001)
+	tune_rendering()
 	bridge28._forecast(0.,true)
 	bridge28._follow()
-	tune_rendering()
+	show_parts34()
 	update_camera(1.)
+	hud.queue_redraw()
+
+func show_parts34():
+	abbey.find_child("River",true,false).visible=parts34[0]
+	var foliage:Node=abbey.get_node("Riverbank34")
+	for batch in foliage.get_children():
+		if batch.name!="Rift":batch.visible=parts34[1] and (batch.name!="Osmunda" or detail_quality()==3)
+	var spray:Node=abbey.get_node_or_null("Relief24/Mill/Runoff")
+	if spray:spray.set_meta(&"dry34",not parts34[2])
+	for item in hud.get_parent().get_children():
+		if item is Fx:
+			item.visible=parts34[3]
+			item.set_process(parts34[3])
+			for mark in item.marks:mark.visible=false
+			if not parts34[3]:item.ribbons.clear_surfaces()
 	hud.queue_redraw()
 
 func step(dt:float):
@@ -92,12 +117,27 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 	match cmd:
 		"fight34":
 			if page!="bridge34":return
+			analysis34=false
 			tries34+=1
 			elapsed34=0.
 			marker34=false
 			panel("")
 			sound.play("signal")
 			print("DEV34_FIGHT ",tries34," ",light34," ",detail_quality())
+		"more34":
+			analysis34=not analysis34
+			hud.queue_redraw()
+		"squad34":
+			group34=not group34
+			result34=""
+			reset34()
+		"layers0","layers1","layers2","layers3":
+			var index:=int(cmd.right(1))
+			parts34[index]=not parts34[index]
+			show_parts34()
+		"shadow34":
+			display16.shadow_mode=(display16.shadow_mode+1)%3
+			illuminate34()
 		"sky34":
 			light34=(light34+1)%3
 			illuminate34()
@@ -119,7 +159,19 @@ func draw_bridge34(h):
 	h.words("Переправа" if result34=="" else result34,Vector2(42,103),48,h.IVORY,h.TITLE,0.)
 	h.button("sky34",LIGHTS34[light34],Vector2(w-330,61),198.,false,62.)
 	h.button("grade34",DETAIL34[quality],Vector2(w-126,61),182.,false,62.)
+	h.button("more34","Закрыть" if analysis34 else "Настройки",Vector2(w-545,61),198.,false,62.)
+	if analysis34:
+		var x:float=w-238.
+		h.draw_rect(Rect2(x-219.,110,438,344),Color("09171bf5"))
+		h.words("Тени",Vector2(x-194,163),22,h.IVORY,h.BODY,0.)
+		h.button("shadow34",display16.SHADOWS[display16.shadow_mode],Vector2(x+86,154),215.,true,57.)
+		h.words("Проверка графики",Vector2(x-194,223),22,h.GOLD,h.BODY,0.)
+		for i in 4:
+			var title34:String=LAYERS34[i]+("  +" if parts34[i] else "  –")
+			h.button("layers%d"%i,title34,Vector2(x-101+(i%2)*202,270.+floori(i*.5)*69),191.,parts34[i],58.)
+		h.words("Частота кадров    %d"%Engine.get_frames_per_second(),Vector2(x-194,418),22,h.IVORY,h.BODY,0.)
 	h.grad(Rect2(0,y-185,w,185),Color("04111700"),Color("041117f6"),true)
-	h.words("Подними щит перед ударом. Ответь мечом.",Vector2(44,y-72),25,h.IVORY,h.BODY,0.)
+	h.words("Щит перед ударом, затем ответ мечом",Vector2(44,y-72),25,h.IVORY,h.BODY,0.)
 	h.words("Пауза вернёт к выбору условий боя",Vector2(44,y-34),20,h.GOLD,h.BODY,0.)
+	h.button("squad34","Отряд гноллов" if group34 else "Поединок",Vector2(w-543,y-71),309.,false,73.)
 	h.button("fight34","Вступить в бой" if tries34==0 else "Ещё один бой",Vector2(w-205,y-71),328.,true,79.)

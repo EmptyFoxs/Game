@@ -35,7 +35,7 @@ func configure(river:ShaderMaterial,spray:Mesh,blades:int):
 
 func _sync():
 	if not _drips or not water:return
-	_drips.visible=speed>.01
+	_drips.visible=speed>.01 and not _drips.get_meta(&"dry34",false)
 	_drips.material_override.set_shader_parameter("spin",speed)
 	var pulse:=.5+.5*cos((_angle+.96)*TAU/_pitch)
 	water.set_shader_parameter("wheel",Vector4(position.x,position.z,foam,pulse))

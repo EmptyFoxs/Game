@@ -14,7 +14,7 @@ const BEAM=Color("89543819")
 # Keep these bridge-only selectors apart from the market and cask colours.
 const WROUGHT=Color("39373745")
 const PILE=Color("735f4e12")
-const TWINE=Color("997a5480")
+const TWINE=Color("75594280")
 const STONE=Color("92929299")
 const PAVE=Color("a29d9399")
 const SLATE=Color("54677299")
@@ -85,7 +85,7 @@ func _deck():
 		var h:=rng.randf_range(-.007,.001)
 		var cut:=rng.randf_range(.012,.019)
 		for pair:Vector2 in [Vector2(left,join-.009),Vector2(join+.009,right)]:
-			var tint:Color=Color("97877900").darkened(rng.randf_range(.027,.229))
+			var tint:Color=Color("877f7800").darkened(rng.randf_range(.027,.229))
 			# Sun-bleached grey boards alternate with recently replaced oak.
 			if (i==6 and pair.x>0.) or (i==34 and pair.x<0.):tint=Color("bc9a7400")
 			elif i%9==4:tint=Color("705f5300")
@@ -184,7 +184,7 @@ func _balustrade():
 			var top:=(1.34 if j in [0,6] else 1.18)+rng.randf_range(-.057,.069)
 			var axes:=Basis(Y,rng.randf_range(-.067,.067))
 			var eye:=p+Y*(top-.357)
-			var wood:=PILE.lightened(rng.randf_range(.018,.136))
+			var wood:=PILE.darkened(rng.randf_range(.013,.18))
 			_timber(p-Y*2.57,top+2.57,.173,.033,wood,axes)
 			_timber(p+Y*.136,.118,.189,.023,WROUGHT,axes)
 			_timber(eye-Y*.101,.202,.191,.025,WROUGHT,axes)
@@ -201,15 +201,32 @@ func _balustrade():
 			last=p
 			prev_eye=eye
 
+	# A blackened basket wraps each existing torch. Keep the flames and
+	# their light positions in the original scene. No additional material.
+	for x in [-3.85,4.85]:
+		for z in [-5.31,5.31]:
+			var foot:=Vector3(x,0,z)
+			drum(1.63,.18,.173,.206,WROUGHT,10,foot)
+			drum(1.80,.24,.207,.335,BLACK,12,foot)
+			for k in 10:
+				var u:=ray(k*TAU/10.)
+				var v:=ray((k+1)*TAU/10.)
+				beam(foot+Y*1.95+u*.285,foot+Y*2.39+u*.366,.048,WROUGHT)
+				beam(foot+Y*2.36+u*.366,foot+Y*2.36+v*.366,.054,BLACK)
+				beam(foot+Y*2.11+u*.321,foot+Y*2.11+v*.321,.046,WROUGHT)
+
 func _cask(water:bool):
+	const STEEL=Color("4b4d5145")
+	const DULL=Color("76726749")
+	const BROWN=Color("3a353343")
 	var enamel:=Color("36d9ffb3") if water else Color("ff963ab3")
-	var paint:=Color("175c7066") if water else Color("87411f66")
+	var paint:=Color("2640474c") if water else Color("5137294c")
 	# Tapered staves, sunk head, iron hoops and brass clasps. The dark
 	# internal wall seals the seams even when viewed from below.
 	drum(0.,1.09,.395,.395,BLACK,18)
 	var profile:=[Vector2(.407,.004),Vector2(.454,.259),Vector2(.478,.537),Vector2(.455,.84),Vector2(.405,1.108)]
 	for i in 18:
-		var c:Color=OAK.lightened(rng.randf_range(.01,.23))
+		var c:Color=Color("623f2a33").lightened(rng.randf_range(.0,.075))
 		var a:=ray((i-.48)*TAU/18.)
 		var b:=ray((i+.48)*TAU/18.)
 		for j in 4:
@@ -220,20 +237,20 @@ func _cask(water:bool):
 	for band:Vector2 in [Vector2(.061,.436),Vector2(.279,.472),Vector2(.55,.493),Vector2(.828,.471),Vector2(1.045,.435)]:
 		var r:=band.y
 		var h:=band.x
-		drum(h-.047,.094,r,r,paint if h==.55 else IRON,24)
-		drum(h-.053,.015,r-.004,r+.004,BRONZE,24)
-		drum(h+.038,.015,r+.004,r-.004,BRASS,24)
-		if h==.55:drum(h-.022,.044,r+.005,r+.005,enamel,24)
+		drum(h-.047,.094,r,r,paint if h==.55 else STEEL,24)
+		drum(h-.053,.015,r-.004,r+.004,BROWN,24)
+		drum(h+.038,.015,r+.004,r-.004,DULL,24)
+
 		for j in 8:
 			var n:=ray(j*TAU/8.+.19)
-			gem(n*r+Y*h,.022,.047,BRASS)
-	for j in 4:
-		var n:=ray(j*PI*.5)
+			gem(n*r+Y*h,.022,.047,DULL)
+	for j in 2:
+		var n:=ray(j*PI)
 		var mount:=n*.498+Y*.55
-		var basis:=Basis(Y,j*PI*.5)*Basis(Z,PI*.25)
-		box(mount,Vector3(.205,.205,.054),BRONZE,basis)
+		var basis:=Basis(Y,j*PI)*Basis(Z,PI*.25)
+		box(mount,Vector3(.205,.205,.054),BROWN,basis)
 		box(mount+n*.033,Vector3(.163,.163,.035),paint,basis)
-		gem(mount+n*.049,.072,.178,enamel)
+		gem(mount+n*.049,.038,.098,enamel)
 	# Two hinged lifting rings, curving away from the shoulder.
 	for side:float in [-1.,1.]:
 		var anchor:=X*side*.48+Y*.836
@@ -241,10 +258,10 @@ func _cask(water:bool):
 		for j in 17:
 			var a:=TAU*j/16.
 			loop.append(anchor+Z*sin(a)*.109+(Y-X*side*.27)*(cos(a)-1.)*.109)
-		_strand(loop,.019,BRONZE,X)
-		gem(anchor,.056,.115,BRASS)
-	drum(1.1,.022,.405,.399,OAK,24)
-	drum(1.114,.025,.378,.369,BRONZE,24)
+		_strand(loop,.019,BROWN,X)
+		gem(anchor,.056,.115,DULL)
+	drum(1.1,.022,.405,.399,Color("64483333"),24)
+	drum(1.114,.025,.378,.369,BROWN,24)
 	drum(1.139,.006,.34,.34,paint,24)
 	drum(1.145,.007,.295,.295,enamel,24)
 	drum(1.152,.006,.258,.258,BLACK,24)
@@ -254,7 +271,7 @@ func _cask(water:bool):
 		tri(p-X*.105-Z*.012,p+Z*.186,p+X*.105-Z*.012,enamel)
 	else:
 		for side:float in [-1.,1.]:box(Vector3(side*.074,1.166,0.),Vector3(.061,.015,.291),enamel)
-	_peg(Vector3(.229,1.126,.254),.061,.047,BRASS)
+	_peg(Vector3(.229,1.126,.254),.061,.047,DULL)
 
 # A staggered stone course on the twelve faces of each eastern gate tower.
 # Keep the relief close to the existing wall and below its first cornice.

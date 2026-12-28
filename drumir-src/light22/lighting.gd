@@ -19,6 +19,10 @@ func apply(g,detail:int,level:int):
 	s.directional_shadow_max_distance=24. if level==1 else [26.,40.,47.,54.][detail]
 	s.shadow_normal_bias=.75 if detail==0 else .95
 	s.shadow_bias=.024 if detail==0 else .035
+	if level==2 and detail>=2 and not g.has_meta(&"legacy_light34") and g.stage==1 and is_instance_valid(g.abbey) and g.abbey.visible:
+		s.directional_shadow_max_distance=36.
+		s.shadow_normal_bias=.44
+		s.shadow_bias=.023
 	if not is_instance_valid(g.hero):return
 	# Roll off snow, water and enamel with the environmental filmic curve.
 	# Outdoor weather uses its own environment. Never leave the setting behind.
@@ -46,7 +50,7 @@ func apply(g,detail:int,level:int):
 	if tree and tree.get_meta(&"sculpt24",1)!=detail:
 		tree.set_meta(&"sculpt24",detail)
 		tree.call_group(&"sculpt24",&"refit_sculpt24")
-	decor.shadows34(level)
+	decor.shadows34(0 if g.has_meta(&"legacy_light34") else level)
 	if last==detail and owner_id==g.hero.get_instance_id():return
 	# A billboard close to the camera could cover the image with an additive halo.
 	# Reduce the alpha at the light itself, before transparent geometry is drawn.

@@ -16,9 +16,11 @@ func daylight():
 	for property in sun_state:
 		verify(g.sun.get(property)==sun_state[property],"clear daylight "+property)
 	verify(g.rim.light_energy==rim,"original rim")
-	for key in ["background_color","fog_density","fog_light_color","ambient_light_color","ambient_light_energy",
+	for key in ["background_color","fog_light_color","ambient_light_color","ambient_light_energy",
 			"tonemap_white","tonemap_exposure","tonemap_mode"]:
 		verify(g.camera.environment.get(key)==base.get(key),"noon environment "+key)
+	var local_density:float=base.fog_density*(.27 if g.detail_quality()>=2 else 1.)
+	verify(is_equal_approx(g.camera.environment.fog_density,local_density),"bridge-only haze")
 	verify(not crossing._fall.visible and crossing._rain==0. and crossing._snow==0.,"dry day")
 	verify(water.get_shader_parameter("bridge_weather")==Vector2.ZERO,"river in clear light")
 	verify(g.hero.cape28.exposure==Vector3.ZERO and g.hero.cape28.wind==Vector3.ZERO,"dry wool")
