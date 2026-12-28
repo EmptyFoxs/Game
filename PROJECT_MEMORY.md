@@ -6,6 +6,14 @@
 
 **Стабильная версия — 0.32.0 «Память мира», Android 40.** Название 0.33 рабочее. Исходная точка разработки — [0479dc3](https://github.com/EmptyFoxs/Game/commit/0479dc3bf6ee8f1754bd431fb171dc105975b753). Открывай свежую вершину `feature/drumir-0.33`, проверь её изменения и результаты Actions. В main остаётся игра 0.32. Не начинай заново с тега. Не дублируй завершённую очередь 0.29–0.32.
 
+### 0.33.0-dev3 · Голос стража
+
+**Кандидат 0.33.0, Android 41.** [Код 766f763](https://github.com/EmptyFoxs/Game/commit/766f7632fdb13eb759a6d0bda5e067ffbb281b06) · [Android и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52312166501) · [Перенос и маршруты](https://github.com/EmptyFoxs/Game/actions/runs/52312166742) · [Android 40 → 41](https://github.com/EmptyFoxs/Game/actions/runs/52312166646). Перед подписанием сверь результаты на этом SHA и [текущий этап](DEVELOPMENT_STATUS.md).
+
+- 28 декабря 2026 года владелец поручил автоматически пройти все оставшиеся этапы до публикации 0.33 после успешных проверок. Одна очередь уже создана. Не настраивать параллельные запуски. [Текущий этап](DEVELOPMENT_STATUS.md) и [задача № 7](https://github.com/EmptyFoxs/Game/issues/7) содержат состояние и порядок передачи.
+- Оставлен прежний голос отца Silero ru_eduard. При сравнении Qwen3-TTS разделил паузами середину рассказа о фонарях. Сохранены 45 прежних и 106 новых записей. Восемь сцен у ворот используют [анимацию по записи](drumir-src/listen33/mouth.gd). При замене дубля обновлять её по [инструкции](.github/checks/audition33/README.md).
+- [e9a9ebc](https://github.com/EmptyFoxs/Game/commit/e9a9ebc12eeebe2fc7eaf320d950bf64b28447bb) · [Голос стража](https://github.com/EmptyFoxs/Game/actions/runs/52308849702) · [Маршруты и перенос](https://github.com/EmptyFoxs/Game/actions/runs/52310008689) · [Экспорт и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52310008707) · [Пробное обновление Android](https://github.com/EmptyFoxs/Game/actions/runs/52310008696). Нет подтверждения на физическом телефоне. Для публикации нужен новый экспорт версии без суффикса и проверка обновления с публичной подписью.
+
 ### 0.33.0-dev2 · Две двери
 
 - [Пробный экспорт и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52300367537) · [Android 14](https://github.com/EmptyFoxs/Game/actions/runs/52300825913) · [Перенос и игровые маршруты](https://github.com/EmptyFoxs/Game/actions/runs/52302486296) · [Как повторить](RELEASE_GUIDE.md#пробная-сборка-0330-dev2). Исходники игры те же, что в c507dba. В 5ae0402 завершены проверки переноса трёх героев после первой главы и очистки последнего звукового потока.
