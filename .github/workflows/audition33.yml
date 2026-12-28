@@ -1,0 +1,54 @@
+name: Друмир · 0.33 · Проба голоса стража
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/drumir-0.33]
+    paths:
+      - '.github/workflows/audition33.yml'
+      - '.github/checks/audition33/speak.py'
+permissions:
+  contents: read
+concurrency:
+  group: audition33-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HF_HOME: ${{ runner.temp }}/hf
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_DISABLE_XET: '1'
+      HF_HUB_DOWNLOAD_TIMEOUT: '180'
+      PIP_NO_CACHE_DIR: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/checks/audition33
+            .github/checks/voices33
+            drumir-src/listen33
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Установить зависимости для процессора
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update
+          sudo apt-get install -y --no-install-recommends sox libsndfile1 ffmpeg
+          python -m pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchaudio==2.8.0
+          python -m pip install -q qwen-tts==0.1.1 'huggingface_hub>=0.34,<1' 'numpy<2.4'
+      - name: Сверить веса и записать реплику без клонирования голоса
+        run: python -u .github/checks/audition33/speak.py "$RUNNER_TEMP/guard33"
+      - name: Сохранить только звуковую пробу и параметры
+        uses: actions/upload-artifact@v7
+        with:
+          name: Guard-33
+          path: |
+            ${{ runner.temp }}/guard33/voice.wav
+            ${{ runner.temp }}/guard33/take.json
+          retention-days: 7
+          if-no-files-found: error
