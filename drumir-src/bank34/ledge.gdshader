@@ -35,7 +35,10 @@ void fragment(){
 	stain*=.67+.51*fleck+quartz*.34;
 	float seam=1.-smoothstep(.0,.046,abs(fract(place.y*.58+place.x*.82+.21*fleck+.081*bevel.y)-.43));
 	stain*=1.-.31*seam;
-	ALBEDO=stain*COLOR.rgb*(OUTPUT_IS_SRGB?1.24:1.74);
+	// Small road chips pick up brown dust instead of dark river moss.
+	float chip=smoothstep(.39,.57,axis.y)*smoothstep(6.1,6.6,abs(place.z));
+	stain=mix(stain,slate*vec3(1.08,.93,.76)+vec3(.055,.033,.014),chip);
+	ALBEDO=stain*mix(COLOR.rgb,vec3(.66,.58,.51),chip)*(OUTPUT_IS_SRGB?1.24:1.74);
 	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*bevel*1.35);
 	ROUGHNESS=mix(.88,.44,wet);
 	SPECULAR=.17+.13*wet;

@@ -31,5 +31,6 @@ void fragment(){
 	vec3 spray=vec3(.63,.78,.85)*(.9+.13*wave);
 	ALBEDO=OUTPUT_IS_SRGB ? spray : pow(spray,vec3(2.2));
 	EMISSION=vec3(.06,.11,.13)*drops;
-	ALPHA=.64*edge*veil*density;
+	float strand=.68+.29*sin(UV.x*25.+COLOR.g*44.+t*3.-TIME*4.);
+	ALPHA=.54*edge*veil*density*strand;
 }

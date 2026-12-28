@@ -20,6 +20,7 @@ func run():
 	var center:Vector3=g.camera.position
 	for i in range(1,6):
 		g.command("look34")
+		check(is_equal_approx(g.camera.fov,44. if i==3 else 32.),"lens for %d"%i)
 		check(g.view34==i%5 and g.page=="bridge34","rotate views")
 		check(g.camera.position.is_finite() and ((g.camera.position.distance_to(center)>.5)==(i<5)),"inspect view and restore")
 	g.command("squad34")
@@ -33,8 +34,10 @@ func run():
 		check(not g.parts34[i],"layer off")
 		g.command("layers%d"%i)
 		check(g.parts34[i],"layer on")
+	for i in 3:g.command("look34")
 	for i in 4:
 		g.command("grade34")
+		check(g.view_title34()==("Мельница" if g.detail_quality()>=2 else "Берег"),"river view name")
 		check(g.detail_quality()==(6-i)%4,"quality %d"%i)
 	g.command("sky34")
 	check(g.bridge28._rain>.98,"rain")
@@ -42,8 +45,8 @@ func run():
 	check(g.bridge28._light>.99 or g.sun.light_energy<.6,"night")
 	g.command("sky34")
 	check(g.bridge28._rain<.01,"day")
-	g.command("look34")
 	g.command("fight34")
+	check(is_equal_approx(g.camera.fov,32.),"restore lens before fight")
 	check(g.view34==0 and g.camera.position.distance_to(center)<.5,"combat framing")
 	var f=g.foes[0]
 	var hit:=false

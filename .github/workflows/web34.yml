@@ -1,0 +1,63 @@
+name: Эхо Друмира · 0.34 DEV2 · Web
+on:
+  push:
+    branches: [feature/drumir-0.34]
+    paths:
+      - '.github/workflows/web34.yml'
+      - '.github/checks/web34/**'
+      - 'drumir-src/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /drumir-src/
+            /.github/checks/web34/
+            /drumir/index.wasm
+            /drumir/index.js
+            /drumir/index.icon.png
+            /drumir/index.audio*.js
+      - name: Экспорт Godot 4.8 вне каталога сайта
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          bash "$GITHUB_WORKSPACE/.github/checks/web34/build.sh" | tee export.txt
+          dest=$(sed -n 's/^DEV2 web output //p' export.txt)
+          test -s "$dest/Drumir-0.34-DEV2.html"
+          echo "WEB34=$dest" >> "$GITHUB_ENV"
+      - name: Проверить автономный запуск и игру по HTTP в Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet playwright==1.55.0
+          command -v google-chrome
+          cd "$WEB34"
+          mkdir -p proof
+          "$RUNNER_TEMP/venv/bin/python" -u "$GITHUB_WORKSPACE/.github/checks/web34/smoke.py" 2>&1 | tee proof/browser.log
+      - uses: actions/upload-artifact@v7
+        if: always() && env.WEB34 != ''
+        with:
+          name: Browser34
+          path: ${{ env.WEB34 }}/proof
+          retention-days: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Web34
+          path: ${{ env.WEB34 }}/Drumir-0.34-DEV2*
+          compression-level: 1
+          retention-days: 7

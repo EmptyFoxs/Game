@@ -114,7 +114,14 @@ void fragment() {
 		float sky_band=.22+.78*smoothstep(.12,.92,sky);
 		float scatter=sky_band*(.022+.095*crest+.064*streak*line+.065*line);
 		light+=vec3(.41,.71,.93)*scatter*day;
-		foam=clamp(foam*.76+.27*max(churn*wheel.z,edge)*streak+.12*crest*contact,0.,.95);
+		float underfall=churn*wheel.z;
+		foam=clamp(foam*(.62+.11*broken)+.23*max(underfall,edge)*streak+.12*crest*contact,0.,.85);
+		// Break up broad patches on open water. Fine stipple stays in the
+		// recirculation pocket and flows away from the submerged paddles.
+		float flecks=texture(noise_map,current*vec2(1.18,2.47)+vec2(chop,ripple)*.29).r;
+		foam*=.65+.38*smoothstep(.29,.68,flecks+.086*streak);
+		foam+=underfall*.19*smoothstep(.53,.71,flecks);
+		water+=vec3(.009,.024,.018)*sky_band;
 		water*=1.+.22*stream+.34*seam_noise;
 		// Small floating beech leaves, sparse, following the local current.
 		vec2 tile=(current+vec2(.18*chop,.26*stream))*vec2(.43,.87);

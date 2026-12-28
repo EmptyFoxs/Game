@@ -5,7 +5,7 @@ extends "res://abbey/trees.gd"
 const ROCK = preload("res://bank34/ledge.gdshader")
 const AUTUMN = preload("res://bank34/foliage.gdshader")
 const CANOPY = [Color("d99f32"),Color("cd5624"),Color("eeae39"),Color("868020")]
-const RUSH = [Color("768132"),Color("93952f"),Color("536838"),Color("515e23")]
+const RUSH = [Color("666e34"),Color("82723a"),Color("496542"),Color("494c24")]
 var _crown:ShaderMaterial
 var _grade:=-1
 
@@ -53,7 +53,7 @@ func _make_bank()->void:
 		for i in 32:
 			var z:=_f(-14.8,-6.55)
 			var x:=s*_f(.84,2.47)-sin((z-6.)*.46)*1.14
-			_stone(Vector3(x,-.016,z),_f(.038,.114),_f(.033,.069),false)
+			_stone(Vector3(x,-.016,z),_f(.047,.101),_f(.023,.043),false)
 	_finish("Rift")
 	material=ShaderMaterial.new()
 	material.shader=AUTUMN
@@ -77,13 +77,13 @@ func _make_bank()->void:
 		for i in 12:
 			var x:=side*(4.46+.59*i)
 			var p:=Vector3(x,.007,-_f(6.11,6.8))
-			_rosette(p,_f(.73,1.19))
+			_rosette(p,_f(.54,1.01))
 			if i%2==0:_tuft(p+_disk(.23),_f(.39,.65),false)
 		# Low plant colonies stay on the margins of the walking path.
 		for i in 17:
 			var z:=_f(-16.,-6.46)
 			var x:=side*_f(2.53,6.46)-sin((z-6.)*.46)*1.14
-			_rosette(Vector3(x,0.,z),_f(.54,1.08))
+			_rosette(Vector3(x,0.,z),_f(.44,.94))
 	# Low thickets in two tiers. Soft runners end below the hip.
 	for j in 9:
 		var x:float=[-5.,-4.42,-4.8,-4.1,-2.3,4.72,6.55,6.73,7.44][j]
@@ -95,7 +95,7 @@ func _make_bank()->void:
 			var paint:=Color("485526").lerp(Color("8c8124"),_f(.08,.82))
 			var tip:=p+(d+UP*.90)*span
 			_limb(PackedVector3Array([p,p+(d+UP*1.365)*span*.5,tip]),.013,.005,3,Color("69633d"))
-			if j%4==0:paint=paint.lerp(Color("b9631f"),.62)
+			if j%3==0:paint=paint.lerp(Color("cc6623"),.78)
 			for i in 6:
 				var t:=(i+1)/6.
 				var leaf_dir:=d.rotated(UP,1.074 if i%2 else -1.073)
@@ -117,6 +117,24 @@ func _make_bank()->void:
 			Vector3(-3.4,.0,-11.1),Vector3(-1.84,.0,-13.82),Vector3(3.78,.0,-9.8),
 			Vector3(5.36,.0,-10.1),Vector3(6.99,.0,-7.74),Vector3(3.36,.0,-13.2)]:
 		_plume(site,_f(.73,.93))
+	# A soft, discontinuous verge. Keep stems off the worn centre of
+	# the path and outside the bridge so they cannot obscure a fighter.
+	rng.seed=14507
+	for side:float in [-1.,1.]:
+		for i in 28:
+			var z:=-6.31-i*.264+_f(-.07,.07)
+			var margin:=2.28+.28*sin(2.57*z+side*1.76)
+			var x:=side*(margin+_f(-.26,.69))-sin((z-6.)*.46)*1.14
+			var foot:=Vector3(x,.012,z)
+			_tuft(foot,_f(.16,.5),i%4==0)
+			if i%2==0:_litter(foot+Vector3(-side*.32,0,0),.43,9)
+			if i%5==1:
+				var stem:=foot+UP*_f(.24,.43)
+				_limb(PackedVector3Array([foot,stem]),.014,.006,3,Color("654627"))
+				for j in 9:
+					var leaf:=_rad(j*2.4)
+					var tint:=Color("9f481d").lerp(Color("e49d32"),_f(.1,.93))
+					_blade(stem-UP*j*.022,leaf,_f(.163,.36),tint,.37,_f(-.32,.45))
 	_finish("Osmunda",false)
 	for batch:MeshInstance3D in get_children():
 		batch.visibility_range_end=39.
@@ -245,7 +263,7 @@ func _rosette(p:Vector3,s:float)->void:
 			var n:=(UP+out*(t-.53)*2.3).normalized()
 			var shadow:=hue.darkened(.66-.62*t)
 			var flex:=Vector2(.41,.29*t)
-			var width:=span*(.071+.11*sin(t*PI))*(1.-.86*t*t)
+			var width:=span*(.046+.093*sin(t*PI))*(1.-.86*t*t)
 			var a:=first+k*3
 			_v(tip,n,shadow.lightened(.074*t),flex,Vector2(.5,t))
 			for sign_x:float in [-1.,1.]:

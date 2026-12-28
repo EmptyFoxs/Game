@@ -14,13 +14,16 @@ func view_title34()->String:
 # the camera fixed while the menu is open makes tier changes comparable.
 func inspect34():
 	if page!="bridge34":return
+	# Widen the lens at the axle, out of the low alder branch. Restore
+	# the normal lens before starting a fight or changing the view.
+	camera.fov=44. if view34==3 and detail_quality()>=2 else 32.
 	if view34==0:
 		update_camera(1.)
 		return
 	var targets:=[Vector3.ZERO,hero.position+Vector3.UP*.97,foes[0].node.position+Vector3.UP*.95,
 		Vector3(6.41,-.64,-3.43),Vector3(-.54,.29,-7.66)]
 	var offsets:=[Vector3.ZERO,Vector3(3.98,2.34,-3.04),Vector3(4.09,2.34,2.94),
-		Vector3(4.06,5.47,7.52),Vector3(3.08,4.06,5.79)]
+		Vector3(4.45,4.1,5.8),Vector3(3.08,4.06,5.79)]
 	if view34==3 and detail_quality()<2:
 		targets[3]=Vector3(4.22,.0,-5.24)
 		offsets[3]=Vector3(6.1,6.45,9.4)
@@ -207,7 +210,7 @@ func draw_bridge34(h):
 	var y:float=h.size.y
 	h.grad(Rect2(0,0,w,168),Color("041117ed"),Color("04111700"),true)
 	h.words("Д Р У М И Р    /    0.34   DEV2",Vector2(44,43),18,h.GOLD,h.BODY,0.)
-	h.words((view_title34() if view34 else "Переправа") if result34=="" else result34,Vector2(42,103),48,h.IVORY,h.TITLE,0.)
+	h.words((view_title34() if view34 else "Переправа") if result34=="" or view34!=0 else result34,Vector2(42,103),48,h.IVORY,h.TITLE,0.)
 	h.button("sky34",LIGHTS34[light34],Vector2(w-330,61),198.,false,62.)
 	h.button("grade34",DETAIL34[quality],Vector2(w-126,61),182.,false,62.)
 	h.button("more34","Закрыть" if analysis34 else "Настройки",Vector2(w-545,61),198.,false,62.)
