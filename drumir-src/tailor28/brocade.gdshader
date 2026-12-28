@@ -31,15 +31,17 @@ void fragment() {
 	float crest=stroke(p.x+abs(p.y)*.71-.157,.006,aa);
 	if(order==0) {
 		// Rising wings and a split lance.
-		vec2 feather=vec2(p.x,p.y-.102);
-		for(int j=0;j<4;j++) {
+		vec2 badge=vec2(p.x*1.63,(p.y-.158)*1.31);
+		crest=stroke(badge.x+abs(badge.y)*.71-.157,.007,aa*1.55);
+		vec2 feather=vec2(badge.x,badge.y-.102);
+		for(int j=0;j<3;j++) {
 			float i=float(j);
 			float spread=.346-.04*i;
 			float line=feather.y+feather.x*(.52+i*.14)+.54*feather.x*feather.x+.06-.1*i;
-			crest+=stroke(line,.019,aa)*smoothstep(.061,.108,feather.x)*(1.-smoothstep(spread-.075,spread,feather.x));
+			crest+=stroke(line,.019,aa*1.53)*smoothstep(.061,.108,feather.x)*(1.-smoothstep(spread-.075,spread,feather.x));
 		}
-		crest+=stroke(p.x,.011,aa)*(1.-smoothstep(.258,.301,abs(p.y)));
-		crest+=stroke(p.x+abs(p.y)*.60-.063,.019,aa);
+		crest+=stroke(badge.x,.013,aa*1.53)*(1.-smoothstep(.258,.301,abs(badge.y)));
+		crest+=stroke(badge.x+abs(badge.y)*.60-.063,.019,aa*1.53);
 	} else if(order==1) {
 		float r=length(p);
 		crest+=stroke(r-.218,.009,aa)+stroke(r-.245,.003,aa);
@@ -56,6 +58,9 @@ void fragment() {
 	float cord=stroke(wraps-.31,.073,aa*19.)*near33;
 	float border=stroke(edge-.089,.004,aa);
 	float glitter=clamp(max(cord,trim+crest)+border*.78,0.,1.);
+	if(order==0) {
+		glitter=clamp(.65*crest+.73*stroke(edge-.03,.006,aa)+.36*border+.24*cord,0.,1.);
+	}
 	float grain=1.;
 	if(close_up) {
 		vec2 freq=uv*vec2(117.,139.);
@@ -75,6 +80,10 @@ void fragment() {
 	// A little ambient occlusion under the raised metal thread.
 	float under=clamp(glitter-.13,0.,1.);
 	vec3 wire=braid*(.79+.18*under+.065*ribs);
+	if(order==0) {
+		felt*=vec3(.88,.71,.74)*(.91+.14*ribs);
+		wire=mix(wire,vec3(.35,.25,.16),.37);
+	}
 	ALBEDO=mix(felt,wire,glitter)*grain;
 	ROUGHNESS=mix(.92-.13*nap,.53-.093*under,glitter);
 	if(close_up) {

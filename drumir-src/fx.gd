@@ -297,7 +297,9 @@ func _draw() -> void:
 	cinders()
 	cast_effects()
 	for e in game.effects:
-		if e.type=="sparks" and not cam.is_position_behind(game.floor_pos(e.p)):
+		if e.type=="clash34" and not cam.is_position_behind(e.at):
+			clash34(cam.unproject_position(e.at),clampf(1.-e.life/e.max,0.,1.))
+		elif e.type=="sparks" and not cam.is_position_behind(game.floor_pos(e.p)):
 			sparks(e,clampf(1.-e.life/e.max,0.,1.))
 		elif e.type=="lightning" and not cam.is_position_behind(e.to):
 			var age:=arcana.link_time(e)
@@ -523,3 +525,18 @@ func cast_effects() -> void:
 			var tail:=project(e.p+axis*(radius-.34*fade),h-.15*fade)
 			glow(head,14.,tint,fade)
 			draw_line(tail,head,Color(tint,fade),1.7,true)
+
+# Generate a small fan in screen space, anchored to the shield boss.
+func clash34(center:Vector2,t:float):
+	var scale34:=size.y/720.
+	var heat:float=1.-t
+	glow(center,42.*scale34,Color("ff9735"),.76*heat*heat)
+	glow(center,14.*scale34,Color("fff1a9"),heat)
+	for i in 23:
+		var v:=Vector2.from_angle(2.4*i)*Vector2(1.09,.86)
+		var d:=float(32+(i*53)%87)
+		var rise:=Vector2(0.,t*(55.*t-28.))
+		var tip:=center+(v*d*(1.-heat*heat)+rise)*scale34
+		var tail:=tip-(v*(2.+d*.17)*heat+Vector2(0.,5.*t))*scale34
+		draw_line(tail,tip,Color(Color("ff9023"),heat),maxf(1.,2.8*scale34*heat),true)
+		draw_line(tail.lerp(tip,.43),tip,Color(Color("fff3a4"),heat),maxf(.8,1.3*scale34),true)

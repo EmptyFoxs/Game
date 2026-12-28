@@ -1,0 +1,55 @@
+extends SceneTree
+var failed:=false
+
+func _initialize():
+	run.call_deferred()
+
+func check(ok:bool,what:String):
+	if ok:return
+	failed=true
+	push_error(what)
+
+func run():
+	var g=load("res://preview34/bridge.tscn").instantiate()
+	root.add_child(g)
+	g.set_physics_process(false)
+	g.set_process(false)
+	g.sound.set_enabled(false)
+	await process_frame
+	check(g.page=="bridge34" and g.hero._job==0 and g.foes.size()==1 and g.foes[0].kind=="knight","duel entry")
+	for i in 4:
+		g.command("grade34")
+		check(g.detail_quality()==(6-i)%4,"quality %d"%i)
+	g.command("sky34")
+	check(g.bridge28._rain>.98,"rain")
+	g.command("sky34")
+	check(g.bridge28._light>.99 or g.sun.light_energy<.6,"night")
+	g.command("sky34")
+	check(g.bridge28._rain<.01,"day")
+	g.command("fight34")
+	var f=g.foes[0]
+	var hit:=false
+	for i in 180:
+		if f.wind>0. and f.wind<=f.duration*.42 and g.state=="idle":g.action(1,Vector2.UP)
+		g.step(1./60.)
+		for e in g.effects:
+			if e.type=="clash34":hit=true
+		if hit:break
+	check(hit and g.hp==g.max_hp,"real shield contact")
+	g.command("pause")
+	await process_frame
+	check(g.page=="bridge34" and g.foes.size()==1 and g.hp==g.max_hp,"clean replay")
+	g.command("fight34")
+	g.hp=0.
+	for i in 85:
+		if g.page=="":g.step(1./60.)
+	check(g.page=="bridge34" and g.hp==g.max_hp,"defeat")
+	g.command("fight34")
+	g.foes[0].dead=true
+	for i in 80:
+		if g.page=="":g.step(1./60.)
+	check(g.page=="bridge34" and g.result34=="Мост удержан" and g.stage==1,"victory")
+	g.queue_free()
+	await process_frame
+	print("PREVIEW34 ", "FAIL" if failed else "PASS")
+	quit(int(failed))

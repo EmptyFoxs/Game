@@ -1,9 +1,9 @@
 config_version=5
 
 [application]
-config/name="Эхо · Друмир"
-config/version="0.33.0"
-run/main_scene="res://world.tscn"
+config/name="Друмир · Переправа DEV1"
+config/version="0.34.0-dev1"
+run/main_scene="res://preview34/bridge.tscn"
 config/features=PackedStringArray("4.8","Mobile")
 run/max_fps=60
 config/icon="res://icon.png"

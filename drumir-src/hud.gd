@@ -988,6 +988,7 @@ func _draw():
 		medallion(size*.5-Vector2(0,163),93,5)
 		words("Поверни экран",size*.5+Vector2(0,49),90,IVORY,TITLE)
 		words("Для игры нужен горизонтальный режим",size*.5+Vector2(0,155),41,GOLD)
+	elif game.page=="bridge34":game.draw_bridge34(self)
 	elif game.page=="touch16":game.touchpad.draw(self)
 	elif game.arena14.active or game.page=="arena14":game.arena14.draw(self)
 	elif game.page=="legends14":game.legends14.paint(self)

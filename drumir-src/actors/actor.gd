@@ -119,6 +119,11 @@ var _job := -1
 var _head := -1
 var _sword := -1
 var _shield := -1
+# Bind for the short deflection AFTER the swept collision. The two actors
+# never own each other, and no visual change enters attack hit detection.
+var _guard_time34:=0.
+var _rebound_time34:=0.
+var _bind_point34:=Vector3.ZERO
 var _helmet_shape := Vector3.ONE
 var _seated := false
 var _regular_model := Transform3D.IDENTITY
@@ -133,6 +138,7 @@ func refit_sculpt24():
 	if not is_inside_tree():return
 	var quality:int=get_tree().get_meta(&"sculpt24",1)
 	sculpt24.actor(self,quality)
+	if _metalwork:_metalwork.set_shader_parameter("campaign34",quality>=2 and _loadout in ["hero","knight"])
 	if quality>=2 and _job>=0 and not creature and _mantle>=0:
 		if not cape28:cape28=preload("res://tailor28/windward.gd").new()
 		cape28.fit(self,quality)
@@ -240,6 +246,8 @@ func setup(kind: String) -> void:
 	_metalwork=null
 	_race=-1
 	_hit_push=Vector2.DOWN
+	_guard_time34=0.
+	_rebound_time34=0.
 	_crouch=0.
 	_lateral_lean=0.
 	_settle.cancel()
@@ -936,7 +944,7 @@ func _react(delta: float, state: String) -> void:
 			if state=="hit":_offset_rotation(_spine,Vector3(-.27*kick*_hit_push.y,0.,kick*.41*_hit_side))
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta)
-		_glint.albedo_color = Color(1.0, .65, .35, _flash * 3.4)
+		_glint.albedo_color = Color(1.0, .65, .35, _flash * (1.4 if _rebound_time34>0. else 3.4))
 		for part in _parts:
 			part.material_overlay = _glint if _flash > 0.0 else null
 
@@ -1069,6 +1077,70 @@ func _brace28(wrist:int,slot:int):
 	r.set_bone_pose_rotation(wrist,Quaternion(offset.normalized(),dest.normalized()))
 	_set_orientation(slot,fore*frame)
 
+# The boss of the kite shield sits 267 mm ahead of the left socket.
+# Project the moving blade onto the curved guard, inside its raised rim.
+func bind_guard34(attacker)->Vector3:
+	if _job!=0 or _shield<0 or _seated or not _rig:
+		return global_position+Vector3.UP*1.17-global_basis.z*.46
+	var frame:=_rig.global_transform*_rig.get_bone_global_pose(_shield)
+	var centre:=Vector3(.044,0.,.267)
+	var at:=frame*centre
+	_guard_time34=.28
+	if not is_instance_valid(attacker) or attacker.creature or attacker._kind!="knight" or attacker._state!="attack":
+		return at
+	var blade:PackedVector3Array=attacker.blade_points()
+	var point:=Geometry3D.get_closest_point_to_segment(at,blade[0].lerp(blade[1],.46),blade[1])
+	var delta:=frame.affine_inverse()*point.lerp(at,.15)-centre
+	var radius:=Vector2(delta.x/.255,delta.y/.205).limit_length()
+	var offset:=Vector3(radius.x*.255,radius.y*.205,.053-.109*radius.length_squared())
+	at=frame*(centre+offset)
+	attacker._bind_point34=at
+	attacker._rebound_time34=.209
+	attacker._deflect34(1.)
+	return at
+
+# Roll the entire sword hand at the wrist. The source and target are in
+# rig space. Release the blade as the stunned opponent gives ground.
+func _deflect34(weight:float):
+	var point:=_rig.global_transform.affine_inverse()*_bind_point34
+	var grip:=_rig.get_bone_global_pose(_sword)
+	var wrist:=_rig.get_bone_global_pose(_wrist_r)
+	var ray:=point-wrist.origin
+	if ray.length_squared()<.012:return
+	var axis:=grip.basis.y.normalized()
+	# Solve for the blade station on a sphere centred on the wrist.
+	# This includes the offset between the hand joint and the crossguard.
+	var offset:=grip.origin-wrist.origin
+	var start:=offset.dot(axis)
+	var distance:=clampf(sqrt(maxf(0.,ray.length_squared()-offset.length_squared()+start*start))-start,.135,1.049)
+	var span:=(offset+axis*distance).normalized()
+	var aim:=ray.normalized()
+	var angle:=span.angle_to(aim)
+	if angle<.0001 or angle>1.45:return
+	var swing:=Basis(span.cross(aim).normalized(),minf(.86,angle)*weight)
+	_set_orientation(_wrist_r,swing*wrist.basis)
+
+func _parry_pose34(dt:float):
+	if _rebound_time34>0.:
+		if _state=="hit":
+			_rebound_time34=maxf(0.,_rebound_time34-dt)
+			_deflect34(smoothstep(0.,.112,_rebound_time34))
+		else:_rebound_time34=0.
+	if _state!="block" or _job!=0:
+		_guard_time34=0.
+		return
+	_guard_time34=maxf(0.,_guard_time34-dt)
+	var fall:=1.-_guard_time34/.28
+	var kick:=sin(fall*PI)*(1.-fall)*1.57
+	var brace:=smoothstep(.0,.122,_progress)*(1.-smoothstep(.76,1.,_progress))
+	# Sink behind the shield, tuck the chin. Cock the sword on the free
+	# side for a reply, without changing its orientation on the hit track.
+	_offset_rotation(_chest,Vector3(.083*brace-.105*kick,.065*kick,0.))
+	_offset_rotation(_head,Vector3(-.052*brace,.092*brace,-.035*kick))
+	var arm:=_rig.get_bone_global_pose(_arm_r)
+	var turn:=Basis(Vector3.UP,.27*brace)*Basis(Vector3.RIGHT,-.21*brace-.113*kick)
+	_set_orientation(_arm_r,turn*arm.basis)
+
 func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -> void:
 	if creature:
 		creature.update(delta,state,progress)
@@ -1120,6 +1192,7 @@ func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -
 		_steady_axe(phase)
 	_react(delta, state)
 	if _seated:return
+	_parry_pose34(delta)
 	if sculpt24.tier>=2 and state=="idle" and not _taking_step:
 		# Small head turns, independent of the weapon and movement tracks.
 		var scan:=sin(_time*.86)*smoothstep(.10,.78,cos(_time*.43))

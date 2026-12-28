@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 
 uniform int craft24=0;
+uniform vec4 wheel=vec4(6.53,-3.49,1.,.5); // axle xz, residual foam, blade pulse
 uniform vec2 bridge_weather=vec2(0.); // night, rainfall
 uniform sampler2D shore_map : repeat_disable, filter_linear;
 uniform sampler2D noise_map : repeat_enable, filter_linear_mipmap;
@@ -71,18 +72,37 @@ void fragment() {
 	vec3 base = mix(water, bubbles, foam);
 	vec3 glow = mix(water * 0.21 + light, bubbles * 0.15, foam);
 	if(craft24>1){
-		vec2 mill=(river-vec2(6.53,-3.49))*vec2(.51,1.46);
-		float d=length(mill);
-		float spray=1.-smoothstep(.03,.174,abs(d-.78+.071*sin(TIME*5.6+mill.x*3.)+.15*streaks));
-		float current=1.-smoothstep(.053,.27,abs(d-1.24+.07*sin(TIME*3.41-d)));
-		float droplets=spray*smoothstep(.06,.44,ripple+.6*stream+.17)+current*.23;
-		vec2 reflected=river+reflection.xz*(1.6/max(.24,reflection.y))-vec2(6.53,-3.49);
+		// Dark jade in deeper stretches. Leave the sun and foam bright
+		// instead of washing out the full width of the river.
+		float shoal=clamp(.39+eddy*1.43+.4*stream+.28*wake,0.,1.);
+		water=mix(vec3(.006,.062,.069),vec3(.039,.162,.151),shoal);
+		vec2 pier=vec2(abs(river.x)-3.61,river.y-1.87*clamp(round(river.y/1.87),-3.,3.));
+		float seam=length(pier*vec2(.91,1.08));
+		float surge=1.-smoothstep(.17,.52,seam+.16*streaks);
+		float sideflow=abs(pier.y)-.19-.11*pier.x-.071*cross_wave;
+		float trail=(1.-smoothstep(.025,.16,abs(sideflow)))*smoothstep(.0,.21,pier.x)*(1.-smoothstep(.39,1.42,pier.x));
+		// V-shaped eddies expand downstream from the rising paddles.
+		vec2 mill=river-wheel.xy;
+		float flow=mill.x-.81;
+		float swirl=abs(mill.y+.26*stream+.115*chop);
+		float spread=max(.29,.48+.116*flow);
+		float churn=(1.-smoothstep(spread*.41,spread+.31,swirl))*smoothstep(-2.51,-1.27,flow)*(1.-smoothstep(.94,3.54,flow));
+		float wash=(1.-smoothstep(.025,.38,abs(swirl-spread)))*(1.-smoothstep(.48,2.52,abs(flow-.68)));
+		float edge=max(lace,.64*proximity+.21*wake);
+		float broken=smoothstep(-.19,.25,streaks+.48*cross_wave);
+		float contact=max(max(surge,.87*trail),max(edge,.78*churn));
+		float white=wheel.z*(churn*(.55+.23*wheel.w)+wash*.35);
+		float mist=.58*surge+.4*trail+.41*edge+white;
+		foam=clamp(mist*(.23+.72*broken)+smoothstep(.27,.57,streaks+.22*contact)*(.43+.25*contact),0.,.93);
+		float flicker=smoothstep(.22,.38,.55*ripple+.4*cross_wave+.51*stream);
+		vec2 reflected=river+reflection.xz*(1.6/max(.24,reflection.y))-wheel.xy;
 		float vane=1.-smoothstep(1.25,2.1,length(reflected*vec2(1.,1.27)));
-		glow*=1.-.58*vane;
-		glow=glow/(vec3(1.)+.79*glow);
-		base=mix(base,vec3(.52,.74,.69),droplets*.69);
-		base*=.87+.13*smoothstep(.086,.28,shore.r);
-		if(craft24==3)base*=1.+.05*sin(river.y*17.+4.*ripple+TIME*1.81);
+		light*=(1.-.64*vane)*.78;
+		water*=.71+.29*smoothstep(.19,.83,seam);
+		base=mix(water,bubbles,foam);
+		float sparks=flicker*(.07+.45*sky)*(.38+.62*contact);
+		glow=mix(water*.082+light+vec3(.68,.81,.94)*sparks*(1.-bridge_weather.x),bubbles*.115,foam);
+		glow=glow/(vec3(1.)+.53*glow);
 	}
 	if(craft24>1 && bridge_weather.y>.016){
 		// Stagger impacts in world space. Rings drift downstream while
@@ -98,5 +118,5 @@ void fragment() {
 	ALBEDO = OUTPUT_IS_SRGB ? base : pow(base, vec3(2.2));
 	EMISSION = OUTPUT_IS_SRGB ? glow : pow(glow, vec3(2.2));
 	ROUGHNESS = mix(0.205 + wake * 0.08 + .14*bridge_weather.y, 0.76, foam);
-	SPECULAR = mix(0.24, 0.16, foam);
+	SPECULAR = mix(craft24>1?.115:.24, .16, foam);
 }

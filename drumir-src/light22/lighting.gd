@@ -46,6 +46,7 @@ func apply(g,detail:int,level:int):
 	if tree and tree.get_meta(&"sculpt24",1)!=detail:
 		tree.set_meta(&"sculpt24",detail)
 		tree.call_group(&"sculpt24",&"refit_sculpt24")
+	decor.shadows34(level)
 	if last==detail and owner_id==g.hero.get_instance_id():return
 	# A billboard close to the camera could cover the image with an additive halo.
 	# Reduce the alpha at the light itself, before transparent geometry is drawn.

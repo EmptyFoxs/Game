@@ -105,11 +105,15 @@ func palette(a):
 
 static func _point(job:int,u:float,v:float)->Vector3:
 	var h:float=[1.257,1.31,.793][job]
-	var width:float=[.508,.467,.446][job]
+	var width:float=[.559,.467,.446][job]
 	var wave:=cos(PI*(4.4*u+.19*v+.08*sin(4.*u+v*PI)))
 	var notch:float=pow(v,5.)*([.124*u*u,.155*absf(u),.147*(1.-absf(u))][job]+.023*wave)
 	var x:=u*lerpf(.23,width,pow(v,.81))
 	var z:=-.114-.351*v-.069*sin(PI*v)+.068*u*u+wave*(.016+.015*v)
+	if job==0:
+		x+=.046*v*v
+		z-=.079*v*v+.016*v*wave
+		notch+=.039*v*v*sin(5.*u+.8)
 	return Vector3(x,-.034-v*(h-.034)+notch,z)
 
 static func _pattern(job:int,ultra:bool)->ArrayMesh:
@@ -231,6 +235,8 @@ func update(a,dt:float,mount_speed:=0.,riding:=false,helm:=0.,saddle_blend:=-1.)
 	var roll:float=sin(PI*a._progress) if a._state=="dodge" else 0.
 	var hit:float=clampf(a._recoil*4.,0.,1.)*a._hit_side
 	var lift:float=.47*pace+.47*roll+.15*strike+.07*absf(sway)+.11*a._pitch
+	if a._job==0 and a._state=="block":
+		lift+=.175*smoothstep(.0,.18,a._progress)*(1.-smoothstep(.48,.97,a._progress))
 	if a._seated:lift=.47+.2*clampf(mount_speed,0.,1.)
 	var drag:float=-turn*.34+strike*(a._progress-.5)*.8+hit*.21+sway*.074
 	# Steering, not the stale yaw from the last footfall, drives the

@@ -6,7 +6,7 @@ func _cape(kind:String):
 	_use("chest")
 	for s:float in S:
 		if kind=="hero":
-			_pelt(s)
+			_pauldron34(s)
 		else:
 			_stole(s,kind=="mage")
 	if kind=="hero":
@@ -14,37 +14,38 @@ func _cape(kind:String):
 		_wings()
 		_use("head")
 		for s:float in S:
-			# The swept vanes sit to either side of the old helmet comb.
-			for i in 5:
-				var p:=Vector3(s*(98+5*i),132+15*i,81-15*i)
-				var q:=Vector3(s*(176+8*i),161+24*i,42-25*i)
-				var r:=Vector3(s*(186+5*i),192+43*i,-103-21*i)
-				tube(p,q,r,24.,1.,IRON if i%2 else TRIM24,METAL24,7,.43)
+			# Reinforced temples follow the helmet instead of a fan of spikes.
+			tube(Vector3(117*s,111,85),Vector3(184*s,189,34),Vector3(145*s,249,-158),26.,6.,Color("83909c"),METAL24,10,.64)
+			tube(Vector3(125*s,123,76),Vector3(192*s,194,44),Vector3(149*s,254,-150),8.,2.,Color("baa279"),METAL24,9,.56)
 
-func _pelt(s:float):
-	# A mantle of overlapping locks. Outer tips pick up the sky, while
-	# roots sink under the next row. Vary length and direction by strand.
-	var ash:=Color("59433c")
-	var wheat:=Color("e7d3ae")
-	var n:=15 if fine else 10
-	for row in 2:
-		for i in n:
-			var u:=(i+.33*row)/(n-1.)
-			var phi:=lerpf(1.34,-1.16,u)
-			var radial:=Vector3(.34*s,.78*cos(phi),sin(phi))
-			var origin:=Vector3(s*(178+97*row),89+151*cos(phi),176*sin(phi))
-			var tip:=origin+Vector3(s*(121+34*cos(17.*i)),28-67*row+46*cos(9.*i),54*sin(phi))+radial*68.
-			var ridge:=origin+Vector3(76*s,101-45*row,0)+radial*99.
-			var shade:=ash.lerp(wheat,clampf(.57+.21*sin(i*7.7+row)+.16*cos(phi)-.14*row,.12,.98))
-			tube(origin,ridge,tip,54.,1.4,shade,HAIR,5,.6)
-			if fine and i%3==0:
-				tube(origin+Y*28,ridge+radial*15.,tip+Vector3(-8*s,9,0),17.,.8,shade.lightened(.14),HAIR,4,.45)
+func _pauldron34(s:float):
+	# A raised stop at the neck, two overlapping steel lames and a
+	# leather lining. The shield side carries the heavier plate.
+	var high:=s>0.
+	var cap:=Vector3(s*(294 if high else 286),115+int(high)*26,0)
+	var bronze:=Color("ad8559")
+	var blued:=Color("48586a")
+	var n:=22 if fine else 16
+	lathe(cap,[Vector4(-98,143,173,0),Vector4(-84,187,211,0),Vector4(-42,188,220,0),Vector4(4,148,185,0)],Color("57382c"),SUEDE,n)
+	lathe(cap,[Vector4(-81,173,195,0),Vector4(-74,195,230,0),Vector4(-66,195,231,0),Vector4(-21,184,218,0),Vector4(18,162,200,0)],blued,METAL24,n)
+	lathe(cap,[Vector4(-33,153,176,0),Vector4(-26,203,243,0),Vector4(-10,204,245,0),
+		Vector4(4,196,243,0),Vector4(62,183,225,0),Vector4(116,142,181,0),Vector4(153,81,104,0),Vector4(164,1,1,0)],Color("94a4b4"),STEEL24,n)
+	lathe(cap,[Vector4(-21,204,243,0),Vector4(-18,210,249,0),Vector4(-8,210,249,0),Vector4(-3,202,245,0)],bronze,METAL24,n)
+	for k:float in S:
+		var rim:=cap+Vector3(s*59,5,222*k)
+		tube(cap+Vector3(s*25,161,0),cap+Vector3(s*80,153,209*k),rim,10.,7.,Color("b1bcc5"),METAL24,8,.64)
+		for j in 3:
+			var a:=.34+j*.54
+			oval(cap+Vector3(s*192*sin(a),17,237*k*cos(a)),Vector3.ONE*11,bronze,METAL24,7)
+	# Gathered red wool folds into the clasp just above the cape.
+	tube(Vector3(s*276,203,-124),Vector3(s*185,157,-259),Vector3(0,142,-219),42.,34.,Color.WHITE,DYE,10,.68)
+	tube(Vector3(s*241,199,-145),Vector3(s*177,117,-271),Vector3(0,87,-232),32.,37.,Color("bfaa9d"),DYE,10,.61)
 	var brooch:=Vector3(s*229,89,228)
-	oval(brooch,Vector3(64,64,18),IRON,METAL24,12)
-	oval(brooch+Z*11.,Vector3(52,52,18),TRIM24,METAL24,12)
-	oval(brooch+Z*24.,Vector3(41,41,12),SHADOW,SUEDE,11)
-	oval(brooch+Z*31.,Vector3(24,30,15),Color.WHITE,DYE,10)
-	tube(brooch,Vector3(118*s,-11,284),Vector3(55*s,28,234),9.,6.,BRASS,METAL24,12)
+	oval(brooch,Vector3(52,52,18),IRON,METAL24,12)
+	oval(brooch+Z*11.,Vector3(45,45,18),bronze,METAL24,12)
+	oval(brooch+Z*24.,Vector3(33,33,12),SHADOW,SUEDE,11)
+	oval(brooch+Z*31.,Vector3(20,25,15),Color.WHITE,DYE,10)
+	tube(brooch,Vector3(118*s,-11,284),Vector3(55*s,28,234),9.,6.,bronze,METAL24,12)
 
 # The throat, shoulder and elbow move on different joints. Keep the
 # standing collar entirely behind the jaw, even at maximum head turn.
@@ -187,5 +188,5 @@ func _wings():
 			var bend:=p+Vector3(21-48*j,s*(157-9*j),31)
 			var tip:=p+Vector3(179-64*j,s*(214-13*j),-44)
 			tube(root_pos,bend,tip,34.,1.,IRON if j%2 else Color.WHITE,METAL24 if j%2 else STEEL24,9,.42)
-			tube(root_pos+Z*17,bend+Z*18,tip,6.,2.,TRIM24,METAL24,10)
+			tube(root_pos+Z*17,bend+Z*18,tip,6.,2.,Color("9e805a"),METAL24,10)
 		tube(p+Vector3(8,49*s,8),p+Vector3(-92,74*s,37),p+Vector3(-275,0,-68),17.,2.,BRASS,METAL24,12)

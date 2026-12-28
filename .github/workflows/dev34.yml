@@ -1,0 +1,244 @@
+name: Эхо Друмира · 0.34 DEV1 · Переправа
+on:
+  push:
+    branches: [feature/drumir-0.34]
+    paths:
+      - 'drumir-src/**'
+      - '.github/checks/tts23.py'
+      - '.github/checks/android34.sh'
+      - '.github/checks/lighting/film34.gd'
+      - '.github/tests/drumir/*34.gd'
+      - '.github/checks/wander28/web.py'
+      - '.github/tests/drumir/web.py'
+      - '.github/workflows/dev34.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: dev34-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /drumir-src/
+            /.github/tests/drumir/
+            /.github/checks/
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Установить Godot 4.8 и шаблоны экспорта
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release=https://github.com/godotengine/godot/releases/download/4.8-stable
+          for file in Godot_v4.8-stable_linux.x86_64.zip Godot_v4.8-stable_export_templates.tpz; do
+            curl --fail --silent --show-error --location --retry 3 "$release/$file" -o "$file"
+          done
+          sha512sum --check <<'CHECKSUMS'
+          3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  Godot_v4.8-stable_linux.x86_64.zip
+          1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  Godot_v4.8-stable_export_templates.tpz
+          CHECKSUMS
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/data" >> "$GITHUB_ENV"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/config" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/cache" >> "$GITHUB_ENV"
+          templates="$RUNNER_TEMP/data/godot/export_templates/4.8.stable"
+          mkdir -p "$templates"
+          unzip -qj Godot_v4.8-stable_export_templates.tpz templates/version.txt \
+            'templates/android_*.apk' -d "$templates"
+
+      - name: Настроить Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$ANDROID_HOME/build-tools/36.1.0/apksigner" || ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0'
+          fi
+          echo "$ANDROID_HOME/build-tools/36.1.0" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/config/godot"
+          cat > "$RUNNER_TEMP/config/godot/editor_settings-4.8.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          SETTINGS
+
+      - name: Проверить и собрать отдельное приложение для испытаний
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          version=0.34.0-dev1
+          sed -i 's/^package\/signed=true/package\/signed=false/' drumir-src/export_presets.cfg
+          godot --headless --path drumir-src --export-release Android "$RUNNER_TEMP/base.apk" > "$RUNNER_TEMP/android.log"
+          python3 .github/checks/tts23.py "$RUNNER_TEMP/base.apk" "$RUNNER_TEMP/voice.apk" "$version"
+          cd "$RUNNER_TEMP"
+          zipalign -f -P 16 4 voice.apk aligned.apk
+          export CI_PASS="$(openssl rand -hex 21)"
+          echo "::add-mask::$CI_PASS"
+          trap 'rm -f test.p12' EXIT
+          keytool -genkeypair -alias dev1 -keystore test.p12 -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Drumir DEV1 test only" -storepass:env CI_PASS -keypass:env CI_PASS
+          apk=Drumir-0.34-DEV1.apk
+          apksigner sign --ks test.p12 --ks-pass env:CI_PASS --ks-key-alias dev1 --out "$apk" aligned.apk
+          apksigner verify --verbose --print-certs "$apk"
+          zipalign -c -P 16 4 "$apk"
+          aapt2 dump badging "$apk" > badging
+          grep -F "name='io.github.emptyfoxs.drumir.dev1' versionCode='42' versionName='$version'" badging
+          grep -E "native-code: .*arm64-v8a.*x86_64" badging
+          if grep -F 'android.permission.INTERNET' badging; then exit 1; fi
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Apk34
+          compression-level: 0
+          path: ${{ runner.temp }}/Drumir-0.34-DEV1.apk
+          if-no-files-found: error
+          retention-days: 7
+      - run: sudo chown "$(id -un)" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          ram-size: 4096M
+          # Keep the web test aspect ratio and avoid stalling the software GPU.
+          # A wm override alone still leaves the Pixel 6 compositor at 1080x2400.
+          cores: 4
+          pre-emulator-launch-script: |
+            sed -i '/^hw.lcd.width[ ]*=/d; /^hw.lcd.height[ ]*=/d; /^hw.lcd.density[ ]*=/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
+            printf 'hw.lcd.width=360\nhw.lcd.height=640\nhw.lcd.density=140\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
+          emulator-options: -no-window -skin 360x640 -gpu swangle -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: bash .github/checks/android34.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Android34
+          path: smoke/
+          retention-days: 2
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GODOT_SILENCE_ROOT_WARNING: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/checks/lighting
+            .github/tests/drumir
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 96c5961c2ddf63ac04afb773b8df1435e5eb5ef8
+          path: previous
+          sparse-checkout: drumir-src
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: У ворот и на переправе в 0.33 и DEV1
+        shell: bash
+        run: |
+          set -euo pipefail
+          for take in previous current; do
+            scene=drumir-src
+            if [ "$take" = previous ]; then scene=previous/drumir-src; fi
+            export XDG_DATA_HOME="$RUNNER_TEMP/player-$take"
+            export SHOTS33="$RUNNER_TEMP/gates33/$take"
+            mkdir -p "$SHOTS33" "$XDG_DATA_HOME"
+            git -C "$scene" rev-parse HEAD > "$SHOTS33/revision.txt"
+            godot --headless --path "$scene" --import > "$RUNNER_TEMP/import.log" 2>&1
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
+            xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/gates33.gd" 2>&1 | tee "$SHOTS33/metrics.txt"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOTS33/metrics.txt"; then exit 1; fi
+          done
+          cd "$RUNNER_TEMP/gates33"
+          for take in previous current; do
+            grep -E '^PAIR33 (.*-cape|.*-front|gate|retro|bridge|bank|parry|answer) ' "$take/metrics.txt" > "$take/fixed"
+          done
+          test "$(wc -l < previous/fixed)" = 12
+          diff -u previous/fixed current/fixed
+          test -s current/pipe.webp
+          test -s current/close.webp
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Gates34
+          path: ${{ runner.temp }}/gates33
+          if-no-files-found: error
+          retention-days: 7
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GODOT_SILENCE_ROOT_WARNING: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/checks/lighting
+            .github/tests/drumir
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Проверки и запись игровой сцены
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
+          mkdir -p "$RUNNER_TEMP/film" "$RUNNER_TEMP/proof"
+          export FILM34="$RUNNER_TEMP/film"
+          for test in bridge28 surface33 terrain24 counter33 mill34 preview34; do
+            log="$RUNNER_TEMP/proof/$test.log"
+            godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
+          done
+          xvfb-run -a -s '-screen 0 1280x720x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --disable-vsync --fixed-fps 60 --path drumir-src --script "$PWD/.github/checks/lighting/film34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/film.log"
+          grep -F 'FILM34 OK' "$RUNNER_TEMP/proof/film.log"
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/proof/film.log"; then exit 1; fi
+          test "$(find "$FILM34" -name '*.jpg' | wc -l)" = 315
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Film34
+          path: |
+            ${{ runner.temp }}/film
+            ${{ runner.temp }}/proof
+          retention-days: 5

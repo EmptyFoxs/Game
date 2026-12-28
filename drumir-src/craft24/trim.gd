@@ -232,20 +232,8 @@ func crossing():
 				rod(v+Z*.068,v*Vector3(1,0,1),.117,vary(BEAM),WOOD,7)
 				rod(v+X*.116*side,v+X*.173*side,.055,BRASS,METAL,8)
 		stem(arc,radii,BEAM,WOOD,9)
-		for j in 7:
-			var z:=(j-3)*1.87
-			var h:=1.4 if j%3==0 else 1.24
-			for y:float in [.097,h-.205]:
-				band(x,z,y,.17,.067,BRONZE,METAL,12)
-			if j%3==0:
-				band(x,z,h-.058,.139,.084,VERDIGRIS,METAL,14)
-				stone(Vector3(x,h+.032,z),Vector3(.101,.117,.101),BRASS,METAL,9,.0)
-			if rich and j!=6:
-				for i in 4:
-					var t:=.15+i*.225
-					var p:=Vector3(x,.773-.211*sin(PI*t),z+1.87*t)
-					var w:=Z*.126
-					face([p+w,p-w,p-U*.263],TEAL if i%2 else CRIMSON,CLOTH)
+		# Posts and rope ferrules are built together by Footbridge.
+		# Keep this overlay clear of their variable-height timber caps.
 		for edge:float in S:
 			for j in (23 if rich else 13):
 				var r:=rng.randf_range(.278,.839)
@@ -272,29 +260,65 @@ func crossing():
 			band(foot.x,foot.z,-2.45,.289,.694,vary(STONE_GREY),STONE,12)
 			band(foot.x,foot.z,-1.82,.294,.1,BRONZE,METAL,12)
 	rod(AXLE-Z*.88,AXLE+Z*.88,.153,BEAM,WOOD,14)
-	rod(AXLE+Z*.558,AXLE+Z*.91,.178,BRASS,METAL,14)
-	stone(AXLE+Z*.91,Vector3(.183,.18,.039),BRASS,METAL,12,.0)
+	rod(AXLE+Z*.558,AXLE+Z*.91,.178,IRON,METAL,14)
+	stone(AXLE+Z*.91,Vector3(.183,.18,.039),IRON,METAL,12,.0)
+
+static func paddles(detail:int)->int:
+	return 24 if detail>2 else 16
 
 func wheel(detail:int)->Mesh:
 	rich=detail>2
 	rng.seed=8811
-	var n:=32 if rich else 20
-	for side:float in S:
-		var z:=side*.339
-		for j in n:
-			var a:=j*TAU/n
-			var b:=(j+1)*TAU/n
-			var p:=Vector3(cos(a),sin(a),0)
-			var q:=Vector3(cos(b),sin(b),0)
-			var old:=frame
-			frame=Transform3D(Basis(Z,a),p*RADIUS)
-			if side>0.:
-				ashlar(Vector3.ZERO,Vector3(.17,.05,.419),.018,vary(OAK),WOOD)
+	var n:=paddles(detail)
+	var oak:=Color("796149")
+	var iron:=Color("645d52")
+	for j in n:
+		var a:=j*TAU/n
+		var b:=(j+1)*TAU/n
+		var p:=Vector3(cos(a),sin(a),0)
+		var q:=Vector3(cos(b),sin(b),0)
+		var old:=frame
+		frame=Transform3D(Basis(Z,a),p*RADIUS)
+		# The crossboard passes through the side cheeks. A narrow
+		# weather bevel catches daylight on the lip of each bucket.
+		ashlar(Vector3.ZERO,Vector3(.208,.055,.447),.015,vary(oak,.78,1.26),WOOD)
+		frame=old
+		for side:float in S:
+			var z:=side*.339
+			# Segmented timber felloe with iron tyre on both cheeks.
+			var center:=a+PI/n
+			var axis:=Vector3(cos(center),sin(center),0.)
+			frame=Transform3D(Basis(Z,center),axis*1.573+Z*z)
+			ashlar(Vector3.ZERO,Vector3(.117,1.67*sin(PI/n),.087),.014,vary(oak,.69,.97),WOOD)
 			frame=old
-			for r:float in [1.534,1.689]:
-				rod(p*r+Z*z,q*r+Z*z,.092,BEAM,WOOD,7)
+			rod(p*1.662+Z*(z+side*.074),q*1.662+Z*(z+side*.074),.036,iron,METAL,5)
 			if j%2==0:
-				rod(p*.136+Z*z,p*1.701+Z*z,.064,vary(OAK),WOOD,7,.083)
-				if rich:rod(p*1.6+Z*z,p*1.6+Z*z*1.35,.047,BRASS,METAL,7)
-			rod(p*.314+Z*z,q*.314+Z*z,.074,BRONZE,METAL,6)
+				frame=Transform3D(Basis(Z,a),p*.936+Z*z)
+				ashlar(Vector3.ZERO,Vector3(.76,.086,.061),.018,vary(oak),WOOD)
+				frame=old
+				if rich:rod(p*1.57+Z*(side*.417),p*1.57+Z*(side*.458),.036,iron,METAL,6)
+			rod(p*.31+Z*z,q*.31+Z*z,.075,iron,METAL,6)
+	rod(-Z*.431,Z*.431,.286,oak,WOOD,16)
+	return finish()
+
+# One indexed strip batch for all lips, no particle simulation or extra lights.
+# Duplicates at each source point open out in the vertex shader as water falls.
+func runoff(detail:int)->Mesh:
+	rng.seed=1786
+	var count:=paddles(detail)
+	var jets:=9 if detail==3 else 5
+	var steps:=7 if detail==3 else 4
+	for j in count:
+		var angle:=j*TAU/count
+		var radial:=Vector3(cos(angle),sin(angle),0.)
+		for i in jets:
+			var start_at:=_vert.size()
+			var z:=((i+.5)/jets-.5)*.84+rng.randf_range(-.022,.022)
+			var lip:=radial*(RADIUS+.2)+Z*z+Z.cross(radial)*.042
+			var tint:=Color(rng.randf(),rng.randf(),.72)
+			for k in steps+1:
+				var base:=start_at+2*k
+				for edge in 2:
+					vertex(lip,U,tint,Vector2(edge,k/float(steps)))
+				if k:_idx.append_array(PackedInt32Array([base-2,base-1,base,base,base-1,base+1]))
 	return finish()

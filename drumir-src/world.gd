@@ -973,6 +973,7 @@ func note(msg:String,duration:=2.1):
 
 func next_stage():
 	if stage>=3:return
+	if stage==1:bridge28.stop()
 	stage+=1
 	reset_combat()
 	checkpoint=stage
@@ -999,6 +1000,7 @@ func next_stage():
 	arrows.clear()
 	deploy_group()
 	if stage==1:
+		if abbey.visible:bridge28.start_bridge(self)
 		note("Старая ель пройдена   ·   На тропе новый отряд",3.0)
 	elif stage==2:
 		sound.play("signal")
@@ -1614,7 +1616,10 @@ func parry(source=null):
 	sound.play("parry")
 	var p:=xz(hero.position)
 	ring(p,2.1,Color("a2f9ff"),.42)
-	sparks(p,Color("fcffbf"))
+	if source is Dictionary and source.get("kind")=="knight" and is_instance_valid(source.get("node")) and hero._job==0 and detail_quality()>0:
+		var hit:Vector3=hero.bind_guard34(source.node)
+		effects.append({"type":"clash34","p":xz(hit),"at":hit,"life":.32,"max":.32,"color":Color("ffbb50")})
+	else:sparks(p,Color("fcffbf"))
 	shake=.12
 	impact_time=.065
 	floating.append({"p":p,"text":"Парирование","life":.72,"color":Color("adffff")})

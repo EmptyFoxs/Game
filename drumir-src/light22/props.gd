@@ -9,12 +9,18 @@ var surfaces:={}
 var finish:ShaderMaterial
 var streets:MeshInstance3D
 var _grade33:=1
+var _canopy_level:=0
+
+func shadows34(level:int):
+	_canopy_level=level
+	if finish:finish.set_shader_parameter("canopy_level",level)
 
 func _mesh(key:String)->ArrayMesh:
 	if not surfaces.has(key):
 		if not finish:
 			finish=ShaderMaterial.new()
 			finish.shader=preload("res://light22/props.gdshader")
+			finish.set_shader_parameter("canopy_level",_canopy_level)
 			finish.set_shader_parameter("grade33",_grade33)
 			finish.set_shader_parameter("board",preload("res://abbey/wild/weathered_planks_diff.webp"))
 			finish.set_shader_parameter("fibers",preload("res://abbey/wild/weathered_planks_nor_gl.webp"))
@@ -60,6 +66,7 @@ func apply(g,enabled:bool):
 	if is_instance_valid(g.abbey) and g.abbey.visible:
 		for key in ["BridgeBoards","Footbridge"]:
 			_swap(g.abbey.get_node_or_null("GnollHill/"+key),key)
+		if finish:finish.set_shader_parameter("canopy",g.abbey.cloud)
 	for item in g.elements.props.items:
 		if item.kind in ["oil","water"]:_swap(item.node,item.kind)
 	if changed.size()>24:

@@ -133,6 +133,11 @@ static func pose28(a,state:String,phase:float):
 		snarl=smoothstep(.12,.56,a._progress)*(1.-smoothstep(.66,.93,a._progress))
 	var gap:=.061+.018*sin(time*3.2)+.036*pace+(.52 if a._kind=="boss" else .33)*snarl+.17*flinch
 	var flatten:=.72*snarl+.38*flinch+.075*pace
+	if a._kind=="knight" and a._rebound_time34>0.:
+		# Pin both ears and bare the teeth briefly at steel contact.
+		var shock:=smoothstep(.0,.16,a._rebound_time34)
+		flatten+=.47*shock
+		gap+=.22*shock
 	var twitch:=.17*sin(time*15.)*smoothstep(.83,1.,cos(time*1.72))
 	if state=="dead":
 		gap=.12
@@ -236,8 +241,12 @@ func _crest28(leader:bool,hunt:bool):
 		var u:=float(j)/(6. if fine else 4.)
 		var p:=Vector3(0,272-u*u*180,89-213*u)
 		var rise:=(169. if hunt else 201.)+88.*float(leader)
+		if not hunt and not leader:
+			rise+=37.*sin(u*PI)-13.*cos(j*1.7)
 		var top:=p+Vector3(17.*sin(j),rise,-121.-100.*float(hunt))
 		var tail:=p+Vector3(29.*sin(2*j),rise*.66-u*176,-205.-119.*float(hunt))
+		if not hunt and not leader:
+			tail+=Vector3(22.*sin(j),29.*u,-95.-22.*cos(j))
 		tube(p,top,tail,74.,1.5,crown.lightened(.025*(j%3)),HAIR,9,.84)
 	for s:float in S:
 		var brow:=Vector3(s*132,178,116)
@@ -251,14 +260,15 @@ func _crest28(leader:bool,hunt:bool):
 		elif hunt:
 			tube(brow,Vector3(183*s,276,150),Vector3(136*s,285,-95),24.,8.,Color("287c81"),WEAVE,7)
 		else:
-			tube(Vector3(0,221,218),Vector3(133*s,282,219),Vector3(180*s,198,79),21.,28.,BELT,SUEDE,8)
+			tube(Vector3(0,221,218),Vector3(133*s,282,219),Vector3(180*s,198,79),24.,28.,Color("513328"),SUEDE,8)
+			tube(Vector3(8*s,193,241),Vector3(85*s,241,269),Vector3(172*s,232,140),14.,24.,Color("68727a"),METAL24,7,.64)
 	_save_form(first)
 	if not hunt:
 		# Miner lamp vs. the warden's enamel eye.
 		var p:=Vector3(0,252,226)
 		oval(p,Vector3(61,62,28),IRON,METAL24,17)
-		oval(p+Z*15,Vector3(48,48,28),BRASS,METAL24,16)
-		oval(p+Z*32,Vector3(34,34,21),Color("9d221c") if leader else Color("fde49e"),EYE,14)
+		oval(p+Z*15,Vector3(48,48,28),BRASS if leader else Color("896549"),METAL24,16)
+		oval(p+Z*32,Vector3(34,34,21),Color("9d221c") if leader else Color("d48d44"),EYE,14)
 		if fine:
 			for i in 6:
 				var a:=i*TAU/6.
@@ -275,8 +285,10 @@ func _shoulder28(s:float,leader:bool,hunt:bool):
 	_use("chest")
 	var bare:=hunt and s>0.
 	var first:=index.size()
+	var knight34:=not hunt and not leader
 	var plate:=Color("3a4955") if not leader else Color("4e282b")
-	var sash:=Color("247575") if hunt else (Color("971e21") if leader else Color("9d522c"))
+	if knight34:plate=Color("4a5056")
+	var sash:=Color("247575") if hunt else (Color("971e21") if leader else Color("783627"))
 	var width:=(382. if leader else (258. if hunt else 311.))
 	var joint28:=Vector3(width*s,119,20)
 	var furrow:=Vector3(s*125,134,168)
@@ -286,7 +298,19 @@ func _shoulder28(s:float,leader:bool,hunt:bool):
 	# Collar and leather mantle around the original chest.
 	tube(furrow,Vector3(s*193,80,265),Vector3(0,20,263),47.,29.,sash,WEAVE,9,.69)
 	tube(furrow,Vector3(s*194,51,279),Vector3(0,0,281),6.,5.,BRASS,METAL24,8)
-	if not bare:
+	if knight34:
+		# One raised spaulder faces the hero. Cut away the sword side
+		# at the neck to expose the teeth through the swing.
+		var lift:=1. if s>0. else .71
+		lathe(joint28,[Vector4(-90,166,209,0),Vector4(-70,205,245,0),
+			Vector4(-50,206,249,0),Vector4(4,207,255,0),Vector4(89*lift,190,224,0),
+			Vector4(140*lift,158,177,-8),Vector4(175*lift,119,145,-15),Vector4(191*lift,74,98,-16),
+			Vector4(196*lift,1,1,-17)],plate,METAL24,22)
+		lathe(joint28,[Vector4(-80,187,223,0),Vector4(-69,212,256,0),
+			Vector4(-49,212,256,0),Vector4(-38,205,248,0)],Color("634232"),SUEDE,22)
+		lathe(joint28,[Vector4(-42,206,250,0),Vector4(-35,211,255,0),
+			Vector4(-26,206,251,0)],Color("997753"),METAL24,18)
+	elif not bare:
 		lathe(joint28,[Vector4(-90,165,208,0),Vector4(-68,204,246,0),
 			Vector4(-53,206,249,0),Vector4(22,204,255,0),Vector4(115,184,233,0),
 			Vector4(186,159,189,0),Vector4(225,136,157,0),Vector4(252,98,105,0),
@@ -297,19 +321,19 @@ func _shoulder28(s:float,leader:bool,hunt:bool):
 	if not bare:
 		for j in (7 if fine else 4):
 			var u:=j/(6. if fine else 3.)
-			var p:=joint28+Vector3(161*s,89,227*u-113)
+			var p:=joint28+Vector3(161*s,45 if knight34 else 89,227*u-113)
 			tube(p,p+Vector3(86*s,19,65*u-40),p+Vector3(148*s,-180.+54*sin(u*PI),100*u-31),38.,2.,cheek.lerp(mane,.18+.31*u),HAIR,7)
 			var theta:=u*PI*.62
 			var rivet:=joint28+Vector3(s*210.*sin(theta),-60.,253.*cos(theta))
-			oval(rivet,Vector3.ONE*11,TRIM24,METAL24,8)
+			oval(rivet,Vector3.ONE*11,Color("947a5c") if knight34 else TRIM24,METAL24,8)
 	for j in (6 if fine else 3):
 		var u:=j/(5. if fine else 2.)
 		var p:=Vector3(s*(107+136*u),133,-119)
 		var m:=p+Vector3(115*s,135-12*u,-155)
 		tube(p,m,m+Vector3(s*(120+37*u),-151-j*11,-86),62.,1.,fur.lerp(mane,u*.7),HAIR,7)
 	if not bare:
-		oval(joint28+Vector3(s*43,29,253),Vector3(46,57,18),BRASS,METAL24,13)
-		oval(joint28+Vector3(s*43,29,262),Vector3(32,42,19),sash,EYE,13)
+		oval(joint28+Vector3(s*43,29,243 if knight34 else 253),Vector3(46,57,18),Color("aa8760") if knight34 else BRASS,METAL24,13)
+		oval(joint28+Vector3(s*43,29,252 if knight34 else 262),Vector3(32,42,19),sash,SUEDE if knight34 else EYE,13)
 
 func knight(source:Skin,kind:String,race:int,ultra:bool):
 	skin=source
@@ -317,9 +341,9 @@ func knight(source:Skin,kind:String,race:int,ultra:bool):
 	seed24=race
 	var hunt:=kind=="archer"
 	var leader:=kind=="boss"
-	fur=Color("607f82") if hunt else (Color("b56a42") if leader else Color("b97644"))
-	cheek=Color("d4d7bf") if hunt else (Color("deb681") if leader else Color("f6cf8c"))
-	mane=Color("1b3544") if hunt else (Color("571f22") if leader else Color("432225"))
+	fur=Color("607f82") if hunt else (Color("b56a42") if leader else Color("955634"))
+	cheek=Color("d4d7bf") if hunt else (Color("deb681") if leader else Color("d7ac78"))
+	mane=Color("1b3544") if hunt else (Color("571f22") if leader else Color("332325"))
 	_face28(leader,hunt)
 	_crest28(leader,hunt)
 	for s:float in S:

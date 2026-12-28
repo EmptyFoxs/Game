@@ -5,6 +5,8 @@ uniform sampler2D fibers : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D granite : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D grit : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform int grade33=1;
+uniform int canopy_level=0;
+uniform sampler2D canopy : repeat_enable, filter_linear_mipmap;
 varying vec3 pos;
 varying vec3 axis;
 
@@ -20,6 +22,7 @@ void fragment(){
 	float metal=0.;
 	float polish=.72;
 	float occlusion=1.;
+	float wet=0.;
 	vec3 light=vec3(0.);
 	vec3 bump=vec3(0.);
 	// UVs are local to the individual top faces. Keep the two wheel
@@ -36,10 +39,19 @@ void fragment(){
 			float k=floor(z);
 			wood=vec2((mod(k*7.,9.)+fract(z)*.78+.11)/9.+.055,pos.x*.309+k*.381);
 			float edge=smoothstep(1.85,3.62,abs(pos.x));
-			float wear=1.-smoothstep(.15,1.09,abs(abs(pos.x)-.96));
-			occlusion=1.-edge*.39;
-			col*=mix(vec3(1.),vec3(.72,.85,.78),edge)*(1.+wear*.115);
-			polish=.71-wear*.23;
+			float wear=1.-smoothstep(.095,.82,abs(abs(pos.x)-.96));
+			// Water collects beneath the curb, especially at the joints.
+			wet=edge*smoothstep(.35,1.,edge+.19*face.y);
+			occlusion=1.-edge*.27;
+			col*=mix(vec3(1.),vec3(.66,.79,.74),wet)*(1.+wear*.085);
+			polish=.81-wear*.15-wet*.23;
+		}else if(role<.08){
+			// Hewn piles are milled vertically. Bind their wet line to
+			// the river below deck. Their sawn caps use the horizontal cut.
+			wood=n.y>.86 ? pos.xz*.52 : vec2(uv.x*.27,pos.y*.31);
+			wet=1.-smoothstep(-1.72,.24,pos.y);
+			col*=mix(vec3(1.),vec3(.57,.69,.65),wet);
+			polish=.83-wet*.29;
 		}else if(role<.15){
 			wood=vec2(uv.y*.37+.083,uv.x*.38);
 		}
@@ -47,15 +59,46 @@ void fragment(){
 		vec2 fiber=texture(fibers,wood).rg-.5;
 		col*=clamp(.18+grain*(OUTPUT_IS_SRGB?2.48:9.6),vec3(.31),vec3(1.43));
 		if(grade33>=2 && role<.05 && axis.y>.99){
+			// A continuous projected canopy over the bridge. Broad crowns keep
+			// still, while leaf-scale gaps drift a few centimetres in the wind.
+			if(canopy_level>0){
+				vec2 p=pos.xz;
+				vec2 sway=vec2(sin(TIME*1.13+dot(p,vec2(.76,.87))),cos(TIME*.71+p.y))*.046;
+				vec2 u=mat2(vec2(.81,-.59),vec2(.59,.81))*p;
+				float crown=texture(canopy,u*vec2(.067,.135)+.42).r;
+				float leaves=texture(canopy,(p+sway)*.395).r;
+				float gap=crown*.56+leaves*.44;
+				if(canopy_level==2 && grade33>=3){
+					gap=mix(gap,texture(canopy,(u+sway)*.819).r,.21);
+				}
+				// The long opening between the trees follows the traffic lane.
+				float lane=1.-smoothstep(.45,3.8,abs(p.x+.53*sin(p.y*.82)));
+				float beam=smoothstep(.435,.579,gap+.102*lane-.039);
+				vec3 shade=mix(vec3(.41,.478,.56),vec3(1.16,1.08,.98),beam);
+				col*=mix(vec3(1.),shade,canopy_level==2?1.:.64);
+				polish+=.052*(1.-beam);
+			}
 			float rim=1.-smoothstep(.827-aa,1.+aa,face.y+fiber.y*.33);
-			float split=1.-smoothstep(.01,.22+aa,abs(UV.y+fiber.x*.36-.23));
-			float crack=split*smoothstep(.57,.98,face.x+.08*fiber.y);
+			// Stagger shrinkage cracks along the grain at each butt joint.
+			float seed=fract(floor(pos.z*(42./12.72)+21.)*.618);
+			float split=1.-smoothstep(.006,.065+aa,abs(UV.y+fiber.x*.51-.93*seed+.43));
+			float crack=split*smoothstep(.45,.97,face.x+.08*fiber.y);
+			float joint=smoothstep(.92-aa,1.+aa,face.x+fiber.y*.09);
+			occlusion*=1.-.41*close*joint;
 			// Old cart tracks have polished out the high fibres. Darker
 			// uncompressed oak remains at the edges and by the uprights.
 			float rut=1.-smoothstep(.038,.174,abs(abs(pos.x)-.96+fiber.x*.11));
 			col*=mix(vec3(.83,.78,.70),vec3(1.,.98,.93),rim)*(1.-.41*close*crack);
-			polish=mix(.78, .48, .62*rut+.38*rim);
-			fiber*=1.24-.63*rut;
+			polish=mix(.86,.61,.62*rut+.38*rim)-wet*.25;
+			fiber*=1.19-.53*rut;
+			if(grade33>=3){
+				// Wide mottling from a second cut across the same atlas.
+				// Only the deck samples it. Avoid tiny specular highlights.
+				float streak=texture(board,wood*vec2(.57,.33)+vec2(.73,.18)).r;
+				float ash=clamp(streak*(OUTPUT_IS_SRGB?2.91:10.4),.52,1.38);
+				col*=mix(.91,1.035,ash);
+				polish=clamp(polish+.13*(1.-ash),.47,.93);
+			}
 		}
 		bump=role<.05 ? vec3(fiber.y,0.,fiber.x)*1.05 : vec3(fiber.x,fiber.y,fiber.x)*.47;
 	}else if(role<.46){
@@ -63,6 +106,10 @@ void fragment(){
 		col*=.77+patina*.92;
 		polish=.31+patina*.18;
 		metal=role<.36?.75:.59;
+		if(role<.28){
+			polish=.58+.21*patina;
+			metal=.52;
+		}
 	}else if(role<.55){
 		float strand=sin((pos.z+pos.y+pos.x*.37)*152.);
 		col*=.94+.13*strand;

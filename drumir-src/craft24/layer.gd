@@ -7,6 +7,7 @@ const Street=preload("res://districts/paving.gdshader")
 
 var models:={}
 var watermill:ShaderMaterial
+var _river:ShaderMaterial
 
 func _model(key:String,where:String,g,detail:int)->Mesh:
 	if not models.has(key):
@@ -40,7 +41,9 @@ func _layer(owner:Node3D,where:String,surface:ShaderMaterial,g,detail:int,key:St
 		var id:="mill%d"%detail
 		if not models.has(id):models[id]=Carver.new().wheel(detail)
 		wheel.mesh=models[id]
-		wheel.material_override=surface
+		var spray:="spray%d"%detail
+		if not models.has(spray):models[spray]=Carver.new().runoff(detail)
+		wheel.configure(_river,models[spray],Carver.paddles(detail))
 		wheel.visibility_range_end=node.visibility_range_end
 
 func apply(g,detail:int):
@@ -70,6 +73,7 @@ func apply(g,detail:int):
 			var node=g.abbey.find_child(label,true,false)
 			if node is MeshInstance3D and node.material_override is ShaderMaterial:
 				node.material_override.set_shader_parameter("craft24",detail)
+				if label=="River":_river=node.material_override
 		if not watermill:
 			watermill=preload("res://wild/places.gd").new()._material
 			watermill.set_shader_parameter("focus",Vector2(131,155))

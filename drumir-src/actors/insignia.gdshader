@@ -7,6 +7,7 @@ uniform vec3 gilt : source_color = vec3(.99,.735,.365);
 uniform vec3 steel : source_color = vec3(.67,.72,.8);
 uniform vec3 cloth : source_color = vec3(.69,.134,.18);
 uniform vec3 stone : source_color = vec3(.991,.544,.112);
+uniform bool campaign34=false;
 uniform float charge = 0.;
 varying vec3 tint;
 varying vec2 finish;
@@ -72,10 +73,15 @@ void fragment(){
         gloss=.49;
         metal=.41;
     }
+    if(campaign34){
+        if(slot<.5) color=mix(color,vec3(.32,.23,.15),.53);
+        if(slot>2.5 && slot<3.5) light*=.58;
+        gloss+=.07*metal;
+    }
     color*=value;
     ALBEDO=color;
-    EMISSION=light*value+color*(.064+rim*.17)*metal;
-    RIM=.31*metal;
+    EMISSION=light*value+color*(.064+rim*.17)*metal*(campaign34?.39:1.);
+    RIM=(campaign34?.17:.31)*metal;
     RIM_TINT=.38;
     ROUGHNESS=gloss;
     METALLIC=metal;

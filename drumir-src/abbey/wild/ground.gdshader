@@ -39,6 +39,18 @@ void fragment(){
 		float drift=smoothstep(.41,.69,mid-.39*noise)*wet;
 		earth=mix(earth,earth*vec3(.62,.93,.81),drift);
 		if(craft24==3)earth*=.879+.214*texture(patch,p*1.94).r;
+		// Narrow warm trail in cool leaf mould. Keep the two original wheel
+		// tracks and the full slope of the walkable terrace.
+		float bank=(1.-smoothstep(8.,14.,abs(p.x)))*(1.-smoothstep(2.,9.,abs(p.y+8.)));
+		float tread=1.-smoothstep(.98,2.6,UV.x+.43*(mid-.5)+noise*1.7);
+		float opening=smoothstep(.4,.62,mid*.42+grit*.43+.15*macro+.075*tread);
+		float shade=mix(.53,.98,opening)*mix(.82,1.06,tread);
+		vec3 compost=mix(litter*vec3(.7,.82,.59),grass*vec3(.78,.87,.49),smoothstep(.37,.68,grit));
+		vec3 bed=mix(compost,dust*vec3(.98,.91,.86),tread);
+		bed*=1.-.19*rut*tread;
+		vec3 dapple=vec3(shade)*mix(vec3(.74,.87,1.),vec3(1.,.97,.88),opening);
+		if(!OUTPUT_IS_SRGB)dapple*=dapple;
+		earth=mix(earth,bed*dapple,bank);
 	}
 	ALBEDO = earth * canopy * (1.-.42*edge) * (1.-.94*smoothstep(1.,2.,UV.y)) * (1.-.55*wet) * mix(vec3(1.),vec3(.7,.78,.65),UV.y*.57);
 	vec3 rgb = mix(mix(texture(meadow_n,uv1).rgb,texture(path_n,uv2).rgb,trail),texture(leaves_n,uv3).rgb,fall);

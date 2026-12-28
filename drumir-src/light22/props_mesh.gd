@@ -9,9 +9,12 @@ const BLACK=Color("373b424c")
 const BRONZE=Color("c4834266")
 const BRASS=Color("efb56766")
 const CORD=Color("d1ae7880")
-const HEMP=Color("bb824b80")
 const OAK=Color("ac795033")
 const BEAM=Color("89543819")
+# Keep these bridge-only selectors apart from the market and cask colours.
+const WROUGHT=Color("39373745")
+const PILE=Color("735f4e12")
+const TWINE=Color("997a5480")
 const STONE=Color("92929299")
 const PAVE=Color("a29d9399")
 const SLATE=Color("54677299")
@@ -70,9 +73,9 @@ func _peg(p:Vector3,r:float,h:float,col:Color):
 	drum(0.,h,r,r*.73,col,6,p)
 
 func _deck():
-	# Butt joints alternate between the three longitudinal stringers.
+	# Butt joints alternate over the two inner stringers.
 	for x:float in [-3.42,-1.16,1.16,3.42]:
-		box(Vector3(x,-.398,0.),Vector3(.34,.397,12.85),BEAM)
+		box(Vector3(x,-.398,0.),Vector3(.34,.397,12.85),PILE)
 	var dz:=12.72/42.
 	for i in 42:
 		var z:float=(i-20.5)*dz
@@ -82,8 +85,10 @@ func _deck():
 		var h:=rng.randf_range(-.007,.001)
 		var cut:=rng.randf_range(.012,.019)
 		for pair:Vector2 in [Vector2(left,join-.009),Vector2(join+.009,right)]:
-			var tint:Color=Color("c7997300").darkened(rng.randf_range(.018,.211))
-			if i%12==4:tint=Color("96684800")
+			var tint:Color=Color("97877900").darkened(rng.randf_range(.027,.229))
+			# Sun-bleached grey boards alternate with recently replaced oak.
+			if (i==6 and pair.x>0.) or (i==34 and pair.x<0.):tint=Color("bc9a7400")
+			elif i%9==4:tint=Color("705f5300")
 			_slab(Vector3((pair.x+pair.y)*.5,h,z),pair.y-pair.x,dz-rng.randf_range(.006,.015),.211,cut,tint)
 			# Countersunk iron butterflies hold split planks together.
 			if i in [3,11,18,22,32,39] and ((i%2==0)==(pair.y>3.)):
@@ -94,22 +99,29 @@ func _deck():
 			for end:float in [pair.x+.119,pair.y-.119]:
 				var pin:=Vector3(end,h-.001,z+rng.randf_range(-.025,.025))
 				_peg(pin,.032,.011,BLACK)
-	# Service straps across the ends. Oxidized bronze and iron alternate.
+	# A repair patch covers a split near the south bank. Its dowels sit
+	# below the head of the old side rails, clear of the route.
+	var patch:=Vector3(1.81,.022,3.634)
+	_slab(patch,1.04,.524,.033,.011,Color("ba987019"))
+	for dx:float in [-.42,.42]:
+		for dz_pin:float in [-.17,.17]:
+			_peg(patch+Vector3(dx,-.001,dz_pin),.025,.009,PILE)
+	# Low edge beams held by black iron straps.
 	for sign_x:float in [-1.,1.]:
 		for j in 7:
 			var z:=(j-3)*1.81
 			var p:=Vector3(sign_x*3.172,.051,z)
-			_slab(p,.26,1.791,.171,.028,OAK)
+			_slab(p,.26,1.791,.171,.018,PILE.lightened(.048))
 			for off:float in [-.63,.63]:
 				var k:=p+Z*off
-				box(k,Vector3(.289,.041,.164),IRON)
-				_peg(k+Y*.019,.05,.026,BRONZE)
+				box(k,Vector3(.289,.038,.108),WROUGHT)
+				_peg(k+Y*.017,.035,.017,BLACK)
 		# Windblown amber leaves caught against the sill.
-		for i in 79:
-			var p:=Vector3(sign_x*rng.randf_range(2.43,3.),.008,rng.randf_range(-6.3,6.3))
+		for i in 32:
+			var p:=Vector3(sign_x*rng.randf_range(2.6,2.95),.008,rng.randf_range(-6.3,6.3))
 			var stem:=X.rotated(Y,rng.randf()*TAU)*rng.randf_range(.051,.118)
 			var side:=stem.cross(Y)*.42
-			var tint:Color=[Color("edab37"),Color("bc5a22"),Color("d2984d"),Color("9d7731")][i%4]
+			var tint:Color=[Color("b3752d"),Color("944020"),Color("bc8034"),Color("855620")][i%4]
 			tri(p-stem,p+stem,p+side+Y*.024,tint)
 			tri(p-stem,p-side+Y*.017,p+stem,tint.darkened(.23))
 
@@ -131,55 +143,63 @@ func _strand(path:PackedVector3Array,r:float,col:Color,ref:Vector3,n:=6):
 
 func _rope(p:Vector3,q:Vector3,r:float,sag:float):
 	var cord:=PackedVector3Array()
-	for i in 15:
-		var t:=i/14.
+	for i in 11:
+		var t:=i/10.
 		cord.append(p.lerp(q,t)-Y*(4.*sag*t*(1.-t)))
-	_strand(cord,r,HEMP,X,6)
-	var braid:=PackedVector3Array()
+	_strand(cord,r,TWINE,X,7)
 	if r<.04:return
-	for i in 43:
-		var t:=i/42.
-		var turn:=t*TAU*8.
-		braid.append(p.lerp(q,t)-Y*(4.*sag*t*(1.-t))+(X*cos(turn)+Y*sin(turn))*r*.86)
-	_strand(braid,r*.43,CORD,X,4)
+	var braid:=PackedVector3Array()
+	for i in 33:
+		var t:=i/32.
+		var turn:=t*TAU*7.
+		braid.append(p.lerp(q,t)-Y*(4.*sag*t*(1.-t))+(X*cos(turn)+Y*sin(turn))*r*.817)
+	_strand(braid,r*.39,CORD,X,4)
 
-func _knot(p:Vector3,side:float):
-	var twist:=PackedVector3Array()
-	for i in 37:
-		var t:=i/36.
-		twist.append(p+ray(t*TAU*3.25)*.204+Y*(t-.5)*.241)
-	_strand(twist,.039,CORD,Y,5)
-	var tail:=p+X*side*.205
-	_strand(PackedVector3Array([tail-Z*.118-Y*.096,tail+X*side*.079+Z*.072+Y*.117,tail+X*side*.069+Z*.112-Y*.074,tail+Z*.151-Y*.298]),.034,HEMP,Z)
+# Square timber with chamfered corners, an exposed end and a narrow
+# weather bevel. Collars share the same section so their flats sit flush.
+func _timber(p:Vector3,h:float,half:float,cut:float,tone:Color,axes:Basis):
+	var corners:=PackedVector3Array()
+	for q in 4:
+		var face:=axes*ray(q*PI*.5)
+		var along:=Y.cross(face)
+		corners.append(face*half-along*(half-cut))
+		corners.append(face*half+along*(half-cut))
+	var cap:=p+Y*h
+	var taper:=1.-minf(cut,.027)/half
+	for i in 8:
+		var a:=corners[i]
+		var b:=corners[(i+1)%8]
+		var aa:=cap+a-Y*minf(cut,.027)
+		var bb:=cap+b-Y*minf(cut,.027)
+		quad(p+a,p+b,bb,aa,tone.darkened(.048 if i%2 else 0.))
+		quad(aa,bb,cap+b*taper,cap+a*taper,tone.lightened(.058))
+		tri(cap,cap+a*taper,cap+b*taper,tone.lightened(.105))
 
 func _balustrade():
 	for side:float in [-1.,1.]:
 		var last:=Vector3.ZERO
+		var prev_eye:=Vector3.ZERO
 		for j in 7:
 			var p:=Vector3(3.61*side,0.,(j-3)*1.87)
-			var chief:=j in [0,3,6]
-			var top:=1.19 if chief else 1.04
-			drum(-2.57,top+2.57,.214,.178,OAK,12,p)
-			drum(.034,.193,.231,.218,IRON,12,p)
-			drum(.041,.032,.235,.235,BRONZE,12,p)
-			drum(.204,.036,.22,.225,BRONZE,12,p)
-			drum(.413,.095,.208,.208,BLACK,12,p)
-			drum(top-.079,.096,.206,.214,IRON,12,p)
-			drum(top+.017,.036,.224,.22,BRONZE,12,p)
-			drum(top+.053,.091,.222,.113,IRON,12,p)
-			_peg(p+Y*(top+.144),.1,.055,BRASS)
-			for i in 6:gem(p+ray(i*TAU/6.)*.214+Y*.139,.039,.083,BRASS)
-			_knot(p+Y*.837,side)
+			var top:=(1.34 if j in [0,6] else 1.18)+rng.randf_range(-.057,.069)
+			var axes:=Basis(Y,rng.randf_range(-.067,.067))
+			var eye:=p+Y*(top-.357)
+			var wood:=PILE.lightened(rng.randf_range(.018,.136))
+			_timber(p-Y*2.57,top+2.57,.173,.033,wood,axes)
+			_timber(p+Y*.136,.118,.189,.023,WROUGHT,axes)
+			_timber(eye-Y*.101,.202,.191,.025,WROUGHT,axes)
+			# Small cold-peened rivets on the inward and outward flats.
+			for sign_x:float in [-1.,1.]:
+				for off:float in [-.088,.088]:
+					var stud:=eye+axes*(X*.194*sign_x+Z*off)
+					box(stud,Vector3(.023,.037,.035),IRON.darkened(.25),axes)
 			if j:
-				_rope(last+Y*.847,p+Y*.847,.047,.172)
-				_rope(last+Y*.448,p+Y*.448,.032,.111)
-				beam(last-Y*.381,p-Y*1.77,.207,BEAM)
-				beam(p-Y*.381,last-Y*1.77,.19,BEAM)
-				# Short seizing binds the two ropes at midspan.
-				var center:=p.lerp(last,.5)
-				beam(center+Y*.325,center+Y*.701,.048,HEMP)
-				for y:float in [.338,.676]:drum(y-.063,.126,.071,.071,CORD,8,center)
+				_rope(prev_eye,eye,.054,rng.randf_range(.099,.182))
+				_rope(last+Y*.418,p+Y*.418,.035,rng.randf_range(.088,.125))
+				beam(last-Y*.381,p-Y*1.77,.207,PILE)
+				beam(p-Y*.381,last-Y*1.77,.19,PILE)
 			last=p
+			prev_eye=eye
 
 func _cask(water:bool):
 	var enamel:=Color("36d9ffb3") if water else Color("ff963ab3")
@@ -253,15 +273,15 @@ func _tower(x:float,z:float,r:float):
 		box(center+n*r*cos(PI/12.)+Y*1.53,Vector3(span+.015,.089,.133),STONE,basis)
 
 func _fishtail33(p:Vector3,s:float):
-	# A flared iron key across the grain, bound by one peened brass pin.
+	# A flared iron key across the grain, bound by one tarnished pin.
 	for d:float in [-1.,1.]:
 		var a:=p+d*Z*.102
 		var b:=p+d*Z*.017
 		var w:=X*d*.072
 		var narrow:=X*d*.031
 		quad(p-narrow,a-w,a+w,p+narrow,BLACK)
-		quad(b-narrow,a-w+Y*.002,a+w+Y*.002,b+narrow,IRON.darkened(.13 if s<0. else .03))
-	_peg(p,.023,.008,BRONZE)
+		quad(b-narrow,a-w+Y*.002,a+w+Y*.002,b+narrow,WROUGHT.lightened(.065 if s<0. else .031))
+	_peg(p,.023,.008,Color("74543966"))
 
 # A cast-iron drain at the threshold. Sunken black strip, bronze lips
 # and short grates share the street draw. Nothing is added to navigation.
