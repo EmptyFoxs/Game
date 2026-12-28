@@ -31,6 +31,7 @@ func run():
 	check(id>0 and mem.species(s,1)=="Гнол" and s.dry==0,"Remember first capture once")
 	var life:String=mem.scene(1)
 	prey("guard",12)
+	prey("guard",15)
 	check(s.sources[1]=="guard" and mem.origin[1]==id and mem.scene(1)==life,"Upgrade keeps first life")
 	prey("archer",8)
 	prey("shaman",9)
@@ -49,6 +50,7 @@ func run():
 	var f:Dictionary=g.spawn_enemy("knight",0.,5.)
 	var money:int=g.town.data.silver
 	var dust:int=s.dust
+	check(dust==2,"Two replacements fund both later recuts")
 	check(s.links[6]==1 and s.cuts[6]==1 and m.active==6,"Bear carries shield")
 	check(is_equal_approx(charge(f),104.) and is_equal_approx(g.hp,g.max_hp*.5),"Original pulse")
 	await tap("souls17:memory")
