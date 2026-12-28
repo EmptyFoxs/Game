@@ -6,9 +6,12 @@
 
 | 28 декабря 2026 года | Контрольная точка |
 |---|---|
+| Кандидат 0.29.0, Android 37 | [Код](https://github.com/EmptyFoxs/Game/commit/2cbadb790f15824bdfa26284bc1f216c57626a67), [экспорт](https://github.com/EmptyFoxs/Game/actions/runs/52201529170), [кадры](https://github.com/EmptyFoxs/Game/actions/runs/52202211677), [упаковка](https://github.com/EmptyFoxs/Game/actions/runs/52202876735) |
 | 0.28.0, Android 36 | [Исходники](https://github.com/EmptyFoxs/Game/commit/95baf678de8a22e5337176faadce2258a58e56c2), [экспорт](https://github.com/EmptyFoxs/Game/actions/runs/52193308510), [сверка APK и Web](https://github.com/EmptyFoxs/Game/actions/runs/52194360335) |
 | [Обновление](https://github.com/EmptyFoxs/Game/actions/runs/52195619727) | Последний однократный сброс при переходе 35 → 36. Для 0.29 проверить сохранение героя 36 → 37 и код DR28. |
 | [Галерея](https://github.com/EmptyFoxs/Game/actions/runs/52196120431) | Входные данные для `.github/checks/site28/gallery.py` получены из [preview28](https://github.com/EmptyFoxs/Game/actions/runs/52193308487) и [arm28](https://github.com/EmptyFoxs/Game/actions/runs/52193308558). Готовые файлы находятся в `drumir/v28`. Старые части APK 0.24 и 0.25 перемещены побайтно в `.github/archive/drumir/android`. |
+
+SHA-256 APK 0.29.0 — `78784e9c5d05c118b430fa44767e52daaee3564cfb8783d79c734f33be19a20f`. Сумма index.pck — `50ce702318c43384734454f81feeea16029f7a354e193d2006322dfd7db7a257`. В 26 частях APK повторно использованы 9, в 16 частях Web — 8. Проверь 43 файла двух версий на эмуляторе. Для 0.30 сверяй 37 → 38. Список частей пересчитай с нуля. [Пример временной ветки упаковки](https://github.com/EmptyFoxs/Game/blob/ci/drumir-029-52201529170/.github/workflows/stage29.yml).
 
 SHA-256 APK 0.28.0 — `fc11fe774545aec22ded260e6967bcf3d60bb8f98a80dee39260ad82c87bff16`. Сумма index.pck — `36b45a33f5531de26beabc349fe20cb0b5adb3a553c975a162781e7c35285803`.
 

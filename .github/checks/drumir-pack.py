@@ -226,6 +226,11 @@ def plan(old, new, code, previous, fresh, notes):
         web = replace(text(WEB), "feature/drumir-0.27", "feature/drumir-0.28")
         web = replace(web, " · 0.27 · ", " · 0.28 · ")
         changes[WEB] = replace(web, "--route 4 ", "--route 28 ")
+    if (old, new) == ("0.28.0", "0.29.0"):
+        workflow = replace(workflow, "0.29.0 · Земли неизведанного", "0.29.0 · Глубины Друмира")
+        web = replace(text(WEB), "feature/drumir-0.28", "feature/drumir-0.29")
+        web = replace(web, " · 0.28 · ", " · 0.29 · ")
+        changes[WEB] = replace(web, "Web28-route-", "Web29-route-")
     workflow = replace(workflow, "#RELEASE_NOTES#", '--notes "' + notes + '"')
     suites = single(r"^ +for suite in ([\w ]+); do$", workflow)
     names = sorted(t.stem for t in TEST.parent.glob("*.gd") if t.stem != "duration")
@@ -236,6 +241,8 @@ def plan(old, new, code, previous, fresh, notes):
     emulator = text(AVD)
     if reset28:
         emulator = replace(emulator, "feature/drumir-0.27", "feature/drumir-0.28")
+    if (old, new) == ("0.28.0", "0.29.0"):
+        emulator = replace(emulator, "feature/drumir-0.28", "feature/drumir-0.29")
     prior, actual = re.findall(CHUNKS, emulator)
     require(actual == before, "Emulator workflow is out of sync")
     emulator = replace(replace(emulator, before, after), prior, before)

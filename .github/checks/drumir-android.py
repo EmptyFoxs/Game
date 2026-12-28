@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests" / "drumir")
 from web import Frame
 
 package = "io.github.emptyfoxs.drumir"
-isolated = "--start28" in sys.argv
+isolated = "--start28" in sys.argv or "--start29" in sys.argv
 if isolated:
     package += ".ci"
 output = Path("smoke")
@@ -40,11 +40,12 @@ def tap(frame, point):
 
 def install_and_launch(apk, code):
     if isolated:
-        code = {"previous.apk": 35, "game.apk": 36}[apk]
+        code = {"previous.apk": 35, "game.apk": 36}[apk] + int("--start29" in sys.argv)
     installed = adb("install", "-r", apk, timeout=180)
     assert "Success" in installed, installed
     version = adb("shell", "pm", "list", "packages", "--show-versioncode", package)
-    assert package in version and f"versionCode:{code}" in version, version
+    assert any(line.split() == [f"package:{package}", f"versionCode:{code}"]
+               for line in version.splitlines()), version
     print(version)
     time.sleep(6)
     launch()
@@ -68,7 +69,7 @@ def launch():
         time.sleep(4)
 
 
-def create_hero(prefix):
+def create_hero(prefix, *, mark_settings=False):
     for number in [1, 2, 3]:
         frame = screen(f"{prefix}-creator-{number}", lambda f: f.creation(number), 140)
         tap(frame, frame.next)
@@ -87,7 +88,14 @@ def create_hero(prefix):
     tap(book, book.first_trait)
     saved = screen(prefix+"-bound-trait", Frame.trait_set)
     tap(saved, saved.close_skills)
-    screen(prefix+"-after-trait", Frame.city)
+    city = screen(prefix+"-after-trait", Frame.city)
+    if mark_settings:
+        # Leave a non-default, hero-specific preference in the old APK.
+        tap(city, (city.width - 57, 51))
+        pause = screen(prefix+"-pause", Frame.pause)
+        tap(pause, (pause.cx - 128, pause.cy + 84))
+        moderate = screen(prefix+"-moderate", lambda f: display_settings(f, True))
+        switch_shadows_off(moderate, prefix+"-")
     time.sleep(2)
     adb("shell", "am", "force-stop", package)
 
@@ -143,7 +151,26 @@ def display_settings(f, enabled):
             and f.button(shadow_control(f), 182) == enabled)
 
 
-def check_settings(world):
+def shadow_difference(a, b):
+    # Moderate and full are both gold. Wait for the label to change.
+    x, y = shadow_control(a)
+    return sum(abs(a.rgb(x+i,y+j)[0] - b.rgb(x+i,y+j)[0]) > 44
+               for i in range(-66,67,2) for j in range(-11,12,2))
+
+
+def shadows_disabled(f):
+    return display_settings(f, False) and f.bronze_tab(shadow_control(f))
+
+
+def switch_shadows_off(moderate, prefix=""):
+    tap(moderate, shadow_control(moderate))
+    full = screen(prefix+"shadows-full", lambda f: display_settings(f, True)
+                  and shadow_difference(f, moderate) > 40)
+    tap(full, shadow_control(full))
+    return screen(prefix+"shadows-off", shadows_disabled)
+
+
+def check_settings(world, *, retained):
     tap(world, (world.width - 57, 51))
     pause = screen("pause", Frame.pause)
     tap(pause, (pause.cx+181, pause.cy-123))
@@ -161,20 +188,15 @@ def check_settings(world):
     player = screen("preview-playing", has_subtitle)
     tap(player, (player.cx-173, player.cy+218))
     pause = screen("pause-after-speech", Frame.pause)
-    # The default in 0.23 is moderate. Both moderate and full are gold.
-    # Compare glyphs on the button to wait for the new label after the tap.
-    def difference(a, b):
-        x, y = shadow_control(a)
-        return sum(abs(a.rgb(x+i,y+j)[0] - b.rgb(x+i,y+j)[0]) > 44
-                   for i in range(-66,67,2) for j in range(-11,12,2))
     tap(pause, (pause.cx - 128, pause.cy + 84))
+    if retained:
+        off = screen("updated-shadows-retained", shadows_disabled)
+        print("PASS Android retained previous hero's disabled shadows after update")
+        tap(off, shadow_control(off))
     settings = screen("shadows-migrated", lambda f: display_settings(f, True))
-    tap(settings, shadow_control(settings))
-    full = screen("shadows-full", lambda f: display_settings(f, True) and difference(f, settings) > 40)
-    tap(full, shadow_control(full))
-    disabled = screen("shadows-off", lambda f: display_settings(f, False))
+    disabled = switch_shadows_off(settings)
     tap(disabled, shadow_control(disabled))
-    moderate = screen("shadows-moderate", lambda f: display_settings(f, True) and difference(f, settings) <= 12)
+    moderate = screen("shadows-moderate", lambda f: display_settings(f, True) and shadow_difference(f, settings) <= 12)
     # Compare the label for each choice, independent of dynamic resolution.
     def preset_diff(a, b):
         x, y = a.cx - 120, a.cy - 170
@@ -185,7 +207,7 @@ def check_settings(world):
     for quality in ["high", "ultra", "retro", "medium"]:
         tap(current, (current.cx - 120, current.cy - 170))
         current = screen("quality-"+quality, lambda f: display_settings(f, True)
-                         and preset_diff(f, current) > 30 and difference(f, moderate) <= 12, 100)
+                         and preset_diff(f, current) > 30 and shadow_difference(f, moderate) <= 12, 100)
         if quality == "medium":
             assert preset_diff(current, moderate) < 15
         else:
@@ -220,10 +242,11 @@ def run():
     assert adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
     print("Offline AVD, Wi-Fi and cellular disabled")
     adb("logcat", "-c")
-    previous = install_and_launch("previous.apk", 35)
-    create_hero("previous")
+    previous = install_and_launch("previous.apk", 36)
+    retained = previous >= 36  # DR28 is the first profile format kept going forward.
+    create_hero("previous", mark_settings=retained)
     # Install in place. Only the 0.27 -> 0.28 transition retires the old roster.
-    current = install_and_launch("game.apk", 36)
+    current = install_and_launch("game.apk", 37)
     fresh_start = previous < 36 <= current
     if fresh_start:
         create_hero("fresh")
@@ -242,7 +265,7 @@ def run():
     city = continue_hero("updated")
     if "--settings" in sys.argv:
         tap(city, city.wild)
-        check_settings(screen("open-world", Frame.roam, 150))
+        check_settings(screen("open-world", Frame.roam, 150), retained=retained)
         assert adb("shell", "pidof", package)
         print("PASS Android 14: post-update profile, speech preview & graphics controls")
         return
@@ -298,6 +321,8 @@ def run():
     selected = screen("updated-path", Frame.trait_tab)
     tap(selected, selected.passives)
     saved = screen("updated-passive", Frame.trait_set)
+    if retained:
+        print("PASS Android retained DR28 hero, path and bound passive", previous, "->", current)
     tap(saved, saved.kits)
     kits = screen("kit-selector", lambda f: f.kit_page(0))
     tap(kits, kits.enable_second)
@@ -353,7 +378,7 @@ def run():
         tap(chart, chart.close_chart)
     world = screen("back-in-world", Frame.roam)
     (output / "memory-at-map.txt").write_text(adb("shell", "dumpsys", "meminfo", package))
-    check_settings(world)
+    check_settings(world, retained=retained)
     assert adb("shell", "pidof", package)
     policy = "new hero and passive after restart" if fresh_start else "retained hero and passive after update and restart"
     print(f"PASS Android 14: update {previous} -> {current}, {policy}, watch, chronicles, expeditions, journal, inheritance, class trials, kit switch, city, bag, crafting, campaign walk, guard, accepted quest after restart, open world, world map, return, pause")

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b151b">
-<title>Хроники · Эхо Друмира 0.28.0</title>
-<meta name="description" content="Как исследовать прошение, открыть пройденные главы и выбрать один из четырёх режимов графики.">
+<title>Хроники · Эхо Друмира 0.29.0</title>
+<meta name="description" content="Как попасть в Затонувшую звонницу, найти брод на подземной реке и пройти восемь ярусов. Путеводитель по миру, классам и умениям.">
 <link rel="icon" href="index.icon.png">
 <style>
 :root{color-scheme:dark;--bg:#0a1219;--edge:#34424b;--fg:#f3edde;--muted:#b0c3cd;--gold:#efc587;--aqua:#91dfd2;--panel:#111f29}
@@ -24,7 +24,7 @@ header .logo{font:23px Georgia,serif;border:0;padding:0;background:none;color:va
 a:hover,button:hover{filter:brightness(1.16)}
 :focus-visible{outline:3px solid var(--aqua);outline-offset:4px}
 .hero{position:relative;isolation:isolate;display:grid;align-items:center;min-height:clamp(390px,39vw,545px);background:#081019;overflow:hidden;border-block:1px solid var(--edge)}
-.hero:before{content:"";z-index:-1;position:absolute;inset:0;background:linear-gradient(90deg,#081019 0%,#081019 22%,#08101935 63%,#08101900),url(v22/forest-ultra.webp) center left calc(50% + min(21vw,295px))/cover no-repeat}
+.hero:before{content:"";z-index:-1;position:absolute;inset:0 0 0 34%;background:linear-gradient(90deg,#081019 0%,#081019e3 13%,#08101914 47%,#08101900 80%,#08101955),url(bell29/07-hall.webp) 41% 43% / max(259%,1780px) auto no-repeat}
 .hero>div{width:min(1120px,92%);margin:auto;padding:40px 0}
 .hero p{max-width:440px;color:var(--fg);font-size:clamp(16px,1.75vw,19px)}
 h1,h2,h3{font-family:Georgia,serif;font-weight:400;line-height:1.07;text-wrap:balance;margin:0 0 .43em}
@@ -82,7 +82,7 @@ footer small{margin-right:auto}
 @media(max-width:790px){
  .events,.skill-grid,.video-grid,.rules{grid-template-columns:1fr}
  #routes{display:none}#routeSelect{display:block}
- .hero:before{background:linear-gradient(180deg,transparent 0,transparent 21vw,#081019ef 40vw,#081019 46vw),url(v22/forest-ultra.webp) center top / 100% auto no-repeat}
+ .hero:before{inset:0;background:linear-gradient(180deg,transparent 0,transparent 20vw,#081019ef 40vw,#081019 46vw),url(bell29/07-hall.webp) 40% -34vw / 253% auto no-repeat}
  .hero>div{padding:clamp(140px,38vw,255px) 0 18px}
  .hero p{max-width:35em}.hero h1 br{display:none}
  .controls{grid-template-columns:1fr 1fr}.controls label:last-child{grid-column:span 2}
@@ -123,18 +123,104 @@ footer small{margin-right:auto}
 #forms17 select{margin:9px 0 0;color:var(--aqua)}
 #forms17 strong{display:block;color:var(--gold);font:clamp(22px,2.3vw,30px)/1.2 Georgia,serif;margin-bottom:6px}
 @media(max-width:790px){#forms17{grid-template-columns:1fr}}
+#bell29{scroll-margin-top:8px}
+#bell29 .entry{padding:12px 18px;border-left:3px solid var(--aqua);background:linear-gradient(90deg,#163538,transparent);margin:16px 0 30px}
+#bell29 .chapter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 38px}
+#bell29 .chapter h3{margin:12px 0 8px}
+#bell29 .chapter p{margin-bottom:0}
+#bell29 figure a{display:block}
+#bell29 img{aspect-ratio:16/9;object-fit:contain}
+#bell29 figure a:hover img{border-color:var(--gold)}
+#bell29 figcaption{color:var(--muted);font-size:14px;margin-top:7px}
+#bell29 .river{margin:32px 0;padding-block:24px;border-block:1px solid var(--edge);display:grid;grid-template-columns:minmax(0,1.37fr) minmax(0,1fr);gap:26px;align-items:center}
+#bell29 .river p{margin-bottom:0}
+#bell29 .water{display:grid;grid-template-columns:1fr 1fr;gap:12px 6px;min-width:0}
+#bell29 .water input{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+#bell29 .water label{border:1px solid var(--edge);color:var(--fg);padding:10px 4px;cursor:pointer;border-radius:6px;text-align:center;min-height:46px;font-size:15px}
+#bell29 .water input:checked+label{background:var(--gold);color:#20190e;border-color:var(--gold);font-weight:600}
+#bell29 .water input:focus-visible+label{outline:3px solid var(--aqua);outline-offset:2px}
+#bell29 .water figure{display:none;grid-column:1/-1}
+#bell29 #boat29:checked~.rowing,#bell29 #ford29:checked~.crossing{display:block}
+#bell29 .turn{border-top:1px solid var(--edge);padding-top:18px;max-width:none}
+#bell29 summary{min-height:44px;display:list-item;line-height:1.45}
+#bell29 .turn .chapter{margin:5px 0 24px}
+@media(max-width:700px){
+ #bell29 .chapter,#bell29 .river{grid-template-columns:minmax(0,1fr);gap:20px}
+ #bell29 .river>div:last-child{grid-row:1}
+ #bell29 .river{margin:22px 0}
+ #bell29 .water label{font-size:14px}
+}
 </style>
 </head>
 <body>
-<header><a class="logo" href="../">Эхо Друмира</a><a href="./">Играть</a><a class="apk" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.28.0/Echo-Drumir-0.28.0.apk">Скачать APK</a></header>
-<div class="hero"><div><span class="over">EmptyFoxs &nbsp; / &nbsp; Обновление 0.28.0</span><h1>Земли <br><i>неизведанного</i></h1>
-<p>Создай нового героя. Прогресс из 0.27 и более ранних версий не переносится.</p>
-<a href="android.html">Обновить игру на Android · 114 МБ</a></div></div>
-<nav><a href="#legacy">Обновление 0.28.0</a><a href="trail28.html">Сравнить графику</a><a href="#lands21">Земли Друмира</a><a href="#forms17">Книга умений</a><a href="#progression">Рост героя</a><a href="#chronicles">Хроники</a><a href="#aim">Ручной прицел</a><a href="#places">События</a><a href="#effects">Эффекты умений</a><a href="#balance">Сравнить наборы</a><a href="#movement">Движение и бой</a></nav>
+<header><a class="logo" href="../">Эхо Друмира</a><a href="./">Играть</a><a class="apk" href="https://github.com/EmptyFoxs/Game/releases/download/drumir-0.29.0/Echo-Drumir-0.29.0.apk">Скачать APK</a></header>
+<div class="hero"><div><span class="over">EmptyFoxs &nbsp; / &nbsp; Обновление 0.29.0</span><h1>Глубины <br><i>Друмира</i></h1>
+<p>Под Соляными топями звонит колокол. В журнале экспедиции семь имён, а в книге караула — семь пустых вёдер. Кого поднимали из шахты?</p>
+<a href="android.html">Обновить игру на Android</a></div></div>
+<nav><a href="#bell29">Затонувшая звонница</a><a href="#legacy">Западная дорога</a><a href="trail28.html">Сравнить графику</a><a href="#lands21">Земли Друмира</a><a href="#forms17">Книга умений</a><a href="#progression">Рост героя</a><a href="#chronicles">Хроники</a><a href="#aim">Ручной прицел</a><a href="#places">События</a><a href="#effects">Эффекты умений</a><a href="#balance">Сравнить наборы</a><a href="#movement">Движение и бой</a></nav>
 <main>
 <noscript><p>Включи JavaScript для выбора события и сравнения приёмов. <a href="https://github.com/EmptyFoxs/Game/blob/main/drumir-src/README.md">Открыть текстовый путеводитель</a></p></noscript>
+<section id="bell29" aria-labelledby="bell29-title">
+<span class="over">Глубины Друмира · 0.29.0 &nbsp; / &nbsp; Восемь ярусов</span>
+<h2 id="bell29-title">Затонувшая звонница</h2>
+<p class="entry"><strong>Уже играешь в 0.28?</strong> Установи обновление поверх игры. Твой герой, спутники и решения останутся с тобой. Для переноса между устройствами используй код DR28.</p>
+<div class="chapter">
+<article>
+<figure><a href="bell29/00-salt.webp"><img src="bell29/00-salt.webp" alt="Весы с ракушкой и гирей у входа на солеварню" width="1152" height="648" loading="lazy"></a></figure>
+<h3>След за мостками</h3>
+<p>От Лёньки в <a href="#pier28">Сетных Дворах</a> иди на юг в обход залива. Держись восточной опушки леса. За лоцманом Яром увидишь весы у чанов. Подойди к середине и осмотри коромысло.</p>
+<details><summary>Как открыть лестницу?</summary>
+<p>Опусти чашу с ракушкой, затем чашу с гирей. Если чан переполнился, вернись к ракушке. Когда вода уйдёт, снова коснись коромысла.</p></details>
+</article>
+<article>
+<figure><a href="bell29/03-hall.webp"><img src="bell29/03-hall.webp" alt="Маховик над двумя водостоками третьего яруса" width="1152" height="648" loading="lazy"></a></figure>
+<h3>Почему третий этаж раньше второго?</h3>
+<p>В солеварне осмотри сумку экспедиции. Люк в дома пока залит. Спустись по канату прямо к затворам. Поверни маховик, чтобы открыть путь в дома на втором ярусе. Там за кладкой слышен стук.</p>
+</article>
+</div>
+<div class="river">
+<div class="water" role="group" aria-label="Путь через подземную реку">
+<input type="radio" name="river29" id="boat29" checked><label for="boat29">На лодке</label>
+<input type="radio" name="river29" id="ford29"><label for="ford29">По броду</label>
+<figure class="rowing"><a href="bell29/09-row.webp"><img src="bell29/09-row.webp" alt="Переправа в лодке по подземной реке" width="1152" height="648" loading="lazy"></a><figcaption>Веди лодку стиком. У дальнего настила нажми «Высадиться».</figcaption></figure>
+<figure class="crossing"><a href="bell29/12-ford.webp"><img src="bell29/12-ford.webp" alt="Камни брода у причала после осушения домов" width="1152" height="648" loading="lazy"></a><figcaption>Ищи жёлтый пунктир на плане. Пройди по камням с помощью стика.</figcaption></figure>
+</div>
+<div><span class="over">Ярус IV &nbsp; / &nbsp; Подземная река</span>
+<h3>Второй берег</h3>
+<p>Один маховик меняет сразу два пути. Осушишь дома — на реке покажутся камни. Вернёшь воду в чаны — останется лодка. Переключи кадры, чтобы увидеть оба перехода.</p>
+<p>На другом берегу прислушайся к голосам и выбери «Под настил».</p></div>
+</div>
+<div class="chapter">
+<article>
+<figure><a href="bell29/10-keeper.webp"><img src="bell29/10-keeper.webp" alt="Разговор с подводником Яром у подъёмника" width="1152" height="648" loading="lazy"></a></figure>
+<h3>V · Как пройти мимо поста</h3>
+<p>Покажи Яру следы на верёвке. Если нашёл список в сумке или снял детскую мерку в залитых домах, сможешь назвать семерых. Хочешь пройти тихо? Ищи сухой лаз под клетью.</p>
+</article>
+<article>
+<figure><a href="bell29/11-plan.webp"><img src="bell29/11-plan.webp" alt="План тюрьмы с камерами, нажимной плитой и скрытым караулом" width="1152" height="648" loading="lazy"></a></figure>
+<h3>VI · Стук за решёткой</h3>
+<p>На плане коснись номера или названия, чтобы герой подошёл к месту. Осмотри нажимную плиту сбоку. У камер выслушай девочку, прежде чем браться за цепь. На обратном пути пересчитай ленты.</p>
+</article>
+</div>
+<details class="turn">
+<summary>Ярусы VII и VIII · Подсказки к трём развязкам</summary>
+<div class="chapter">
+<article>
+<figure><a href="bell29/07-hall.webp"><img src="bell29/07-hall.webp" alt="Малый колокол в древнем святилище" width="1152" height="648" loading="lazy"></a></figure>
+<h3>Два голоса</h3>
+<p>Чтобы освободить краба, в святилище выбери «Тихий удар», затем «Полный удар». Когда услышишь ответ, пройди через арку. У Соляного Колокола выбери «Вынуть язык колокола».</p>
+</article>
+<article>
+<figure><a href="bell29/08-hall.webp"><img src="bell29/08-hall.webp" alt="Соляной Колокол у водосброса" width="1152" height="648" loading="lazy"></a></figure>
+<h3>Железо в панцире</h3>
+<p>Для боя выбери «Разбить панцирь». Для обхода направь поток в море у затвора святилища и открой водосброс в логове. Во всех трёх случаях к весам можно вернуться на лодке.</p>
+</article>
+</div>
+</details>
+<p class="row"><a href="./">Играть в браузере</a><a href="android.html">Скачать на Android</a><a href="trail28.html#pier">Посмотреть Сетные Дворы</a></p>
+</section>
 <section id="legacy">
-<span class="over">Эхо Друмира 0.28.0 &nbsp; / &nbsp; Путеводитель</span>
+<span class="over">Земли неизведанного &nbsp; / &nbsp; 0.28.0</span>
 <h2 id="falls28">Письмо за водопадом</h2>
 <p>Выйди из Ясного города и открой «Карта» → «В пути». Ищи весло с синей лентой к югу от дороги. От весла иди на северо-запад через мелководье. Справа от водопада стоят три медные чаши.</p>
 <p>Вернись после заката или в сильный дождь. В гроте тебя ждёт письмо Стеши. Когда пустишь воду, ищи Домну у водопоя или у поля льна.</p>
@@ -165,7 +251,7 @@ footer small{margin-right:auto}
 <p>Спутники реагируют на твои решения. Заходи в «Улики» → «Письма», чтобы прочитать весть от Миры. Для первых двенадцати глав открываются вылазки по семи районам. К пройденным районам можно вернуться из журнала кампании.</p>
 <p><a href="living.html">Послушать первую сцену и расспросить Мастера →</a></p>
 <h2 id="light22">Графика и тени</h2>
-<p class="edition"><strong>Установи поверх 0.27.0 без удаления игры.</strong> Создай нового героя и открой «Пауза» → «Экран и управление». Графику и динамические тени можно переключать по отдельности.</p>
+<p class="edition"><strong>Установи поверх 0.28.0 без удаления игры.</strong> Открой «Пауза» → «Экран и управление». Графику и динамические тени можно переключать по отдельности.</p>
 <div class="video-grid"><a href="look.html#mage"><img src="v24/ultra-mage.webp" width="1280" height="720" loading="lazy" style="width:100%;height:auto" alt="Чернокнижник на переправе в режиме «Ультра»"></a><div>
 <h3>Какой режим выбрать</h3>
 <p><strong>Ретро.</strong> Привычные модели с облегчённой отрисовкой. Ореолы вокруг фонарей стали меньше.</p>
@@ -468,6 +554,6 @@ footer small{margin-right:auto}
 <p><strong>Яд и «Приговор».</strong> Пять порций яда действуют 4,25 секунды. Подсветка появляется, когда «Приговор» готов и выберет именно отравленного врага. Базовый урон тогда растёт с 72 до 105.</p>
 </div></section>
 </main>
-<footer><small>EmptyFoxs · Эхо Друмира 0.28.0</small><a href="skills.html">Города и классы</a><a href="lands.html">Земли</a><a href="balance.html#book">Книжные главы</a><a href="./">К игре ↑</a></footer>
+<footer><small>EmptyFoxs · Эхо Друмира 0.29.0</small><a href="skills.html">Города и классы</a><a href="lands.html">Земли</a><a href="balance.html#book">Книжные главы</a><a href="./">К игре ↑</a></footer>
 <script src="legends14.js"></script>
 </body></html>
