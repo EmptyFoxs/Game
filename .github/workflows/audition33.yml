@@ -16,7 +16,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      HF_HOME: ${{ runner.temp }}/hf
       HF_HUB_DISABLE_TELEMETRY: '1'
       HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
       HF_HUB_DISABLE_XET: '1'
@@ -42,7 +41,7 @@ jobs:
           python -m pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchaudio==2.8.0
           python -m pip install -q qwen-tts==0.1.1 'huggingface_hub>=0.34,<1' 'numpy<2.4'
       - name: Сверить веса и записать реплику без клонирования голоса
-        run: python -u .github/checks/audition33/speak.py "$RUNNER_TEMP/guard33"
+        run: HF_HOME="$RUNNER_TEMP/hf" python -u .github/checks/audition33/speak.py "$RUNNER_TEMP/guard33"
       - name: Сохранить только звуковую пробу и параметры
         uses: actions/upload-artifact@v7
         with:
