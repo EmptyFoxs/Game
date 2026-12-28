@@ -1,8 +1,8 @@
 # Игры
 
-[Эхо Друмира 0.29.0 · Глубины Друмира](https://emptyfoxs.github.io/Game/drumir/legends.html#bell29) · [Играть](https://emptyfoxs.github.io/Game/drumir/) · [Android](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.29.0)
+[Эхо Друмира 0.31.0 · Война кланов](https://emptyfoxs.github.io/Game/drumir/legends.html#clans31) · [Играть](https://emptyfoxs.github.io/Game/drumir/) · [Android](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.31.0)
 
-**Путь в Звонницу.** Иди от Сетных Дворов к весам солеварни. Установи 0.29 поверх 0.28, чтобы продолжить путь своим героем. [Сравнить графику](https://emptyfoxs.github.io/Game/drumir/trail28.html) · [Посмотреть замах Чернокнижника](https://emptyfoxs.github.io/Game/drumir/trail28.html#mage)
+**Клан и крепость.** Основывай клан в Совете, набирай жителей и защищай обозы. Установи 0.31 поверх 0.30, чтобы продолжить своим героем. [Сравнить графику](https://emptyfoxs.github.io/Game/drumir/trail28.html)
 
 **Разработка «Эхо Друмира»** · [Продолжить с последнего этапа](DEVELOPMENT_STATUS.md) · [Память проекта](PROJECT_MEMORY.md) · [План 0.23–0.32](DRUMIR_ROADMAP.md) · [Задачи](https://github.com/EmptyFoxs/Game/issues)
 
@@ -10,7 +10,7 @@
 
 | Игра | Папка | Жанр |
 |---|---|---|
-| [Эхо Друмира](https://emptyfoxs.github.io/Game/drumir/) | `drumir/` | Изометрическая RPG с боями в реальном времени. 100 уровней героя, 20 рангов мастерства, 36 областей, 19 отдельных прогулок по местам из книг, 36 больших залов и 85 ярусов подземелий. Три класса, 12 специализаций, 30 активных и 12 пассивных способностей. 270 миссий книжной саги и 48 глав кампании. Кузница, владение, Камни Душ, караваны и эволюция умений. [Android](https://emptyfoxs.github.io/Game/drumir/android.html) · [Хроники Друмира](https://emptyfoxs.github.io/Game/drumir/legends.html#bell29) · [Проект Godot](drumir-src/) |
+| [Эхо Друмира](https://emptyfoxs.github.io/Game/drumir/) | `drumir/` | Изометрическая RPG с боями в реальном времени. 100 уровней героя, 20 рангов мастерства, 36 областей, 19 отдельных прогулок по местам из книг, 36 больших залов и 85 ярусов подземелий. Три класса, 12 специализаций, 30 активных и 12 пассивных способностей. 270 миссий книжной саги и 48 глав кампании. Кузница, владение, Камни Душ, караваны и эволюция умений. [Android](https://emptyfoxs.github.io/Game/drumir/android.html) · [Хроники Друмира](https://emptyfoxs.github.io/Game/drumir/legends.html#clans31) · [Проект Godot](drumir-src/) |
 | Последний фонарь | `lantern/` | сюжетная 3D-RPG: исследование, пошаговые бои отрядом, 4 финала; готова к сборке под Android и iOS |
 | Тессеракт | `tesseract/` | 4D-головоломка: повороты 3D-среза в четвёртое измерение, сюжет, 48 уровней |
 | 5D: Ветви | `5d/` | головоломка с параллельными ветвями времени: 89 уровней, ежедневный и бесконечный режимы |

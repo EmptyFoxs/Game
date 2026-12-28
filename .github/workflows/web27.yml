@@ -1,7 +1,7 @@
-name: Эхо Друмира · 0.30 · Проверка игры в браузере
+name: Эхо Друмира · 0.31 · Проверка игры в браузере
 on:
   push:
-    branches: [feature/drumir-0.30]
+    branches: [feature/drumir-0.31]
     paths: ['drumir/files.js', '.github/tests/drumir/web.py', '.github/workflows/web27.yml']
 permissions:
   contents: read
@@ -29,6 +29,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: Web30-route-${{ matrix.path }}-${{ github.run_attempt }}
+          name: Web31-route-${{ matrix.path }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/web
           retention-days: 3

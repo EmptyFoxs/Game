@@ -2,7 +2,7 @@ name: Эхо Друмира · Проверка APK на Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/drumir-0.30']
+    branches: [main, 'feature/drumir-0.31']
     paths:
       - 'drumir/android/**'
       - '.github/workflows/drumir-emulator.yml'
@@ -39,23 +39,6 @@ jobs:
             /drumir/android/0.23.0-08
             /drumir/android/0.23.0-09
             /drumir/android/0.23.0-10
-            /drumir/android/0.29.0-00
-            /drumir/android/0.29.0-05
-            /drumir/android/0.29.0-11
-            /drumir/android/0.29.0-12
-            /drumir/android/0.29.0-13
-            /drumir/android/0.29.0-14
-            /drumir/android/0.29.0-15
-            /drumir/android/0.29.0-16
-            /drumir/android/0.29.0-17
-            /drumir/android/0.29.0-18
-            /drumir/android/0.29.0-19
-            /drumir/android/0.29.0-20
-            /drumir/android/0.29.0-21
-            /drumir/android/0.29.0-22
-            /drumir/android/0.29.0-23
-            /drumir/android/0.29.0-24
-            /drumir/android/0.29.0-25
             /drumir/android/0.30.0-00
             /drumir/android/0.30.0-05
             /drumir/android/0.30.0-11
@@ -73,15 +56,32 @@ jobs:
             /drumir/android/0.30.0-23
             /drumir/android/0.30.0-24
             /drumir/android/0.30.0-25
+            /drumir/android/0.31.0-00
+            /drumir/android/0.31.0-05
+            /drumir/android/0.31.0-11
+            /drumir/android/0.31.0-12
+            /drumir/android/0.31.0-13
+            /drumir/android/0.31.0-14
+            /drumir/android/0.31.0-15
+            /drumir/android/0.31.0-16
+            /drumir/android/0.31.0-17
+            /drumir/android/0.31.0-18
+            /drumir/android/0.31.0-19
+            /drumir/android/0.31.0-20
+            /drumir/android/0.31.0-21
+            /drumir/android/0.31.0-22
+            /drumir/android/0.31.0-23
+            /drumir/android/0.31.0-24
+            /drumir/android/0.31.0-25
             /.github/checks/
             /.github/tests/drumir/
       - name: Подготовить подписанный APK и проверить его целостность
         run: |
           set -euo pipefail
-          cat drumir/android/{0.29.0-00,0.23.0-01,0.23.0-02,0.23.0-03,0.23.0-04,0.29.0-05,0.23.0-06,0.23.0-07,0.23.0-08,0.23.0-09,0.23.0-10,0.29.0-11,0.29.0-12,0.29.0-13,0.29.0-14,0.29.0-15,0.29.0-16,0.29.0-17,0.29.0-18,0.29.0-19,0.29.0-20,0.29.0-21,0.29.0-22,0.29.0-23,0.29.0-24,0.29.0-25} > previous.apk
-          echo "78784e9c5d05c118b430fa44767e52daaee3564cfb8783d79c734f33be19a20f  previous.apk" | sha256sum --check
-          cat drumir/android/{0.30.0-00,0.23.0-01,0.23.0-02,0.23.0-03,0.23.0-04,0.30.0-05,0.23.0-06,0.23.0-07,0.23.0-08,0.23.0-09,0.23.0-10,0.30.0-11,0.30.0-12,0.30.0-13,0.30.0-14,0.30.0-15,0.30.0-16,0.30.0-17,0.30.0-18,0.30.0-19,0.30.0-20,0.30.0-21,0.30.0-22,0.30.0-23,0.30.0-24,0.30.0-25} > game.apk
-          echo "c26a0ca02322dcbc8590e5b5abb5f4d1d4c4f55ab2cc60d57eca5d081b50225c  game.apk" | sha256sum --check
+          cat drumir/android/{0.30.0-00,0.23.0-01,0.23.0-02,0.23.0-03,0.23.0-04,0.30.0-05,0.23.0-06,0.23.0-07,0.23.0-08,0.23.0-09,0.23.0-10,0.30.0-11,0.30.0-12,0.30.0-13,0.30.0-14,0.30.0-15,0.30.0-16,0.30.0-17,0.30.0-18,0.30.0-19,0.30.0-20,0.30.0-21,0.30.0-22,0.30.0-23,0.30.0-24,0.30.0-25} > previous.apk
+          echo "c26a0ca02322dcbc8590e5b5abb5f4d1d4c4f55ab2cc60d57eca5d081b50225c  previous.apk" | sha256sum --check
+          cat drumir/android/{0.31.0-00,0.23.0-01,0.23.0-02,0.23.0-03,0.23.0-04,0.31.0-05,0.23.0-06,0.23.0-07,0.23.0-08,0.23.0-09,0.23.0-10,0.31.0-11,0.31.0-12,0.31.0-13,0.31.0-14,0.31.0-15,0.31.0-16,0.31.0-17,0.31.0-18,0.31.0-19,0.31.0-20,0.31.0-21,0.31.0-22,0.31.0-23,0.31.0-24,0.31.0-25} > game.apk
+          echo "7e68f30534282002c57db3bf988e8ba9a5d7c2130d78e575d46bb0505f8e9350  game.apk" | sha256sum --check
           sudo chown "$(id -un)" /dev/kvm
           python3 -m venv "$RUNNER_TEMP/qa"
           "$RUNNER_TEMP/qa/bin/pip" install --quiet Pillow playwright

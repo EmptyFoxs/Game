@@ -1,10 +1,16 @@
 # Эхо Друмира
 
-EmptyFoxs · Android и браузер 0.30.0 · код версии Android 38
+EmptyFoxs · Android и браузер 0.31.0 · код версии Android 39
 
-[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.30.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.30.0/Echo-Drumir-0.30.0.apk) · [Сравнить режимы графики](https://emptyfoxs.github.io/Game/drumir/trail28.html)
+[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.31.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.31.0/Echo-Drumir-0.31.0.apk) · [Сравнить режимы графики](https://emptyfoxs.github.io/Game/drumir/trail28.html)
 
-**Установите поверх 0.29.0 без удаления игры.** Продолжайте сохранённым героем. При переходе с 0.27 или более ранней версии создайте нового героя.
+**Установите поверх 0.30.0 без удаления игры.** Продолжайте сохранённым героем. При переходе с 0.27 или более ранней версии создайте нового героя.
+
+## Война кланов · 0.31.0
+
+Основывай клан в Совете. В своём поселении назначай жителей в «Поселения» → «Служба», отправляй обозы и готовь осадные орудия. Если город пал, открой «Службу», чтобы договориться с подпольем.
+
+[Путеводитель](https://emptyfoxs.github.io/Game/drumir/legends.html#clans31)
 
 ## Братство · 0.30.0
 
