@@ -64,6 +64,29 @@ def android_tool(name):
     raise SystemExit("Add Android SDK build-tools to PATH. Missing " + name)
 
 
+def verify_recordings33(archive, data):
+    # The signing checkout can be clean (no .godot cache). The export job
+    # already checks imported audio against the build's Godot cache.
+    from runpy import run_path
+    packed = run_path(str(ROOT / ".github/checks/voice_export33.py"))["packed_files"](data)
+    entries = archive.namelist()
+    seen = set()
+    for folder, count in (("dub23", 45), ("listen33", 106)):
+        clips = sorted((SRC / folder).glob("*.ogg"))
+        require(len(clips) == count, "Unexpected recording count in " + folder)
+        for clip in clips:
+            metadata = clip.relative_to(SRC).as_posix() + ".import"
+            path = single(r'^path="res://([^"]+\.oggvorbisstr)"$', text(SRC / metadata))
+            require(path not in seen and metadata in packed and path.encode() in bytes(packed[metadata]),
+                    "Duplicate or missing voice remap " + metadata)
+            seen.add(path)
+            for item in (metadata, path):
+                name = "assets/" + item
+                require(item in packed and len(packed[item]) and entries.count(name) == 1
+                        and archive.read(name) == packed[item], "Missing or mismatched voice resource " + item)
+    print(len(seen), "offline recordings and remaps verified")
+
+
 def verify_apk(apk, pck, version, code):
     def output(program, *args):
         return subprocess.check_output([android_tool(program), *args], text=True)
@@ -89,8 +112,11 @@ def verify_apk(apk, pck, version, code):
                     and "drumir-access" not in name.lower(), "Unexpected private data")
         scripts = [s for s in SRC.rglob("*.gd") if ".godot" not in s.parts]
         require(scripts, "No game scripts in checkout")
-        clips = [n for n in names if re.search(r"/imported/v[0-9]{2}_[0-2]\.ogg-.*\.oggvorbisstr$",n)]
-        require(len(clips) >= 45 and all(z.read(n) in data for n in clips), "Recorded scenes differ or are missing")
+        if version == "0.33.0":
+            verify_recordings33(z, data)
+        else:
+            clips = [n for n in names if re.search(r"/imported/v[0-9]{2}_[0-2]\.ogg-.*\.oggvorbisstr$",n)]
+            require(len(clips) >= 45 and all(z.read(n) in data for n in clips), "Recorded scenes differ or are missing")
         for source in scripts:
             name = "assets/" + source.relative_to(SRC).as_posix() + "c"
             require(name in names and z.read(name) in data,
@@ -186,6 +212,7 @@ def plan(old, new, code, previous, fresh, notes):
     fellowship30 = (old, new) == ("0.29.0", "0.30.0")
     clans31 = (old, new) == ("0.30.0", "0.31.0")
     memory32 = (old, new) == ("0.31.0", "0.32.0")
+    lantern33 = (old, new) == ("0.32.0", "0.33.0")
     download = text(TEST)
     for group, filename in (("android", "download.js"), ("packs", "launch.js")):
         client = text(SITE / filename)
@@ -249,9 +276,16 @@ def plan(old, new, code, previous, fresh, notes):
         web = replace(text(WEB), "feature/drumir-0.31", "feature/drumir-0.32")
         web = replace(web, " · 0.31 · ", " · 0.32 · ")
         changes[WEB] = replace(web, "Web31-route-", "Web32-route-")
+    if lantern33:
+        workflow = replace(workflow, "0.33.0 · Память мира", "0.33.0 · Восьмой удар")
+        web = replace(text(WEB), "feature/drumir-0.32", "feature/drumir-0.33")
+        web = replace(web, " · 0.32 · ", " · 0.33 · ")
+        web = replace(web, "      - run: python .github/tests/drumir/web.py ",
+                      "      - run: env DRUMIR_GATE_33=1 python .github/tests/drumir/web.py ")
+        changes[WEB] = replace(web, "Web32-route-", "Web33-route-")
     workflow = replace(workflow, "#RELEASE_NOTES#", '--notes "' + notes + '"')
     suites = single(r"^ +for suite in ([\w ]+); do$", workflow)
-    names = sorted(t.stem for t in TEST.parent.glob("*.gd") if t.stem != "duration")
+    names = sorted(t.stem for t in TEST.parent.glob("*.gd") if t.stem not in ("duration", "carry33"))
     require(set(suites.split()) <= set(names), "Missing a CI test in checkout")
     extra = sorted(set(names) - set(suites.split()))
     require(all(re.fullmatch(r"\w+", name) for name in extra), "Unexpected test filename")
@@ -267,6 +301,8 @@ def plan(old, new, code, previous, fresh, notes):
         emulator = replace(emulator, "feature/drumir-0.30", "feature/drumir-0.31")
     if memory32:
         emulator = replace(emulator, "feature/drumir-0.31", "feature/drumir-0.32")
+    if lantern33:
+        emulator = replace(emulator, "feature/drumir-0.32", "feature/drumir-0.33")
     prior, actual = re.findall(CHUNKS, emulator)
     require(actual == before, "Emulator workflow is out of sync")
     emulator = replace(replace(emulator, before, after), prior, before)
@@ -276,6 +312,13 @@ def plan(old, new, code, previous, fresh, notes):
     emulator = replace(emulator, old_sum + "  game.apk", new_sum + "  game.apk")
     changes[AVD] = replace(emulator, prior_sum + "  previous.apk", old_sum + "  previous.apk")
     smoke = text(ANDROID)
+    if lantern33:
+        # Keep the independent rehearsal pinned to the two dev2 versions.
+        # The stable emulator now checks the same visible beats as the trial.
+        smoke = replace(smoke, "40 if trial33 else 39", "39")
+        smoke = replace(smoke, "41 if trial33 else 40", "40")
+        smoke = replace(smoke, "    if trial33:", "    if current >= 41:")
+        smoke = replace(smoke, '    trial33 = "--trial33" in sys.argv\n', "")
     old_code = int(single(r'install_and_launch\("game.apk", (\d+)\)', smoke))
     require(code > old_code, "Android version/code must increase")
     # The first chunk is regenerated with each APK's own manifest. Take
@@ -330,6 +373,8 @@ def plan(old, new, code, previous, fresh, notes):
             html = page31(page, html)
         if memory32:
             html = page32(page, html)
+        if lantern33:
+            html = page33(page, html)
         changes[page] = page28(page, html) if reset28 else html
     manifest = replace(text(MANIFEST), "const drumirVersion = '" + old + "';",
                        "const drumirVersion = '" + new + "';")
@@ -394,6 +439,36 @@ def page32(page, html):
 </section>
 <section id="clans31"''')
     return html.replace("legends.html#clans31", "legends.html#memory32").replace("Как начать «Войну кланов»", "Как начать «Память мира»")
+
+
+def page33(page, html):
+    if page == ROOT / "index.html":
+        html = replace(html, 'aria-label="Память мира"', 'aria-label="Восьмой удар"')
+        html = replace(html, "<strong>Память мира.</strong> Разгадай ночной прилив, реши судьбу кузни и встреть свою тень на Ледяном пределе.",
+                       "<strong>Восьмой удар.</strong> Под завалом семь шахтёров. Кто стучит восьмым? Начни со стража у Восточных ворот.")
+    elif page == SITE / "index.html":
+        html = replace(html, "ПАМЯТЬ МИРА · 0.32.0", "ВОСЬМОЙ УДАР · 0.33.0")
+        html = replace(html, "Расследуй, откуда приходит ночная вода, и реши, кто будет распоряжаться кузней. Герой из 0.31 продолжает путь.",
+                       "Спроси стража о помятом фонаре. В Ламповой за двумя дверями ты услышишь один голос. Герой из 0.32 продолжает путь.")
+        html = replace(html, "Герой из 0.31 сохранится.", "Герой из 0.32 сохранится.")
+    elif page == SITE / "android.html":
+        html = replace(html, "Герой и настройки из 0.31 сохранятся.", "Герой и настройки из 0.32 сохранятся.")
+    elif page == SITE / "balance.html":
+        html = replace(html, 'legends.html#bell29">Что изменилось в 0.33.0', 'legends.html#lamp33">Что изменилось в 0.33.0')
+    elif page == SITE / "legends.html":
+        html = replace(html, "<h1>Память <br><i>мира</i></h1>", "<h1>Восьмой <br><i>удар</i></h1>")
+        html = replace(html, "На крыше солеварни лежит лодка. В Пепельной кузне ждут заката, а на Ледяном пределе нас помнит собственная тень.",
+                       "Страж пересчитал семь фонарей. Под землёй стукнули восемь раз. Прислушайся к трубе у ворот.")
+        html = replace(html, '<nav><a href="#memory32">', '<nav><a href="#lamp33">Восьмой удар</a><a href="#memory32">')
+        html = replace(html, '<section id="memory32"', '''<section id="lamp33" aria-labelledby="lamp33-title">
+<span class="over">Восьмой удар · 0.33.0</span>
+<h2 id="lamp33-title">Две двери</h2>
+<p class="entry">В первой главе «За завалом» спроси стража о фонаре, а мастера о мальчике. В пятом районе сравни оба ответа. Вспомни, что чинил отец. Всё можно пройти по субтитрам.</p>
+<p>После награды открой журнал, выбери «Кампания» и «К воротам пешком». В Ясном городе вернись к стражу. Если глава уже пройдена в прежней версии, для новой сцены можно создать ещё одного героя.</p>
+<p>В бою парируй в последний миг. Когда над противником появится метка, нажми атаку ещё раз или продолжай держать защиту. Удар по отмеченному врагу вернёт Стражу выносливость, Чернокнижнику ману, а Дуэлянт нанесёт больше урона.</p>
+</section>
+<section id="memory32"''')
+    return html.replace("legends.html#memory32", "legends.html#lamp33").replace("Как начать «Память мира»", "Как начать «Восьмой удар»")
 
 
 def apply_changes(changes, pending):
