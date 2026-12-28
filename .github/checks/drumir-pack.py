@@ -184,6 +184,7 @@ def plan(old, new, code, previous, fresh, notes):
     changes = {}
     reset28 = (old, new) == ("0.27.0", "0.28.0")
     fellowship30 = (old, new) == ("0.29.0", "0.30.0")
+    clans31 = (old, new) == ("0.30.0", "0.31.0")
     download = text(TEST)
     for group, filename in (("android", "download.js"), ("packs", "launch.js")):
         client = text(SITE / filename)
@@ -237,6 +238,11 @@ def plan(old, new, code, previous, fresh, notes):
         web = replace(text(WEB), "feature/drumir-0.29", "feature/drumir-0.30")
         web = replace(web, " · 0.29 · ", " · 0.30 · ")
         changes[WEB] = replace(web, "Web29-route-", "Web30-route-")
+    if clans31:
+        workflow = replace(workflow, "0.31.0 · Братство", "0.31.0 · Война кланов")
+        web = replace(text(WEB), "feature/drumir-0.30", "feature/drumir-0.31")
+        web = replace(web, " · 0.30 · ", " · 0.31 · ")
+        changes[WEB] = replace(web, "Web30-route-", "Web31-route-")
     workflow = replace(workflow, "#RELEASE_NOTES#", '--notes "' + notes + '"')
     suites = single(r"^ +for suite in ([\w ]+); do$", workflow)
     names = sorted(t.stem for t in TEST.parent.glob("*.gd") if t.stem != "duration")
@@ -251,6 +257,8 @@ def plan(old, new, code, previous, fresh, notes):
         emulator = replace(emulator, "feature/drumir-0.28", "feature/drumir-0.29")
     if fellowship30:
         emulator = replace(emulator, "feature/drumir-0.29", "feature/drumir-0.30")
+    if clans31:
+        emulator = replace(emulator, "feature/drumir-0.30", "feature/drumir-0.31")
     prior, actual = re.findall(CHUNKS, emulator)
     require(actual == before, "Emulator workflow is out of sync")
     emulator = replace(replace(emulator, before, after), prior, before)
@@ -310,12 +318,44 @@ def plan(old, new, code, previous, fresh, notes):
 <p>Открой «Спутники» на карте глав или в паузе, чтобы выбрать свободную помощь, прикрытие или совместный приём. У Камней Душ открой «Память». Камень запоминает отклики на выбранный зов и открывает свой приём.</p>
 </section>
 <section id="bell29"''')
+        if clans31:
+            html = page31(page, html)
         changes[page] = page28(page, html) if reset28 else html
     manifest = replace(text(MANIFEST), "const drumirVersion = '" + old + "';",
                        "const drumirVersion = '" + new + "';")
     start, tail = manifest.split("const drumirBuild = ", 1)
     changes[MANIFEST] = start + "const drumirBuild = " + json.dumps(fresh, indent=2) + ";\n" + tail.split(";\n", 1)[1]
     return changes
+
+
+def page31(page, html):
+    if page == ROOT / "index.html":
+        html = replace(html, '<strong>Братство.</strong> У старой пошлины решается судьба пленного. Поговори со спутниками у костра, выбери приказы для боя и узнай, что помнит Камень Душ.',
+                       '<strong>Война кланов.</strong> Собери гарнизон, проведи обоз и выбери, как штурмовать крепость. После поражения жители помогут освободить город.')
+        html = replace(html, 'aria-label="Братство"><img class="scene" src="drumir/fellowship30/mercy.webp" alt="Жрица у костра в главе «До рассвета»">',
+                       'aria-label="Война кланов"><img class="scene" src="drumir/cover.webp" alt="Обложка «Эхо Друмира»">')
+    elif page == SITE / "index.html":
+        html = replace(html, "БРАТСТВО · 0.30.0", "ВОЙНА КЛАНОВ · 0.31.0")
+        html = replace(html, "Герой из 0.29 продолжает путь. Разбей лагерь за Ясным городом и поговори со спутниками.",
+                       "Основывай клан в Совете, назначай жителей в поселениях и защищай город, пока идут обозы. Герой из 0.30 продолжает путь.")
+        html = replace(html, "Герой из 0.29 сохранится.", "Герой из 0.30 сохранится.")
+    elif page == SITE / "android.html":
+        html = replace(html, "Герой и настройки из 0.29 сохранятся.", "Герой и настройки из 0.30 сохранятся.")
+    elif page == SITE / "legends.html":
+        html = replace(html, "<h1><i>Братство</i></h1>", "<h1>Война <br><i>кланов</i></h1>")
+        html = replace(html, "У старой пошлины ждут пленный и лекарство. Выбор у костра решит, кто успеет до рассвета.",
+                       "На тракте ждут обоз, а на стенах — гарнизон. Расставь людей и реши, с кем держать союз.")
+        html = replace(html, '<nav><a href="#fellowship30">',
+                       '<nav><a href="#clans31">Война кланов</a><a href="#fellowship30">')
+        html = replace(html, '<section id="fellowship30"', '''<section id="clans31" aria-labelledby="clans31-title">
+<span class="over">Война кланов · 0.31.0</span>
+<h2 id="clans31-title">Служба и осада</h2>
+<p class="entry">Основывай клан в Совете кланов. В своём городе получи грамоту через «Поселения» → «Стройка». Во вкладке «Служба» нанимай жителей и назначай стражу, ремесленника и торговца.</p>
+<p>Пополняй оружейный склад в «Указах» и отправляй припасы через «Обозы». При блокаде отправленный груз ждёт, пока снизится угроза или восстановится подвоз.</p>
+<p>В «Осаде» подготовь катапульту или осадную башню. Если город пал, в «Службе» можно обратиться к подполью. Дозор усилит отряд, а гонец поможет ослабить ворота.</p>
+</section>
+<section id="fellowship30"''')
+    return html.replace("legends.html#fellowship30", "legends.html#clans31").replace("Как начать «Братство»", "Как начать «Войну кланов»")
 
 
 def apply_changes(changes, pending):

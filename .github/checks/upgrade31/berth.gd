@@ -41,6 +41,7 @@ func run():
 		g.trail.speech.mode=1
 		g.trail.speech.loudness=3
 		g.trail.speech.speed=2
+		g.display16.shadow_mode=0
 		g.shadows=false
 		a.pier.repair=3
 		a.pier.story=2
