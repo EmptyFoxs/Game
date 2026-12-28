@@ -1,0 +1,64 @@
+name: Друмир · Галерея и комплект сайта 0.28.0
+on:
+  push:
+    branches: [ci/drumir-gallery-52193308487]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            .github/checks
+            .github/tests/drumir
+            drumir
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Сравнить кадры из проверенных запусков и повторить тесты сенсорного управления
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "d7b3810f9052296546de230a75fe358be3ccde71"
+          cd "$RUNNER_TEMP"
+          repo="$GITHUB_REPOSITORY"
+          gh api "repos/$repo/actions/artifacts/18009197567/zip" > preview.zip
+          gh api "repos/$repo/actions/artifacts/18008989718/zip" > armshots.zip
+          sha256sum --check <<'ARTIFACTS'
+          00195b9d0ab94217319ffd1a492e1d776abc3245dcf1ce3f8a9abbea3fb6ceaf  preview.zip
+          8aeb2ce90043c46eb2b1af625b60d3d3e91c3570dd7ef7fd37ae95838c072109  armshots.zip
+          ARTIFACTS
+          unzip -q preview.zip '*.html' -d preview
+          unzip -q armshots.zip -d armshots
+          cd "$GITHUB_WORKSPACE"
+          python .github/checks/site28/gallery.py "$RUNNER_TEMP"
+          python -m pip install --quiet pillow playwright
+          python -m playwright install --with-deps chromium --only-shell
+          python .github/checks/site28/browser.py "$RUNNER_TEMP/screens"
+      - name: Собрать дерево галереи и перенести неиспользуемые части APK в архив без изменения байтов
+        run: |
+          set -euo pipefail
+          parent=$(git rev-parse HEAD^)
+          git read-tree "$parent"
+          git add drumir/v28/ drumir/trail28.html
+          for f in drumir/android/0.2{4,5}.0-*; do
+            dest=".github/archive/$f"
+            test -z "$(git ls-files -- "$dest")"
+            id=$(git rev-parse ":$f")
+            git update-index --add --cacheinfo "100644,$id,$dest"
+            git update-index --force-remove -- "$f"
+          done
+          tree=$(git write-tree)
+          test "$(git diff --name-status -M100% "$parent" "$tree" | grep -c '^R100')" = 34
+          test "$(git diff --name-status -M100% "$parent" "$tree" | grep -c '^A')" = 87
+          node --test .github/tests/drumir/download.mjs
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          commit=$(git commit-tree "$tree" -p "$parent" -m 'Галерея кадров 0.28 и архив неизменённых частей')
+          git push origin "$commit:refs/heads/pack/drumir-gallery-52193308487"
