@@ -1,0 +1,115 @@
+name: Эхо Друмира · 0.31 · Проверка комплекта
+on:
+  push:
+    branches: [ci/drumir-031-52218873389]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /index.html
+            /drumir-src/
+            /.github/checks/
+            /.github/tests/drumir/
+            /.github/workflows/
+            /drumir/*.html
+            /drumir/*.js
+            /drumir/packs/0.30.0-00
+            /drumir/packs/0.9-01
+            /drumir/packs/0.9-02
+            /drumir/packs/0.9-03
+            /drumir/packs/0.9-04
+            /drumir/packs/0.9-05
+            /drumir/packs/0.9-06
+            /drumir/packs/0.24.0-07
+            /drumir/packs/0.28.0-08
+            /drumir/packs/0.30.0-09
+            /drumir/packs/0.30.0-10
+            /drumir/packs/0.30.0-11
+            /drumir/packs/0.30.0-12
+            /drumir/packs/0.30.0-13
+            /drumir/packs/0.30.0-14
+            /drumir/packs/0.30.0-15
+            /drumir/android/0.30.0-00
+            /drumir/android/0.23.0-01
+            /drumir/android/0.23.0-02
+            /drumir/android/0.23.0-03
+            /drumir/android/0.23.0-04
+            /drumir/android/0.30.0-05
+            /drumir/android/0.23.0-06
+            /drumir/android/0.23.0-07
+            /drumir/android/0.23.0-08
+            /drumir/android/0.23.0-09
+            /drumir/android/0.23.0-10
+            /drumir/android/0.30.0-11
+            /drumir/android/0.30.0-12
+            /drumir/android/0.30.0-13
+            /drumir/android/0.30.0-14
+            /drumir/android/0.30.0-15
+            /drumir/android/0.30.0-16
+            /drumir/android/0.30.0-17
+            /drumir/android/0.30.0-18
+            /drumir/android/0.30.0-19
+            /drumir/android/0.30.0-20
+            /drumir/android/0.30.0-21
+            /drumir/android/0.30.0-22
+            /drumir/android/0.30.0-23
+            /drumir/android/0.30.0-24
+            /drumir/android/0.30.0-25
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Проверить экспорт и восстановить локально подписанный APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "fad79a39c25ddd4958604b05234f1f748c71605b"
+          gh run download 52218873389 -n Drumir-0.31-unsigned -D "$RUNNER_TEMP/input"
+          cd "$RUNNER_TEMP/input"
+          sha256sum --check SHA256SUMS
+          echo "cab0ee87f367fd44d3a33c4996011be6d9cffcb5b514b486d77a3ac342edf446  unsigned.apk" | sha256sum -c
+          echo "d59d8336532b5f586fdfbccdfa7400daa70f3f57cab4e060bf2ee413a5b70cf0  index.pck" | sha256sum -c
+          python3 "$GITHUB_WORKSPACE/.github/checks/parts31.py" "$GITHUB_WORKSPACE/.github/checks/release31.dat" game.apk
+          echo "7e68f30534282002c57db3bf988e8ba9a5d7c2130d78e575d46bb0505f8e9350  game.apk" | sha256sum -c
+      - name: Сверить подпись, состав, код игры и части сайта
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
+          if ! command -v aapt2; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.1.0'; fi
+          python3 .github/checks/drumir-pack.py --apk "$RUNNER_TEMP/input/game.apk" --pck "$RUNNER_TEMP/input/index.pck" \
+            --notes 'Война кланов. Гарнизон, обозы, городские службы, осадные орудия и подполье. Установи поверх 0.30.0 без удаления игры. Твой герой продолжит путь.' --apply
+          mkdir "$RUNNER_TEMP/site-changes"
+          while IFS= read -r path; do
+            cp --parents "$path" "$RUNNER_TEMP/site-changes"
+          done < <(git diff --name-only)
+          cd "$RUNNER_TEMP/site-changes"
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/site-changes.sha256"
+          mv "$RUNNER_TEMP/site-changes.sha256" SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Drumir-0.31-site-changes
+          path: ${{ runner.temp }}/site-changes/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Сохранить новые части отдельным коммитом
+        run: |
+          set -euo pipefail
+          git read-tree "fad79a39c25ddd4958604b05234f1f748c71605b"
+          git add -f -- drumir/android/0.31.0-* drumir/packs/0.31.0-*
+          git diff --cached --name-only "fad79a39c25ddd4958604b05234f1f748c71605b" | awk '$0 !~ /^drumir\/(android|packs)\/0\.31\.0-[0-9][0-9]$/ { bad=1 } END { exit bad }'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          tree="$(git write-tree)"
+          commit="$(git commit-tree "$tree" -p "fad79a39c25ddd4958604b05234f1f748c71605b" -m 'Stage signed offline 0.31.0 APK and matching Web parts')"
+          git push origin "$commit:refs/heads/pack/drumir-031-52218873389"
