@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'">
+<title>Эхо Друмира · Земли неизведанного</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#091617;--text:#fff3dc;--line:#364640;--gold:#e5bc7b;--sage:#a9c5b7}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 70% 0,#16343188,transparent 58rem),var(--ink);font:16px/1.48 system-ui,sans-serif}
+main{width:min(94%,1060px);margin:auto;padding:22px 0 42px}
+header,.wordmark,.row,.switch,footer{display:flex;align-items:center}
+header,.row,footer{justify-content:space-between;gap:14px}
+header{border-bottom:1px solid var(--line);padding-bottom:14px}
+.wordmark{gap:12px;color:var(--gold);font:600 16px Georgia,serif;letter-spacing:.14em}
+header small,footer,summary{color:var(--sage);font-size:13px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font:normal clamp(30px,5vw,54px)/1.08 Georgia,serif;text-wrap:balance}
+h1{letter-spacing:-.03em;margin:19px 0 16px}
+h2{font-size:clamp(23px,3vw,34px)}
+h3{font-size:23px;margin-top:13px}
+#places{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:0 0 15px}
+#places button:last-child{grid-column:span 2}
+button,input,summary{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{color:#d8e6db;background:#112424;border:1px solid #3b514c;border-radius:4px;padding:7px 14px;min-height:42px;font:500 14px system-ui,sans-serif}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+button:focus-visible,summary:focus-visible,#compare:has(input:focus-visible){outline:3px solid #fff;outline-offset:3px}
+@media(hover:hover){button:hover{border-color:var(--gold)}}
+#compare{position:relative;aspect-ratio:16/9;border-radius:5px;overflow:hidden;isolation:isolate;user-select:none;background:#142725;--split:50%;box-shadow:0 12px 30px #02080844}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#compare img,#split{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#compare:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #e5bc7b88;border-radius:5px;pointer-events:none}
+#split{opacity:0;appearance:none;cursor:ew-resize;touch-action:pan-y;z-index:4}
+#split::-webkit-slider-thumb{appearance:none;display:block;width:2px;height:40px}
+#split::-moz-range-thumb{width:2px;height:40px;border:none}
+.divider{position:absolute;left:var(--split);top:0;bottom:0;transform:translateX(-50%);width:2px;background:#ffecc4;box-shadow:0 0 8px #081516}
+.divider svg{position:absolute;bottom:16%;left:50%;transform:translate(-50%,50%);width:43px;filter:drop-shadow(0 1px 5px #0006)}
+.badge{position:absolute;top:14px;background:#031012d9;letter-spacing:.045em;font-size:12px;font-weight:600;line-height:1;border:1px solid #f3e7c13d;border-radius:3px;padding:8px 11px}
+.b{left:14px}.a{right:14px;color:#ffe1a9}
+.row{margin:16px 0 6px}
+.switch{flex:none}
+.switch button{border-radius:0;margin-left:-1px;font-size:14px;min-width:52px;padding:6px 12px}
+.switch button:first-child{border-radius:5px 0 0 5px}.switch button:last-child{border-radius:0 5px 5px 0}
+#tip,figcaption p,details p{color:#b4c9be}
+#tip{min-height:3em;max-width:76ch}
+details{border-block:1px solid var(--line);margin:14px 0 32px;padding:14px 0}
+summary{font-size:14px;min-height:24px;color:var(--gold)}
+details p{font-size:14px;max-width:76ch;margin-top:9px}
+#trail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px;margin:18px 0 34px}
+#trail h2{grid-column:1/-1;margin:8px 0 -4px}
+#trail figure:nth-of-type(9),#trail figure:nth-of-type(14){grid-column:1/-1}
+#trail img{border-radius:4px}
+figcaption p{margin-top:5px;font-size:15px}
+.skip{display:inline-block;color:var(--gold);font-size:15px;text-underline-offset:5px;margin-bottom:24px}
+footer{padding-top:16px;border-top:1px solid var(--line)}
+footer span:last-child{text-align:right}
+@media(max-width:720px){
+ main{width:92%;padding-top:12px}
+ .wordmark{font-size:12px;gap:6px;letter-spacing:.09em}
+ .wordmark svg{width:30px}
+ header{gap:4px;padding-bottom:8px}
+ header small{font-size:11px}
+ h1{font-size:clamp(23px,7vw,38px);margin:15px 0 13px}
+ #places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:12px}
+ button{padding:4px 1px;font-size:13px}
+ #compare{margin-inline:calc(-4vw);border-radius:0}
+ .badge{font-size:10px;padding:6px;top:8px}.b{left:8px}.a{right:8px}
+ .divider svg{width:33px;bottom:17%}
+ .row{flex-direction:column-reverse;align-items:flex-start;gap:14px;margin:10px 0 8px}
+ .switch{width:100%}.switch button{flex:1}
+ #tip{font-size:15px}
+ #trail{grid-template-columns:1fr}
+ footer{font-size:11px}
+}
+@media(max-width:720px){#places button:nth-child(1),#places button:nth-child(2){grid-column:span 2}}
+@media(max-width:380px){#places{grid-template-columns:repeat(3,minmax(0,1fr))}#places button:nth-child(1),#places button:nth-child(2){grid-column:auto}}
+@media(orientation:landscape) and (max-height:510px){#compare{width:129vh;max-width:100%;margin:auto} .row{max-width:129vh;margin:10px auto}}
+
+header a,footer a,.more a{color:var(--gold);text-underline-offset:4px}
+header a{display:inline-block;padding:10px 0;font-size:15px}
+.more{display:flex;gap:8px 22px;flex-wrap:wrap;margin:6px 0 15px}
+.more a{padding:7px 0}
+#places button{overflow-wrap:break-word}
+#places button:last-child{grid-column:auto}
+#places{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:720px){
+ #places{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-color:var(--line) transparent;padding:0 0 8px}
+ #places button{flex:none;min-width:86px;padding:6px 12px;scroll-snap-align:start}
+}
+@media(min-width:721px) and (max-width:970px){.row h2{font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="wordmark"><svg width="40" height="40" viewBox="0 0 44 44" fill="none" stroke="currentColor" aria-hidden="true">
+<circle cx="22" cy="22" r="20" stroke-opacity=".7"/><path d="M22 4v36M4 22h36" stroke-dasharray="2 6" opacity=".8"/>
+<path d="M9 26h25l-5 5H15Z" fill="#cc9f62"/><path d="M21 10v14H11Z" fill="#fff2d6" stroke="none"/><path d="M24 13v11h8Z" fill="#e1ae6d" stroke="none"/><path d="M13 34q3-2 6 0t6 0t6 0M33 8l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
+</svg>ЭХО ДРУМИРА</div>
+<small><a href="./">В игру →</a></small>
+</header>
+<h1>Земли неизведанного</h1>
+<div class="more"><a href="#mage">Плечо Чернокнижника</a><a href="#bank">Переправа</a><a href="#spring">Путь к письму ↓</a></div>
+<nav id="places" aria-label="Выберите кадр"><button aria-pressed="true">Поворот</button>
+<button aria-pressed="false">Ночной ход</button>
+<button aria-pressed="false">Ливень</button>
+<button aria-pressed="false">Пристань</button>
+<button aria-pressed="false">Сетные Дворы</button>
+<button aria-pressed="false">Медный Лог</button>
+<button aria-pressed="false">Верфь</button>
+<button aria-pressed="false">Водопад</button>
+<button aria-pressed="false">Герой</button>
+<button aria-pressed="false">Плащ</button>
+<button aria-pressed="false">Посыльный</button>
+<button aria-pressed="false">Дозор</button>
+<button aria-pressed="false">Вожак</button>
+<button aria-pressed="false">Город</button>
+<button aria-pressed="false">Лес</button>
+<button aria-pressed="false">Поляна</button>
+<button aria-pressed="false">Переправа</button><button aria-pressed="false">Замах</button>
+<button aria-pressed="false">Выстрел</button>
+<button aria-pressed="false">Отдача</button>
+</nav>
+<div id="compare" style="--split:50%">
+<img id="after" width="1152" height="648" alt="Круто на правый борт, версия 0.28" src="v28/fbecd4c6453b19.webp">
+<img id="before" width="1152" height="648" alt="Круто на правый борт, версия 0.27" src="v28/84dfb00ad4334a.webp">
+<div class="badge b">Было · 0.27</div><div class="badge a">Стало · 0.28</div>
+<div class="divider" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="20.5" fill="#102120" stroke="#ffe8b7" stroke-width="2"/><path d="m18 16-6 6 6 6m8-12 6 6-6 6" stroke="#ffe8b7" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<input type="range" min="0" max="100" step="1" value="50" id="split" aria-label="Потяните границу влево, чтобы открыть новый кадр">
+</div>
+<div class="row"><h2 id="subject" aria-live="polite">Круто на правый борт</h2>
+<div class="switch" role="group" aria-label="Сравнить обе версии">
+<button id="old">Было</button><button id="half" aria-pressed="true">Сравнить</button><button id="new">Стало</button>
+</div></div>
+<p id="tip">Открой новый кадр целиком кнопкой «Стало». Проследи за пеной от кормы до конца дуги. Снаружи поворота гребень шире, а под вёслами расходятся круги.</p>
+<noscript>Для смены кадров и работы ползунка откройте файл в браузере с JavaScript.</noscript>
+<details><summary>Как снимали кадры и проверяли свет</summary>
+<p>Слева версия 0.27.0, справа 0.28.0. Последние три сравнения показывают правку плеча между dev12 и выпуском 0.28.0. Потяните границу пальцем или нажмите «Стало». Первые семнадцать пар сняты в Godot 4.8 с одной и той же камерой, экспозицией и освещением внутри каждой пары. Режим «Ультра», полные тени, 1152 × 648. Для этой страницы кадры сжаты в WebP.</p>
+<p id="cost">«Круто на правый борт». Вызовы отрисовки 103 → 105. Примитивы 500 325 → 451 240. Доля пикселей с яркостью выше 235 из 255 на исходных кадрах 0,0701 % → 0,0000 %.</p>
+<p>Счётчики относятся к отдельному кадру на Linux с программной отрисовкой. По ним нельзя судить о частоте кадров на телефоне.</p>
+</details>
+<a class="skip" href="#water">К волнам, кораблям и переправе ↓</a>
+<h2>За западными воротами</h2>
+<div id="trail"><figure><img src="v28/3d8649648e8a32.webp" alt="Карта" width="1152" height="648" loading="lazy"><figcaption><h3>01 · Карта</h3><p>Туман рассеивается вдоль пройденного пути. В 0.28 путь начинается с нового героя. На карте отмечены только открытые им места.</p></figcaption></figure>
+<figure><img src="v28/0e27e182e16f01.webp" alt="В пути" width="1152" height="648" loading="lazy"><figcaption><h3>02 · В пути</h3><p>Выбери «Идти к воротам». Дальше ищи весло с синей лентой чуть южнее дороги.</p></figcaption></figure>
+<figure><img src="v28/3432c9ff31f0ff.webp" alt="У костра" width="1152" height="648" loading="lazy"><figcaption><h3>03 · У костра</h3><p>На сухой земле за городом можно приготовить кашу и поговорить со спутником. Если за тобой погоня, сначала оторвись от врагов.</p></figcaption></figure>
+<figure><img src="v28/6e3cf8858148da.webp" alt="Сумерки" width="1152" height="648" loading="lazy"><figcaption><h3>04 · Сумерки</h3><p>После заката на западе заметен зелёный огонёк. В дождь его видно и днём. Где оставить свет, решать тебе.</p></figcaption></figure>
+<figure><img src="v28/acaab21c540e3f.webp" alt="Ночлег у пошлины" width="1152" height="648" loading="lazy"><figcaption><h3>05 · Ночлег у пошлины</h3><p>Если оставить огонь у будки, на следующий день здесь будут Аксинья и её отец Савел. Почему он побоялся войти?</p></figcaption></figure>
+<figure><img src="v28/bfc53899e97277.webp" alt="Мост на карте" width="1152" height="648" loading="lazy"><figcaption><h3>06 · Мост на карте</h3><p>Если оставить свет у весла, встретишь Ярину и Гордея. Карта чуть не завела их в воду. Теперь они хотят предупредить остальных.</p></figcaption></figure>
+<figure><img src="v28/4b5ce3e660413f.webp" alt="Лента проводников" width="1152" height="648" loading="lazy"><figcaption><h3>07 · Лента проводников</h3><p>Для условного знака пройди обратно к другой находке и проведи концы ленты через петлю по образцу. При ошибке можно начать заново.</p></figcaption></figure>
+<figure><img src="v28/e831567e0c8aed.webp" alt="Для своих" width="1152" height="648" loading="lazy"><figcaption><h3>08 · Для своих</h3><p>Так выглядит условный знак у старой пошлины. Если вернуться к фонарю, Ярина расскажет, как проводники обошли сборщика.</p></figcaption></figure>
+<figure><img src="v28/2a1d3e739ba885.webp" alt="Для каждого" width="1152" height="648" loading="lazy"><figcaption><h3>09 · Для каждого</h3><p>Вместо тайного узла можно повесить стрелку. Если она указывает путь к лодочникам, проверь, сколько теперь чашек на столе.</p></figcaption></figure>
+<h2>Погода и следы</h2><figure><img src="v28/d3d4881436c86e.webp" alt="Песок Фронтира" width="1152" height="648" loading="lazy"><figcaption><h3>10 · Песок Фронтира</h3><p>На мягком песке видны чередующиеся отпечатки подошв. На каменной мостовой остаётся только пыль.</p></figcaption></figure>
+<figure><img src="v28/e36c32e4727024.webp" alt="Соляные топи" width="1152" height="648" loading="lazy"><figcaption><h3>11 · Соляные топи</h3><p>Порывы ветра отклоняют складки. Под дождём ткань темнеет, и тяжёлый подол меньше поднимается на бегу.</p></figcaption></figure>
+<figure><img src="v28/a7435065a70547.webp" alt="Грязь после дождя" width="1152" height="648" loading="lazy"><figcaption><h3>12 · Грязь после дождя</h3><p>В сырой земле отпечатки постепенно размывает дождём. На мелководье от шага расходятся круги.</p></figcaption></figure>
+<figure><img src="v28/e192d580a768b4.webp" alt="Крепость Серебро" width="1152" height="648" loading="lazy"><figcaption><h3>13 · Крепость Серебро</h3><p>Снег ложится на плечи и складки плаща. Под дождём он сходит быстрее. Погода на одежде видна на высокой и максимальной детализации.</p></figcaption></figure>
+<figure><img src="v28/95cfe94e134ae9.webp" alt="По снегу" width="1152" height="648" loading="lazy"><figcaption><h3>14 · По снегу</h3><p>На свежем снегу за героем тянется цепочка следов. Чем сильнее метель, тем быстрее их засыпает.</p></figcaption></figure>
+<h2 id="spring">Письмо за водопадом</h2><figure><img src="v28/64b254e33bf01c.webp" alt="Три чаши" width="1152" height="648" loading="lazy"><figcaption><h3>15 · Три чаши</h3><p>Затвор наполняется после заката или в дождь. Средняя чаша расколота. Как отмерить четыре меры оставшимися двумя?</p></figcaption></figure>
+<figure><img src="v28/4804cf308fda2c.webp" alt="Открытая тропа" width="1152" height="648" loading="lazy"><figcaption><h3>16 · Открытая тропа</h3><p>Правая чаша накреняется. Поток расходится, по камням можно пройти вглубь грота. Вход останется открытым и после рассвета.</p></figcaption></figure>
+<figure><img src="v28/32fd043198ef8c.webp" alt="Под скалой" width="1152" height="648" loading="lazy"><figcaption><h3>17 · Под скалой</h3><p>Вид из игры с обычной камерой. Камень между героем и камерой становится прозрачным. Вернуться можно той же дорогой.</p></figcaption></figure>
+<figure><img src="v28/1264ed18eef7bd.webp" alt="Маме в Медный Лог" width="1152" height="648" loading="lazy"><figcaption><h3>18 · Маме в Медный Лог</h3><p>На клочке льна сохранились слова Стеши. Два жёлоба, один штырь. Кому сейчас нужнее вода?</p></figcaption></figure>
+<figure><img src="v28/43532ca515e411.webp" alt="У водопоя" width="1152" height="648" loading="lazy"><figcaption><h3>19 · У водопоя</h3><p>Если пустить воду к старой пошлине, у будки появится Домна. Здесь раз в сутки можно наполнить флягу.</p></figcaption></figure>
+<figure><img src="v28/36a6a0801722a4.webp" alt="На другом конце дороги" width="1152" height="648" loading="lazy"><figcaption><h3>20 · На другом конце дороги</h3><p>Если пустить воду к веслу, на берегу зацветёт лён. Домна встретит героя у грядки. Один моток в сутки можно забрать для ремесла.</p></figcaption></figure>
+<h2 id="log">Медный Лог</h2><figure><img src="v28/cbb140d92c7818.webp" alt="За синей ставней" width="1152" height="648" loading="lazy"><figcaption><h3>21 · За синей ставней</h3><p>От водопада иди по медным рыбкам. В дом можно войти с дороги. Крыша отходит, и в одной комнате видны стол с парусом и печь.</p></figcaption></figure>
+<figure><img src="v28/bc68f08ffe24bd.webp" alt="Нить Стеши" width="1152" height="648" loading="lazy"><figcaption><h3>22 · Нить Стеши</h3><p>На полотне четыре группы стежков. Подбери ушки в том же порядке. Если уйти на полпути, уже распущенные стежки сохранятся.</p></figcaption></figure>
+<figure><img src="v28/3696da2e6953d4.webp" alt="След в золе" width="1152" height="648" loading="lazy"><figcaption><h3>23 · След в золе</h3><p>Совмести метку на форме с выемкой. Можно начать и с печи. На металле остался след синей нитки.</p></figcaption></figure>
+<figure><img src="v28/baa472209bcdfb.webp" alt="Кто звонил?" width="1152" height="648" loading="lazy"><figcaption><h3>24 · Кто звонил?</h3><p>У синей ставни придержи цепь. Звук здесь можно выключить. По колесу и субтитрам видно, почему Домна столько раз выходила на порог.</p></figcaption></figure>
+<figure><img src="v28/2813acb9343eec.webp" alt="Первый знак" width="1152" height="648" loading="lazy"><figcaption><h3>25 · Первый знак</h3><p>Парус над крышей видно с острова. На дороге появится швейная мастерская. Здесь можно отдать доску за два мотка льна.</p></figcaption></figure>
+<figure><img src="v28/c217a1215d41dc.webp" alt="Второй знак" width="1152" height="648" loading="lazy"><figcaption><h3>26 · Второй знак</h3><p>Медная рыба укажет путь литейщикам. Вместо парусины у дороги встанет телега со штырями. За моток льна дадут две порции руды.</p></figcaption></figure>
+<figure><img src="v28/f5d10541332154.webp" alt="У водопоя" width="1152" height="648" loading="lazy"><figcaption><h3>27 · У водопоя</h3><p>На следующий день Стеша заговорит сама. Если пустить воду к будке, встреча будет здесь. А если письмо осталось в гроте, ищи семью у весла.</p></figcaption></figure>
+<figure><img src="v28/63fe8b4c538f16.webp" alt="У весла" width="1152" height="648" loading="lazy"><figcaption><h3>28 · У весла</h3><p>На другом пути мать с дочерью встречаются у весла. Можно предложить Домне отправиться в дорогу вместе со Стешей.</p></figcaption></figure>
+<h2 id="pier">Сетные Дворы · Четвёртая рубашка</h2><figure><img src="v28/333c8a6fd3935d.webp" alt="Рыжая шапка" width="1152" height="648" loading="lazy"><figcaption><h3>29 · Рыжая шапка</h3><p>На острове было четверо детей. Почему Стеша увезла только троих? Можно расспросить Лёньку или сначала поискать в деревне следы его сестры.</p></figcaption></figure>
+<figure><img src="v28/5403ba12297a01.webp" alt="Под гнездом" width="1152" height="648" loading="lazy"><figcaption><h3>30 · Под гнездом</h3><p>Четыре зарубки и синяя лента. Потяни за перо, чтобы прочитать записку Нины. Вместе с ней в тайнике лежит вторая ласточка.</p></figcaption></figure>
+<figure><img src="v28/21e4fdaafbbc4d.webp" alt="Парус Стеши" width="1152" height="648" loading="lazy"><figcaption><h3>31 · Парус Стеши</h3><p>Если в Медном Логу подняли парус, на пристань привезут полотно. Подтяни оба конца до золотых меток. Один натягивается, другой слабеет.</p></figcaption></figure>
+<figure><img src="v28/2483796d013d09.webp" alt="Синее крыло" width="1152" height="648" loading="lazy"><figcaption><h3>32 · Синее крыло</h3><p>Полотно подняло сорванную сходню. Из лодки теперь видно птицу на парусе. В деревне у сушилки появились снасти.</p></figcaption></figure>
+<figure><img src="v28/4c558429ede828.webp" alt="Штыри" width="1152" height="648" loading="lazy"><figcaption><h3>33 · Штыри</h3><p>Если выбрал медную рыбу, под рукой будут штыри. Удары по краям держат доски. Оставь средний штырь для петли.</p></figcaption></figure>
+<figure><img src="v28/8e0970b01fffc2.webp" alt="Трос" width="1152" height="648" loading="lazy"><figcaption><h3>34 · Трос</h3><p>Сюда можно приплыть и без подсказок Домны. Проведи золотую стрелку вверх между камнями. Ошибка вернёт сходню на исходную позицию.</p></figcaption></figure>
+<figure><img src="v28/5ccb9b9c23f0ec.webp" alt="Четвёртая рубашка" width="1152" height="648" loading="lazy"><figcaption><h3>35 · Четвёртая рубашка</h3><p>Лёнька поднимает ещё одну рубашку. На рукаве Нина вышила его имя. На берегу теперь можно сосчитать все четыре рубашки.</p></figcaption></figure>
+<figure><img src="v28/4099118d390cdc.webp" alt="Две ласточки" width="1152" height="648" loading="lazy"><figcaption><h3>36 · Две ласточки</h3><p>При другом ответе на следующее утро дети обменяются резными птицами. Чтобы первой заметить лодку, Нина забралась на катушку.</p></figcaption></figure>
+<h2 id="water">По воде · От пристани до переправы</h2><figure><img src="v28/744259c76bcb40.webp" alt="Вода у свай" width="1152" height="648" loading="lazy"><figcaption><h3>37 · Вода у свай</h3><p>Полдень в Сетных Дворах. По расходящимся полосам пены можно прочитать направление течения.</p></figcaption></figure>
+<figure><img src="v28/96934f1f74af49.webp" alt="Десять вечера" width="1152" height="648" loading="lazy"><figcaption><h3>38 · Десять вечера</h3><p>Те же мостки после заката. В темноте течение видно по светлым завиткам у дерева.</p></figcaption></figure>
+<figure><img src="v28/a5bf210d79cf6b.webp" alt="Под дождём" width="1152" height="648" loading="lazy"><figcaption><h3>39 · Под дождём</h3><p>Дождь разбивает ровную кромку воды. На мелком месте волна рассыпается на пузырьки.</p></figcaption></figure>
+<figure><img src="v28/ce58dbf54f9c7e.webp" alt="Ретро" width="1152" height="648" loading="lazy"><figcaption><h3>40 · Ретро</h3><p>Крутой поворот на лёгком режиме графики. Игра реже рассчитывает изгибы следа и рисует меньше брызг. Тени здесь оставлены включёнными.</p></figcaption></figure>
+<figure><img src="v28/ec697ab0760093.webp" alt="Вёсла подняты" width="1152" height="648" loading="lazy"><figcaption><h3>41 · Вёсла подняты</h3><p>Прошло четыре десятых секунды с остановки. Отделившаяся пена ещё отмечает поворот.</p></figcaption></figure>
+<figure><img src="v28/06a5afa6d67014.webp" alt="На волне" width="1152" height="648" loading="lazy"><figcaption><h3>42 · На волне</h3><p>Через 1,7 секунды след растаял. Лодка продолжает покачиваться на месте.</p></figcaption></figure>
+<figure><img src="v28/4d522e827af19a.webp" alt="Шлюп «Бриз»" width="1152" height="648" loading="lazy"><figcaption><h3>43 · Шлюп «Бриз»</h3><p>Парус и оснастка выше, палуба шире. Волна касается обшивки ниже сиденья рулевого.</p></figcaption></figure>
+<figure><img src="v28/333c7ea9d729cf.webp" alt="Драккар «Змей»" width="1152" height="648" loading="lazy"><figcaption><h3>44 · Драккар «Змей»</h3><p>На длинном корпусе хорошо виден разворот. Внешнее весло проходит большую дугу.</p></figcaption></figure>
+<figure><img src="v28/c8e37934bd70a9.webp" alt="Правый берег ночью" width="1152" height="648" loading="lazy"><figcaption><h3>45 · Правый берег ночью</h3><p>Камера стоит там же, что в сравнении «Переправа». У фонарей тёплый свет, а у воды видны тени.</p></figcaption></figure>
+<figure><img src="v28/ac3a655fe5ca83.webp" alt="Ливень у моста" width="1152" height="648" loading="lazy"><figcaption><h3>46 · Ливень у моста</h3><p>Правый берег в полдень под дождём. Рассмотри край моста и камни рядом с фонарём.</p></figcaption></figure></div>
+<footer><a href="look.html">Сравнить режимы графики</a><span>0.28.0 · Снимки в Godot</span></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), split=$('#split'), compare=$('#compare');
+const shots=[{"title": "Круто на правый борт", "tip": "Открой новый кадр целиком кнопкой «Стало». Проследи за пеной от кормы до конца дуги. Снаружи поворота гребень шире, а под вёслами расходятся круги.", "cost": "«Круто на правый борт». Вызовы отрисовки 103 → 105. Примитивы 500 325 → 451 240. Доля пикселей с яркостью выше 235 из 255 на исходных кадрах 0,0701 % → 0,0000 %."}, {"title": "Под холодным небом", "tip": "В десять вечера свет на воде синеет. Лодка проходит тот же поворот. Сравни пену с тёмной полосой под бортом.", "cost": "«Под холодным небом». Вызовы отрисовки 107 → 109. Примитивы 503 685 → 454 600. Доля пикселей с яркостью выше 235 из 255 на исходных кадрах 0,0023 % → 0,0000 %.", "before": "v28/b1a22070394818.webp", "after": "v28/1896448b6b000c.webp"}, {"title": "Ветер с запада", "tip": "Снова полдень. Облака закрыли солнце, а на гребнях волн прибавилось пены. След за кормой держится на воде, даже когда лодка уже повернула.", "cost": "«Ветер с запада». Вызовы отрисовки 104 → 106. Примитивы 503 425 → 454 340. Доля пикселей с яркостью выше 235 из 255 на исходных кадрах 0,0063 % → 0,0000 %.", "before": "v28/b3da96a04d510e.webp", "after": "v28/0f3fa1b280c62b.webp"}, {"title": "Три белые рубашки", "tip": "Потяни границу влево. На месте пустого берега теперь мостки. Рассмотри мачту над водой. Издали Домна принимала эти рубашки за чаек.", "cost": "«Три белые рубашки». Вызовы отрисовки 117 → 123. Примитивы 642 983 → 560 124. Доля пикселей с яркостью выше 235 из 255 на исходных кадрах 0,0066 % → 0,0052 %.", "before": "v28/a50d16586331a0.webp", "after": "v28/f97fcb142e5ea6.webp"}, {"title": "Дома под лодками", "tip": "Здесь перевернули две старые лодки и накрыли ими избы. Во дворе сушат сети. Слева ищи столб с гнездом.", "cost": "«Дома под лодками». Вызовы отрисовки 104 → 114. Примитивы 566 006 → 532 238.", "before": "v28/aef3eaf435753d.webp", "after": "v28/905a5f5f7e5f4a.webp"}, {"title": "Дом с синей ставней", "tip": "Потяни границу влево. На поляне, где раньше была только трава, стоит мастерская. Видишь колесо у правой стены? Присмотрись, куда уходит цепь.", "cost": "«Дом с синей ставней». Вызовы отрисовки 117 → 129. Примитивы 583 225 → 532 454.", "before": "v28/5bccf23fc675ea.webp", "after": "v28/ebdb5d58dfe5e5.webp"}, {"title": "Недостроенная лодка", "tip": "Верфь опустела. У лодки остался голый набор рёбер. На другой стороне поляны чернеет сгоревшая изба.", "cost": "«Недостроенная лодка». Вызовы отрисовки 110 → 120. Примитивы 581 996 → 555 680.", "before": "v28/e43fe9e3c8869a.webp", "after": "v28/0c48cdfa2aa257.webp"}, {"title": "За водяной завесой", "tip": "Сдвинь границу до левого края. На месте пустого берега появился грот. Найди три медные чаши у правого края воды.", "cost": "«За водяной завесой». Вызовы отрисовки 123 → 137. Примитивы 639 957 → 576 803.", "before": "v28/8b3263a68eafe1.webp", "after": "v28/83505a7149c105.webp"}, {"title": "Воин на переправе", "tip": "Потяни границу влево. На плечах воина появился мех, на щите раскрылись крылья. У гнола справа изменилась морда.", "cost": "«Воин на переправе». Вызовы отрисовки 213 → 207. Примитивы 1 214 469 → 1 232 219.", "before": "v28/9acf62bc36fa7a.webp", "after": "v28/25c4fb14a3eba5.webp"}, {"title": "Знак воина", "tip": "Нижний край плаща изгибается между складками. У каждого класса своя вышивка. У воина это крылья и остриё копья.", "cost": "«Знак воина». Вызовы отрисовки 106 → 108. Примитивы 724 940 → 745 476.", "before": "v28/469851b89cf2be.webp", "after": "v28/2aff5b105c854f.webp"}, {"title": "Гнол-посыльный", "tip": "По краям морды выступают рыжие пряди, уши подняты над шлемом. Подвижные уши и челюсть видны в бою.", "cost": "«Гнол-посыльный». Вызовы отрисовки 129 → 127. Примитивы 753 154 → 766 180.", "before": "v28/c50e77ab6cd547.webp", "after": "v28/f6db15711a3bef.webp"}, {"title": "Дозор у моста", "tip": "Посмотри на двух гнолов. У воина на переднем плане широкие наплечники и тяжёлая челюсть. Слева за его плечом остался стрелок в зелёном.", "cost": "«Дозор у моста». Вызовы отрисовки 156 → 149. Примитивы 904 065 → 895 213.", "before": "v28/73eeb529421fc3.webp", "after": "v28/c38ab74d4463d2.webp"}, {"title": "Надсмотрщик", "tip": "Между рогами появилась красная грива. У Надсмотрщика тяжёлые надбровья и тёмные наплечники с медной каймой.", "cost": "«Надсмотрщик». Вызовы отрисовки 82 → 82. Примитивы 455 673 → 460 371.", "before": "v28/3d80fb4947b733.webp", "after": "v28/5fde20ced72890.webp"}, {"title": "Ясный город", "tip": "У восточных ворот на мостовой выложен парусник в кольце из восьми звёзд. На фасаде у лавки расцвела лоза.", "cost": "«Ясный город». Вызовы отрисовки 187 → 189. Примитивы 778 806 → 817 362.", "before": "v28/bf43fdf51b3d8a.webp", "after": "v28/97647e391ea08d.webp"}, {"title": "На лесной тропе", "tip": "Взгляни на поляну за героем и левый край тропы. Между травинками появились стебли с мелкими цветами и новые листья.", "cost": "«На лесной тропе». Вызовы отрисовки 111 → 119. Примитивы 719 662 → 679 370.", "before": "v28/73185b60d36540.webp", "after": "v28/65f120af24e399.webp"}, {"title": "Под ветвями ели", "tip": "На ближнем плане видны стежки по краю плаща и побеги у земли. В игре растения реагируют на ветер, дождь и шаги героя.", "cost": "«Под ветвями ели». Вызовы отрисовки 137 → 150. Примитивы 799 384 → 782 452.", "before": "v28/0ef3afed5cae6d.webp", "after": "v28/9da4dbc9e91f28.webp"}, {"title": "Правый берег", "tip": "Проверочный ракурс у фонаря. Сравни блики на ободе и тени под мостом. Параметры света и камеры в обеих версиях совпадают.", "cost": "«Правый берег». Вызовы отрисовки 192 → 185. Примитивы 1 158 481 → 1 177 575. Доля пикселей с яркостью выше 235 из 255 на исходных кадрах 0,0051 % → 0,0033 %.", "before": "v28/e5ae16e1c57742.webp", "after": "v28/0751d2ccd1e4d6.webp"}, {"title": "Чернокнижник на мосту", "tip": "Проведи границу по правому плечу. Локоть опустился, а пальцы по-прежнему обхватывают древко.", "cost": "Кадр 107 одной и той же атаки. Боковая камера, человек, полные тени.", "old": "0.28 dev12", "before": "v28/before-human-107-side.webp", "after": "v28/after-human-107-side.webp"}, {"title": "Выпуск заклинания", "tip": "Смотри на сгиб локтя и манжету. В обеих версиях маг выпускает заклинание в один и тот же момент.", "cost": "Кадр 111 одной и той же атаки. Боковая камера, человек, полные тени.", "old": "0.28 dev12", "before": "v28/before-human-111-side.webp", "after": "v28/after-human-111-side.webp"}, {"title": "После удара", "tip": "Проследи, как рука возвращается к корпусу. Кисть остаётся на посохе до конца движения.", "cost": "Кадр 126 одной и той же атаки. Боковая камера, человек, полные тени.", "old": "0.28 dev12", "before": "v28/before-human-126-side.webp", "after": "v28/after-human-126-side.webp"}];
+shots[0].before=$('#before').src;
+shots[0].after=$('#after').src;
+function slide(x){
+  split.value=x;
+  compare.style.setProperty('--split',x+'%');
+  $('.divider').hidden=x===0||x===100;
+  $('.b').hidden=x<26; $('.a').hidden=x>74;
+  split.setAttribute('aria-valuetext','Было '+x+' %, стало '+(100-x)+' %');
+  for(const [id,n] of [['old',100],['half',50],['new',0]]) $('#'+id).setAttribute('aria-pressed',String(x===n));
+}
+split.addEventListener('input',()=>slide(Number(split.value)));
+$('#old').onclick=()=>slide(100);
+$('#new').onclick=()=>slide(0);
+$('#half').onclick=()=>slide(50);
+const places=[...document.querySelectorAll('#places button')];
+places.forEach((b,i)=>b.onclick=()=>{
+  const item=shots[i];
+  $('.b').textContent='Было · '+(item.old||'0.27');
+  if(b.offsetLeft<places[0].parentNode.scrollLeft||b.getBoundingClientRect().right>innerWidth-10)
+    b.scrollIntoView({block:'nearest',inline:'center'});
+  for (const id of ['before','after']){
+    const el=$('#'+id); el.src=item[id]; el.alt=item.title+', версия '+(id==='before'?(item.old||'0.27'):'0.28');
+  }
+  $('#subject').textContent=item.title;
+  $('#tip').textContent=item.tip;
+  $('#cost').textContent=item.cost;
+  places.forEach(e=>e.setAttribute('aria-pressed',String(e===b)));
+});
+function byHash(){
+  const i=({mage:17,bank:16,cast:18})[location.hash.slice(1)];
+  if(i===undefined)return;
+  places[i].click();
+  places[i].scrollIntoView({block:'start',inline:'center'});
+  slide(50);
+}
+window.addEventListener('hashchange',byHash);
+for(const link of document.querySelectorAll('.more a')){
+  link.addEventListener('click',()=>{if(location.hash===link.hash)byHash()});
+}
+slide(50);
+byHash();
+</script>
+</body>
+</html>

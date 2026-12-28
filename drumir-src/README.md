@@ -1,10 +1,16 @@
 # Эхо Друмира
 
-EmptyFoxs · Android и браузер 0.27.0 · код версии Android 35
+EmptyFoxs · Android и браузер 0.28.0 · код версии Android 36
 
-[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.27.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.27.0/Echo-Drumir-0.27.0.apk) · [Сравнить режимы графики](https://emptyfoxs.github.io/Game/drumir/look.html)
+[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.28.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.28.0/Echo-Drumir-0.28.0.apk) · [Сравнить режимы графики](https://emptyfoxs.github.io/Game/drumir/trail28.html)
 
-**Установите поверх 0.26.0 без удаления игры.** Герои остаются в своих ячейках. Android и браузер хранят прогресс отдельно.
+**Установите поверх 0.27.0 без удаления игры.** В версии 0.28 путь начинается заново. Создайте нового героя. Настройки активного профиля сохраняются. Между Android и браузером нового героя можно перенести по коду DR28.
+
+## Земли неизведанного · 0.28.0
+
+Выйдите из Ясного города и ищите весло с синей лентой. Ночью или в ливень проверьте проход за водопадом. Выбор мастерской в Медном Логу меняет способ починить сходню в Сетных Дворах. Возвращайтесь к семьям после рассвета.
+
+[Путеводитель](https://emptyfoxs.github.io/Game/drumir/legends.html#falls28) · [История разработки и проверки](../DEVELOPMENT_STATUS.md)
 
 ## Великая сага · 0.27.0
 
