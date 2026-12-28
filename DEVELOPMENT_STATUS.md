@@ -1,5 +1,11 @@
 # Эхо Друмира · Откуда продолжить
 
+## 0.34 · Проект решения, ожидается выбор владельца
+
+[План и сравнение](DRUMIR_034.md) · [Ресурсы, инструменты и движки](TOOLS_034.md) · [Задача № 8](https://github.com/EmptyFoxs/Game/issues/8)
+
+28 декабря 2026 года. Художественная цель одобрена. Следующее решение — объём пробы и выбор платформы. Предложено развивать автономный Android APK на Godot 4.8, оставить веб 0.33 и начать кампанию заново в новых слотах. Перенос старых героев отменён. До решения не запускать разработку, расписание, смену движка или выпуск. Ветка plan/drumir-0.34 содержит только документацию и эталоны. Изменений в поставляемой игре нет.
+
 ## Выпущено 28 декабря 2026 · 0.33.0 «Восьмой удар» · Android 41
 
 [Играть](https://emptyfoxs.github.io/Game/drumir/) · [APK](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.33.0/Echo-Drumir-0.33.0.apk) · [GitHub Release](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.33.0) · [Задача № 7](https://github.com/EmptyFoxs/Game/issues/7) · [Коммит выпуска](https://github.com/EmptyFoxs/Game/commit/96c5961c2ddf63ac04afb773b8df1435e5eb5ef8)
