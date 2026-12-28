@@ -63,5 +63,35 @@ func run():
 			g.command("guide_back")
 	l.marks["bell29/drain"]=true
 	l.enter(9,"belfry",3,"boat")
+	g.notice_time=0.
+	g.update_camera(1.)
+	steer(Vector2(-8.,2.1))
+	steer(Vector2(0.,2.1))
+	if l.bell.river.aboard or l._pos().distance_to(Vector2(0.,2.1))>.67:
+		quit(1)
+		return
 	await snap("12-ford")
 	quit()
+
+func steer(goal:Vector2):
+	var base:=Vector2(159,g.hud.size.y-157)
+	var contact:=InputEventScreenTouch.new()
+	contact.index=3
+	contact.position=base
+	contact.pressed=true
+	g.hud._input(contact)
+	assert(g.hud.stick_id==3)
+	var drag:=InputEventScreenDrag.new()
+	drag.index=3
+	for i in 380:
+		var line:Vector2=goal-g.locals._pos()
+		if line.length()<.32:break
+		var point:Vector3=g.hero.position+Vector3(line.x,0.,line.y)
+		var aim:Vector2=g.camera.unproject_position(point)-g.camera.unproject_position(g.hero.position)
+		drag.position=base+aim.normalized()*(88. if line.length()>1.4 else 52.)
+		g.hud._input(drag)
+		g.step(1./60.)
+	contact.position=drag.position
+	contact.pressed=false
+	g.hud._input(contact)
+	for i in 4:g.step(1./60.)
