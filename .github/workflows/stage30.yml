@@ -1,0 +1,70 @@
+name: Эхо Друмира · 0.30 · Проверка комплекта
+on:
+  push:
+    branches: [ci/drumir-030-52212283954]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            drumir
+            drumir-src
+            .github/checks
+            .github/tests/drumir
+            .github/workflows
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Проверить экспорт и восстановить локально подписанный APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "8fc16fdf4f39cff80e7271b90921ae7832d170e4"
+          gh run download 52212283954 -n Drumir-0.30-unsigned -D "$RUNNER_TEMP/input"
+          cd "$RUNNER_TEMP/input"
+          sha256sum --check SHA256SUMS
+          echo "c4a003c8cb821453fb8e3dd7076d4485d5257418bacb0a24cf80542ccaefa409  unsigned.apk" | sha256sum -c
+          echo "c19549ccd573845dea4b8a0ce2424fe3edc2a79a4cf0e7c69565d11aeb0971fd  index.pck" | sha256sum -c
+          python3 "$GITHUB_WORKSPACE/.github/checks/parts30.py" "$GITHUB_WORKSPACE/.github/checks/release30.dat" game.apk
+          echo "c26a0ca02322dcbc8590e5b5abb5f4d1d4c4f55ab2cc60d57eca5d081b50225c  game.apk" | sha256sum -c
+      - name: Сверить подпись, состав, код игры и части сайта
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
+          if ! command -v aapt2; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.1.0'; fi
+          python3 .github/checks/drumir-pack.py --apk "$RUNNER_TEMP/input/game.apk" --pck "$RUNNER_TEMP/input/index.pck" \
+            --notes 'Братство. Пять спутников, личные главы, приказы в бою и развитие Камней Душ. Установи поверх 0.29.0 без удаления игры. Твой герой продолжит путь.' --apply
+          mkdir "$RUNNER_TEMP/site-changes"
+          while IFS= read -r path; do
+            cp --parents "$path" "$RUNNER_TEMP/site-changes"
+          done < <(git diff --name-only)
+          cd "$RUNNER_TEMP/site-changes"
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/site-changes.sha256"
+          mv "$RUNNER_TEMP/site-changes.sha256" SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Drumir-0.30-site-changes
+          path: ${{ runner.temp }}/site-changes/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Сохранить новые части отдельным коммитом
+        run: |
+          set -euo pipefail
+          git read-tree "8fc16fdf4f39cff80e7271b90921ae7832d170e4"
+          git add -f -- drumir/android/0.30.0-* drumir/packs/0.30.0-*
+          git diff --cached --name-only "8fc16fdf4f39cff80e7271b90921ae7832d170e4" | awk '$0 !~ /^drumir\/(android|packs)\/0\.30\.0-[0-9][0-9]$/ { bad=1 } END { exit bad }'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          tree="$(git write-tree)"
+          commit="$(git commit-tree "$tree" -p "8fc16fdf4f39cff80e7271b90921ae7832d170e4" -m 'Stage signed offline 0.30.0 APK and matching Web parts')"
+          git push origin "$commit:refs/heads/pack/drumir-030-52212283954"
