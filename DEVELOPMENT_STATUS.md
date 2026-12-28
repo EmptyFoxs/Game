@@ -1,5 +1,11 @@
 # Эхо Друмира · Откуда продолжить
 
+## В работе · 0.33 «Восьмой удар»
+
+[Задача № 7](https://github.com/EmptyFoxs/Game/issues/7) · [Ветка разработки](https://github.com/EmptyFoxs/Game/tree/feature/drumir-0.33) · [Свежая точка продолжения](https://github.com/EmptyFoxs/Game/blob/feature/drumir-0.33/DEVELOPMENT_STATUS.md)
+
+**Стабильная версия — 0.32.0 «Память мира», Android 40.** Название 0.33 рабочее. Исходная точка разработки — [0479dc3](https://github.com/EmptyFoxs/Game/commit/0479dc3bf6ee8f1754bd431fb171dc105975b753). Открывай свежую вершину `feature/drumir-0.33`, проверь её изменения и результаты Actions. В main остаётся игра 0.32. Не начинай заново с тега. Не дублируй завершённую очередь 0.29–0.32.
+
 ## 0.32.0 «Память мира» · Стабильная версия, Android 40
 
 [Задача № 4](https://github.com/EmptyFoxs/Game/issues/4) · [Рабочая ветка](https://github.com/EmptyFoxs/Game/tree/feature/drumir-0.32)
