@@ -73,7 +73,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "fad79a39c25ddd4958604b05234f1f748c71605b"
+          git diff --quiet "fad79a39c25ddd4958604b05234f1f748c71605b" HEAD -- drumir-src .github/checks/drumir-pack.py
           gh run download 52218873389 -n Drumir-0.31-unsigned -D "$RUNNER_TEMP/input"
           cd "$RUNNER_TEMP/input"
           sha256sum --check SHA256SUMS
@@ -106,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           git read-tree "fad79a39c25ddd4958604b05234f1f748c71605b"
-          git add -f -- drumir/android/0.31.0-* drumir/packs/0.31.0-*
+          git add --sparse -f -- drumir/android/0.31.0-* drumir/packs/0.31.0-*
           git diff --cached --name-only "fad79a39c25ddd4958604b05234f1f748c71605b" | awk '$0 !~ /^drumir\/(android|packs)\/0\.31\.0-[0-9][0-9]$/ { bad=1 } END { exit bad }'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git config user.name 'github-actions[bot]'
