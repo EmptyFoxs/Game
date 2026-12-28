@@ -186,14 +186,22 @@ func camp_reason()->String:
 	return ""
 
 func campsite()->Vector2:
+	var room:bool=g.trail.company.embers.can_open(g.trail.company)
+	var fallback:=Vector2.INF
 	for i in 12:
 		var p:Vector2=w.pos()+Vector2(-1.28,-.43).rotated(i*TAU/12.)
 		if not w.data.land(p) or not w.valid(p,.91) or w.scenery.slope(p).length()>.35:continue
 		var open:=true
 		for item in w.objs.values():
 			if item.node.visible and item.pos.distance_squared_to(p)<1.9:open=false;break
-		if open:return p
-	return Vector2.INF
+		if not open:continue
+		if not room:return p
+		if not fallback.is_finite():fallback=p
+		# Leave the table and side rails of the toll house clear for the cast.
+		if p.distance_to(POINTS[1]+Vector2(0,-.82))<3.32:continue
+		if p.distance_to(POINTS[0])<2.26 or p.distance_to(POINTS[2])<2.3:continue
+		if w.valid(p,1.8):return p
+	return fallback
 
 func hint()->String:
 	if scene in [3,4]:

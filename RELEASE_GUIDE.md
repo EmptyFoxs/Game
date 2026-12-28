@@ -6,7 +6,7 @@
 
 | 28 декабря 2026 года | Контрольная точка |
 |---|---|
-| Кандидат 0.29.0, Android 37 | [Код](https://github.com/EmptyFoxs/Game/commit/2cbadb790f15824bdfa26284bc1f216c57626a67), [экспорт](https://github.com/EmptyFoxs/Game/actions/runs/52201529170), [кадры](https://github.com/EmptyFoxs/Game/actions/runs/52202211677), [упаковка](https://github.com/EmptyFoxs/Game/actions/runs/52202876735) |
+| 0.29.0, Android 37 | [Код](https://github.com/EmptyFoxs/Game/commit/2cbadb790f15824bdfa26284bc1f216c57626a67), [экспорт](https://github.com/EmptyFoxs/Game/actions/runs/52201529170), [кадры](https://github.com/EmptyFoxs/Game/actions/runs/52202211677), [упаковка](https://github.com/EmptyFoxs/Game/actions/runs/52202876735) |
 | 0.28.0, Android 36 | [Исходники](https://github.com/EmptyFoxs/Game/commit/95baf678de8a22e5337176faadce2258a58e56c2), [экспорт](https://github.com/EmptyFoxs/Game/actions/runs/52193308510), [сверка APK и Web](https://github.com/EmptyFoxs/Game/actions/runs/52194360335) |
 | [Обновление](https://github.com/EmptyFoxs/Game/actions/runs/52195619727) | Последний однократный сброс при переходе 35 → 36. Для 0.29 проверить сохранение героя 36 → 37 и код DR28. |
 | [Галерея](https://github.com/EmptyFoxs/Game/actions/runs/52196120431) | Входные данные для `.github/checks/site28/gallery.py` получены из [preview28](https://github.com/EmptyFoxs/Game/actions/runs/52193308487) и [arm28](https://github.com/EmptyFoxs/Game/actions/runs/52193308558). Готовые файлы находятся в `drumir/v28`. Старые части APK 0.24 и 0.25 перемещены побайтно в `.github/archive/drumir/android`. |

@@ -23,7 +23,10 @@ func stage(a):
 		for deg in [58,76,95,115,137,153,179]:
 			var seat:Vector2=at+axis.rotated(deg*sign_side)*1.32
 			if not a.w.data.land(seat) or not a.w.valid(seat,.43) or a.w.scenery.slope(seat).length()>.37:continue
-			if cast.members.size()>0 and g.xz(cast.members[MEL].node.position).distance_to(seat)<1.23:continue
+			if seat.distance_to(here)<1.08:continue
+			if Rect2(a.POINTS[1]-Vector2(2.07,2.24),Vector2(4.14,2.43)).has_point(seat):continue
+			if seat.distance_to(a.POINTS[0])<.72 or seat.distance_to(a.POINTS[2])<1.04:continue
+			if cast.members.has(MEL) and g.xz(cast.members[MEL].node.position).distance_to(seat)<1.23:continue
 			cast._spawn(t,id,seat)
 			var m:Dictionary=cast.members[id]
 			var look:=seat.direction_to(at)
@@ -33,10 +36,13 @@ func stage(a):
 			m.spoken=t.choice(5)>=0
 			break
 	if not cast.members.is_empty():
-		var target:Vector3=a.fire.position+Vector3.UP*.91
-		g.camera.position=target+Vector3(-axis.x*4.45,2.42,-axis.y*4.45)
+		var target:Vector3=a.fire.position+Vector3.UP*.96
+		# The hero speaks from behind the camera. Center the two listeners in the free area.
+		a.hide_rider()
+		if ids.size()==1:target=target.lerp(cast.members[ids[0]].node.position+Vector3.UP*1.06,.52)
+		g.camera.position=target+Vector3(-axis.x*5.34,2.54,-axis.y*5.34)
 		g.camera.look_at(target)
-		g.camera.translate_object_local(Vector3(1.25,-.07,0))
+		g.camera.translate_object_local(Vector3(1.34,-.07,0))
 	animate(.016)
 
 func animate(dt:float):
@@ -87,6 +93,9 @@ func close(a):
 	if beat>=0:
 		a.g.trail.speech.stop()
 		cast.clear()
+		if is_instance_valid(a._hidden_hero):
+			a._hidden_hero.show()
+			a._hidden_hero=null
 		if is_instance_valid(a.fire):a._focus(a.g.hero.position.lerp(a.fire.position,.5),false)
 	beat=-1
 
