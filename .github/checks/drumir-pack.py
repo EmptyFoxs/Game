@@ -185,6 +185,7 @@ def plan(old, new, code, previous, fresh, notes):
     reset28 = (old, new) == ("0.27.0", "0.28.0")
     fellowship30 = (old, new) == ("0.29.0", "0.30.0")
     clans31 = (old, new) == ("0.30.0", "0.31.0")
+    memory32 = (old, new) == ("0.31.0", "0.32.0")
     download = text(TEST)
     for group, filename in (("android", "download.js"), ("packs", "launch.js")):
         client = text(SITE / filename)
@@ -243,6 +244,11 @@ def plan(old, new, code, previous, fresh, notes):
         web = replace(text(WEB), "feature/drumir-0.30", "feature/drumir-0.31")
         web = replace(web, " · 0.30 · ", " · 0.31 · ")
         changes[WEB] = replace(web, "Web30-route-", "Web31-route-")
+    if memory32:
+        workflow = replace(workflow, "0.32.0 · Война кланов", "0.32.0 · Память мира")
+        web = replace(text(WEB), "feature/drumir-0.31", "feature/drumir-0.32")
+        web = replace(web, " · 0.31 · ", " · 0.32 · ")
+        changes[WEB] = replace(web, "Web31-route-", "Web32-route-")
     workflow = replace(workflow, "#RELEASE_NOTES#", '--notes "' + notes + '"')
     suites = single(r"^ +for suite in ([\w ]+); do$", workflow)
     names = sorted(t.stem for t in TEST.parent.glob("*.gd") if t.stem != "duration")
@@ -259,6 +265,8 @@ def plan(old, new, code, previous, fresh, notes):
         emulator = replace(emulator, "feature/drumir-0.29", "feature/drumir-0.30")
     if clans31:
         emulator = replace(emulator, "feature/drumir-0.30", "feature/drumir-0.31")
+    if memory32:
+        emulator = replace(emulator, "feature/drumir-0.31", "feature/drumir-0.32")
     prior, actual = re.findall(CHUNKS, emulator)
     require(actual == before, "Emulator workflow is out of sync")
     emulator = replace(replace(emulator, before, after), prior, before)
@@ -320,6 +328,8 @@ def plan(old, new, code, previous, fresh, notes):
 <section id="bell29"''')
         if clans31:
             html = page31(page, html)
+        if memory32:
+            html = page32(page, html)
         changes[page] = page28(page, html) if reset28 else html
     manifest = replace(text(MANIFEST), "const drumirVersion = '" + old + "';",
                        "const drumirVersion = '" + new + "';")
@@ -356,6 +366,34 @@ def page31(page, html):
 </section>
 <section id="fellowship30"''')
     return html.replace("legends.html#fellowship30", "legends.html#clans31").replace("Как начать «Братство»", "Как начать «Войну кланов»")
+
+
+def page32(page, html):
+    if page == ROOT / "index.html":
+        html = replace(html, 'aria-label="Война кланов"', 'aria-label="Память мира"')
+        html = replace(html,
+                       "<strong>Война кланов.</strong> Собери гарнизон, проведи обоз и выбери, как штурмовать крепость. После поражения жители помогут освободить город.",
+                       "<strong>Память мира.</strong> Разгадай ночной прилив, реши судьбу кузни и встреть свою тень на Ледяном пределе.")
+    elif page == SITE / "index.html":
+        html = replace(html, "ВОЙНА КЛАНОВ · 0.31.0", "ПАМЯТЬ МИРА · 0.32.0")
+        html = replace(html, "Основывай клан в Совете, назначай жителей в поселениях и защищай город, пока идут обозы. Герой из 0.30 продолжает путь.",
+                       "Расследуй, откуда приходит ночная вода, и реши, кто будет распоряжаться кузней. Герой из 0.31 продолжает путь.")
+        html = replace(html, "Герой из 0.30 сохранится.", "Герой из 0.31 сохранится.")
+    elif page == SITE / "android.html":
+        html = replace(html, "Герой и настройки из 0.30 сохранятся.", "Герой и настройки из 0.31 сохранятся.")
+    elif page == SITE / "legends.html":
+        html = replace(html, "<h1>Война <br><i>кланов</i></h1>", "<h1>Память <br><i>мира</i></h1>")
+        html = replace(html, "На тракте ждут обоз, а на стенах — гарнизон. Расставь людей и реши, с кем держать союз.",
+                       "На крыше солеварни лежит лодка. В Пепельной кузне ждут заката, а на Ледяном пределе нас помнит собственная тень.")
+        html = replace(html, '<nav><a href="#clans31">', '<nav><a href="#memory32">Память мира</a><a href="#clans31">')
+        html = replace(html, '<section id="clans31"', '''<section id="memory32" aria-labelledby="memory32-title">
+<span class="over">Память мира · 0.32.0</span>
+<h2 id="memory32-title">Главы 37–48</h2>
+<p class="entry">На карте кампании открой «Другие вести». Соляные топи открываются после 4 глав «Цены имени», Пепельная кузня после 12, Ледяной предел после 20.</p>
+<p>Осмотри стропила и полые гири. Заглуши горн, выпусти смену или передай рабочим ключи от цеха. В крепости Серебро можно закончить встречу с Тенью без боя. По возвращении о твоём решении расскажут городские вести.</p>
+</section>
+<section id="clans31"''')
+    return html.replace("legends.html#clans31", "legends.html#memory32").replace("Как начать «Войну кланов»", "Как начать «Память мира»")
 
 
 def apply_changes(changes, pending):
