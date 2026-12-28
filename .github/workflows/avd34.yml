@@ -1,4 +1,4 @@
-name: Друмир · DEV1 · Двадцать секунд боя на Android
+name: Друмир · DEV2 · Ракурсы и бой на Ультра на Android
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -18,17 +18,17 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/checks/android34.sh
-            /.github/checks/duel34.sh
+            /.github/checks/ultra34.sh
       - uses: actions/download-artifact@v5
         with:
           name: Apk34
-          run-id: 52349352072
+          run-id: 52373733386
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}
       - shell: bash
         run: |
           cd "$RUNNER_TEMP"
-          echo 'f0576ffcb2bd55b6427e7b48c1f414bac969cd24264498cd3c8187ca28377276  Drumir-0.34-DEV1.apk' | sha256sum -c -
+          echo '78888c37bd720e41c716a42cbaa07c616d67bf0ecbec152cc8be1c7b6b63a2d8  Drumir-0.34-DEV2.apk' | sha256sum -c -
           for n in 1 2 3; do
             if "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'system-images;android-34;default;x86_64' && test -s "$ANDROID_HOME/system-images/android-34/default/x86_64/system.img"; then exit 0; fi
             sleep 7
@@ -50,10 +50,10 @@ jobs:
             printf 'hw.lcd.width=360\nhw.lcd.height=640\nhw.lcd.density=140\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
           emulator-options: -no-window -skin 360x640 -gpu swangle -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: bash .github/checks/duel34.sh
+          script: bash .github/checks/ultra34.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: Duel34
+          name: Ultra34
           path: smoke/
           retention-days: 7
