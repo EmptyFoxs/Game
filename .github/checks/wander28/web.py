@@ -6,9 +6,9 @@ from pathlib import Path
 from shutil import copyfile
 import sys
 
-pck, site = map(Path, sys.argv[1:])
+pck, site = map(Path, sys.argv[1:3])
 src = Path("drumir")
-version = "0.29.0"
+version = sys.argv[3] if len(sys.argv) == 4 else "0.29.0"
 site.mkdir()
 (site / "packs").mkdir()
 for f in [*src.glob("index.*"), src / "cover.webp", src / "map.png"]:
@@ -22,14 +22,14 @@ launch = (src / "launch.js").read_text(encoding="utf-8")
 prefix, payload = files.split("const drumirBuild = ", 1)
 raw, tail = payload.split(";\n", 1)
 old = json.loads(raw)["packs"]
-versions = ("0.28.0", version)
+versions = ("0.28.0", "0.29.0", version)
 installed = next((v for v in versions if f"const drumirVersion = '{v}';" in prefix), None)
 if not installed:
     raise SystemExit("Unexpected loader version")
 
 data = pck.read_bytes()
 if not data.startswith(b"GDPC") or version.encode() not in data:
-    raise SystemExit("Expected the fresh 0.29.0 PCK")
+    raise SystemExit(f"Expected the fresh {version} PCK")
 parts = []
 unit = 4_500_000
 for offset in range(0, len(data), unit):

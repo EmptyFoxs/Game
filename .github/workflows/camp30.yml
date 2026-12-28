@@ -28,6 +28,7 @@ jobs:
             drumir-src
             .github/tests/drumir
             .github/checks/lighting
+            .github/checks/upgrade30
       - name: Godot 4.8
         shell: bash
         run: |
@@ -43,7 +44,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/reg.log" 2>&1
           if grep -E '^ERROR|SCRIPT ERROR|SHADER ERROR' "$RUNNER_TEMP/reg.log"; then exit 1; fi
-          for suite in company23 camp30 mercy30 souls17 memory30 inheritance23 bell29 keeper29; do
+          for suite in company23 camp30 mercy30 orders30 souls17 memory30 inheritance23 bell29 keeper29; do
             godot --headless --path drumir-src --fixed-fps 60 --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR|^FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
           done

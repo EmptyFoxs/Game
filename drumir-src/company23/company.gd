@@ -14,6 +14,7 @@ var requests:=[0,0,0,0,0]
 var delay:=[0.,0.,0.,0.,0.]
 var embers=preload("embers30.gd").new()
 var mercy=preload("mercy30.gd").new()
+var tactics=preload("orders30.gd").new()
 var march:=March.new()
 var camp=preload("camp.gd").new()
 var selected:=0
@@ -37,6 +38,7 @@ func unlocked(t,i:int)->bool:
 
 func clear():
 	march.clear()
+	tactics.clear()
 	replies.clear()
 	delay.fill(0.)
 	signal_step=-1
@@ -51,6 +53,7 @@ func fresh():
 	clear()
 	embers.fresh()
 	mercy.fresh()
+	tactics.fresh()
 	camp.start()
 	party.clear()
 	requests.fill(0)
@@ -61,6 +64,7 @@ func fresh():
 func write(cfg:ConfigFile):
 	embers.write(cfg)
 	mercy.write(cfg)
+	tactics.write(cfg)
 	for j in 2:cfg.set_value("chronicle","companion_"+str(j),party[j] if j<party.size() else -1)
 	for i in requests.size():cfg.set_value("chronicle","favour_"+str(i),requests[i])
 
@@ -79,6 +83,7 @@ func read_save(cfg:ConfigFile):
 		if value is int and value>=0 and value<=6:requests[i]=value
 	embers.read_save(cfg,known[1] and known[2])
 	mercy.read_save(cfg,known[mercy.PRIEST])
+	tactics.read_save(cfg)
 	for j in 2:
 		var i=cfg.get_value("chronicle","companion_"+str(j),-1)
 		if not i is int or i<0 or i>=ENTRY.size() or i in party or i==embers.absent:continue
@@ -147,6 +152,16 @@ func command(t,cmd:String)->bool:
 			_speak(t)
 			g.hud.queue_redraw()
 			return true
+	if cmd.begins_with("company23_order"):
+		if not party.is_empty() and camp.task<0:
+			for i in tactics.ORDERS.size():
+				if cmd!="company23_order"+str(i):continue
+				tactics.order=i
+				message=tactics.HINTS[i]
+				g.save_game()
+				break
+		g.hud.queue_redraw()
+		return true
 	if not unlocked(t,selected) or selected==embers.absent:return true
 	# Bind buttons to both the person and the displayed state. A late tap
 	# cannot dismiss the next recruit or sign a second promise.
@@ -248,6 +263,7 @@ func _reply(t,here:Vector2):
 func tick(t,dt:float):
 	var g=t.g
 	if dt<=0. or party.is_empty() or not t.active or g.page!="" or g.hp<=0:return
+	tactics.tick(dt)
 	for i in delay.size():delay[i]=maxf(0.,delay[i]-dt)
 	march.move(t,party,dt)
 	if t.done:
@@ -256,7 +272,7 @@ func tick(t,dt:float):
 	if t.kind=="infiltrate" and not g.watch.alert():return
 	var here:Vector2=g.xz(g.hero.position)
 	for i in party:
-		if delay[i]>0.:continue
+		if delay[i]>0. or tactics.recovery[i]>0.:continue
 		var at:Vector2=g.xz(march.members[i].node.position)
 		if at.distance_squared_to(here)>36.:continue
 		match i:
@@ -311,7 +327,7 @@ func tick(t,dt:float):
 
 	if not replies.is_empty():_reply(t,here)
 
-func _help(t,i:int,at:Vector2,text:String):
+func _help(t,i:int,at:Vector2,text:String,link:=true):
 	delay[i]=_seconds(t,i)
 	var m:Dictionary=march.members[i]
 	if i<2:March.Signals.cue(m,at)
@@ -322,6 +338,7 @@ func _help(t,i:int,at:Vector2,text:String):
 	var color:Color=V.COLORS[i]
 	g.ring(at,4.4 if i==4 else 1.35,color,.85)
 	g.sparks(at,color)
+	if link:tactics.combine(t,i,at)
 
 func _fit(t,h,s:String,p:Vector2,size:int,col:Color,width:=656.):
 	t.journal.fit(h,s,p,size,width,col,h.BODY)
@@ -354,10 +371,12 @@ func draw(t,h):
 		h.words(name_of(i),pos+Vector2(-122,-12),25,h.IVORY if open else col,h.TITLE,0.)
 		var label:String="В отряде" if has(i) else ("В лагере" if open else "Ещё не встречен")
 		if i==embers.absent:label="Вышел один"
+		elif has(i) and tactics.recovery[i]>0.:label="Ранен   ·   %d с"%ceili(tactics.recovery[i])
 		elif requests[i] in [2,5]:label="Ждёт ответа"
 		elif requests[i] in [1,4]:label+="   ·   Есть просьба"
 		h.words(label,pos+Vector2(-122,15),16,col,h.BODY,0.)
 	h.button("company23_back","Назад",l+Vector2(0,318),260,false,56.)
+	if not party.is_empty() and camp.task<0:tactics.draw(h,r+Vector2(0,318.))
 	var i:=selected
 	var accent:Color=V.COLORS[i]
 	h.words(name_of(i)+"   ·   "+V.JOBS[i],r+Vector2(0,-226),36,h.IVORY,h.TITLE)
@@ -399,6 +418,7 @@ func draw(t,h):
 	else:
 		_fit(t,h,"Просьба принята" if state!=6 else "История завершена",r+Vector2(167,174),20,accent,299.)
 	var status:="Просьбы засчитываются, пока спутник в отряде."
+	if tactics.order!=tactics.AUTO:status=tactics.HINTS[tactics.order]
 	if add and party.size()>=2:status="Отряд полон. Сначала оставь спутника в лагере."
 	if not message.is_empty():status=message
 	_fit(t,h,status,r+Vector2(0,232),18,h.IVORY)

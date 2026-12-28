@@ -1650,11 +1650,12 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 	amount=retinue.absorb(amount,source)
 	amount=legacy20.absorb(amount)
 	if amount<=0.:return
+	if not guarded:amount=trail.company.tactics.cover(trail,amount,source,smash)
 	action19.cancel()
 	impact.break_cast(smash)
 	hp=maxf(0,hp-amount)
 	paths.engage()
-	invulnerable=.46
+	invulnerable=maxf(invulnerable,.46)
 	red=.31
 	shake=.22 if smash else .13
 	sound.play("hurt")

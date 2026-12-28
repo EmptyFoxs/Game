@@ -71,14 +71,15 @@ def validate_manifest(data):
 
 
 if __name__ == "__main__":
+    version = sys.argv[3] if len(sys.argv) == 4 else "0.29.0"
     with zipfile.ZipFile(sys.argv[1]) as source:
         manifest = "AndroidManifest.xml"
         if source.namelist().count(manifest) != 1:
             raise ValueError("Expected exactly one Android manifest")
         patched = visibility(source.read(manifest))
         validate_manifest(patched)
-        if "0.29.0".encode("utf-16-le") not in patched:
-            raise ValueError("Expected Drumir 0.29.0 manifest")
+        if version.encode("utf-16-le") not in patched:
+            raise ValueError(f"Expected Drumir {version} manifest")
         with zipfile.ZipFile(sys.argv[2], "x") as dest:
             for info in source.infolist():
                 dest.writestr(info, patched if info.filename == manifest else source.read(info))
