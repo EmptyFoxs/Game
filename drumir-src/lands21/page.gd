@@ -161,8 +161,18 @@ func _policies(h,s,p:Vector2):
 	_label(h,"%s в рюкзаке · %d    /    1 ед. даёт 4 запаса"%[good,s.g.gear.stock(item)],p+Vector2(398,335),733,JADE,21,.5)
 	var line:="На этот сбор указ принят." if town.get("lock",false) else "Коснись указа, чтобы ввести его до следующего сбора."
 	_label(h,line,p+Vector2(398,376),733,MIST,19,.5)
-	h.button("land:food","Пополнить амбар",p+Vector2(213,442),374,false,61)
-	h.button("land:take","Забрать серебро",p+Vector2(595,442),352,true,61)
+	if s.c.arsenal.eligible(s.c,i):
+		var arsenal=s.c.arsenal
+		line="Оружие %d / %d · Амбар %d · Расход гарнизона %d за сбор"%[arsenal.arms(i),arsenal.MAX_ARMS,town.food,arsenal.upkeep(s.c,i)]
+		_label(h,line,p+Vector2(398,402),733,JADE,19,.5)
+		h.button("land:food","Амбар",p+Vector2(144,453),225,false,57)
+		if arsenal.delivery(i)>0:
+			h.button("land:arms","Оружие · %d руды"%arsenal.delivery(i),p+Vector2(398,453),251,true,57)
+		else:_label(h,"Оружейный склад полон",p+Vector2(398,453),242,MIST,19,.5)
+		h.button("land:take","Забрать серебро",p+Vector2(652,453),225,false,57)
+	else:
+		h.button("land:food","Пополнить амбар",p+Vector2(213,442),374,false,61)
+		h.button("land:take","Забрать серебро",p+Vector2(595,442),352,true,61)
 
 func _caravan(h,s,p:Vector2):
 	if not s.trip.is_empty():

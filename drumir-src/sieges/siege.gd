@@ -89,7 +89,7 @@ func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	_late=false
 	following=true
 	var extra:=18. if fort.style in ["keep","clock","ice"] else .0
-	gate_max=111.+power*16.+extra+g.lands21.walls(i)+(30.*g.domain.ranks[0] if personal else 0.)
+	gate_max=111.+power*16.+extra+g.lands21.walls(i)+g.politics.arsenal.walls(g.politics,i)+(30.*g.domain.ranks[0] if personal else 0.)
 	gate_hp=gate_max
 	# Progression increases resistance, with a ceiling for low-level story
 	# protagonists. Guard strength always matters, even at matching levels.

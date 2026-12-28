@@ -136,7 +136,10 @@ func _map(h,l):
 	if l.allied(i):description+=" Победа в обороне сохранит владение. Поражение отдаст его противнику."
 	elif l.member>=0:description+=" Возьми стены штурмом, чтобы город перешёл твоему клану."
 	else:description+=" После твоей победы город получит клан «%s». Вступи в клан, чтобы брать земли себе."%l.clan(l.attacker(i))
-	_side(h,l.w.hub_name(i),l.color(id),description,[l.clan(id)+"    ·    "+("Осада" if l.danger[i]>=2 else "Дозор"),"Гарнизон   %d/5     ·     Разрушения   %d%%"%[l.power(i),l.damage[i]]],l.emblem(id))
+	var stats:=[l.clan(id)+"    ·    "+("Осада" if l.danger[i]>=2 else "Дозор"),"Гарнизон   %d/5     ·     Разрушения   %d%%"%[l.power(i),l.damage[i]]]
+	if l.arsenal.active(l,i):
+		stats.append("Припасы %d   ·   Вооружение %d / %d"%[l.arsenal.food(l,i),l.arsenal.arms(i),l.arsenal.MAX_ARMS])
+	_side(h,l.w.hub_name(i),l.color(id),description,stats,l.emblem(id))
 	if not trip.is_empty():
 		var cargo:String="Обоз помощи" if trip.aid else "Торговый обоз"
 		var arrival:="граница закрыта" if lands.hostile(trip.from) or lands.hostile(trip.to) else "%d с до прибытия"%trip.left

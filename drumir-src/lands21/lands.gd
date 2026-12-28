@@ -55,6 +55,8 @@ func _local(cmd:String):
 	match cmd:
 		"take":take()
 		"food":provision()
+		"arms":
+			if tab==1:arm_garrison()
 		"remove":dismantle()
 		"law0","law1","law2":enact(int(cmd.right(1)))
 		"trade","aid":ship(cmd=="aid")

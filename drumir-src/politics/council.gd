@@ -30,6 +30,7 @@ var g
 var w
 var page_ui=preload("res://politics/panel.gd").new()
 var flag=preload("res://politics/banner.gd").new()
+var arsenal=preload("res://politics/quartermaster31.gd").new()
 var keyboard
 var member:=-1
 var house:=""
@@ -71,6 +72,7 @@ func setup(game):
 func fresh():
 	if keyboard!=null and keyboard.active:keyboard.cancel()
 	flag.clear()
+	arsenal.fresh()
 	_near=-1
 	member=-1
 	house=""
@@ -101,6 +103,7 @@ func fresh():
 	zoom=false
 
 func write(cfg):
+	arsenal.write(cfg)
 	for key in ["member","house","sigil","dye","owners","guard","damage","danger","respect","treaties","influence","projects","news","task","elapsed","turn"]:
 		var x=get(key)
 		cfg.set_value("council",key,x.duplicate(true) if x is Array or x is Dictionary else x)
@@ -134,6 +137,7 @@ func read_save(cfg):
 	_values(cfg,"treaties",-1,1)
 	_values(cfg,"influence",0,1000000)
 	_values(cfg,"projects",0,3)
+	arsenal.read_save(cfg,self)
 	var history=cfg.get_value("council","news",[])
 	if history is Array:
 		for line in history:
@@ -157,7 +161,7 @@ func allied(i:int)->bool:
 	return id>=0 and (id==member or treaties[id]==1)
 func power(i:int)->int:
 	if not _valid(i):return 1
-	return clampi(guard[i]+rank(owner(i),0)+g.lands21.strength(i)-damage[i]/40,1,5)
+	return clampi(guard[i]+rank(owner(i),0)+g.lands21.strength(i)+arsenal.power(self,i)-damage[i]/40,1,5)
 func attacker(i:int)->int:
 	var chosen:=-1
 	var best:=INF
@@ -183,7 +187,7 @@ func subsidy(i:int)->int:
 	return result-int(danger[i]>=2)-damage[i]/50+g.lands21.subsidy(i)
 func tariff(i:int)->int:
 	if not _valid(i):return 0
-	return int(danger[i]>=2)+damage[i]/40+int(treaties[owner(i)]==-1)-int(allied(i))+g.lands21.duty(i)
+	return int(danger[i]>=2)+damage[i]/40+int(treaties[owner(i)]==-1)-int(allied(i))+g.lands21.duty(i)+arsenal.tariff(self,i)
 func rumor(i:int)->String:
 	if not _valid(i):return ""
 	var current:String=g.world26.compact_news(i)
@@ -248,6 +252,7 @@ func siege_result(i:int,won:bool,defense:bool):
 	var outcome:="Удержали крепость" if defense else "Штурм отражён"
 	if owner(i)!=old:outcome="Смена власти"
 	_news("%s · %s. Владелец — %s. Разрушения %d%%."%[w.hub_name(i),outcome,clan(owner(i)),damage[i]])
+	arsenal.siege(self,i,defense,owner(i)!=old)
 	g.lands21.aftermath(i,won,defense,owner(i)!=old)
 	g.realm.blockade(i,owner(i)!=old)
 	if won:signal_event("siege",i,"victory")
@@ -289,6 +294,7 @@ func _front():
 			text="Ворота пали. Теперь правит клан «%s»."%clan(rival)
 		damage[i]=mini(100,damage[i]+20)
 		if owner(i)!=incumbent:g.watch.loss(i)
+		arsenal.siege(self,i,true,owner(i)!=incumbent)
 		g.lands21.aftermath(i,false,true,owner(i)!=incumbent)
 		danger[i]=0
 	g.realm.turn_tick(i,owner(i)!=incumbent)
