@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: 0479dc3bf6ee8f1754bd431fb171dc105975b753
+          ref: 66a64311eeb966377777d7a76bffdabdbc53e2a9
           path: previous
           sparse-checkout: drumir-src
       - name: Godot 4.8
@@ -73,6 +73,24 @@ jobs:
           path: ${{ runner.temp }}/gates33
           if-no-files-found: error
           retention-days: 7
+      - name: Перенос трёх героев после первой главы из 0.32 в новый PCK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C previous rev-parse HEAD:drumir-src)" = d85569e7bc77c2d90f722842313883fff4b5b5ab
+          godot --headless --path drumir-src --export-pack Web "$RUNNER_TEMP/carry.pck" > "$RUNNER_TEMP/pack.log" 2>&1
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/pack.log"; then exit 1; fi
+          for hero in 0 1 2; do
+            export XDG_DATA_HOME="$(mktemp -d)"
+            for phase in before after; do
+              source=(--path previous/drumir-src)
+              if [[ "$phase" == after ]]; then source=(--main-pack "$RUNNER_TEMP/carry.pck"); fi
+              log="$RUNNER_TEMP/$hero-$phase.log"
+              timeout 240 godot --headless "${source[@]}" --fixed-fps 60 --script "$PWD/.github/tests/drumir/carry33.gd" -- "$phase" "$hero" 2>&1 | tee "$log"
+              if grep -E 'SCRIPT ERROR|^ERROR|^FAIL ' "$log"; then exit 1; fi
+              grep -E '^CARRY33 .* PASS$' "$log"
+            done
+          done
       - name: Движение, ответный удар и реплики
         shell: bash
         run: |

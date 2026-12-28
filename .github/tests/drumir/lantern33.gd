@@ -244,6 +244,9 @@ func districts():
 
 func road():
 	if not require(t.road.agreed and game.in_city and game.town.data.gate33==mask,"saved conversation"):return
+	await expedition()
+
+func expedition():
 	await tap("trail_map")
 	await tap("trail_begin")
 	advance(400)
@@ -318,7 +321,7 @@ func returning():
 			require(s.active and s.topic=="nuts","recovered greeting")
 		for i in 122:game._process(DT)
 		await shot("father")
-	if job==2:
+	if job==2 and mask:
 		await tap("buy_leave")
 		if not require(game.wild.active and game.town.data.gate33==7,"direct departure"):return
 		await tap("site:v0_3")
