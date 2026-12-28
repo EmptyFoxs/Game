@@ -26,12 +26,12 @@ func equip(item:MeshInstance3D,kind:String)->Skin:
 
 # The pupils move with the eyelids. Closing a lid flattens the lashes,
 # whites and iris together, stopping just short of a singular basis.
-func pose(rig:Skeleton3D,t:float,look:float,attention:float,voice:float,mood:float):
+func pose(rig:Skeleton3D,t:float,look:float,attention:float,voice:float,mood:float,timed_voice:=false):
 	if first<0:return
 	var phase:=fposmod(t,4.93)
 	var shut:=1.-smoothstep(.008,.104,minf(absf(phase-.39),absf(phase-3.59)))
 	var glance:=clampf(look*1.45+.19*sin(t*2.2)*(1.-attention),-1.,1.)
-	var speech:=voice*(.57+.32*sin(16.*t)+.11*sin(29.*t))
+	var speech:=voice if timed_voice else voice*(.57+.32*sin(16.*t)+.11*sin(29.*t))
 	rig.set_bone_pose_scale(first,Vector3(1.,1.-.94*shut,1.))
 	rig.set_bone_pose_position(first+1,Vector3(.006*glance,.0018*attention,0))
 	rig.set_bone_pose_position(first+2,CENTRE+Vector3(0,.005*attention+.004*speech+.006*mood-.003*shut,0))

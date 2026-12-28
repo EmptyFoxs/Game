@@ -4,6 +4,8 @@ on:
   push:
     branches: [feature/drumir-0.33]
     paths:
+      - 'drumir-src/**'
+      - '.github/checks/tts23.py'
       - '.github/workflows/trial33.yml'
       - '.github/checks/drumir-android.py'
 permissions:

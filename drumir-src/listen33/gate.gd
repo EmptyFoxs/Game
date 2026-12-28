@@ -10,6 +10,8 @@ const LINES={
 	"back":["Сын дома. Велел передать, что фонарь теперь твой.","А я тебе в нём орехов оставил."],
 	"mole":["Сын дома. Говорит, гнол стучал, пока не онемели пальцы.","Вот тебе и зверь."],
 }
+const Mouth=preload("res://listen33/mouth.gd")
+var _levels:=""
 const Pieces=preload("res://cinema23/pieces.gd")
 const RING_TIMES=[.12,.42,.72,1.02,1.32,1.62,1.92,2.77]
 var active:=false
@@ -41,7 +43,7 @@ func open(g,key:String)->bool:
 	# Keep the lens on the town side of the rampart.
 	if _side.x>0.:_side=-_side
 	_old={"cam":g.camera.transform,"near":g.camera.near,"fov":g.camera.fov,"hero":g.hero.visible,
-		"mood":_speaker.mood28,"voice":_speaker.voice28,"glance":_speaker.glance,"greeting":_speaker.greeting,
+		"mood":_speaker.mood28,"voice":_speaker.voice28,"timed":_speaker.timed_voice,"glance":_speaker.glance,"greeting":_speaker.greeting,
 		"exchange":_speaker.exchange,"station":_speaker.station,"far":_speaker.distant}
 	active=true
 	g.camera.near=.04
@@ -127,6 +129,8 @@ func ask(g,cmd:String):
 
 func _speak(g,next:String):
 	topic=next
+	_levels=Mouth.LEVELS.get(topic,"")
+	_speaker.timed_voice=true
 	age=0.
 	_last=-1
 	_tap.stop()
@@ -194,7 +198,8 @@ func tick(g,delta:float):
 			g.hud.queue_redraw()
 	_loop.rotation.z=shake
 	_speaker.mood28=-.72 if topic=="lamp" else .45 if topic in ["back","mole","nuts","second"] else -.2
-	_speaker.voice28=(.59+.34*sin(age*22.)+.07*sin(age*8.)) if age<_span else 0.
+	# The same precomputed jaw motion works with subtitles alone. No audio decoding here.
+	_speaker.voice28=Mouth.sample(_levels,age) if age<_span else 0.
 	_speaker.attend(.37 if detail else -.12,true,age<_span,"")
 	_speaker._process(minf(.067,delta))
 	_speaker._add(2,.24 if detail else .035*sin(age*4.),.14 if detail else 0.)
@@ -217,6 +222,7 @@ func close(g):
 		_post.queue_free()
 	if is_instance_valid(_speaker):
 		_speaker.voice28=_old.voice
+		_speaker.timed_voice=_old.timed
 		_speaker.mood28=_old.mood
 		_speaker.attend(_old.glance,_old.greeting,_old.exchange,_old.station)
 		_speaker.distant=_old.far

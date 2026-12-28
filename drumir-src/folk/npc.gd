@@ -41,6 +41,7 @@ var _basket := false
 var _phase := .25
 var _height := 1.0
 var voice28:=0.
+var timed_voice:=false
 var mood28:=0.
 var greeting:=false
 var distant:=false:
@@ -351,7 +352,7 @@ func _pose() -> void:
                 arm_r*=.3
                 hand_r=-arm_r+.032*second
     if sculpt24.tier>=2:
-        sculpt24.expression.pose(_rig,t,_gaze,maxf(_welcome,_nod),voice28,mood28)
+        sculpt24.expression.pose(_rig,t,_gaze,maxf(_welcome,_nod),voice28,mood28,timed_voice)
         var listen:=smoothstep(.30,.88,sin(t*1.14))*(1.-_gait)
         pitch+=.047*listen*sin(t*3.87)
         yaw+=.075*listen

@@ -132,6 +132,7 @@ jobs:
           mkdir -p "$out"
           git rev-parse HEAD > "$out/revision.txt"
           python3 .github/checks/voices33/render.py
+          python3 .github/checks/voices33/mouth.py
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
           if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
           play() {

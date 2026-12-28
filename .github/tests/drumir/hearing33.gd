@@ -39,7 +39,13 @@ func inspect(t):
 		var w0:Array=v.Crossing.STORIES[0]
 		clip(w0[0],w0[1])
 		clip(w0[0],w0[2+choice][2])
-	for id in Lens.LINES:clip("guard"," ".join(Lens.LINES[id]))
+	for id in Lens.LINES:
+		var path33:=clip("guard"," ".join(Lens.LINES[id]))
+		var levels:String=Lens.Mouth.LEVELS[id]
+		var audio:AudioStreamOggVorbis=load(path33)
+		verify(absf(levels.length()/float(Lens.Mouth.RATE)-audio.get_length())<.05,"jaw duration "+id)
+		verify(levels.contains("AAA") and levels.contains("M"),"jaw range "+id)
+		verify(Lens.Mouth.sample(levels,audio.get_length()+.1)==0.,"jaw release "+id)
 	clip("guard"," ".join(t.journal.introduction(t)))
 	var town=g.town
 	for key in ["guard","merchant","smith","herald","priest","gravekeeper"]:
@@ -125,6 +131,13 @@ func run():
 	if not scene.active:
 		quit(1)
 		return
+	var gate_actor=g.town.npcs.guard
+	verify(gate_actor.timed_voice,"guard mouth follows recording")
+	for sec in [2.05,4.14,5.48,7.12]:
+		verify(Lens.Mouth.sample(scene._levels,sec)<.01,"jaw closed in pause "+str(sec))
+	var peak:=0.
+	for frame in 36:peak=maxf(peak,Lens.Mouth.sample(scene._levels,frame/25.))
+	verify(peak>.72,"first sentence")
 	var before=scene._old.cam
 	var fov=scene._old.fov
 	var near=scene._old.near
@@ -142,6 +155,8 @@ func run():
 	await press("hear33_pipe")
 	for i in 187:g._process(1./60.)
 	verify(scene._last==7 and not r.track.playing,"eight muted beats")
+	verify(scene._levels==Lens.Mouth.LEVELS.pipe and gate_actor.timed_voice,"changed take in silence")
+	verify(is_equal_approx(gate_actor.voice28,Lens.Mouth.sample(scene._levels,scene.age)),"same timing with sound off")
 	verify(g.hero.position==hero and g.town.npcs.guard.position==guard,"no teleport")
 	verify(g.town.data.gate33==3 and not t.road.agreed,"no forced choice")
 	var cfg:=ConfigFile.new()
@@ -154,6 +169,7 @@ func run():
 		verify(xfer.decode(xfer.encode(copy))==null,"invalid flag")
 	await press("trail_offer")
 	verify(not scene.active and g.page=="trail_map" and g.hero.visible,"offer")
+	verify(not gate_actor.timed_voice and gate_actor.voice28==0.,"release guard jaw")
 	for actor in people:verify(actor.visible==people[actor],"street restored")
 	verify(g.camera.transform==before and g.camera.near==near and g.camera.fov==fov,"camera restored")
 	g.command("hear33_lamp")
