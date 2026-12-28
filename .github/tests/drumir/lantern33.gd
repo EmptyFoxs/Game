@@ -79,14 +79,23 @@ func advance(limit:int,stop_at_hub:=false):
 	game.update_camera(1.)
 
 func prologue():
+	if job==2:
+		# Approach on foot from the gatehouse, opposite the usual shop side.
+		game.town.visit("",Vector2(22.,0.))
+		advance(270)
+		require(game.hero.position.x>21.,"approach from gate")
 	await tap("trail_map")
 	await tap("trail_begin")
 	advance(400)
 	var s=game.town.hearing
 	if not require(s.active and s.topic=="guard","walk to guard"):return
 	var cam=s._old.cam
+	var near=s._old.near
+	var fov=s._old.fov
 	for i in 36:game._process(DT)
 	await shot("gate")
+	require(s._axis.x>0. if job<2 else s._axis.x<0.,"opposite side")
+	print("LENS ",PATHS[job]," ",root.size," hud=",game.hud.size," axis=",s._axis)
 	if mask:
 		await tap("hear33_lamp")
 		for i in 40:game._process(DT)
@@ -96,7 +105,7 @@ func prologue():
 		require(s._last==7,"last knock")
 	else:require(game.town.data.gate33==0,"no optional clue")
 	await tap("trail_offer")
-	require(not s.active and game.camera.transform==cam,"return to journal")
+	require(not s.active and game.camera.transform==cam and game.camera.near==near and game.camera.fov==fov,"return to journal")
 	await tap("trail_begin")
 	require(game.in_city and t.road.agreed and game.town.data.gate33==mask,"accepted on site")
 
@@ -161,6 +170,7 @@ func reload_doors(expected:String):
 func doors():
 	var receipt:int=game.town.data.silver
 	require(bool(mask) and v.row==4 and not found and v.doors.result==0,"lamp room")
+	await shot("entry")
 	game.command("voy_next")
 	require(v.screen=="lamp33" and v.reports[0]==15,"stale continue")
 	await tap("voy_left")
@@ -308,7 +318,14 @@ func returning():
 			require(s.active and s.topic=="nuts","recovered greeting")
 		for i in 122:game._process(DT)
 		await shot("father")
-	await tap("resume")
+	if job==2:
+		await tap("buy_leave")
+		if not require(game.wild.active and game.town.data.gate33==7,"direct departure"):return
+		await tap("site:v0_3")
+		advance(420,true)
+		if not game.in_city:await tap("world_use")
+		if not require(game.in_city,"back through the gate"):return
+	else:await tap("resume")
 	require(game.town.data.gate33==(7 if mask else 0),"acknowledgement")
 	await tap("journal")
 	await tap("go_guard")

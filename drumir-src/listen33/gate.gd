@@ -164,7 +164,8 @@ func tick(g,delta:float):
 		cam.fov=35.
 	elif topic=="guard" and age<3.45:
 		target=focus-_axis*.59+Vector3.UP*1.43
-		boom=_side*(3.25-.36*pull)-_axis*.75+Vector3.UP*.31
+		# See the guard past the spear, over the traveller's shoulder.
+		boom=_side*(2.14-.27*pull)-_axis*2.32+Vector3.UP*.33
 		cam.fov=38.
 	else:
 		target=focus+Vector3.UP*1.58

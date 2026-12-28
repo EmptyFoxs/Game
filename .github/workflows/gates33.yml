@@ -117,13 +117,10 @@ jobs:
           if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
           play() {
             local hero="$1" size="$2" phase log
-            local -a engine=(godot --headless)
             export XDG_DATA_HOME="$RUNNER_TEMP/save-$hero"
             mkdir -p "$XDG_DATA_HOME"
-            if [[ "$hero" == 1 ]]; then
-              export LANTERN_SHOTS="$out"
-              engine=(xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --disable-vsync)
-            fi
+            export LANTERN_SHOTS="$out"
+            local -a engine=(xvfb-run -n "$((99+hero))" -s '-screen 0 2560x1440x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --disable-vsync)
             for phase in start road home; do
               log="$out/$hero-$phase.log"
               timeout 540 "${engine[@]}" --resolution "$size" --disable-render-loop --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/lantern33.gd" -- "$hero" "$phase" 2>&1 | tee "$log"
@@ -137,9 +134,15 @@ jobs:
           wait "$plain"
           wait "$collar"
           wait "$beam"
-          for key in gate lamp master lead choice left doors echo hand reward journal city father; do
-            test -s "$out/beam-$key.webp"
+          for who in beam collar; do
+            for key in gate lamp master lead choice entry left doors hand reward journal city father; do
+              test -s "$out/$who-$key.webp"
+            done
           done
+          test -s "$out/beam-echo.webp"
+          grep -F 'LENS plain (640, 360)' "$out/0-start.log"
+          grep -F 'LENS beam (1152, 648)' "$out/1-start.log"
+          grep -F 'LENS collar (2400, 1080)' "$out/2-start.log"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
