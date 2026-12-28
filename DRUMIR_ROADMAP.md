@@ -1,6 +1,6 @@
 # Эхо Друмира · План 0.23–0.33
 
-Редакция от 28 декабря 2026 года. [Версия 0.32.0](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.32.0) · [Маршрут](https://emptyfoxs.github.io/Game/drumir/legends.html#bell29) · [Сравнение](https://emptyfoxs.github.io/Game/drumir/trail28.html) · [Голоса](https://emptyfoxs.github.io/Game/drumir/living.html)
+Редакция от 28 декабря 2026 года. [Версия 0.33.0](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.33.0) · [Маршрут](https://emptyfoxs.github.io/Game/drumir/legends.html#bell29) · [Сравнение](https://emptyfoxs.github.io/Game/drumir/trail28.html) · [Голоса](https://emptyfoxs.github.io/Game/drumir/living.html)
 
 | Версия | Что должен почувствовать игрок | Как проверить |
 |---|---|---|
@@ -13,6 +13,8 @@
 | 0.29 · Глубины Друмира | Одно решение у затвора меняет сразу два этажа | Спуститься по канату, осушить дома, пройти к реке и сравнить две переправы. Вернуться с разными следами на мернике |
 
 ## 0.33 · Восьмой удар
+
+**Выпущена 0.33.0 · Android 41.** [Играть](https://emptyfoxs.github.io/Game/drumir/) · [APK](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.33.0/Echo-Drumir-0.33.0.apk) · [Проверки выпуска](DEVELOPMENT_STATUS.md). Обновление с 0.32.0 сохраняет героя DR28. Установка проверена на эмуляторе, оба сенсорных маршрута пройдены в Chromium.
 
 [Задача № 7](https://github.com/EmptyFoxs/Game/issues/7) · [Ветка разработки](https://github.com/EmptyFoxs/Game/tree/feature/drumir-0.33) · [Свежая точка продолжения](https://github.com/EmptyFoxs/Game/blob/feature/drumir-0.33/DEVELOPMENT_STATUS.md)
 
@@ -31,7 +33,7 @@
 
 **Этап dev3 от 28 декабря 2026.** [e9a9ebc](https://github.com/EmptyFoxs/Game/commit/e9a9ebc12eeebe2fc7eaf320d950bf64b28447bb) · [Голос стража](https://github.com/EmptyFoxs/Game/actions/runs/52308849702) · [Маршруты и перенос](https://github.com/EmptyFoxs/Game/actions/runs/52310008689) · [Экспорт и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52310008707) · [Пробное обновление Android](https://github.com/EmptyFoxs/Game/actions/runs/52310008696). Сравнение голосов выполнено. Для восьми реплик мимика теперь следует реальным паузам. Владелец поручил пройти [очередь выпуска](DEVELOPMENT_STATUS.md) до стабильной 0.33 после проверок.
 
-**Этап dev2 от 28 декабря 2026.** [Маршруты и следующий шаг](DEVELOPMENT_STATUS.md) · [c507dba](https://github.com/EmptyFoxs/Game/commit/c507dba4f812cdd2b507acd2c978a15786c08465) · [Godot 4.8 · Actions](https://github.com/EmptyFoxs/Game/actions/runs/52298959959). «Две двери» связывают деталь из разговора с отцом, рассказ мастера, поиск по звуку или субтитрам и фонари при возвращении. Три прохождения с перезапусками, защищённый босс и торможение на склоне проверены в Godot. [Пробный экспорт и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52300367537), [Android 14](https://github.com/EmptyFoxs/Game/actions/runs/52300825913) с временной подписью и [Перенос и игровые маршруты](https://github.com/EmptyFoxs/Game/actions/runs/52302486296) прошли. В dev3 сравнили Silero и Qwen3-TTS на реплике отца при −20 LUFS и сохранили Silero. Для кандидата 0.33.0, Android 41, прошли экспорт, перенос и репетиция Android. Подписанный комплект проверяется поверх публичной 0.32.0. Замеры и прослушивание на физическом телефоне остаются открытыми.
+**Этап dev2 от 28 декабря 2026.** [Маршруты и следующий шаг](DEVELOPMENT_STATUS.md) · [c507dba](https://github.com/EmptyFoxs/Game/commit/c507dba4f812cdd2b507acd2c978a15786c08465) · [Godot 4.8 · Actions](https://github.com/EmptyFoxs/Game/actions/runs/52298959959). «Две двери» связывают деталь из разговора с отцом, рассказ мастера, поиск по звуку или субтитрам и фонари при возвращении. Три прохождения с перезапусками, защищённый босс и торможение на склоне проверены в Godot. [Пробный экспорт и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52300367537), [Android 14](https://github.com/EmptyFoxs/Game/actions/runs/52300825913) с временной подписью и [Перенос и игровые маршруты](https://github.com/EmptyFoxs/Game/actions/runs/52302486296) прошли. В dev3 сравнили Silero и Qwen3-TTS на реплике отца при −20 LUFS и сохранили Silero. Для кандидата 0.33.0, Android 41, прошли экспорт, перенос и репетиция Android. Подписанный комплект прошёл установку поверх публичной 0.32.0. Замеры и прослушивание на физическом телефоне остаются открытыми.
 
 ## 0.29 · Глубины Друмира
 

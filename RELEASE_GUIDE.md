@@ -2,6 +2,10 @@
 
 Команды выполняются из корня `EmptyFoxs/Game` в Bash. Перед началом прочитай [статус разработки](DEVELOPMENT_STATUS.md) и проверь [опубликованные версии](https://github.com/EmptyFoxs/Game/releases), теги, свежие ветки и [запуски Actions](https://github.com/EmptyFoxs/Game/actions). Разработка, тестовый экспорт и выпуск — отдельные этапы. Публикация требует поручения на выпуск и успешных проверок.
 
+## Выпуск 0.33.0 · 28 декабря 2026 года
+
+[Релиз](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.33.0) · [Проверки на рабочей ветке](https://github.com/EmptyFoxs/Game/actions/runs/52326466409) · [Публикация](https://github.com/EmptyFoxs/Game/actions/runs/52328186160) · [Сайт](https://github.com/EmptyFoxs/Game/actions/runs/52328182781). Android 41. Подписанный APK SHA-256 `27776126dfc395714cd32624fa81e0e2251c6eeaaee9f393eee53bd43440e19d`, Web PCK `7e6537b3ced1ba3229007f9da8f00c1b2d0430d1e2a718bbc6ba7f6abc562369`. В APK 27 частей (9 повторно использованы), в Web 17 (7 повторно использованы). Выборка Android-испытания включает 44 уникальные части двух APK. Перед следующим обновлением рассчитывать списки заново.
+
 ## 1. Зафиксировать исходную точку
 
 | 28 декабря 2026 года | Контрольная точка |
