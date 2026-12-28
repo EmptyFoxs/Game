@@ -51,6 +51,7 @@ func setup(kind:String,idx:int=0)->void:
         "chest": _chest()
         "seal": _obelisk()
         "relic": _relic()
+        "marsh32": _marsh_evidence()
         "escape","exit": _gate()
         "ward": _ward()
         "escort": _traveler()
@@ -81,6 +82,9 @@ func activate()->void:
         "relic":
             _rays.hide()
             _fx(self,1,GREEN,Vector3.UP*.084,1.36)
+        "marsh32":
+            _rays.hide()
+            _fx(self,1,GREEN,Vector3.UP*.084,1.6)
 
 func walking(on:bool)->void:
     if is_instance_valid(_person):
@@ -146,6 +150,31 @@ func _put(parent:Node3D)->void:
     var piece:=MeshInstance3D.new()
     piece.mesh=_parts[_piece_key]
     parent.add_child(piece)
+
+func _marsh_evidence():
+    if _begin("marsh32_%d"%_idx):
+        match _idx:
+            0:
+                for j in 5:
+                    _form.box(Vector3(0,.62,(j-2)*.28),Vector3(2.12-.2*absi(j-2),.12,.30),WOOD if j%2 else BARK)
+                for side in [-1.,1.]:
+                    _form.box(Vector3(.25*side,.28,0),Vector3(.2,.18,1.72),BARK,Basis(Vector3.UP,side*.65))
+                    _form.box(Vector3(.82*side,.82,0),Vector3(.19,.28,1.36),BARK)
+                _form.box(Vector3(0,.84,0),Vector3(1.62,.12,.17),IRON)
+            1:
+                _form.box(Vector3(0,1.08,0),Vector3(1.75,2.1,.35),BARK)
+                for j in 5:
+                    _form.box(Vector3(0,1.36+j*.09,-.18),Vector3(1.66,.061,.03),Color("c3cddd").darkened(.095*j))
+                _form.box(Vector3(0,.19,-.08),Vector3(1.98,.22,.78),STONE)
+            2:
+                _form.box(Vector3(0,.13,0),Vector3(1.55,.24,1.14),BARK)
+                _form.box(Vector3(0,.58,0),Vector3(.74,.63,.73),BRASS)
+                _form.box(Vector3(0,.96,0),Vector3(.94,.11,.9),IRON)
+                _form.box(Vector3(0,.96,-.007),Vector3(.096,.105,.92),JADE)
+                for j in 2:_form.box(Vector3(.17+j*.1,.65,-.368),Vector3(.035,.19,.035),GOLD)
+    _put(_joint)
+    _fx(_rays,1,AMBER,Vector3.UP*.075,1.74)
+    set_process(false)
 
 func _fx(parent:Node3D,mode:int,col:Color,at:Vector3,w:float,h:=0.)->Node3D:
     var key:=str(mode,col,w,h)

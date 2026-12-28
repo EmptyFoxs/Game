@@ -44,6 +44,7 @@ var letters=preload("res://letters23/letters.gd").new()
 var company=preload("res://company23/company.gd").new()
 var voices=preload("res://voices23/voices.gd").new()
 var theatre23=preload("res://stage23/stage.gd").new()
+var marsh32=preload("res://chronicle/marsh32.gd").new()
 var lead23:int:
 	get:return living.lead
 func evidence(i:int)->int:return living.clues.get(i,0)
@@ -123,6 +124,7 @@ func fresh():
 	speech.stop()
 	company.fresh()
 	letters.fresh()
+	marsh32.clues=0
 	decisions.clear()
 	verdict=-1
 	protection=false
@@ -188,6 +190,7 @@ func read_save(cfg:ConfigFile):
 	restore(clampi(cfg.get_value("chronicle","route",0),0,3))
 	company.read_save(cfg)
 	letters.read_save(cfg)
+	marsh32.read_save(cfg)
 	var result=cfg.get_value("chronicle","ending",-1)
 	if result is int and result>=0 and result<Story.ENDINGS.size() and progress(0)==36:verdict=result
 
@@ -201,6 +204,7 @@ func write(cfg:ConfigFile):
 	cinema.write(cfg)
 	company.write(cfg)
 	letters.write(cfg)
+	marsh32.write(cfg)
 	records[route]=snapshot()
 	cfg.set_value("chronicle","route",route)
 	cfg.set_value("chronicle","ending",verdict)
@@ -519,6 +523,8 @@ func stage_hint(fallback:String)->String:
 	var code:String=steps23()[step]
 	var cue:String=living.hint(self)
 	if cue!="":return cue
+	if index==marsh32.CHAPTER and step==1 and marsh32.clues&4:
+		return marsh32.weight(g.locals.marks)
 	if code=="echo" and index==3 and living.trail_id(self)>=0:
 		return "По голосу в пломбе найди тайный знак." if choice(1)==0 else "Сторожевой ход ведёт под кассу. Прокрадись мимо дозора."
 	if code=="echo" and not echo()[1].is_empty():return echo()[1]
@@ -526,7 +532,9 @@ func stage_hint(fallback:String)->String:
 	if kind=="infiltrate":return "Обойди оба поля зрения или прими бой"
 	if kind=="craft":return ["Стой у плиты до щелчка", "Свяжи две метки в одну цепь", "Перережь три узла у засова"][g.build.job]
 	if kind=="beacon":return "Три огня за 15 секунд дадут щит в следующем бою"
-	if kind=="trace":return "Двигайся по следу от осколка к осколку"
+	if kind=="trace":
+		if index==marsh32.CHAPTER and step==0:return "Осмотри стропило, след ночной воды и гирю."
+		return "Двигайся по следу от осколка к осколку"
 	if kind=="walk":return "Держись рядом со спутником до арки"
 	if kind=="listen":return "Ищи камень с нужным числом граней"
 	if kind=="meet":
@@ -608,7 +616,8 @@ func prepare():
 		for j in 3:
 			var at:=base.lerp(destination,.32+j*.34)
 			if j<2:at+=axis.orthogonal()*(3. if j==0 else -3.)
-			objective("relic",at.clamp(Vector2(-14,-18),Vector2(14,18)))
+			var proof:="marsh32" if index==marsh32.CHAPTER and step==0 else "relic"
+			objective(proof,at.clamp(Vector2(-14,-18),Vector2(14,18)))
 	elif kind=="beacon":
 		for j in 3:
 			var at:=base.lerp(destination,.23+j*.385)
@@ -808,7 +817,10 @@ func tick(dt:float):
 			completed+=1
 			g.sound.play("loot")
 			g.ring(target.at,1.7,Color("f9d479"),.63)
-			if kind=="trace" and i<2:g.note(Story.TRACES[index][i],2.7)
+			if kind=="trace":
+				if index==marsh32.CHAPTER and step==0:
+					g.note(marsh32.inspect(i,g.watch.night(),g.locals.marks),4.5)
+				elif i<2:g.note(Story.TRACES[index][i],2.7)
 			if kind=="craft" and g.build.job==1 and i+1<points.size():
 				var next:Vector2=points[i+1].at
 				for pulse in range(1,6):g.ring(target.at.lerp(next,pulse/6.),.54,Color("ba9afa"),.7)

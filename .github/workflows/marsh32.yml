@@ -1,0 +1,44 @@
+name: Друмир · Соляные топи 0.32
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/drumir-0.32]
+    paths:
+      - 'drumir-src/chronicle/**'
+      - 'drumir-src/belfry29/**'
+      - 'drumir-src/signs/**'
+      - '.github/tests/drumir/marsh32.gd'
+      - '.github/workflows/marsh32.yml'
+permissions:
+  contents: read
+jobs:
+  marsh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/tests/drumir
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Пройти расследование, Звонницу и проверить профили
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
+          if grep -A 3 -E 'SCRIPT ERROR|SHADER ERROR|^ERROR' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          for suite in marsh32 bell29 profiles; do
+            XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --path drumir-src --fixed-fps 60 --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR|^FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
+          done
