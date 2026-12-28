@@ -29,9 +29,9 @@ function checkout(secure=true) {
     load:(folder,length,checksum)=>download(folder,length,checksum,n=>samples.push(n))};
 }
 
-const web=['packs',71561488,'d59d8336532b5f586fdfbccdfa7400daa70f3f57cab4e060bf2ee413a5b70cf0'];
-const apk=['https://example.test/Game/drumir/android',114114241,'7e68f30534282002c57db3bf988e8ba9a5d7c2130d78e575d46bb0505f8e9350'];
-for(const [spec,bad,parts] of [[web,'packs/0.31.0-15',16],[apk,'android/0.31.0-25',26]]) {
+const web=['packs',71580924,'60553c16b1e2290ac966e56f134a609efc8aa1a2b9ccf073f651470a5bc3fa74'];
+const apk=['https://example.test/Game/drumir/android',114020448,'1105e6aaeb50a03de2a3982a7b0f29c34617f4691a03b6a35cac04ff34b7d2ac'];
+for(const [spec,bad,parts] of [[web,'packs/0.32.0-15',16],[apk,'android/0.32.0-25',26]]) {
   test('reload only '+bad+' after one bit changes',async()=>{
     const page=checkout();
     page.damage(bad,1);
@@ -49,9 +49,9 @@ for(const [spec,bad,parts] of [[web,'packs/0.31.0-15',16],[apk,'android/0.31.0-2
 }
 test('stop on persistent damage and do not report completion',async()=>{
   const page=checkout();
-  page.damage('packs/0.31.0-00',Infinity);
-  await assert.rejects(page.load(...web),/Повреждён файл packs\/0\.31\.0\-00/);
-  assert.deepEqual(page.calls.get('packs/0.31.0-00'),['default','reload','reload']);
+  page.damage('packs/0.32.0-00',Infinity);
+  await assert.rejects(page.load(...web),/Повреждён файл packs\/0\.32\.0\-00/);
+  assert.deepEqual(page.calls.get('packs/0.32.0-00'),['default','reload','reload']);
   assert.ok(!page.samples.includes(1));
 });
 test('reject mixed builds before fetching',async()=>{

@@ -242,11 +242,11 @@ def run():
     assert adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
     print("Offline AVD, Wi-Fi and cellular disabled")
     adb("logcat", "-c")
-    previous = install_and_launch("previous.apk", 38)
+    previous = install_and_launch("previous.apk", 39)
     retained = previous >= 36  # DR28 is the first profile format kept going forward.
     create_hero("previous", mark_settings=retained)
     # Install in place. Only the 0.27 -> 0.28 transition retires the old roster.
-    current = install_and_launch("game.apk", 39)
+    current = install_and_launch("game.apk", 40)
     fresh_start = previous < 36 <= current
     if fresh_start:
         create_hero("fresh")
