@@ -71,6 +71,10 @@ var _follow:=[false,false]
 var _swing_limit:=0.
 var _contact_yaw:=[0.,0.]
 var _twist:=[0.,0.]
+var _settle:=preload("res://actors/settle.gd").new()
+var _pace:=0.
+var _brake:=0.
+var _stop_twist:=[0.,0.]
 
 func attend(angle:float,visitor:bool,peer:bool,task:String):
     glance=clampf(angle,-.63,.63)
@@ -134,6 +138,9 @@ func _process(dt: float) -> void:
         _marked.fill(false)
         _follow.fill(false)
         _twist.fill(0.)
+        _settle.cancel()
+        _pace=0.
+        _brake=0.
         _advance=0.
         _across=0.
         _gait=0.
@@ -150,6 +157,18 @@ func _process(dt: float) -> void:
     _across=move_toward(_across,direction.x,dt*12.)
     _reach_stride=stride*(1.-.46*absf(_across)-.09*maxf(0.,-_advance))
     var pace:=maxf(travel,pivot)/maxf(dt,.001)
+    if distant or pace>.015 or distance>.01:
+        if _settle.support>=0:_settle.cancel()
+    elif _pace>.015 and _gait>.68:
+        # Capture the actual street pose including turns and carried loads.
+        var right:=_rig.get_bone_global_pose(_bones[9]).origin-Vector3(-.111,.098,0.)
+        var left:=_rig.get_bone_global_pose(_bones[12]).origin-Vector3(.111,.098,0.)
+        _stop_twist[0]=_twist[0]
+        _stop_twist[1]=_twist[1]
+        _settle.begin(_planted,right,left,_pace)
+    if _settle.support>=0:_settle.tick(dt)
+    _brake=lerpf(_brake,clampf((pace-_pace)/maxf(.001,dt*11.),-1.,1.),1.-exp(-dt*12.))
+    _pace=pace
     _swing_limit=dt*(3.25+1.17*minf(pace,2.4))
     _phase=fposmod(_phase+maxf(travel,pivot)/_reach_stride,1.)
     _gait=move_toward(_gait,smoothstep(.015,.61,pace),dt*6.5)
@@ -209,6 +228,11 @@ func _ankle(side:int,phase:float,sway:float)->Vector3:
     lateral=signf(hip)*clampf(signf(hip)*lateral,-.076,.233)
     _twist[side]=0.
     _planted[side]=false
+    if _settle.support>=0:
+        _follow[side]=false
+        _marked[side]=false
+        _twist[side]=_stop_twist[side]*(1.-_settle.phase(side))
+        return _settle.place(side,Vector3.ZERO)-Vector3.RIGHT*sway
     if _gait<=0.:
         _follow[side]=false
         _marked[side]=false
@@ -275,14 +299,15 @@ func _pose() -> void:
     var lean:=sin(_phase*TAU)*_gait
     var gesture:=smoothstep(.48,1.,sin(t*1.1))*(1.-_gait)
     var y:=.947-.003*breath*breath-_gait*(.018+.046*pow(cos(_phase*TAU),2.))
-    var sway:=-.022*lean+.018*_across*_gait
+    var sway:=-.022*lean+.018*_across*_gait-.036*_settle.load
+    y-=.023*absf(_settle.load)
     var right:=_ankle(0,_phase,sway)
     var left:=_ankle(1,fposmod(_phase+.5,1.),sway)
     y=minf(y,minf(_reach(right),_reach(left)))
     _rig.set_bone_pose_position(_bones[0],Vector3(sway,y,0.))
     _leg(7,right,y)
     _leg(10,left,y)
-    _rot(1,.018*breath+.053*_gait,-.072*swing+.024*second,-.031*lean-.069*_across*_gait)
+    _rot(1,.018*breath+.053*_gait+.088*_brake,-.072*swing+.024*second,-.031*lean-.069*_across*_gait+.056*_settle.load)
     var pitch:=.03*breath
     var yaw:=.21*sin(.87*t)*(.52+.48*cos(.53*t))
     var arm_r:=.032*second+.305*swing

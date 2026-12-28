@@ -73,6 +73,7 @@ func _enter(t,ending:bool)->bool:
 	elif t.index<44:beats=t.forge32.beats(t)
 	else:beats=t.frost32.beats(t)
 	if beats.is_empty():return false
+	t.speech.align_recordings(beats)
 	final=ending
 	_replay=g.page in ["trail_case","trail_imprint24","trail_ford25","trail_house26","trail_name27"]
 	active=true

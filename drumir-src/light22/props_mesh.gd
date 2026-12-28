@@ -16,6 +16,9 @@ const STONE=Color("92929299")
 const PAVE=Color("a29d9399")
 const SLATE=Color("54677299")
 const TIN=Color("72b4b966")
+# Local half-extents for the face of each slab. Keep the edges tied to
+# the plank, even when the block has a different length or orientation.
+var _faces33:=PackedVector2Array()
 var rng:=RandomNumberGenerator.new()
 
 func build(key:String,finish:Material)->ArrayMesh:
@@ -30,6 +33,9 @@ func build(key:String,finish:Material)->ArrayMesh:
 	data[Mesh.ARRAY_VERTEX]=v
 	data[Mesh.ARRAY_NORMAL]=ns
 	data[Mesh.ARRAY_COLOR]=cs
+	if not _faces33.is_empty():
+		_faces33.resize(v.size())
+		data[Mesh.ARRAY_TEX_UV]=_faces33
 	var result:=ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
 	result.surface_set_material(0,finish)
@@ -41,6 +47,15 @@ func _slab(p:Vector3,sx:float,sz:float,depth:float,cut:float,col:Color,b:=Basis.
 	var z:=b.z*(sz*.5-cut)
 	var w:=b.x*sx*.5
 	var d:=b.z*sz*.5
+	# Only encode the two materials with open joints. The shader also
+	# checks the upward-facing normal before using this channel.
+	var paving:=col.a<.05 or (col.a>.55 and col.a<.65)
+	if paving:
+		_faces33.resize(v.size())
+		# tri() emits vertices a, c, b. Centre the unit square at zero.
+		for uv:Vector2 in [Vector2(-1,-1),Vector2(1,1),Vector2(-1,1),
+				Vector2(-1,-1),Vector2(1,-1),Vector2(1,1)]:
+			_faces33.append(uv)
 	quad(p-x-z,p-x+z,p+x+z,p+x-z,col)
 	var top:=[p-x-z,p-x+z,p+x+z,p+x-z]
 	var edge:=p-b.y*minf(cut,depth*.72)
@@ -70,6 +85,12 @@ func _deck():
 			var tint:Color=Color("c7997300").darkened(rng.randf_range(.018,.211))
 			if i%12==4:tint=Color("96684800")
 			_slab(Vector3((pair.x+pair.y)*.5,h,z),pair.y-pair.x,dz-rng.randf_range(.006,.015),.211,cut,tint)
+			# Countersunk iron butterflies hold split planks together.
+			if i in [3,11,18,22,32,39] and ((i%2==0)==(pair.y>3.)):
+				var origin:=Vector3(2.18 if i%2==0 else -2.18,h+.003,z)
+				for s:float in [-1.,1.]:
+					var neck:=origin+X*(s*.15)
+					_fishtail33(neck+.001*Y,s)
 			for end:float in [pair.x+.119,pair.y-.119]:
 				var pin:=Vector3(end,h-.001,z+rng.randf_range(-.025,.025))
 				_peg(pin,.032,.011,BLACK)
@@ -231,6 +252,37 @@ func _tower(x:float,z:float,r:float):
 				_slab(p+n*.019,span/count-.009,.283,.077,.025,stone,basis*Basis(X,PI*.5))
 		box(center+n*r*cos(PI/12.)+Y*1.53,Vector3(span+.015,.089,.133),STONE,basis)
 
+func _fishtail33(p:Vector3,s:float):
+	# A flared iron key across the grain, bound by one peened brass pin.
+	for d:float in [-1.,1.]:
+		var a:=p+d*Z*.102
+		var b:=p+d*Z*.017
+		var w:=X*d*.072
+		var narrow:=X*d*.031
+		quad(p-narrow,a-w,a+w,p+narrow,BLACK)
+		quad(b-narrow,a-w+Y*.002,a+w+Y*.002,b+narrow,IRON.darkened(.13 if s<0. else .03))
+	_peg(p,.023,.008,BRONZE)
+
+# A cast-iron drain at the threshold. Sunken black strip, bronze lips
+# and short grates share the street draw. Nothing is added to navigation.
+func _gate_drain33():
+	var base:=Vector3(21.33,.012,0.)
+	box(base,Vector3(.34,.008,4.5),BLACK.darkened(.72))
+	for s:float in [-1.,1.]:
+		var edge:=base+X*(.175*s)
+		box(edge+Y*.007,Vector3(.056,.013,4.55),IRON)
+		box(edge-X*(.02*s)+Y*.014,Vector3(.017,.006,4.55),BRONZE)
+		for j in 9:
+			_peg(edge+Z*((j-4)*.55)+Y*.014,.021,.008,BRASS)
+	for j in 8:
+		var middle:=base+Z*((j-3.5)*.55)
+		for k in range(-2,3):
+			var rib:=middle+Z*(.099*k)
+			for s:float in [-1.,1.]:
+				var end:=rib+X*(.157*s)-Z*.045
+				beam(rib+Y*.013,end+Y*.009,.012,IRON.darkened(.04*absf(k)),.046)
+		box(middle+Z*.249+Y*.009,Vector3(.31,.014,.028),BRONZE)
+
 func _city():
 	for p:Vector3 in [Vector3(15.95,0.,-4.41),Vector3(19.4,0.,-4.08)]:
 		_trade_cask(p,1.)
@@ -257,6 +309,7 @@ func _city():
 					_peg(p+Y*.017,.033,.012,BRASS)
 				start+=w
 				k+=1
+	_gate_drain33()
 	_tower(24.18,-4.74,2.04)
 	_tower(24.18,4.21,1.61)
 	# Alternating corner stones on the buildings facing the main street.

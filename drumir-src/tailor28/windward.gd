@@ -187,6 +187,7 @@ func fit(a,level:int):
 		cloth.skeleton=NodePath("..")
 		thread=ShaderMaterial.new()
 		thread.shader=PRINT
+		thread.set_shader_parameter("felt33",preload("res://actors/wool.png"))
 		thread.set_shader_parameter("order",a._job)
 		thread.set_shader_parameter("weather28",exposure)
 		cloth.material_override=thread

@@ -94,6 +94,9 @@ func overlay():
 	var t=g.town
 	var s:Vector2=h.size
 	var c:=s*.5
+	if g.page=="talk" and t.hearing.active:
+		t.hearing.draw(g,h)
+		return
 	h.draw_rect(Rect2(Vector2.ZERO,s),Color("050910ab"))
 	if g.page=="atlas":
 		var w:=minf(s.y*1.5,s.x-178.)

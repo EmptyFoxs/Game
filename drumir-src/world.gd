@@ -162,6 +162,7 @@ const BLADE_LOCK := .30
 const BLADE_END := .635
 var powder_cd := 0.0
 var counter_time:=0.
+var reply33=preload("res://packs/reply33.gd").new()
 var powder_mark := {}
 # COMBAT_END
 
@@ -755,6 +756,7 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	sync_lighting22.call_deferred(hero)
 
 func panel(name:String):
+	if page=="talk" and name!="talk":town.hearing.close(self)
 	if page=="trail_case" and name not in ["trail_case","trail_film23"]:trail.voices.close()
 	if page=="trail_film23" and name!="trail_film23":trail.cinema.clear(trail)
 	if page!=name:trail.speech.stop()
@@ -1148,7 +1150,7 @@ func heal_flask():
 	sound.play("heal")
 	ring(xz(hero.position),1.6,Color("88ffbd"),.5)
 
-func action(i:int,axis:=Vector2.ZERO):
+func action(i:int,axis:=Vector2.ZERO,pressed_serial:=-1):
 	if hunts14.finished():return
 	if in_city or wild.sail() or (locals.active and not locals.hostile()):return
 	if locals.active:locals.stop()
@@ -1160,6 +1162,14 @@ func action(i:int,axis:=Vector2.ZERO):
 	if i in [0,2,3,5]:watch.break_cover()
 	var d:=look_dir(move_dir if i==2 and axis.is_zero_approx() else axis)
 	if i==0:
+		var marked:int=reply33.spend(self,pressed_serial)
+		if marked!=0:
+			# Commit to the chosen direction. Neither target lock nor movement
+			# is overridden. Leaving guard early exposes us to a second foe.
+			begin_swing(d)
+			hero_hit.reply_id=marked
+			length_sec*=.85
+			return
 		buffer=.19
 		buffer_dir=d
 		return
@@ -1205,6 +1215,7 @@ func start_hit(weak:=false)->Dictionary:
 	return {"done":false,"victims":[],"blade":PackedVector3Array(),"last":0.0,"weak":weak}
 
 func begin_swing(d:Vector2):
+	reply33.clear()
 	cast=build.job==1
 	combo=(combo+1)%3 if elapsed-last_hit<1.02 else 0
 	last_hit=elapsed
@@ -1282,7 +1293,7 @@ func blade_sweep(unit,hit:Dictionary,d:Vector2,chain:int,echo:bool,t:float):
 			if chain!=2 and f.get("cover25",false) and f.dir.dot(side)>.56 and not echo:
 				motion.load_guard(f,.18)
 				amount*=.76
-			damage_foe(f,amount*(1.24 if gift==0 else 1.),off.normalized(),chain==2,point)
+			damage_foe(f,amount*(1.24 if gift==0 else 1.),off.normalized(),chain==2,point,false,0 if echo else hit.get("reply_id",0))
 			paths.stagger(f,chain,echo)
 			if gift==2:hp=minf(max_hp,hp+4.5)
 			break
@@ -1300,12 +1311,13 @@ func strike_pose(unit,hit:Dictionary,d:Vector2,chain:int,magic:bool,t:float,dura
 			history.append({"time":elapsed-t*duration,"face":d,"duration":duration,"combo":chain,"cast":magic,"weak":hit.weak,"grip":hit.get("grip",0)})
 		if magic:
 			if not echo and not hit.weak:mana=maxf(0.,mana-SPELL_COST)
-			launch_spell(unit,d,chain,echo,hit.weak,hit.get("grip",-1))
+			launch_spell(unit,d,chain,echo,hit.weak,hit.get("grip",-1),hit.get("reply_id",0))
 		else:
 			sound.play("thrust" if build.job==2 and chain!=2 else ("heavy" if chain==2 else "swing"))
 	if not magic:blade_sweep(unit,hit,d,chain,echo,t)
 
-func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false,grip:=-1):
+func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false,grip:=-1,reply_id:=0):
+	if is_echo:reply_id=0
 	var origin:Vector3=unit.cast_origin()
 	var hand:=xz(origin)
 	var p:=xz(unit.position)
@@ -1324,7 +1336,7 @@ func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false,grip:=-1):
 		damage=paths.instinct.bolt_power(paths,close,damage,is_echo,weak)
 		damage=arms20.impact(close,damage,heavy,is_echo,weak)
 		damage=legacy20.strike(close,damage,is_echo,{})
-		damage_foe(close,damage,dir,heavy)
+		damage_foe(close,damage,dir,heavy,null,false,reply_id)
 		paths.on_bolt(close,damage,is_echo,weak)
 		if gift==2:hp=minf(max_hp,hp+4.5)
 		ring(xz(close.node.position),1.1,Color("bf99ff"),.31)
@@ -1332,7 +1344,7 @@ func launch_spell(unit,dir:Vector2,chain:int,is_echo:bool,weak:=false,grip:=-1):
 	if not clear_path(p,hand):
 		sparks(p,Color("eec8ff"))
 		return
-	bolts.append({"p":hand,"h":origin.y,"dir":dir,"left":9.2,"damage":damage,"echo":is_echo,"heavy":heavy,"weak":weak,"serial20":legacy20.serial})
+	bolts.append({"p":hand,"h":origin.y,"dir":dir,"left":9.2,"damage":damage,"echo":is_echo,"heavy":heavy,"weak":weak,"serial20":legacy20.serial,"reply_id":reply_id})
 	ring(hand,.45 if weak else .65,Color("b094ed"),.26)
 
 # Ray vs expanded circle gives the first impact, even inside a single tick.
@@ -1374,7 +1386,7 @@ func update_spells(dt:float):
 			bolt.damage=paths.instinct.bolt_power(paths,victim,bolt.damage,bolt.echo,bolt.weak)
 			bolt.damage=arms20.impact(victim,bolt.damage,bolt.heavy,bolt.echo,bolt.weak)
 			bolt.damage=legacy20.strike(victim,bolt.damage,bolt.echo,bolt)
-			damage_foe(victim,bolt.damage,bolt.dir,bolt.heavy)
+			damage_foe(victim,bolt.damage,bolt.dir,bolt.heavy,null,false,bolt.get("reply_id",0))
 			paths.on_bolt(victim,bolt.damage,bolt.echo,bolt.weak)
 			if gift==2:hp=minf(max_hp,hp+4.5)
 			ring(xz(victim.node.position),1.33,Color("bf99ff"),.34)
@@ -1384,7 +1396,7 @@ func update_spells(dt:float):
 			bolts.remove_at(i)
 
 
-func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null,execution:=false):
+func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null,execution:=false,reply_id:=0):
 	if f.dead:return
 	if arena14.active and arena14.shielded(f):return
 	watch.break_cover()
@@ -1401,6 +1413,7 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null,execution:=f
 	amount*=(1.+crafting.power())*(1.+guild17.opener(f))
 	amount*=gear.runes.attack(gear,f,strong)
 	amount=motion.hit(f,amount,strong)
+	if reply_id!=0:amount=reply33.contact(self,f,reply_id,amount)
 	if execution and amount>0.:amount=f.hp
 	impact.interrupt(f,amount,strong)
 	if roundi(amount)>0:paths.engage()
@@ -1449,6 +1462,7 @@ func remove_foe(f,dir:Vector2,strong:bool,execution:bool,surrender:=false):
 		sound.play("death")
 
 func update_hero(dt:float):
+	reply33.tick(self)
 	if locals.active and locals.kind=="belfry" and locals.level==3 and locals.bell.river.aboard:
 		locals.bell.river.steer(locals,dt)
 		return
@@ -1591,6 +1605,7 @@ func _mote(kind:String,p:Vector2,r:float,color:Color,life:float):
 	effects.append(m)
 
 func parry(source=null):
+	reply33.open(self,source)
 	legacy20.parry(source)
 	paths.on_parry()
 	relics.parry()
@@ -1672,6 +1687,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 		hud.release_all()
 
 func reset_combat():
+	reply33.clear()
 	souls17.memory.clear_ward()
 	tempo.reset()
 	legacy20.reset()
@@ -2142,6 +2158,7 @@ func _physics_process(dt:float):
 
 func _process(delta:float):
 	trail.speech.tick()
+	if page=="talk" and town.hearing.active:town.hearing.tick(self,delta)
 	# Animate just the cast or the open puzzle while the world is paused.
 	if page==wild.wander.PAGE and wild.wander.scene==3:
 		trail.company.embers.animate(minf(delta,.08))

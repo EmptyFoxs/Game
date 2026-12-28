@@ -1,0 +1,82 @@
+name: Друмир · Восьмой удар 0.33
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/drumir-0.33]
+    paths:
+      - 'drumir-src/**'
+      - '.github/tests/drumir/*33.gd'
+      - '.github/checks/lighting/gates33.gd'
+      - '.github/workflows/gates33.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GODOT_SILENCE_ROOT_WARNING: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/checks/lighting
+            .github/tests/drumir
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 0479dc3bf6ee8f1754bd431fb171dc105975b753
+          path: previous
+          sparse-checkout: drumir-src
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: У ворот и на переправе в 0.32 и 0.33
+        shell: bash
+        run: |
+          set -euo pipefail
+          for take in previous current; do
+            scene=drumir-src
+            if [ "$take" = previous ]; then scene=previous/drumir-src; fi
+            export XDG_DATA_HOME="$RUNNER_TEMP/player-$take"
+            export SHOTS33="$RUNNER_TEMP/gates33/$take"
+            mkdir -p "$SHOTS33" "$XDG_DATA_HOME"
+            git -C "$scene" rev-parse HEAD > "$SHOTS33/revision.txt"
+            godot --headless --path "$scene" --import > "$RUNNER_TEMP/import.log" 2>&1
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
+            xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/gates33.gd" 2>&1 | tee "$SHOTS33/metrics.txt"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOTS33/metrics.txt"; then exit 1; fi
+          done
+          cd "$RUNNER_TEMP/gates33"
+          for take in previous current; do
+            grep -E '^PAIR33 (.*-cape|.*-front|gate|retro|bridge|bank) ' "$take/metrics.txt" > "$take/fixed"
+          done
+          test "$(wc -l < previous/fixed)" = 10
+          diff -u previous/fixed current/fixed
+          test -s current/pipe.webp
+          test -s current/close.webp
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Gates-33
+          path: ${{ runner.temp }}/gates33
+          if-no-files-found: error
+          retention-days: 7
+      - name: Движение, ответный удар и реплики
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in footing33 surface33 counter33 hearing33 dub23 voices23 cinema23 shoulder28 trail_save; do
+            XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --path drumir-src --fixed-fps 60 --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
+            if grep -E 'SCRIPT ERROR|^ERROR|^FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
+          done

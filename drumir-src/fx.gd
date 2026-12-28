@@ -326,12 +326,17 @@ func _draw() -> void:
 	for f in game.foes:
 		if f.dead or f.get("veiled",false) or cam.is_position_behind(f.node.position): continue
 		var p: Vector2 = game.xz(f.node.position)
-		if f.kind != "boss" or game.wild.active or f.get("pressure",0.)>0. or f.get("breach",0.)>0.:
+		var response:float=game.reply33.remaining(game,f)
+		if response>0. or f.kind != "boss" or game.wild.active or f.get("pressure",0.)>0. or f.get("breach",0.)>0.:
 			var at:=project(p,2.30).round()
 			# Head height can cross the camera plane before the feet. Do not
 			# triangulate the stun icon at arbitrarily large screen coordinates.
 			if not at.is_finite() or not Rect2(Vector2.ZERO,size).grow(104.).has_point(at):continue
 			health(f,at)
+			if response>0.:
+				var pos:=at+Vector2(51.,0.)
+				_reply_mark(pos,response,game.reply33.TINT[game.build.job])
+				labels.append(Rect2(pos-Vector2.ONE*17.,Vector2.ONE*34.))
 			if not game.floating.is_empty():labels.append(Rect2(at-Vector2(35,11),Vector2(70,22)))
 			if game.paths.arts.charged(f):
 				charge(at,game.paths.arts.charge_time/game.paths.arts.CHARGE_SECONDS)
@@ -367,6 +372,15 @@ func _draw() -> void:
 		if not numeric:draw_rect(box,Color(INK,.53*alpha))
 		draw_string_outline(FONT,pos,text,HORIZONTAL_ALIGNMENT_CENTER,320,font_size,3,Color(INK,.86*alpha))
 		draw_string(FONT,pos,text,HORIZONTAL_ALIGNMENT_CENTER,320,font_size,Color(tint,alpha))
+
+func _reply_mark(at:Vector2,remaining:float,col:Color):
+	draw_circle(at,17.,INK,true,-1,true)
+	draw_arc(at,14.,-PI*.5,TAU*remaining-PI*.5,28,col,3.,true)
+	var tip:=Vector2(.6,-.8)
+	var guard:=at-tip*4.
+	draw_line(guard-tip*5.,at+tip*7.,col,2.7,true)
+	draw_line(guard-tip.orthogonal()*5.,guard+tip.orthogonal()*5.,PEARL,2.5,true)
+	draw_colored_polygon(PackedVector2Array([at+tip*10.,at+tip*3.-tip.orthogonal()*2.,at+tip*3.+tip.orthogonal()*2.]),PEARL)
 
 func charge(at:Vector2,remaining:float):
 	var p:=at+Vector2(-46,0)

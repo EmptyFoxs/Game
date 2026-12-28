@@ -8,12 +8,14 @@ var changed:Array[WeakRef]=[]
 var surfaces:={}
 var finish:ShaderMaterial
 var streets:MeshInstance3D
+var _grade33:=1
 
 func _mesh(key:String)->ArrayMesh:
 	if not surfaces.has(key):
 		if not finish:
 			finish=ShaderMaterial.new()
 			finish.shader=preload("res://light22/props.gdshader")
+			finish.set_shader_parameter("grade33",_grade33)
 			finish.set_shader_parameter("board",preload("res://abbey/wild/weathered_planks_diff.webp"))
 			finish.set_shader_parameter("fibers",preload("res://abbey/wild/weathered_planks_nor_gl.webp"))
 			finish.set_shader_parameter("granite",preload("res://abbey/stone/rock_tile_floor_diff.webp"))
@@ -46,6 +48,8 @@ func apply(g,enabled:bool):
 	if not enabled:
 		_restore()
 		return
+	_grade33=g.detail_quality()
+	if finish:finish.set_shader_parameter("grade33",_grade33)
 	if g.in_city and is_instance_valid(g.town.root):
 		if not is_instance_valid(streets) or streets.get_parent()!=g.town.root:
 			streets=MeshInstance3D.new()

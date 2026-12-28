@@ -80,6 +80,12 @@ var _speed:=0.
 var _pitch:=0.
 var _turn:=0.
 var _stop:=0.
+var _settle:=preload("res://actors/settle.gd").new()
+var _rest_feet:=PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
+var _foot_start:=[Quaternion.IDENTITY,Quaternion.IDENTITY]
+var _foot_yaw:=PackedFloat32Array([0.,0.])
+var _stop_feet:=PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
+var _corner_force:=0.
 var _slope:=Vector2.ZERO
 var _last_yaw:=0.
 var _wrist_l:int
@@ -235,6 +241,9 @@ func setup(kind: String) -> void:
 	_hit_push=Vector2.DOWN
 	_crouch=0.
 	_lateral_lean=0.
+	_settle.cancel()
+	_corner_force=0.
+	_stop=0.
 	sneaking=false
 	finishing=false
 	_taking_step=false
@@ -298,6 +307,8 @@ func setup(kind: String) -> void:
 		_stave_light.light_energy = .27
 		_model.add_child(_stave_light)
 	pose(0.0, "idle", 0.0)
+	for i in 2:
+		_rest_feet[i]=_rig.get_bone_global_pose(_legs[i][2]).origin
 
 # Keep textures shared. A wardrobe change must not recolour another actor.
 func outfit(race: int, job: int, dye: int) -> void:
@@ -432,6 +443,21 @@ func _advance_stride(delta: float, state: String) -> String:
 	var motion := position - _last_pos
 	_last_pos = position
 	stepped = false
+	# Take the final posed soles before the clip blends to idle. Restoring
+	# both authored feet at once used to drag the loaded boot backwards.
+	var stopped:=(_taking_step and _state=="run" and _gait_weight>.65)
+	if (stopped or _settle.support>=0) and (_seated or delta<=0. or state not in ["run","idle"]
+			or motion.length_squared()>.075*.075*delta*delta
+			or absf(angle_difference(_last_yaw,rotation.y))>.025):
+		if _settle.support>=0:_settle.cancel()
+	elif stopped:
+		var a:=_rig.get_bone_global_pose(_legs[0][2])
+		var b:=_rig.get_bone_global_pose(_legs[1][2])
+		_foot_start[0]=a.basis.get_rotation_quaternion()
+		_foot_start[1]=b.basis.get_rotation_quaternion()
+		for i in 2:
+			_foot_yaw[i]=angle_difference(_yaw,_heading[i]) if _under_way[i] else 0.
+		_settle.begin(_planted,a.origin,b.origin,_speed)
 	var strafe := _kind == "hero" and state in ["attack","block"]
 	var was_moving := _taking_step
 	_taking_step = false
@@ -501,6 +527,7 @@ func _measure(delta:float,state:String,was_moving:bool,velocity:float):
 	if _seated or delta<=0. or state=="dead":
 		_speed=0.
 		_turn=0.
+		_corner_force=0.
 		_pitch=0.
 		_stop=0.
 		return
@@ -509,6 +536,11 @@ func _measure(delta:float,state:String,was_moving:bool,velocity:float):
 	var ground_move:=_taking_step and state=="run"
 	var corner:=clampf(turn/(delta*6.8),-1.,1.) if was_moving and ground_move else 0.
 	_turn=lerpf(_turn,corner,1.-exp(-delta*12.))
+	# Lateral acceleration depends on speed as well as yaw rate. Use the
+	# actor's actual travel direction, including backing around a corner.
+	var velocity_z:=velocity*_locomotion.z*_model.basis.z.length()
+	var bank:=clampf(atan2(velocity_z*corner*6.8,9.81),-.78,.78) if corner!=0. else 0.
+	_corner_force=lerpf(_corner_force,bank,1.-exp(-delta*9.))
 	var accel:=clampf((_speed-old)/(delta*22.),-1.,1.)
 	_pitch=lerpf(_pitch,accel,1.-exp(-delta*13.))
 	if was_moving and state=="idle":_stop=.235
@@ -533,12 +565,15 @@ func _balance():
 	# briefly as the last foot accepts weight. Keep a stable eye line.
 	body.x+=cos(rhythm)*(.024-.011*run)*load
 	body.y-=set_down*.034+_crouch*.159
-	body.x+=_lateral_lean*.022
+	body.x+=_lateral_lean*.022+_corner_force*.057*load
+	body.x+=.043*_settle.load
+	body.z+=.029*set_down*_locomotion.z
 	_rig.set_bone_pose_position(_hips,body)
 	_offset_rotation(_hips,Vector3(0.,sin(rhythm)*.048*load,-.031*cos(rhythm)*load))
 	var lean:=.067*_pitch+.057*run+.127*_slope.y+.235*_crouch
-	_offset_rotation(_chest,Vector3(_crouch*.058,0.,-_lateral_lean*.085))
-	_offset_rotation(_head,Vector3(-_crouch*.086,0.,_lateral_lean*.047))
+	var cant:=_corner_force*.137*load+_settle.load*.061
+	_offset_rotation(_chest,Vector3(_crouch*.058,0.,-_lateral_lean*.085-cant))
+	_offset_rotation(_head,Vector3(-_crouch*.086,0.,_lateral_lean*.047+cant*.61))
 	_offset_rotation(_spine,Vector3(lean-.041*set_down,_turn*.089,-_turn*.161)*pace)
 	var breath:=.014*breathing*(1.-_gait_weight)
 	_offset_rotation(_chest,Vector3(breath,_turn*.086-.061*sin(rhythm)*load,.036*cos(rhythm)*load)*chest_weight)
@@ -664,7 +699,9 @@ func _plant_leg(i:int, phase: float, pelvis: Transform3D, sprint: float) -> void
 		lift+=absf(roll)*.133
 	var hip:=pelvis*_rig.get_bone_pose_position(leg[0])
 	var side:=1. if i==0 else -1.
-	var ankle:=Vector3(side*(.104+.091*lateral),.119+lift,0.)+_locomotion*forward
+	# Widen the outer step while cornering. The inside boot keeps its mark.
+	var width:=.104+.091*lateral+.057*maxf(0.,-side*_corner_force)
+	var ankle:=Vector3(side*width,.119+lift,0.)+_locomotion*forward
 	ankle.x=side*clampf(side*ankle.x,.045,.36)
 	if _kind=="hero":ankle.z+=pelvis.origin.z
 	ankle.y+=clampf(_slope.dot(Vector2(ankle.x,ankle.z)),-.147,.147)
@@ -689,6 +726,42 @@ func _solve_leg(leg:PackedInt32Array,pelvis:Transform3D,ankle:Vector3,sole:Quate
 func _blend_joint(joint:int,target:Quaternion,weight:float):
 	_rig.set_bone_pose_rotation(joint,_rig.get_bone_pose_rotation(joint).slerp(target,weight))
 
+func _settle_feet():
+	var frame:=_rig.get_bone_global_pose(_hips)
+	var release:=smoothstep(.85,1.,_settle.progress)
+	var amount:=maxf(_crouch,smoothstep(.003,.18,_slope.length()))
+	var drop:=0.
+	var reach:=_thigh+_shin-.002
+	# Match pelvis height to the more extended leg before solving either
+	# knee. A tall boss can otherwise lift its loaded boot on a slope.
+	for i in 2:
+		var leg:=_legs[i]
+		var rest:=_rest_feet[i]
+		rest.y=.119+clampf(_slope.dot(Vector2(rest.x,rest.z)),-.147,.147)
+		var ankle:=_settle.place(i,rest,_slope)
+		if release>0.:
+			var idle:=_rig.get_bone_global_pose(leg[2]).origin
+			idle.y=lerpf(idle.y,.119+clampf(_slope.dot(Vector2(idle.x,idle.z)),-.147,.147),amount)
+			ankle=ankle.lerp(idle,release)
+		_stop_feet[i]=ankle
+		var span:=frame*_rig.get_bone_pose_position(leg[0])-ankle
+		drop=maxf(drop,span.y-sqrt(maxf(0.,reach*reach-span.x*span.x-span.z*span.z)))
+	if drop>0.:
+		var hips:=_rig.get_bone_pose_position(_hips)
+		hips.y-=minf(drop,.16)*(1.-release)
+		_rig.set_bone_pose_position(_hips,hips)
+		frame=_rig.get_bone_global_pose(_hips)
+	for i in 2:
+		var leg:=_legs[i]
+		var turn_out:=.17 if i==0 else -.17
+		var plant:=smoothstep(0.,.21,_settle.progress) if _settle.support==i else _settle.phase(i)
+		var heading:=lerpf(_foot_yaw[i],turn_out,_settle.phase(i))
+		var sole:Quaternion=_foot_start[i].slerp(_sole(0.,heading),plant)
+		if release>0.:
+			var idle:=_rig.get_bone_global_pose(leg[2]).basis.get_rotation_quaternion()
+			sole=sole.slerp(idle.slerp(_sole(0.),amount),release)
+		_solve_leg(leg,frame,_stop_feet[i],sole,1.)
+
 func _ground_feet(delta: float, moving: bool) -> void:
 	var gait := 1.0 if moving else 0.0
 	# Lean into a wall slide or a cut across the old heading, then follow
@@ -709,7 +782,14 @@ func _ground_feet(delta: float, moving: bool) -> void:
 		var back := _rig.get_bone_pose_rotation(_spine)
 		var tilt := maxf(0.0, back.get_euler().x - .08)
 		_rig.set_bone_pose_rotation(_spine, back * Quaternion(Vector3.RIGHT, -tilt * _gait_weight))
+	if _settle.support>=0:
+		if moving or _state!="idle" or _pivot_weight>0.:_settle.cancel()
+		else:_settle.tick(delta)
 	_balance()
+	if _settle.support>=0:
+		_clear_support()
+		_settle_feet()
+		return
 	var pivoting:=_state=="idle" and _pivot_weight>0. and _gait_weight==0.
 	if pivoting or (_state=="run" and moving):_frame_support(delta)
 	else:_clear_support()

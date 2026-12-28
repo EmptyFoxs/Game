@@ -64,6 +64,7 @@ func _wear(item:MeshInstance3D,level:int,key:String):
 	else:
 		material=ShaderMaterial.new()
 		material.shader=FINISH
+		material.set_shader_parameter("toolmarks33",preload("res://actors/tempered.png"))
 		material.set_shader_parameter("precise",level==3)
 		fabric[level]=material
 	detail.material_override=material

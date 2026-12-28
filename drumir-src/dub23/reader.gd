@@ -2,6 +2,7 @@ extends RefCounted
 ## The subtitle clock owns the scene. A mute, a fast choice, loss of focus or
 ## an absent system language must never stall a save or prolong an encounter.
 const Lines=preload("res://dub23/lines.gd")
+const Bank=preload("res://listen33/bank.gd")
 const PAGE="trail_dub23"
 const MODES=["Все диалоги","Только записи","Выключена"]
 const LEVELS=[45,65,85,100]
@@ -86,13 +87,26 @@ func _read(phrase:String,role:int,film:bool):
 	DisplayServer.tts_speak(words,voice,LEVELS[loudness],PITCH[role],tempo,serial,true)
 	_speaking=true
 
+func recording(phrase:String,speaker:String)->String:
+	var role:Dictionary=Bank.TAKES.get(speaker,{})
+	var key:String=role.get(phrase,"")
+	return "" if key.is_empty() else "res://listen33/"+key+".ogg"
+
+# Mute and the lack of a device voice must not change the edit.
+func align_recordings(beats:Array):
+	for cue in beats:
+		if not cue.key.is_empty():continue
+		var path:=recording(cue.text,cue.speaker)
+		if path.is_empty() or not ResourceLoader.exists(path):continue
+		var clip:AudioStream=load(path)
+		if clip:cue.duration=maxf(3.,clip.get_length()+.22)
+
 func play(t,key:String,phrase:String,speaker:String):
 	stop()
 	if mode==2 or t.g.muted or not _in_focus or phrase.is_empty():return
 	var film:=not key.is_empty()
-	if not film and mode!=0:return
-	var path:="res://dub23/"+key+".ogg"
-	if film and ResourceLoader.exists(path):
+	var path:="res://dub23/"+key+".ogg" if film else recording(phrase,speaker)
+	if not path.is_empty() and ResourceLoader.exists(path):
 		if not is_instance_valid(track):
 			track=AudioStreamPlayer.new()
 			track.process_mode=Node.PROCESS_MODE_ALWAYS
@@ -101,7 +115,7 @@ func play(t,key:String,phrase:String,speaker:String):
 		track.stream=load(path)
 		track.play()
 		return
-	if not supported():return
+	if mode!=0 or not supported():return
 	if voices.is_empty():refresh()
 	var role:int=ROLES.get(speaker,abs(speaker.hash())%4)
 	if voices.is_empty():
@@ -174,10 +188,10 @@ func draw(t,h):
 	h.button("dub23_level","Громкость   %d%%"%LEVELS[loudness],c+Vector2(196,-94),376,false,65)
 	var voice:="Проверить голоса" if voices.is_empty() else "Голос   %d / %d"%[accent%voices.size()+1,voices.size()]
 	h.button("dub23_voice",voice,c+Vector2(-196,-12),376,false,65)
-	h.button("dub23_speed","Диалоги   ×"+["0,86","1","1,16"][speed],c+Vector2(196,-12),376,false,65)
-	var hint:="В главах 1–12 звучат записи. Остальное читает голос устройства."
-	if voices.is_empty():hint="Для диалогов и сцен с главы 13 нужен русский голос устройства."
-	if mode==1:hint="Звучат только записи из глав 1–12. В новых сценах есть субтитры."
+	h.button("dub23_speed","Синтез   ×"+["0,86","1","1,16"][speed],c+Vector2(196,-12),376,false,65)
+	var hint:="Сначала звучит запись. Голос устройства читает остальные реплики."
+	if voices.is_empty():hint="Записи работают без сети. Остальные реплики доступны в субтитрах."
+	if mode==1:hint="Без системного голоса. Записи в городе, у костра и в главах 1–12 и 37–48."
 	if mode==2:hint="Озвучка выключена. Все реплики доступны с субтитрами."
 	if t.g.muted:hint="Общий звук выключен. Включить его можно в паузе."
 	t.g.wild.atlas._fit(h,hint,c+Vector2(0,64),835.,21,Color("8ed8d6"))

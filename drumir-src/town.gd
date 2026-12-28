@@ -14,7 +14,7 @@ const START = Vector2(17,0)
 const SCALE = 2.
 const BASE = Vector2(-24,-21)
 const DEFAULTS = {"silver":12,"weapon":0,"armor":0,"bag":0,"courier":0,"patrol":0,
-	"prayer":0,"souls":0,"oath":0,"xp":0,"legacy_xp":0,"legacy_part":0,"runs":0,"wins":0}
+	"gate33":0,"prayer":0,"souls":0,"oath":0,"xp":0,"legacy_xp":0,"legacy_part":0,"runs":0,"wins":0}
 var g
 var root
 var grid := AStarGrid2D.new()
@@ -24,6 +24,7 @@ var route := PackedVector2Array()
 var target := ""
 var speaker := ""
 var reply := ""
+var hearing=preload("res://listen33/gate.gd").new()
 var smith_order:=""
 var last_home := false
 var last_position := START
@@ -36,6 +37,7 @@ func read_save(cfg:ConfigFile):
 	for key in DEFAULTS:
 		data[key] = maxi(0,int(cfg.get_value("city",key,DEFAULTS[key])))
 
+	data.gate33=clampi(data.gate33,0,7)
 	if int(cfg.get_value("city","growth",0))<Growth.EDITION:
 		data.legacy_xp=maxi(0,data.xp-Growth.PREVIOUS_TOP)
 		data.legacy_part=0
@@ -122,6 +124,7 @@ func award_wave():
 	g.save_game()
 
 func set_area(city:bool):
+	hearing.close(g)
 	route.clear()
 	target=""
 	speaker=""
@@ -350,7 +353,10 @@ func talk(key:String):
 	if npcs.has(key):npcs[key].rotation.y=atan2(-g.face.x,-g.face.y)
 	g.sound.play("reply")
 	g.panel("talk")
-	g.trail.speech.say(g.trail," ".join(choices().text),speaker)
+	if hearing.open(g,key):return
+	# Street news is printed below the conversation and may change mid-line.
+	var dialogue:Array=choices().text
+	g.trail.speech.say(g.trail," ".join(dialogue.slice(0,2)),speaker)
 
 func weapon()->String:
 	return ["Меч","Посох","Рапира"][g.build.job]
@@ -533,6 +539,7 @@ func transact(cmd:String):
 			reply="Улучшение экипировано. Осталось %d серебра."%data.silver
 			g.potions=3+data.bag
 	g.sound.play("loot")
+	if hearing.active:hearing.close(g)
 	g.refresh_gear()
 	g.save_game()
 
@@ -546,6 +553,9 @@ func go_home():
 	g.note("Ясный город   ·   Восточные ворота")
 
 func command(cmd:String)->bool:
+	if cmd.begins_with("hear33_"):
+		hearing.ask(g,cmd)
+		return true
 	if cmd=="home" and g.page in ["victory","pause","dead"]:
 		go_home()
 	elif cmd=="journal" and g.in_city:

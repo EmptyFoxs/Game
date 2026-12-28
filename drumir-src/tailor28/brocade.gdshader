@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform sampler2D felt33 : repeat_enable,filter_linear_mipmap;
 uniform vec3 wool : source_color;
 uniform vec3 braid : source_color;
 uniform int order;
@@ -47,22 +48,51 @@ void fragment() {
 		crest+=stroke(length(vec2(p.x,p.y*.65))-.182,.009,aa);
 		crest+=stroke(p.x-abs(p.y)*.56,.017,aa)*(1.-smoothstep(.21,.32,abs(p.y)));
 	}
-	float glitter=clamp(trim+crest,0.,1.);
+	// A contrasting inner binding with interlocked lozenges. Size the
+	// shoulder panels from the yoke down. Keep thread width stable in motion.
+	float near33=1.-smoothstep(.007,.028,aa);
+	vec2 band=vec2(uv.y*15.,edge*21.);
+	float wraps=abs(fract(band.x)-.5)+abs(band.y-1.10);
+	float cord=stroke(wraps-.31,.073,aa*19.)*near33;
+	float border=stroke(edge-.089,.004,aa);
+	float glitter=clamp(max(cord,trim+crest)+border*.78,0.,1.);
 	float grain=1.;
 	if(close_up) {
 		vec2 freq=uv*vec2(117.,139.);
 		grain+=.087*sin(freq.x*6.28)*sin(freq.y*6.28)*(1.-smoothstep(.22,.74,length(fwidth(freq))));
 	}
+	// Sample the existing wool swatch in the armature's UV frame. The
+	// broad woven ribs converge at the collar and do not crawl on turns.
+	float nap=texture(felt33,uv*vec2(.81,1.14)).r;
+	float ribs=cos(27.65*uv.x+uv.y*1.14);
+	grain*=clamp(.24+.87*nap,.68,1.08);
 	vec3 felt=wool*(1.12-.46*smoothstep(.01,.07,edge)*(1.-smoothstep(.074,.10,edge)));
 	felt*=.74+.28*smoothstep(.03,.46,uv.y);
-	ALBEDO=mix(felt,braid,glitter)*grain;
-	ROUGHNESS=mix(.83,.46,glitter);
+	felt*=.89+.12*ribs;
+	float panel=smoothstep(.124,.18,edge)*(1.-smoothstep(.193,.24,edge));
+	float chevron=abs(fract(uv.y*8.+p.x*3.1)-.5);
+	felt=mix(felt,braid,.26*panel*(1.-smoothstep(.034,.12+aa*8.,chevron))*near33);
+	// A little ambient occlusion under the raised metal thread.
+	float under=clamp(glitter-.13,0.,1.);
+	vec3 wire=braid*(.79+.18*under+.065*ribs);
+	ALBEDO=mix(felt,wire,glitter)*grain;
+	ROUGHNESS=mix(.92-.13*nap,.53-.093*under,glitter);
+	if(close_up) {
+		// Perturb the actual deformed normal using the screen-space
+		// gradient of braid height. No static tangent frame on skinned cloth.
+		float relief=0.00094*glitter+0.00075*nap;
+		vec3 dx=dFdx(VERTEX), dy=dFdy(VERTEX);
+		vec3 tang=cross(dy,NORMAL), bitang=cross(NORMAL,dx);
+		float det=dot(dx,tang);
+		vec3 grad=(tang*dFdx(relief)+bitang*dFdy(relief))*sign(det);
+		NORMAL=normalize(NORMAL-near33*grad/max(abs(det),.0000008));
+	}
 	METALLIC=.51*glitter;
 	SPECULAR=.33;
 	if(weather28.x+weather28.z>0.) {
 		// Saturated felt goes dark, while threads of metal stay legible.
 		// Fresh rain gathers along folds and the bottom binding first.
-		float channels=.5+.5*cos(27.65*uv.x+uv.y*1.14);
+		float channels=.5+.5*ribs;
 		float pools=.65*smoothstep(.74,.97,uv.y)+.36*(1.-smoothstep(.0,.35,uv.y));
 		float soak=clamp(weather28.x*(.72+.21*channels+pools)+weather28.z*.16,0.,1.);
 		float drops=0.;

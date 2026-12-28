@@ -83,10 +83,16 @@ func _say(t,action:String):
 					if t.lead23==2:_line=Text.SCALE[2]+"За решёткой девушка шепчет «Я Мира». Из телеги ей вторит тот же голос. Брат ждёт её у моста."
 					if t.lead23==3:_line=Text.SCALE[3]+"Из щели выпал ключ на синей нитке. В подвале кто-то зовёт. Телега уже тронулась!"
 				_topic="Свидетель"
+				if chapter==0:
+					if t.g.town.data.gate33&2:_topic="Звук в трубе"
+					elif t.g.town.data.gate33&1:_topic="Сын стража"
 			else:
 				_line=_story.aside[1] if chapter==0 else Text.MEMORY[chapter][4]
 				_topic="След Миры" if chapter==0 else "Прежняя встреча"
-			_offer("ask",_story.ask)
+			var question:String=_story.ask
+			if chapter==0 and t.g.town.data.gate33&2:
+				question="У ворот дрожала труба. И здесь тоже?"
+			_offer("ask",question)
 			_offer("trick",trick)
 			if action=="open":_memory(t)
 			else:_offer("open","Вернёмся к тому, что здесь случилось.")

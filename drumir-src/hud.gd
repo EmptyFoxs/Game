@@ -97,7 +97,7 @@ func _process(_delta):
 				g.time+=_delta
 				if held[id]==0 and not g.repeat and g.time>=.225 and g.dir==Vector2.ZERO:
 					g.repeat=true
-					game.action(0)
+					game.action(0,Vector2.ZERO,g.parry)
 					game.attack_held=true
 					auto_dir=Vector2.ZERO
 	# Static sheets refresh on input, panel switch or resize. World indicators
@@ -176,7 +176,7 @@ func trigger(id:int,i:int,pos:=Vector2.ZERO):
 	if held.values().has(i):return
 	held[key]=i
 	if id>=0 and i in [0,3,5] and game.keeper==null:
-		gestures[key]={"origin":pos,"dir":Vector2.ZERO,"time":0.,"repeat":false}
+		gestures[key]={"origin":pos,"dir":Vector2.ZERO,"time":0.,"repeat":false,"parry":game.reply33.serial}
 		return
 	game.action(i)
 	if i==0 and game.keeper==null:game.attack_held=true
@@ -294,7 +294,7 @@ func lift(id:int,cancel:=false):
 		if gestures.has(id):
 			var g=gestures[id]
 			gestures.erase(id)
-			if not cancel and not g.repeat:game.action(skill,g.dir)
+			if not cancel and not g.repeat:game.action(skill,g.dir,g.parry)
 		if skill==0:
 			game.attack_held=false
 			auto_dir=Vector2.ZERO
@@ -607,7 +607,7 @@ func modal(page:String):
 			var rows=[
 				"Веди стиком. Коснись врага для захвата, ещё раз для отмены." if touch else "WASD или стрелки. Щелчком выбери врага или повернись.",
 				"По стику или взгляду. Чары за 8 маны, без маны — искра." if game.build.job==1 else "Бей в сторону наклона стика или туда, куда смотришь.",
-				"Парируй перед попаданием. Защита действует только спереди.",
+				"Парируй спереди. Сразу бей по метке — "+game.reply33.HELP[game.build.job]+".",
 				"Перекат в момент удара усилит ответный удар на 50%.",
 				"Повторяет удары за %d с. Тактика в меню «Наследие»."%int(game.legacy20.memory()),
 				"Зелье восстанавливает до 74 единиц здоровья.",
@@ -708,6 +708,8 @@ func desktop_skills():
 		draw_texture_rect(ART[attack_icon() if i==0 else (8 if i==5 else i)],slot.grow(-4 if pressed else -1),false)
 		rim(slot.grow(2),6,edge,Color("604222"))
 		rim(slot,5,Color("4f3723"),edge)
+		if i==0 and game.reply33.ready(game):
+			rim(slot.grow(4),7,game.reply33.TINT[game.build.job],HIGHLIGHT)
 		if unavailable:
 			var duration:float=[1,.83,1.04,8 if game.gift==1 else 12,1.6,game.POWDER_DELAY][i]
 			var t:=clampf(cd/duration,0,1) if cd>0 else 1.0
@@ -718,6 +720,7 @@ func desktop_skills():
 			draw_circle(tag,11,Color(INK,.94),true,-1,true)
 			words(str(game.potions),tag,16,GOLD)
 		var key:String=SHORTCUTS[i]+(" · Обмен" if swap else "")
+		if i==0 and game.reply33.ready(game):key="Ответ"
 		if i==5 and not game.powder_mark.is_empty():
 			var queued:bool=game.powder_mark.has("next_dir")
 			key+=" · Ждёт" if queued else " · Летит"
@@ -820,7 +823,13 @@ func controls():
 		if airborne:
 			var flight:float=clampf(game.powder_mark.time/game.POWDER_FLIGHT,0.,1.)
 			draw_arc(p,r+3,-PI*.5,-PI*.5+TAU*flight,36,HIGHLIGHT if queued else GOLD,3.,true)
-		if i==0 and game.build.job==1 and game.mana>=game.SPELL_COST:
+		if i==0 and game.reply33.ready(game):
+			var color:Color=game.reply33.TINT[game.build.job]
+			draw_circle(p,r+4.,color,false,3.,true)
+			var tag:=p+Vector2(0,r-4)
+			draw_colored_polygon(bevel(Rect2(tag-Vector2(34,12),Vector2(68,24)),5),Color(INK,.94))
+			words("Ответ",tag,17,color)
+		elif i==0 and game.build.job==1 and game.mana>=game.SPELL_COST:
 			draw_arc(p,r+5,0,TAU,50,Color("c699ff"),3.2,true)
 			gem(p+Vector2(0,-r),8,Color("b99dfb"))
 		if i==4:
