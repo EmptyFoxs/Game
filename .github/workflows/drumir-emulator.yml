@@ -95,10 +95,10 @@ jobs:
           cores: 4
           pre-emulator-launch-script: |
             sed -i '/^hw.lcd.width[ ]*=/d; /^hw.lcd.height[ ]*=/d; /^hw.lcd.density[ ]*=/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
-            printf 'hw.lcd.width=540\nhw.lcd.height=960\nhw.lcd.density=200\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
-          emulator-options: -no-window -skin 540x960 -gpu swangle -noaudio -no-boot-anim -no-snapshot
+            printf 'hw.lcd.width=360\nhw.lcd.height=640\nhw.lcd.density=140\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
+          emulator-options: -no-window -skin 360x640 -gpu swangle -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: '"$RUNNER_TEMP/qa/bin/python" -u .github/checks/drumir-android.py ${{ matrix.flags }}'
+          script: '"$RUNNER_TEMP/qa/bin/python" -u .github/checks/drumir-android.py --compact ${{ matrix.flags }}'
       - uses: actions/upload-artifact@v7
         if: always()
         with:
