@@ -1,18 +1,34 @@
 extends RefCounted
 
 const CHAPTER:=36
+const WEIGHTS:=37
+const BELL:=38
+const GATE:=39
+const REGION:=9
 const KEY:="marsh32_clues"
 const SCALES:="bell29/beam"
 const RESCUE:="bell29/rescue"
 const SPILLWAY:="bell29/spillway"
 var clues:=0
+var pond:=false
+var outcome:=-1
+
+func fresh():
+	clues=0
+	pond=false
+	outcome=-1
 
 func read_save(cfg:ConfigFile):
 	var value=cfg.get_value("chronicle",KEY,0)
 	clues=value if value is int and value>=0 and value<8 else 0
+	pond=cfg.get_value("chronicle","marsh32_pond",false)==true
+	var result=cfg.get_value("chronicle","marsh32_outcome",-1)
+	outcome=result if result is int and result in [0,1] else -1
 
 func write(cfg:ConfigFile):
 	if clues!=0:cfg.set_value("chronicle",KEY,clues)
+	if pond:cfg.set_value("chronicle","marsh32_pond",true)
+	if outcome>=0:cfg.set_value("chronicle","marsh32_outcome",outcome)
 
 func inspect(n:int,night:bool,marks:Dictionary)->String:
 	if n<0 or n>=3:return ""
@@ -31,4 +47,43 @@ func witness(marks:Dictionary)->String:
 	if marks.has(RESCUE):return "Лодочник узнал метку на гире. Один из спасённых в Звоннице держал такую же у камер."
 	if marks.has(SPILLWAY):return "Лодочник видел, как после открытия водосброса вода ушла из гирь в старый канал."
 	if clues==7:return "Лодочник сопоставил стропила, полосу соли и гирю. Поток пришёл снизу, от солеварни."
+	return ""
+
+func inspect_pond(n:int,night:bool)->String:
+	if n<0 or n>=3:return ""
+	if n==2:pond=true
+	return [
+		"На дне пустого чана проступил берег. Вода внутри гири поднимается выше обода.",
+		"В воде на миг отразился ночной причал." if night else "Вода внутри гири темна, хотя над солеварней светло.",
+		"Приказчик не помнит, кто поставил гири. На чаше выцарапано его имя.",
+	][n]
+
+func testimony(t,marks:Dictionary)->String:
+	match t.index:
+		CHAPTER:return witness(marks)
+		WEIGHTS:
+			if clues&4:return "Насечка на гире с крыши совпадает с насечками на весах. Все гири принесли из одного места."
+		BELL:
+			if pond:return "Звонарь назвал имя с чаши. Остальные жители помнят только два медных удара."
+		GATE:
+			if marks.has(RESCUE):return "Спасённые из камер показали, куда ведёт запасной канал."
+			if pond:return "В отражении внутри гири виден сухой канал за вторым затвором."
+	return ""
+
+func complete(t):
+	if t.index!=GATE or outcome>=0:return
+	var choice:int=t.choice(GATE)
+	if choice not in [0,1]:return
+	outcome=choice
+	var g=t.g
+	g.realm._shift(REGION,-1 if outcome==0 else 1)
+	var council=g.politics
+	council.damage[REGION]=clampi(council.damage[REGION]+(12 if outcome==0 else -8),0,100)
+	council._mark(REGION)
+	council._news(afterward())
+
+func afterward()->String:
+	match outcome:
+		0:return "Соляные топи · Пристань повреждена. На рынок приходит меньше припасов."
+		1:return "Соляные топи · Поток ушёл в канал. Лодочник снова возит припасы на рынок."
 	return ""

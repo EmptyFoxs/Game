@@ -52,6 +52,7 @@ func setup(kind:String,idx:int=0)->void:
         "seal": _obelisk()
         "relic": _relic()
         "marsh32": _marsh_evidence()
+        "pond32": _salt_pond()
         "escape","exit": _gate()
         "ward": _ward()
         "escort": _traveler()
@@ -82,7 +83,7 @@ func activate()->void:
         "relic":
             _rays.hide()
             _fx(self,1,GREEN,Vector3.UP*.084,1.36)
-        "marsh32":
+        "marsh32","pond32":
             _rays.hide()
             _fx(self,1,GREEN,Vector3.UP*.084,1.6)
 
@@ -174,6 +175,21 @@ func _marsh_evidence():
                 for j in 2:_form.box(Vector3(.17+j*.1,.65,-.368),Vector3(.035,.19,.035),GOLD)
     _put(_joint)
     _fx(_rays,1,AMBER,Vector3.UP*.075,1.74)
+    set_process(false)
+
+func _salt_pond():
+    if _begin("pond32_%d"%_idx):
+        _form.box(Vector3(0,.13,0),Vector3(1.68,.23,1.43),BARK)
+        _form.box(Vector3(0,.33,0),Vector3(1.23,.11,1.04),BRASS)
+        _form.box(Vector3(0,.404,0),Vector3(1.01,.047,.83),Color("256f97"))
+        for j in 4:
+            var x:=float(j%2)*2.-1.
+            var z:=floorf(float(j)/2.)*2.-1.
+            _form.box(Vector3(x*.57,.54,z*.46),Vector3(.12,.32,.12),IRON)
+        for j in _idx+1:
+            _form.box(Vector3((j-1)*.14,.402,-.49),Vector3(.033,.06,.09),GOLD)
+    _put(_joint)
+    _fx(_rays,1,ICE,Vector3.UP*.433,1.08)
     set_process(false)
 
 func _fx(parent:Node3D,mode:int,col:Color,at:Vector3,w:float,h:=0.)->Node3D:

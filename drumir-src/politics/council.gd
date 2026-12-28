@@ -190,6 +190,8 @@ func tariff(i:int)->int:
 	return int(danger[i]>=2)+damage[i]/40+int(treaties[owner(i)]==-1)-int(allied(i))+g.lands21.duty(i)+arsenal.tariff(self,i)
 func rumor(i:int)->String:
 	if not _valid(i):return ""
+	if i==g.trail.marsh32.REGION and g.trail.marsh32.outcome>=0 and danger[i]<2:
+		return g.trail.marsh32.afterward()
 	if g.lands21.resistance(i)>0:return "В городе действует подполье. Связь через «Поселения» → «Служба»."
 	if g.realm.agent==i and danger[i]>=1:return "Дозор: к тракту подходит клан «%s». Разведка задержит обстрел."%clan(attacker(i))
 	if treaties[owner(i)]==1 and respect[owner(i)]<=-1:

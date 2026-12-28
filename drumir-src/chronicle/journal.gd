@@ -257,7 +257,7 @@ func _encounter(h,c:Vector2):
 	fit(h,q.name,c+Vector2(0,-189),47,width-80,h.IVORY,h.TITLE)
 	h.linework(c+Vector2(0,-147),192)
 	var carried:Array=t.echo()
-	var proof:String=t.marsh32.witness(g.locals.marks) if t.index==t.marsh32.CHAPTER else ""
+	var proof:String=t.marsh32.testimony(t,g.locals.marks)
 	if not proof.is_empty():
 		fit(h,proof,c+Vector2(0,-105),21,width-84.,TEAL,h.BODY)
 	elif not carried.is_empty() and not carried[1].is_empty():

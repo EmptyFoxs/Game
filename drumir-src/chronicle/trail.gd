@@ -124,7 +124,7 @@ func fresh():
 	speech.stop()
 	company.fresh()
 	letters.fresh()
-	marsh32.clues=0
+	marsh32.fresh()
 	decisions.clear()
 	verdict=-1
 	protection=false
@@ -383,6 +383,7 @@ func command(cmd:String)->bool:
 					council_return="trail_reward"
 					g.panel("trail_council")
 					return true
+				marsh32.complete(self)
 				g.town.earn(xp_reward())
 				g.town.data.silver+=silver_reward()
 				if has_seal() and not skipped:solved+=1
@@ -525,6 +526,8 @@ func stage_hint(fallback:String)->String:
 	if cue!="":return cue
 	if index==marsh32.CHAPTER and step==1 and marsh32.clues&4:
 		return marsh32.weight(g.locals.marks)
+	if index==marsh32.WEIGHTS and step==5 and marsh32.pond:
+		return "Спроси о выцарапанном имени. Приказчик помнит, как опускал гирю, и забыл, кто её принёс."
 	if code=="echo" and index==3 and living.trail_id(self)>=0:
 		return "По голосу в пломбе найди тайный знак." if choice(1)==0 else "Сторожевой ход ведёт под кассу. Прокрадись мимо дозора."
 	if code=="echo" and not echo()[1].is_empty():return echo()[1]
@@ -617,6 +620,7 @@ func prepare():
 			var at:=base.lerp(destination,.32+j*.34)
 			if j<2:at+=axis.orthogonal()*(3. if j==0 else -3.)
 			var proof:="marsh32" if index==marsh32.CHAPTER and step==0 else "relic"
+			if index==marsh32.WEIGHTS and step==4:proof="pond32"
 			objective(proof,at.clamp(Vector2(-14,-18),Vector2(14,18)))
 	elif kind=="beacon":
 		for j in 3:
@@ -820,6 +824,8 @@ func tick(dt:float):
 			if kind=="trace":
 				if index==marsh32.CHAPTER and step==0:
 					g.note(marsh32.inspect(i,g.watch.night(),g.locals.marks),4.5)
+				elif index==marsh32.WEIGHTS and step==4:
+					g.note(marsh32.inspect_pond(i,g.watch.night()),4.5)
 				elif i<2:g.note(Story.TRACES[index][i],2.7)
 			if kind=="craft" and g.build.job==1 and i+1<points.size():
 				var next:Vector2=points[i+1].at
