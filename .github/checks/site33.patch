@@ -1,0 +1,81 @@
+diff --git a/DEVELOPMENT_STATUS.md b/DEVELOPMENT_STATUS.md
+index 6ab41fe..5cfe657 100644
+--- a/DEVELOPMENT_STATUS.md
++++ b/DEVELOPMENT_STATUS.md
+@@ -20,6 +20,14 @@
+ 
+ **Испытания сборок.** Все три запуска dev3 прошли. В двух сенсорных маршрутах WebGL проверены восемь ударов, поход к шахте, бой, журнал, ремесло, карта и пауза. В обеих сборках совпали все 151 запись, привязки и 413 скомпилированных скриптов. На эмуляторе API 34 в авиарежиме обновление 40 → 41 с временной подписью сохранило героя DR28, специализацию, пассивный навык и отключённые тени. Проверены восьмой стук, принятие поручения и его сохранение после перезапуска.
+ 
++### 28 декабря 2026 · подписанный кандидат 0.33.0 · Android 41
++
++[Исходники 766f763](https://github.com/EmptyFoxs/Game/commit/766f7632fdb13eb759a6d0bda5e067ffbb281b06) · [Экспорт и два маршрута WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52312166501) · [Три маршрута и перенос](https://github.com/EmptyFoxs/Game/actions/runs/52312166742) · [Пробная установка Android](https://github.com/EmptyFoxs/Game/actions/runs/52312166646). Все три запуска прошли для одного SHA. Архив Actions № 18058535978 проверен по SHA-256 `6ed0e8de43993723c2d69d764a9e50f166e5a5f5d389a8f237040882d374814e`. JAR побайтно совпал с Android SDK Build Tools 36.1.0.
++
++APK подписан локально. Пакет `io.github.emptyfoxs.drumir`, код 41, arm64-v8a и x86_64, без разрешения INTERNET. Сертификат совпадает с публичным APK 0.32.0. SHA-256 подписанного APK — `27776126dfc395714cd32624fa81e0e2251c6eeaaee9f393eee53bd43440e19d`, PCK — `7e6537b3ced1ba3229007f9da8f00c1b2d0430d1e2a718bbc6ba7f6abc562369`. Проверены 151 запись, привязки и 413 скомпилированных скриптов. APK состоит из 27 частей, из них 9 повторно использованы. Web состоит из 17 частей, из них 7 повторно использованы. Старые части сохранены побайтно.
++
++**Продолжить отсюда.** На рабочей ветке дождаться проверки установки подписанного APK поверх публичной 0.32.0 с героем DR28, двух маршрутов WebGL из сохранённых частей и полного Android build. Телефон недоступен. Замеры частоты кадров на телефоне и прослушивание на его динамике не проводились. Публикация возможна после обязательных проверок на точном комплекте из ветки.
++
+ ### Кандидат 0.33.0 · Android 41 · передача автоматической очереди
+ 
+ [Код 766f763](https://github.com/EmptyFoxs/Game/commit/766f7632fdb13eb759a6d0bda5e067ffbb281b06) · [Android и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52312166501) · [Перенос и маршруты](https://github.com/EmptyFoxs/Game/actions/runs/52312166742) · [Android 40 → 41](https://github.com/EmptyFoxs/Game/actions/runs/52312166646)
+diff --git a/DRUMIR_ROADMAP.md b/DRUMIR_ROADMAP.md
+index 7cbf93d..0a0b8b0 100644
+--- a/DRUMIR_ROADMAP.md
++++ b/DRUMIR_ROADMAP.md
+@@ -31,7 +31,7 @@
+ 
+ **Этап dev3 от 28 декабря 2026.** [e9a9ebc](https://github.com/EmptyFoxs/Game/commit/e9a9ebc12eeebe2fc7eaf320d950bf64b28447bb) · [Голос стража](https://github.com/EmptyFoxs/Game/actions/runs/52308849702) · [Маршруты и перенос](https://github.com/EmptyFoxs/Game/actions/runs/52310008689) · [Экспорт и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52310008707) · [Пробное обновление Android](https://github.com/EmptyFoxs/Game/actions/runs/52310008696). Сравнение голосов выполнено. Для восьми реплик мимика теперь следует реальным паузам. Владелец поручил пройти [очередь выпуска](DEVELOPMENT_STATUS.md) до стабильной 0.33 после проверок.
+ 
+-**Этап dev2 от 28 декабря 2026.** [Маршруты и следующий шаг](DEVELOPMENT_STATUS.md) · [c507dba](https://github.com/EmptyFoxs/Game/commit/c507dba4f812cdd2b507acd2c978a15786c08465) · [Godot 4.8 · Actions](https://github.com/EmptyFoxs/Game/actions/runs/52298959959). «Две двери» связывают деталь из разговора с отцом, рассказ мастера, поиск по звуку или субтитрам и фонари при возвращении. Три прохождения с перезапусками, защищённый босс и торможение на склоне проверены в Godot. [Пробный экспорт и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52300367537), [Android 14](https://github.com/EmptyFoxs/Game/actions/runs/52300825913) с временной подписью и [Перенос и игровые маршруты](https://github.com/EmptyFoxs/Game/actions/runs/52302486296) прошли. В работе остаются сравнение голосов, физический телефон и обновление с публичной подписью.
++**Этап dev2 от 28 декабря 2026.** [Маршруты и следующий шаг](DEVELOPMENT_STATUS.md) · [c507dba](https://github.com/EmptyFoxs/Game/commit/c507dba4f812cdd2b507acd2c978a15786c08465) · [Godot 4.8 · Actions](https://github.com/EmptyFoxs/Game/actions/runs/52298959959). «Две двери» связывают деталь из разговора с отцом, рассказ мастера, поиск по звуку или субтитрам и фонари при возвращении. Три прохождения с перезапусками, защищённый босс и торможение на склоне проверены в Godot. [Пробный экспорт и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52300367537), [Android 14](https://github.com/EmptyFoxs/Game/actions/runs/52300825913) с временной подписью и [Перенос и игровые маршруты](https://github.com/EmptyFoxs/Game/actions/runs/52302486296) прошли. В dev3 сравнили Silero и Qwen3-TTS на реплике отца при −20 LUFS и сохранили Silero. Для кандидата 0.33.0, Android 41, прошли экспорт, перенос и репетиция Android. Подписанный комплект проверяется поверх публичной 0.32.0. Замеры и прослушивание на физическом телефоне остаются открытыми.
+ 
+ ## 0.29 · Глубины Друмира
+ 
+diff --git a/README.md b/README.md
+index ac72d85..17c755d 100644
+--- a/README.md
++++ b/README.md
+@@ -1,16 +1,16 @@
+ # Игры
+ 
+-[Эхо Друмира 0.32.0 · Память мира](https://emptyfoxs.github.io/Game/drumir/legends.html#memory32) · [Играть](https://emptyfoxs.github.io/Game/drumir/) · [Android](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.32.0)
++[Эхо Друмира 0.33.0 · Восьмой удар](https://emptyfoxs.github.io/Game/drumir/legends.html#lamp33) · [Играть](https://emptyfoxs.github.io/Game/drumir/) · [Android](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.33.0)
+ 
+-**Главы 37–48.** Расследуй ночной прилив, реши судьбу Пепельной кузни и встреть собственную тень. Установи 0.32 поверх 0.31, чтобы продолжить своим героем. [Сравнить графику](https://emptyfoxs.github.io/Game/drumir/trail28.html)
++**Восьмой удар.** Расспроси отца о помятом фонаре и найди мальчика за одной из дверей Ламповой. Установи 0.33 поверх 0.32, чтобы продолжить своим героем. [Сравнить графику](https://emptyfoxs.github.io/Game/drumir/trail28.html)
+ 
+-**Разработка «Эхо Друмира»** · [Продолжить с последнего этапа](DEVELOPMENT_STATUS.md) · [Память проекта](PROJECT_MEMORY.md) · [План 0.23–0.32](DRUMIR_ROADMAP.md) · [Задачи](https://github.com/EmptyFoxs/Game/issues)
++**Разработка «Эхо Друмира»** · [Продолжить с последнего этапа](DEVELOPMENT_STATUS.md) · [Память проекта](PROJECT_MEMORY.md) · [План 0.23–0.33](DRUMIR_ROADMAP.md) · [Задачи](https://github.com/EmptyFoxs/Game/issues)
+ 
+ Браузерные игры для телефона и компьютера. Играть: откройте сайт этого репозитория на GitHub Pages.
+ 
+ | Игра | Папка | Жанр |
+ |---|---|---|
+-| [Эхо Друмира](https://emptyfoxs.github.io/Game/drumir/) | `drumir/` | Изометрическая RPG с боями в реальном времени. 100 уровней героя, 20 рангов мастерства, 36 областей, 19 отдельных прогулок по местам из книг, 36 больших залов и 85 ярусов подземелий. Три класса, 12 специализаций, 30 активных и 12 пассивных способностей. 270 миссий книжной саги и 48 глав кампании. Кузница, владение, Камни Душ, караваны и эволюция умений. [Android](https://emptyfoxs.github.io/Game/drumir/android.html) · [Хроники Друмира](https://emptyfoxs.github.io/Game/drumir/legends.html#memory32) · [Проект Godot](drumir-src/) |
++| [Эхо Друмира](https://emptyfoxs.github.io/Game/drumir/) | `drumir/` | Изометрическая RPG с боями в реальном времени. 100 уровней героя, 20 рангов мастерства, 36 областей, 19 отдельных прогулок по местам из книг, 36 больших залов и 85 ярусов подземелий. Три класса, 12 специализаций, 30 активных и 12 пассивных способностей. 270 миссий книжной саги и 48 глав кампании. Кузница, владение, Камни Душ, караваны и эволюция умений. [Android](https://emptyfoxs.github.io/Game/drumir/android.html) · [Хроники Друмира](https://emptyfoxs.github.io/Game/drumir/legends.html#lamp33) · [Проект Godot](drumir-src/) |
+ | Последний фонарь | `lantern/` | сюжетная 3D-RPG: исследование, пошаговые бои отрядом, 4 финала; готова к сборке под Android и iOS |
+ | Тессеракт | `tesseract/` | 4D-головоломка: повороты 3D-среза в четвёртое измерение, сюжет, 48 уровней |
+ | 5D: Ветви | `5d/` | головоломка с параллельными ветвями времени: 89 уровней, ежедневный и бесконечный режимы |
+diff --git a/drumir-src/README.md b/drumir-src/README.md
+index 5a22657..75f9c5d 100644
+--- a/drumir-src/README.md
++++ b/drumir-src/README.md
+@@ -1,10 +1,16 @@
+ # Эхо Друмира
+ 
+-EmptyFoxs · Android и браузер 0.32.0 · код версии Android 40
++EmptyFoxs · Android и браузер 0.33.0 · код версии Android 41
+ 
+-[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.32.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.32.0/Echo-Drumir-0.32.0.apk) · [Сравнить режимы графики](https://emptyfoxs.github.io/Game/drumir/trail28.html)
++[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.33.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.33.0/Echo-Drumir-0.33.0.apk) · [Сравнить режимы графики](https://emptyfoxs.github.io/Game/drumir/trail28.html)
+ 
+-**Установите поверх 0.31.0 без удаления игры.** Продолжайте сохранённым героем. При переходе с 0.27 или более ранней версии создайте нового героя.
++**Установите поверх 0.32.0 без удаления игры.** Продолжайте сохранённым героем. При переходе с 0.27 или более ранней версии создайте нового героя.
++
++## Восьмой удар · 0.33.0
++
++В Ясном городе расспроси стража Восточных ворот о помятом фонаре. В пятом районе главы 1 сравни ответы за дверями Ламповой. После награды вернись к отцу. У всех трёх классов после точного парирования доступен ответный удар. Режим «Только записи» работает автономно.
++
++[Путеводитель](https://emptyfoxs.github.io/Game/drumir/legends.html#lamp33)
+ 
+ ## Память мира · 0.32.0
+ 

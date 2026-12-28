@@ -1,0 +1,115 @@
+name: Друмир · 0.33 · Упаковка подписанного комплекта
+on:
+  push:
+    branches: [ci/drumir-033-52312166501]
+    paths: ['.github/workflows/stage33.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          fetch-depth: 2
+          sparse-checkout: |
+            /index.html
+            /README.md
+            /DEVELOPMENT_STATUS.md
+            /DRUMIR_ROADMAP.md
+            /drumir-src/
+            /.github/checks/
+            /.github/tests/drumir/
+            /.github/workflows/
+            /drumir/*.html
+            /drumir/*.js
+            /drumir/packs/0.32.0-00
+            /drumir/packs/0.9-01
+            /drumir/packs/0.9-02
+            /drumir/packs/0.9-03
+            /drumir/packs/0.9-04
+            /drumir/packs/0.9-05
+            /drumir/packs/0.9-06
+            /drumir/packs/0.24.0-07
+            /drumir/packs/0.28.0-08
+            /drumir/packs/0.32.0-09
+            /drumir/packs/0.32.0-10
+            /drumir/packs/0.32.0-11
+            /drumir/packs/0.32.0-12
+            /drumir/packs/0.32.0-13
+            /drumir/packs/0.32.0-14
+            /drumir/packs/0.32.0-15
+            /drumir/android/0.32.0-00
+            /drumir/android/0.23.0-01
+            /drumir/android/0.23.0-02
+            /drumir/android/0.23.0-03
+            /drumir/android/0.23.0-04
+            /drumir/android/0.32.0-05
+            /drumir/android/0.23.0-06
+            /drumir/android/0.23.0-07
+            /drumir/android/0.23.0-08
+            /drumir/android/0.23.0-09
+            /drumir/android/0.23.0-10
+            /drumir/android/0.32.0-11
+            /drumir/android/0.32.0-12
+            /drumir/android/0.32.0-13
+            /drumir/android/0.32.0-14
+            /drumir/android/0.32.0-15
+            /drumir/android/0.32.0-16
+            /drumir/android/0.32.0-17
+            /drumir/android/0.32.0-18
+            /drumir/android/0.32.0-19
+            /drumir/android/0.32.0-20
+            /drumir/android/0.32.0-21
+            /drumir/android/0.32.0-22
+            /drumir/android/0.32.0-23
+            /drumir/android/0.32.0-24
+            /drumir/android/0.32.0-25
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Восстановить подписанный локально APK из проверенного экспорта
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 3d0f6552334d214c0ca24166fbedecdbede6d941
+          git diff --exit-code 766f7632fdb13eb759a6d0bda5e067ffbb281b06 HEAD -- drumir-src
+          gh run download 52312166501 -n Drumir-0.33-unsigned -D "$RUNNER_TEMP/input"
+          cd "$RUNNER_TEMP/input"
+          sha256sum --check SHA256SUMS
+          echo "569b618882ce46e22fb16b1f0f1ba5f3ac989e547867177f713add0b197f4dd7  unsigned.apk" | sha256sum --check
+          echo "7e6537b3ced1ba3229007f9da8f00c1b2d0430d1e2a718bbc6ba7f6abc562369  index.pck" | sha256sum --check
+          python3 "$GITHUB_WORKSPACE/.github/checks/parts33.py" "$GITHUB_WORKSPACE/.github/checks/release33.dat" game.apk
+          echo "27776126dfc395714cd32624fa81e0e2251c6eeaaee9f393eee53bd43440e19d  game.apk" | sha256sum --check
+      - name: Проверить подпись, офлайн-записи и собрать сайт
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
+          if ! command -v aapt2 >/dev/null; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.1.0'; fi
+          python3 .github/checks/drumir-pack.py --apk "$RUNNER_TEMP/input/game.apk" --pck "$RUNNER_TEMP/input/index.pck" \
+            --notes 'Восьмой удар. Две двери, голос отца и ответ после точного парирования. Установи поверх 0.32.0 без удаления игры. Герой и настройки сохранятся.' --apply
+          git apply .github/checks/site33.patch
+          sed -i "s/branches: \[main\]/branches: [main, 'feature\/drumir-0.33']/" .github/workflows/drumir.yml
+          sed -i "/^  build:/,+1 s@^    if: github.ref == 'refs/heads/main'$@    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/drumir-0.33'@" .github/workflows/drumir.yml
+          git diff --check
+      - name: Сохранить только игровой комплект и документацию
+        run: |
+          set -euo pipefail
+          git read-tree 3d0f6552334d214c0ca24166fbedecdbede6d941
+          git add --sparse -- .github/checks/drumir-android.py .github/tests/drumir/download.mjs \
+            .github/workflows/drumir.yml .github/workflows/drumir-emulator.yml .github/workflows/web27.yml \
+            DEVELOPMENT_STATUS.md DRUMIR_ROADMAP.md README.md drumir-src/README.md index.html \
+            drumir/{index,android,legends,skills,balance,try-light}.html drumir/{download,launch,files}.js
+          git add --sparse -f -- drumir/android/0.33.0-* drumir/packs/0.33.0-*
+          git diff --cached --exit-code 3d0f6552334d214c0ca24166fbedecdbede6d941 -- drumir-src ':!drumir-src/README.md'
+          git diff --cached --name-status 3d0f6552334d214c0ca24166fbedecdbede6d941 -- drumir/android drumir/packs | awk '$1 != "A" || $2 !~ /^drumir\/(android|packs)\/0\.33\.0-[0-9][0-9]$/ { bad=1 } END { exit bad || NR!=28 }'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          tree="$(git write-tree)"
+          commit="$(git commit-tree "$tree" -p 3d0f6552334d214c0ca24166fbedecdbede6d941 -m '0.33.0 · Упаковать подписанный установщик и веб-игру. Refs #7')"
+          git push origin "$commit:refs/heads/pack/drumir-033-52312166501"
