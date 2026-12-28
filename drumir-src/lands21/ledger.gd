@@ -9,11 +9,16 @@ const MAX_CASH:=90
 const GARRISON_CARGO:=5
 const PROJECTS:=["Мельница","Торговый двор","Бастион"]
 const POLICIES:=["Льготы","Пошлина","Ополчение"]
-const ORDERS:=["Инженеры","Лекари","Залп клана"]
+const ORDERS:=["Инженеры","Лекари","Залп клана","Катапульта","Осадная башня"]
+const CATAPULT:=3
+const TOWER:=4
 const People=preload("res://residents/people.gd")
 const SERVICE:=["Стража","Ремесло","Торговля"]
 const SIGNING_PAY:=6
 const IDLE:=1
+const CELL_HIDDEN:=1
+const CELL_WATCH:=2
+const CELL_GATE:=3
 const LIMITS:=[3,3,3,24,MAX_FOOD,MAX_CASH,2,1]
 const SECTION:="council"
 var g
@@ -22,6 +27,7 @@ var c
 var towns:={}
 var works:={}
 var workers:={}
+var cells:={}
 var trip:={}
 var order:={}
 var elapsed:=0.
@@ -32,6 +38,7 @@ var dest:=1
 var tab:=0
 var site:=0
 var plan:=0
+var engineering:=false
 var previous:=""
 var msg:=""
 var error:=false
@@ -47,6 +54,7 @@ func fresh():
 	towns.clear()
 	works.clear()
 	workers.clear()
+	cells.clear()
 	order.clear()
 	trip.clear()
 	elapsed=0.
@@ -56,6 +64,7 @@ func fresh():
 	tab=0
 	site=0
 	plan=0
+	engineering=false
 	previous=""
 	msg=""
 	confirm=""
@@ -69,7 +78,7 @@ func _ints(row:Variant,limits:Array)->bool:
 	return true
 
 func write(cfg:ConfigFile):
-	for key in ["towns21","works21","clock21","trip21","order21","last21","workers31"]:
+	for key in ["towns21","works21","clock21","trip21","order21","last21","workers31","cells31"]:
 		if cfg.has_section_key(SECTION,key):cfg.erase_section_key(SECTION,key)
 	if towns.is_empty():return
 	var book:={}
@@ -80,6 +89,7 @@ func write(cfg:ConfigFile):
 	cfg.set_value(SECTION,"clock21",elapsed)
 	cfg.set_value(SECTION,"works21",works.duplicate(true))
 	if not workers.is_empty():cfg.set_value(SECTION,"workers31",workers.duplicate(true))
+	if not cells.is_empty():cfg.set_value(SECTION,"cells31",cells.duplicate())
 	cfg.set_value(SECTION,"last21",news)
 	if not trip.is_empty():
 		var dispatch:=[trip.from,trip.to,int(trip.aid),trip.left]
@@ -103,6 +113,11 @@ func read_save(cfg:ConfigFile):
 			if not towns.has(i) or not _ints(row,[4,4,4,4]):continue
 			if row.count(2)<=1 and row.count(3)<=1 and row.count(4)<=1:
 				workers[i]=row.duplicate()
+	var resistance=cfg.get_value(SECTION,"cells31",{})
+	if resistance is Dictionary:
+		for i in resistance:
+			if towns.has(i) and resistance[i] is int and resistance[i] in [CELL_HIDDEN,CELL_WATCH,CELL_GATE]:
+				cells[i]=resistance[i]
 	var time=cfg.get_value(SECTION,"clock21",0.)
 	if (time is int or time is float) and is_finite(float(time)) and time>=0. and time<PERIOD:elapsed=float(time)
 	var text=cfg.get_value(SECTION,"last21","")
@@ -120,7 +135,7 @@ func read_save(cfg:ConfigFile):
 		if towns.has(dispatch[0]) and towns.has(dispatch[1]) and dispatch[0]!=dispatch[1] and dispatch[5]==c.CUSTOM:
 			trip={"from":dispatch[0],"to":dispatch[1],"aid":true,"left":dispatch[3],"owners":dispatch.slice(4)}
 	var supply=cfg.get_value(SECTION,"order21",[])
-	if _ints(supply,[w.count()-1,8,2]) and rank(supply[0],2)>0:
+	if _ints(supply,[w.count()-1,8,TOWER]) and rank(supply[0],2)>0 and (supply[2]<CATAPULT or supply[1]==c.CUSTOM):
 		order={"area":supply[0],"clan":supply[1],"id":supply[2]}
 
 func rank(i:int,n:int)->int:return towns[i].rank[n] if towns.has(i) else 0
@@ -322,6 +337,33 @@ func assign(n:int,role:int):
 	c._mark(area)
 	_save("%s · %s."%[resident(area,n),SERVICE[role]])
 
+func resistance(i:int)->int:
+	if c.member!=c.CUSTOM or c.owner(i)==c.CUSTOM:return 0
+	return cells.get(i,0)
+
+func aid_resistance(method:int):
+	if resistance(area)!=CELL_HIDDEN:return _post("Подполье уже получило приказ или распущено.")
+	if method==CELL_WATCH:
+		var material:int=w.resources(area)[0]
+		if g.gear.stock(material)<2:return _post("Нужно 2 местных материала · "+g.gear.label(material)+".")
+		g.gear.materials[material]-=2
+	else:
+		if g.town.data.silver<8:return _post("Для оплаты гонца нужно 8 серебра.")
+		g.town.data.silver-=8
+	cells[area]=method
+	_save("На рассвете дозор присоединится к штурму." if method==CELL_WATCH else "Гонец узнал смену караула. К штурму внутренний засов ослабят.")
+
+func change_occupation(i:int,old:int):
+	if workers.has(i):
+		for n in workers[i].size():
+			if workers[i][n]>IDLE:workers[i][n]=IDLE
+	if not order.is_empty() and order.area==i and order.id>=CATAPULT and c.owner(i)!=c.CUSTOM:
+		order.clear()
+	if c.owner(i)==c.CUSTOM:
+		cells.erase(i)
+	elif towns.has(i) and (old==c.CUSTOM or cells.has(i)):
+		cells[i]=CELL_HIDDEN
+
 func _rivalry(i:int)->int:
 	var id:int=c.owner(i)
 	return 2 if c.member==id else c.treaties[id]
@@ -436,8 +478,14 @@ func commission():
 	if not order.is_empty():return _post("Сначала используй подготовленный приказ.")
 	if c.member<0 or not c.allied(area):return _post("Вступи в местный клан или заключи с ним союз.")
 	if rank(area,2)<1:return _post("Для подготовки приказа нужен бастион.")
-	if c.influence[c.member]<1 or towns[area].food<3:return _post("Нужно 3 запаса и 1 влияние. Отправь помощь из союзного поселения.")
-	towns[area].food-=3
+	var equipment:=plan>=CATAPULT
+	var food_cost:=4 if equipment else 3
+	if c.influence[c.member]<1 or towns[area].food<food_cost:return _post("Нужно %d запаса и 1 влияние."%food_cost)
+	if equipment:
+		if not c.arsenal.eligible(c,area) or not on_duty(area,1) or c.arsenal.arms(area)<2:
+			return _post("Для орудия нужны свой бастион, работающий ремесленник и 2 оружия на складе.")
+		c.arsenal.stores[area]-=2
+	towns[area].food-=food_cost
 	c.influence[c.member]-=1
 	order={"area":area,"clan":c.member,"id":plan}
 	c._mark(area)
@@ -446,17 +494,22 @@ func commission():
 func deploy(s):
 	s.reserve21=-1
 	if order.is_empty() or c.member!=order.clan or not c.allied(order.area):return
+	if order.id>=CATAPULT and (s.defending or c.owner(order.area)!=c.CUSTOM):return
 	s.reserve21=order.id
 	order.clear()
+	if s.reserve21==CATAPULT:
+		s.use_catapult()
+		s.reserve21=-1
+		g.note("Катапульта готова. Подойди к орудию для залпа.",3.)
+		return
+	if s.reserve21==TOWER:s.fort.add_siege_tower()
 	g.note("Подготовлен приказ · "+ORDERS[s.reserve21]+". Один раз за бой.",3.)
 
-func aftermath(i:int,won:bool,defense:bool,changed:bool):
+func aftermath(i:int,won:bool,defense:bool,changed:bool,old:=-1):
 	if not towns.has(i):return
 	var t:Dictionary=towns[i]
 	if changed:
-		if workers.has(i):
-			for n in workers[i].size():
-				if workers[i][n]>IDLE:workers[i][n]=IDLE
+		change_occupation(i,old)
 		t.food=maxi(0,t.food-3)
 		t.cash=t.cash/2
 		t.homes=maxi(4,t.homes-2)

@@ -228,6 +228,9 @@ func _battle(h,s,p:Vector2):
 	var c=s.c
 	var points:int=c.influence[c.member] if c.member>=0 else 0
 	_label(h,"Гарнизон %d/5   ·   Ворота +%d   ·   Разрушения %d%%   ·   Влияние %d"%[c.power(i),s.walls(i),c.damage[i],points],p+Vector2(398,35),750,h.GOLD,21,.5)
+	if s.engineering or (not s.order.is_empty() and s.order.id>=s.CATAPULT):
+		_machines(h,s,p)
+		return
 	for j in 3:
 		var b:=Rect2(p+Vector2(22,71+j*92),Vector2(753,81))
 		var tint:Color=HUES[j]
@@ -240,16 +243,49 @@ func _battle(h,s,p:Vector2):
 		_text(h,ORDER_HELP[j],b.position+Vector2(225,26),507,2,h.IVORY,18)
 	if s.order.is_empty():
 		_label(h,"Бастион союзника    ·    3 запаса    ·    1 влияние",p+Vector2(398,373),738,JADE,22,.5)
-		h.button("land:recruit","Подготовить приказ",p+Vector2(398,443),489,true,61)
+		h.button("land:recruit","Подготовить приказ",p+Vector2(210,443),345,true,61)
+		_chip(h,"machines","Осадные орудия",p+Vector2(584,443),345)
 	else:
 		var valid:bool=c.member==s.order.clan and c.allied(s.order.area)
 		var rule:String="Отряд из области «%s» готов к следующей осаде."%s.w.hub_name(s.order.area) if valid else "Нужны клан «%s» и союз с областью «%s»."%[c.clan(s.order.clan),s.w.hub_name(s.order.area)]
 		_label(h,rule,p+Vector2(398,373),741,JADE if valid else RED,20,.5)
 		h.button("land:cancel","Подтвердить" if s.confirm=="cancel" else "Распустить отряд",p+Vector2(398,443),380,false,61)
 
+func _machines(h,s,p:Vector2):
+	var details:=["В штурме заменяет баллисту. Тяжёлый снаряд наносит 94 урона воротам и бьёт по большой площади.",
+		"В штурме подведи башню к стене. Один союзник попадёт во двор, а гарнизон получит удар по воротам изнутри."]
+	for n in 2:
+		var j:int=s.CATAPULT+n
+		var b:=Rect2(p+Vector2(22,71+n*113),Vector2(753,98))
+		_box(h,b,HUES[n] if s.plan==j else h.BRASS)
+		if s.order.is_empty():h.zones["land:plan%d"%j]=b
+		_title(h,s.ORDERS[j],b.position+Vector2(19,49),232,h.IVORY,25)
+		_text(h,details[n],b.position+Vector2(259,30),474,3,PALE,19)
+	if s.order.is_empty():
+		_text(h,"Свой бастион, ремесленник, 4 запаса, 2 оружия и 1 влияние.",p+Vector2(32,348),733,2,JADE)
+		h.button("land:recruit","Подготовить орудие",p+Vector2(211,443),345,true,61)
+		_chip(h,"machines","Приказы отряду",p+Vector2(584,443),345)
+	else:
+		_label(h,"Готово к следующему штурму · "+s.w.hub_name(s.order.area),p+Vector2(398,365),734,JADE,20,.5)
+		h.button("land:cancel","Подтвердить" if s.confirm=="cancel" else "Разобрать орудие",p+Vector2(398,443),380,false,61)
+
 func _service(h,s,p:Vector2):
 	var i:int=s.area
 	_title(h,"Жители на службе",p+Vector2(397,42),729,h.GOLD,33,.5)
+	var cell:int=s.resistance(i)
+	if cell>0:
+		var occupying:String=s.c.clan(s.c.owner(i))
+		_title(h,"Город под властью «%s»"%occupying,p+Vector2(397,114),716,h.IVORY,25,.5)
+		if cell==s.CELL_HIDDEN:
+			var resource:String=s.g.gear.label(s.w.resources(i)[0])
+			_text(h,"Добровольцы оставили знак на старой двери. Они согласятся провести дозор к воротам или узнать, когда меняется караул.",p+Vector2(45,181),708,3)
+			_text(h,"Дозор даст одного союзника. Гонец ослабит ворота на 24 прочности.",p+Vector2(45,280),708,2,JADE)
+			h.button("land:cell_watch","Дозор · 2 (%s)"%resource,p+Vector2(205,415),329,false,61)
+			h.button("land:cell_gate","Гонец · 8 серебра",p+Vector2(590,415),329,true,61)
+		else:
+			var assignment:="Дозор ждёт за воротами. Присоединится при штурме." if cell==s.CELL_WATCH else "Гонец узнал смену караула. К штурму ослабят ворота."
+			_text(h,assignment,p+Vector2(45,181),708,2,JADE)
+		return
 	if not s.c.arsenal.eligible(s.c,i):
 		_text(h,"Набирать жителей можно в городе своего клана после получения грамоты.",p+Vector2(45,105),708,2)
 		return

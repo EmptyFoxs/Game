@@ -165,6 +165,67 @@ func local_service():
 	c.siege_result(0,false,true)
 	check(s.roster(0)==[1,1,1,0] and not s.on_duty(0,0),"captured town moves recruits to reserve")
 	check(g.residents.People.who(0)==s.resident(0,0) and saved_roster[0]==2,"original resident remains available")
+	check(s.resistance(0)==s.CELL_HIDDEN,"occupation opens resistance")
+	await tap("land:tab4")
+	var fee:int=g.town.data.silver
+	await tap("land:cell_gate")
+	check(s.resistance(0)==s.CELL_GATE and g.town.data.silver==fee-8,"hire a messenger in the occupied town")
+	g.command("land:cell_gate")
+	check(g.town.data.silver==fee-8,"choice cannot be purchased twice")
+	g.panel("")
+	g.start_siege(0,false)
+	await frame()
+	check(g.siege.active and is_equal_approx(g.siege.gate_max-g.siege.gate_hp,24.),"resistance weakens the siege gate")
+	if not g.siege.active:return
+	g.siege.finish(true)
+	await frame()
+	check(c.owner(0)==c.CUSTOM and s.resistance(0)==0 and not s.cells.has(0),"liberation restores own banner and clears cell")
+	check(s.roster(0)==[1,1,1,0] and g.residents.trust.size()>=4,"previous residents remain after liberation")
+
+func arm_engine(tower:bool):
+	open()
+	s.towns[0].food=12
+	c.arsenal.stores[0]=6
+	c.influence[c.CUSTOM]=10
+	await tap("land:tab4")
+	if s.roster(0)[1]!=3:await tap("land:serve11")
+	await tap("land:tab3")
+	if not s.engineering:await tap("land:machines")
+	if tower:await tap("land:plan4")
+	await tap("land:recruit")
+	var planned:int=s.TOWER if tower else s.CATAPULT
+	check(s.order.get("id")==planned and c.arsenal.arms(0)==4 and s.towns[0].food==8,"engineering consumes rations and weaponry")
+	g.panel("")
+	g.start_siege(1,false)
+	await frame()
+	var fight=g.siege
+	check(fight.active and s.order.is_empty(),"assault deploys the chosen machine")
+	if not fight.active:return
+	var command:="siege_reserve21" if tower else "siege_engine"
+	var gate:float=fight.gate_hp
+	var squad:int=fight.squad.size()
+	check(is_instance_valid(fight.fort.siege_tower) if tower else fight.catapult,"selected engine is visible in battlefield")
+	g.command(command)
+	for n in 330:
+		g.step(1./30.)
+		if n%10==1:g.command(command)
+		if tower and fight.squad.size()>squad:break
+		if not tower and fight.gate_hp<gate:break
+	check(fight.squad.size()>squad and fight.gate_hp<=gate-36. if tower else fight.gate_hp<=gate-94.,"use the siege engine after walking to it")
+	if fight.active and not fight._ended:fight.finish(false)
+	await frame()
+	g.locals.enter(0,"city",0,"castle")
+	await frame()
+
+func treaty_rupture():
+	var city:=1
+	var faction:int=c.owner(city)
+	c.treaties[faction]=1
+	c.respect[faction]=-1
+	var before:int=g.realm.supply(city)
+	check(c.rumor(city).contains("разорвать союз"),"warn about failing pact")
+	c._relation(faction,-2)
+	check(c.treaties[faction]==-1 and g.realm.supply(city)==maxi(-3,before-1),"betrayal blocks allied trade")
 
 func run():
 	root.size=Vector2i(640,360)
@@ -229,6 +290,10 @@ func run():
 		c.damage[0]=0
 		open()
 		await local_service()
+		if g.locals.kind=="city" and c.owner(0)==c.CUSTOM:
+			await arm_engine(false)
+			await arm_engine(true)
+			treaty_rupture()
 	g.queue_free()
 	await frame()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(savefile))

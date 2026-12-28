@@ -2,6 +2,7 @@
 """Stage only the current Web PCK with the installed 4.8 loader in a new scratch directory."""
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 from shutil import copyfile
 import sys
@@ -22,9 +23,8 @@ launch = (src / "launch.js").read_text(encoding="utf-8")
 prefix, payload = files.split("const drumirBuild = ", 1)
 raw, tail = payload.split(";\n", 1)
 old = json.loads(raw)["packs"]
-versions = ("0.28.0", "0.29.0", version)
-installed = next((v for v in versions if f"const drumirVersion = '{v}';" in prefix), None)
-if not installed:
+installed = prefix.split("const drumirVersion = '", 1)[-1].split("';", 1)[0]
+if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", installed) is None:
     raise SystemExit("Unexpected loader version")
 
 data = pck.read_bytes()

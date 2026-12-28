@@ -160,7 +160,9 @@ func _envoys(h,l):
 		var state:String="Твой клан" if i==l.member else ["Война","Нейтралитет","Союз"][l.treaties[i]+1]
 		bench._fitted(h,"%s   ·   %+d"%[state,l.respect[i]],p+Vector2(-71,15),19,tint,h.BODY,219,0.)
 	var id:int=l.envoy
-	_side(h,l.clan(id),l.color(id),l.LINES[id][2],["Владения   %d    ·    Расположение   %+d"%[l.owners.count(id),l.respect[id]],"Союз от +3    ·    Вступление от −1"],id)
+	var terms:="Союз от +3    ·    Вступление от −1"
+	if l.treaties[id]==1 and l.respect[id]<=-1:terms="Союз под угрозой · при −3 клан перекроет дороги"
+	_side(h,l.clan(id),l.color(id),l.LINES[id][2],["Владения   %d    ·    Расположение   %+d"%[l.owners.count(id),l.respect[id]],terms],id)
 	return "Дар даёт +2 к расположению. Война повышает цены на ночлег и мешает вступить в клан."
 
 func _mine(h,l):

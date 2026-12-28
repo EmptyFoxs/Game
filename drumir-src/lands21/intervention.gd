@@ -51,6 +51,8 @@ static func use(s):
 				s._shot(g.floor_pos(Vector2(9.4*side,10.),5.42),aim+Vector2(1.7*side,0),false)
 				s.shots.back().watchtower=51.*s._scale
 				g.ring(aim+Vector2(1.7*side,0),3.14,s.AMBER,.91)
+		4:
+			if not s.launch_tower():return
 	s.reserve21=-1
 	g.sound.play("rune")
 	g.ring(origin,1.9,s.GREEN,.59)

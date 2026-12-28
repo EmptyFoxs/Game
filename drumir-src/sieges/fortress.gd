@@ -39,6 +39,7 @@ var bands:Array[MeshInstance3D]=[]
 var banner:MeshInstance3D
 var new_banner:MeshInstance3D
 var machine:MeshInstance3D
+var siege_tower:MeshInstance3D
 var beam:MeshInstance3D
 var core:MeshInstance3D
 var veil:MeshInstance3D
@@ -139,6 +140,17 @@ func _piece(model:ArrayMesh,p:Vector2,label:String)->MeshInstance3D:
 func fire(aim:Vector2):
 	machine.rotation.y=atan2(aim.x-engine.x,aim.y-engine.y)
 	recoil=.47
+
+func fit_catapult():
+	var form:=Form.new()
+	form.catapult()
+	machine.mesh=form.finish()
+	machine.name="Катапульта"
+
+func add_siege_tower():
+	var form:=Form.new()
+	form.assault_tower()
+	siege_tower=_piece(form.finish(),Vector2(-signf(engine.x)*6.8,6.25),"Осадная башня")
 func hit(fraction:float):
 	crack_time=.31
 	if fraction<.74:veil.hide()
@@ -178,6 +190,28 @@ func tick(dt:float,p:Vector2,claim:float,time:float):
 		for i in panels.size():panels[i].position.z=sin(crack_time*44.+i)*crack_time*.4
 
 class Form extends "res://wild/places/atelier.gd":
+	func catapult():
+		for side in S:
+			box(side*.76,.36,.0,.29,.4,2.54,BEAM,WOOD)
+			rod(Vector3(side*.76,.38,-1.0),Vector3(side*.52,1.82,.2),.17,OAK)
+			rod(Vector3(side*.52,1.82,.2),Vector3(side*.76,.38,1.1),.17,OAK)
+		rod(Vector3(-.67,1.3,.2),Vector3(.67,1.3,.2),.14,IRON,METAL)
+		rod(Vector3(0,.53,.85),Vector3(0,2.65,-.7),.14,OAK)
+		box(0,2.64,-.73,.76,.16,.72,IRON,METAL)
+		jewel(0,2.86,-.73,.29,STONE_GREY,STONE)
+
+	func assault_tower():
+		box(0,.43,0,2.46,.33,2.55,BEAM,WOOD)
+		for side in S:
+			for z in S:
+				rod(Vector3(side*1.02,.36,z*1.03),Vector3(side*.8,4.77,z*.87),.18,OAK)
+				rod(Vector3(side*1.28,.29,z*.83),Vector3(side*.96,.29,z*.83),.49,BEAM,WOOD,12)
+			for floor_level in [1.45,2.65,3.85]:
+				box(side*.95,float(floor_level),0,.16,.97,2.18,BEAM,WOOD)
+		box(0,4.31,0,2.1,.22,2.1,OAK,WOOD)
+		box(0,3.94,-1.57,1.39,.23,1.58,BEAM,WOOD)
+		for j in 5:box(0,4.04,-1.04-.27*j,1.42,.055,.081,IRON,METAL)
+
 	func field(m,side:float,foe:Color,area:int):
 		var earth:=Color("ad947b")
 		match m.style:

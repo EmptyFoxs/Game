@@ -4,6 +4,8 @@ extends RefCounted
 # weapon sweeps. This controller handles the siege objectives and other units.
 const Reserve=preload("res://lands21/intervention.gd")
 var reserve21:=-1
+var catapult:=false
+var tower_time:=-1.
 const Fortress=preload("res://sieges/fortress.gd")
 const Overlay=preload("res://sieges/orders.gd")
 const GREEN=Color("78e4c2")
@@ -91,6 +93,9 @@ func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	var extra:=18. if fort.style in ["keep","clock","ice"] else .0
 	gate_max=111.+power*16.+extra+g.lands21.walls(i)+g.politics.arsenal.walls(g.politics,i)+(30.*g.domain.ranks[0] if personal else 0.)
 	gate_hp=gate_max
+	if not defend and g.lands21.resistance(i)==g.lands21.CELL_GATE:
+		gate_hp=maxf(1.,gate_max-24.)
+		fort.hit(gate_hp/gate_max)
 	# Progression increases resistance, with a ceiling for low-level story
 	# protagonists. Guard strength always matters, even at matching levels.
 	_scale=1.+.037*g.town.Growth.rank(mini(g.wild.level(i),g.town.level()+4))
@@ -108,6 +113,7 @@ func start():
 		_spawn("stalker",Vector2(6.82,-3.2))
 		welcome="Защити ворота. Баллиста бьёт через стену"
 	else:
+		if g.lands21.resistance(region)==g.lands21.CELL_WATCH:_ally(p+Vector2(-.22,1.92))
 		_spawn("guard",Vector2(-2.2,3.54))
 		_spawn("scout",Vector2(2.94,4.87))
 		if power>=4:_spawn("archer",Vector2(-4.78,2.38))
@@ -121,6 +127,8 @@ func start():
 	g.lands21.deploy(self)
 func unload():
 	reserve21=-1
+	catapult=false
+	tower_time=-1.
 	active=false
 	for ally in squad:
 		ally.target={}
@@ -362,23 +370,52 @@ func _strike_gate():
 	if absf(impact.x)>fort.width:return
 	if not g.clear_path(p,p.lerp(impact,maxf(.0,1.-.72/p.y))):return
 	_gate_hit((9. if g.combo!=2 else 15.)*(1.+_staff*.08))
-func _shot(origin:Vector3,target:Vector2,enemy:bool,gate_shot:=false):
+func use_catapult():
+	catapult=true
+	fort.fit_catapult()
+
+func launch_tower()->bool:
+	if defending or phase!=0 or not is_instance_valid(fort.siege_tower):
+		g.note("Башню подводят к стене до пролома ворот.")
+		return false
+	var access:Vector2=g.xz(fort.siege_tower.position)+Vector2(0,1.66)
+	if hero_pos().distance_to(access)>2.:
+		g.locals.walk(access)
+		g.note("Подойди к башне, затем отдай приказ.")
+		return false
+	tower_time=0.
+	return true
+
+func _tower_tick(dt:float):
+	if tower_time<0.:return
+	tower_time+=dt
+	var tower:=fort.siege_tower
+	tower.position.z=lerpf(6.25,1.79,smoothstep(.0,2.6,tower_time))
+	if tower_time<2.6:return
+	tower_time=-1.
+	var landing:=Vector2(tower.position.x,-2.99)
+	_ally(landing)
+	_gate_hit(36.)
+	g.note("Отряд спустился во двор с осадной башни.",2.5)
+
+func _shot(origin:Vector3,target:Vector2,enemy:bool,gate_shot:=false,heavy:=false):
 	var shell:=fort._piece(fort.shell,g.xz(origin),"Снаряд")
 	shell.position=origin
-	var radius:=2.03 if enemy else 3.14
+	var radius:=4.35 if heavy else (2.03 if enemy else 3.14)
 	var mark:MeshInstance3D
 	if enemy:
 		mark=fort._piece(fort.explosion,target,"Обстрел")
 		mark.scale=Vector3(radius,1,radius)
 	var end:Vector3=g.floor_pos(target,1.62 if gate_shot else .09)
 	shots.append({"node":shell,"start":origin,"end":end,"target":target,"enemy":enemy,"gate":gate_shot,
-		"marker":mark,"time":.0,"duration":1.93 if enemy else .91,"radius":radius})
+		"marker":mark,"time":.0,"duration":1.53 if heavy else (1.93 if enemy else .91),"radius":radius,"heavy":heavy})
+	if heavy:shell.scale=Vector3.ONE*1.43
 func _shots_tick(dt:float):
 	for i in range(shots.size()-1,-1,-1):
 		var shot:Dictionary=shots[i]
 		shot.time+=dt
 		var t:=clampf(shot.time/shot.duration,.0,1.)
-		var height:=6.1 if shot.enemy else 4.62
+		var height:=8.2 if shot.heavy else (6.1 if shot.enemy else 4.62)
 		shot.node.position=shot.start.lerp(shot.end,t)+Vector3.UP*(4.*height*t*(1.-t))
 		shot.node.rotate_x(dt*9.)
 		if shot.enemy:
@@ -392,11 +429,11 @@ func _shots_tick(dt:float):
 		if shot.enemy:
 			shot.marker.queue_free()
 			if p.distance_to(hero_pos())<shot.radius:g.take_hit(17.*sqrt(_scale),null,true)
-		elif shot.gate:_gate_hit(68.+_staff*6.)
+		elif shot.gate:_gate_hit((94. if shot.heavy else 68.)+_staff*6.)
 		else:
 			for f in g.foes:
 				if not f.dead and p.distance_to(_pos(f))<shot.radius:
-					_wound(f,shot.get("watchtower",86.*_scale))
+					_wound(f,shot.get("watchtower",(102. if shot.heavy else 86.)*_scale))
 					f.stun=.82
 					f.wind=.0
 		shot.node.queue_free()
@@ -480,6 +517,7 @@ func tick(dt:float):
 		gate_impact=maxf(.0,gate_impact-dt)
 		if gate_impact<=0:_gate_hit(41.+5.*_staff)
 	_strike_gate()
+	_tower_tick(dt)
 	_shots_tick(dt)
 	if g.hp<=0:return
 	if phase==0:
@@ -551,12 +589,12 @@ func use(key:String):
 						minimum=priority
 						aim=p
 				if minimum==INF:
-					g.note("Нет цели для баллисты")
+					g.note("Нет цели для выстрела")
 					return
-			fire_wait=maxf(3.1,5.1-_staff*.32)
+			fire_wait=maxf(3.1,(6.3 if catapult else 5.1)-_staff*.32)
 			fort.fire(aim)
 			g.sound.play("arrow")
-			_shot(g.floor_pos(fort.engine,1.69),aim,false,gate_shot)
+			_shot(g.floor_pos(fort.engine,2.45 if catapult else 1.69),aim,false,gate_shot,catapult)
 		"flag":
 			g.ring(fort.flag,CAPTURE,GREEN,.57)
 			if phase==1:g.note("Сначала победи предводителя" if defending else "Сначала победи коменданта")

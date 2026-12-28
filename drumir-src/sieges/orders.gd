@@ -132,7 +132,7 @@ func _orders(s,h):
 	var living:=0
 	for a in s.squad:
 		if not a.dead:living+=1
-	var engine_text:="Дать залп" if g.locals.near("engine") else "К баллисте"
+	var engine_text:="Дать залп" if g.locals.near("engine") else ("К катапульте" if s.catapult else "К баллисте")
 	if s.fire_wait>.0:engine_text="Залп · %.1f с"%s.fire_wait
 	h.button("siege_engine",engine_text,Vector2(x,128),204.,false,54.)
 	if s.reserve21>=0 and not s._ended:

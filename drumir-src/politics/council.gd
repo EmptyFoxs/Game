@@ -190,6 +190,10 @@ func tariff(i:int)->int:
 	return int(danger[i]>=2)+damage[i]/40+int(treaties[owner(i)]==-1)-int(allied(i))+g.lands21.duty(i)+arsenal.tariff(self,i)
 func rumor(i:int)->String:
 	if not _valid(i):return ""
+	if g.lands21.resistance(i)>0:return "В городе действует подполье. Связь через «Поселения» → «Служба»."
+	if g.realm.agent==i and danger[i]>=1:return "Дозор: к тракту подходит клан «%s». Разведка задержит обстрел."%clan(attacker(i))
+	if treaties[owner(i)]==1 and respect[owner(i)]<=-1:
+		return "Послы грозят разорвать союз. Дар улучшит отношения, помощь укрепит снабжение."
 	var current:String=g.world26.compact_news(i)
 	if not current.is_empty() and danger[i]<2 and damage[i]<30:return current
 	if danger[i]>=2:return "На дороге видели разведку. "+clan(attacker(i))+" собирают войско."
@@ -198,7 +202,15 @@ func rumor(i:int)->String:
 	return "За стены здесь отвечает клан «%s»."%clan(owner(i))
 func _relation(id:int,delta:int):
 	respect[id]=clampi(respect[id]+delta,-9,9)
-	if respect[id]<=-3 and id!=member:treaties[id]=-1
+	if respect[id]>-3 or id==member:return
+	var broke_pact:bool=treaties[id]==1
+	treaties[id]=-1
+	if broke_pact:
+		for i in w.count():
+			if owner(i)!=id:continue
+			g.realm._shift(i,-1)
+			_mark(i)
+		_news("Клан «%s» нарушил союз. На тракте остановлены союзные грузы."%clan(id))
 func _news(txt:String):
 	news.push_front(txt)
 	if news.size()>8:news.pop_back()
@@ -253,7 +265,7 @@ func siege_result(i:int,won:bool,defense:bool):
 	if owner(i)!=old:outcome="Смена власти"
 	_news("%s · %s. Владелец — %s. Разрушения %d%%."%[w.hub_name(i),outcome,clan(owner(i)),damage[i]])
 	arsenal.siege(self,i,defense,owner(i)!=old)
-	g.lands21.aftermath(i,won,defense,owner(i)!=old)
+	g.lands21.aftermath(i,won,defense,owner(i)!=old,old)
 	g.realm.blockade(i,owner(i)!=old)
 	if won:signal_event("siege",i,"victory")
 	_mark(i)
@@ -295,7 +307,7 @@ func _front():
 		damage[i]=mini(100,damage[i]+20)
 		if owner(i)!=incumbent:g.watch.loss(i)
 		arsenal.siege(self,i,true,owner(i)!=incumbent)
-		g.lands21.aftermath(i,false,true,owner(i)!=incumbent)
+		g.lands21.aftermath(i,false,true,owner(i)!=incumbent,incumbent)
 		danger[i]=0
 	g.realm.turn_tick(i,owner(i)!=incumbent)
 	_news(w.hub_name(i)+" · "+text)
@@ -523,6 +535,8 @@ func _act(a:String):
 				return
 			influence[member]-=8
 			owners[area]=member
+			arsenal.siege(self,area,false,true)
+			g.lands21.change_occupation(area,id)
 			treaties[id]=0
 			_news(w.hub_name(area)+" · Власть мирно перешла к клану «"+clan(member)+"».")
 			_mark(area)

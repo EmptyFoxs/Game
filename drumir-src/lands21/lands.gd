@@ -11,6 +11,7 @@ func _aim(i:int):
 	if not trip.is_empty() and trip.from==area:dest=trip.to
 	site=works[area][0] if works.has(area) else 0
 	if not order.is_empty():plan=order.id
+	engineering=plan>=CATAPULT
 func open():
 	if not g.has_save or g.hp<=0. or g.arena14.active or g.page not in ["pause","politics"]:return
 	if g.page=="politics" and c.keyboard!=null and c.keyboard.active:return
@@ -47,6 +48,8 @@ func _focus(i:int):
 	_save("Ворота отмечены в атласе · "+w.hub_name(i))
 func _local(cmd:String):
 	if not here():return _post("Доберись до поселения или его ворот. В атласе можно поставить отметку.")
+	if tab==4 and cmd in ["cell_watch","cell_gate"]:
+		return aid_resistance(CELL_WATCH if cmd=="cell_watch" else CELL_GATE)
 	if hostile(area):return _post("Владелец объявил войну. Заключи перемирие в Совете кланов.")
 	if cmd=="build":
 		build()
@@ -85,6 +88,12 @@ func command(cmd:String)->bool:
 		"tab0","tab1","tab2","tab3","tab4":tab=int(action.right(1))
 		"site0","site1","site2":site=int(action.right(1))
 		"plan0","plan1","plan2":plan=int(action.right(1))
+		"plan3","plan4":
+			if tab==3 and engineering:plan=int(action.right(1))
+		"machines":
+			if tab==3 and order.is_empty():
+				engineering=not engineering
+				plan=CATAPULT if engineering else 0
 		"prev","next":_aim(area+(-1 if action=="prev" else 1))
 		"here":_aim(g.locals.area())
 		"pin":_focus(area)
