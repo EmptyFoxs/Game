@@ -52,6 +52,12 @@ func _local(cmd:String):
 		build()
 		return
 	if not towns.has(area):return _post("Сначала выбери первую постройку во вкладке «Стройка».")
+	if tab==4:
+		if cmd.begins_with("hire") and cmd.trim_prefix("hire") in ["0","1","2","3"]:
+			enroll(int(cmd.right(1)))
+		elif cmd.begins_with("serve") and cmd.length()==7 and cmd[5] in ["0","1","2","3"] and cmd[6] in ["0","1","2"]:
+			assign(int(cmd[5]),int(cmd[6]))
+		return
 	match cmd:
 		"take":take()
 		"food":provision()
@@ -76,7 +82,7 @@ func command(cmd:String)->bool:
 	error=false
 	match action:
 		"back":back()
-		"tab0","tab1","tab2","tab3":tab=int(action.right(1))
+		"tab0","tab1","tab2","tab3","tab4":tab=int(action.right(1))
 		"site0","site1","site2":site=int(action.right(1))
 		"plan0","plan1","plan2":plan=int(action.right(1))
 		"prev","next":_aim(area+(-1 if action=="prev" else 1))

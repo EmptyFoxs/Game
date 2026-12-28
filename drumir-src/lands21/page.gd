@@ -1,7 +1,7 @@
 extends "res://domain/panel.gd"
 
 const ATLAS=preload("res://drumir.png")
-const TABS:=["Стройка","Указы","Обозы","Осада"]
+const TABS:=["Стройка","Указы","Обозы","Осада","Служба"]
 const HUES:=[Color("90dfbe"),Color("f4c578"),Color("85c9f8")]
 const INK:=Color("0a141c")
 const POLICY_HELP:=[
@@ -247,6 +247,31 @@ func _battle(h,s,p:Vector2):
 		_label(h,rule,p+Vector2(398,373),741,JADE if valid else RED,20,.5)
 		h.button("land:cancel","Подтвердить" if s.confirm=="cancel" else "Распустить отряд",p+Vector2(398,443),380,false,61)
 
+func _service(h,s,p:Vector2):
+	var i:int=s.area
+	_title(h,"Жители на службе",p+Vector2(397,42),729,h.GOLD,33,.5)
+	if not s.c.arsenal.eligible(s.c,i):
+		_text(h,"Набирать жителей можно в городе своего клана после получения грамоты.",p+Vector2(45,105),708,2)
+		return
+	var crew:Array=s.roster(i)
+	for n in crew.size():
+		var top:=75+84*n
+		var b:=Rect2(p+Vector2(22,top),Vector2(753,76))
+		_box(h,b,h.BRASS)
+		var role:int=crew[n]-2
+		_title(h,s.resident(i,n),b.position+Vector2(18,33),224,h.IVORY,26)
+		var duty:="Доброволец" if crew[n]==0 else "В резерве"
+		if role>=0:duty=s.SERVICE[role] if s.on_duty(i,role) else s.SERVICE[role]+" · ждёт"
+		_label(h,duty,b.position+Vector2(18,58),224,JADE if role>=0 else MIST,18)
+		if crew[n]==0:
+			_chip(h,"hire%d"%n,"Нанять · %d серебра"%s.SIGNING_PAY,b.position+Vector2(555,38),313)
+			continue
+		for j in s.SERVICE.size():
+			var name:String="Снять" if role==j else s.SERVICE[j]
+			var tint:Color=HUES[j] if role==j or (s.has_station(i,j) and j+2 not in crew) else MIST
+			_chip(h,"serve%d%d"%[n,j],name,b.position+Vector2(336+162*j,38),150,role==j,tint)
+	_text(h,"Стража · +1 к гарнизону, −1 запас за сбор. Ремесло · стройка быстрее на 10 с. Торговля · −5% к закупке при открытом рынке.",p+Vector2(39,437),715,2,PALE)
+
 func paint(h,s):
 	var o:Vector2=((h.size-Vector2(1216,676))*.5).round()
 	var full:=Rect2(Vector2.ZERO,h.size)
@@ -254,7 +279,7 @@ func paint(h,s):
 	h.draw_texture_rect(h.leather,full,true,Color(.65,.48,.33,.15))
 	h.draw_texture_rect(h.vignette,full,false)
 	_title(h,"Земли Друмира",o+Vector2(4,38),390,h.IVORY,45)
-	for j in 4:_chip(h,"tab"+str(j),TABS[j],o+Vector2(511+204*j,39),191,s.tab==j,h.GOLD)
+	for j in TABS.size():_chip(h,"tab"+str(j),TABS[j],o+Vector2(491+165*j,39),155,s.tab==j,h.GOLD)
 	_region(h,s,o+Vector2(0,87))
 	var p:=o+Vector2(418,87)
 	_box(h,Rect2(p,Vector2(798,500)),h.BRASS)
@@ -263,11 +288,13 @@ func paint(h,s):
 		1:_policies(h,s,p)
 		2:_caravan(h,s,p)
 		3:_battle(h,s,p)
+		4:_service(h,s,p)
 	var hint:String=[
 		"По одной грамоте на каждую из 36 областей. Строить можно на месте, в мирном поселении.",
 		"Сбор каждые 90 с игры. При пустом амбаре уходят две семьи, и казна не получает доход.",
 		"Помощь из владения своего клана или союзника приносит влияние. В осаде оно удваивается.",
-		"Приказ действует один раз. В бою нажми его название рядом с командой отряду."][s.tab]
+		"Приказ действует один раз. В бою нажми его название рядом с командой отряду.",
+		"Стража служит в бастионе. Торговцу нужен торговый двор. Для работы всех служб в амбаре нужно 3 запаса."][s.tab]
 	if s.news!="" and s.tab==0:hint=s.news
 	if s.msg!="":hint=s.msg
 	_text(h,hint,o+Vector2(7,623),754,2,RED if s.error else JADE if s.msg!="" else PALE,19)

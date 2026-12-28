@@ -112,6 +112,60 @@ func relief_convoy():
 	c.owners[destination]=c.INITIAL[destination]
 	c.danger[destination]=0
 
+func local_service():
+	s.towns[0].food=8
+	s.towns[0].rank=[1,1,0]
+	c.guard[0]=2
+	var old_power:int=c.power(0)
+	var old_duty:int=s.duty(0)
+	var old_time:int=s.price(0,0)[3]
+	var old_delta:int=s.delta(0)
+	var purse:int=g.town.data.silver
+	for size in [Vector2i(640,360),Vector2i(800,360),Vector2i(2400,1080)]:
+		root.size=size
+		await tap("land:tab4")
+	await tap("land:hire0")
+	check(g.town.data.silver==purse-s.SIGNING_PAY and s.roster(0)==[1,0,0,0],"named resident hired once")
+	g.command("land:hire0")
+	check(g.town.data.silver==purse-s.SIGNING_PAY,"repeat enroll is free")
+	await tap("land:serve00")
+	check(s.error and s.roster(0)[0]==s.IDLE,"guard needs the bastion")
+	await tap("land:tab0")
+	await tap("land:site2")
+	await tap("land:build")
+	play(31.)
+	check(s.rank(0,2)==1,"real bastion construction opens guard duty")
+	await tap("land:tab4")
+	await tap("land:serve00")
+	await tap("land:hire1")
+	await tap("land:serve11")
+	await tap("land:hire2")
+	await tap("land:serve22")
+	check(s.roster(0)==[2,3,4,0],"three different postings")
+	check(c.power(0)==old_power+1 and s.delta(0)==old_delta-1,"guard service spends food")
+	check(s.duty(0)==old_duty-1 and s.price(0,0)[3]==old_time-10,"trade and craft benefits")
+	await tap("land:serve20")
+	check(s.error and s.roster(0)==[2,3,4,0],"one resident per posting")
+	await tap("land:next")
+	g.command("land:hire3")
+	check(s.error and not s.workers.has(1),"cannot hire residents from a remote panel")
+	await tap("land:here")
+	var cfg:=ConfigFile.new()
+	check(cfg.load(savefile)==OK,"resident roster saved at assignment")
+	var tr=Transfer.new()
+	var copy=tr.decode(tr.encode(cfg))
+	check(copy!=null,"DR28 carries roster")
+	if copy!=null:
+		s.read_save(copy)
+		check(s.roster(0)==[2,3,4,0],"assigned and unlisted residents survive import")
+	s.towns[0].food=2
+	check(not s.on_duty(0,0) and not s.on_duty(0,1) and not s.on_duty(0,2),"hungry residents pause duties")
+	s.towns[0].food=8
+	var saved_roster:Array=s.roster(0).duplicate()
+	c.siege_result(0,false,true)
+	check(s.roster(0)==[1,1,1,0] and not s.on_duty(0,0),"captured town moves recruits to reserve")
+	check(g.residents.People.who(0)==s.resident(0,0) and saved_roster[0]==2,"original resident remains available")
+
 func run():
 	root.size=Vector2i(640,360)
 	g=load("res://world.tscn").instantiate()
@@ -171,6 +225,10 @@ func run():
 		check(s.towns[0].food==8,"ration charge followed by original replenishment")
 		c.siege_result(0,false,true)
 		check(c.owner(0)!=c.CUSTOM and not c.arsenal.stores.has(0),"loss of the town clears the store")
+		c.siege_result(0,true,false)
+		c.damage[0]=0
+		open()
+		await local_service()
 	g.queue_free()
 	await frame()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(savefile))

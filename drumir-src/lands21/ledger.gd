@@ -10,6 +10,10 @@ const GARRISON_CARGO:=5
 const PROJECTS:=["Мельница","Торговый двор","Бастион"]
 const POLICIES:=["Льготы","Пошлина","Ополчение"]
 const ORDERS:=["Инженеры","Лекари","Залп клана"]
+const People=preload("res://residents/people.gd")
+const SERVICE:=["Стража","Ремесло","Торговля"]
+const SIGNING_PAY:=6
+const IDLE:=1
 const LIMITS:=[3,3,3,24,MAX_FOOD,MAX_CASH,2,1]
 const SECTION:="council"
 var g
@@ -17,6 +21,7 @@ var w
 var c
 var towns:={}
 var works:={}
+var workers:={}
 var trip:={}
 var order:={}
 var elapsed:=0.
@@ -41,6 +46,7 @@ func setup(game):
 func fresh():
 	towns.clear()
 	works.clear()
+	workers.clear()
 	order.clear()
 	trip.clear()
 	elapsed=0.
@@ -63,7 +69,7 @@ func _ints(row:Variant,limits:Array)->bool:
 	return true
 
 func write(cfg:ConfigFile):
-	for key in ["towns21","works21","clock21","trip21","order21","last21"]:
+	for key in ["towns21","works21","clock21","trip21","order21","last21","workers31"]:
 		if cfg.has_section_key(SECTION,key):cfg.erase_section_key(SECTION,key)
 	if towns.is_empty():return
 	var book:={}
@@ -73,6 +79,7 @@ func write(cfg:ConfigFile):
 	cfg.set_value(SECTION,"towns21",book)
 	cfg.set_value(SECTION,"clock21",elapsed)
 	cfg.set_value(SECTION,"works21",works.duplicate(true))
+	if not workers.is_empty():cfg.set_value(SECTION,"workers31",workers.duplicate(true))
 	cfg.set_value(SECTION,"last21",news)
 	if not trip.is_empty():
 		var dispatch:=[trip.from,trip.to,int(trip.aid),trip.left]
@@ -89,6 +96,13 @@ func read_save(cfg:ConfigFile):
 		if not valid(i) or not _ints(row,LIMITS) or row[3]<4:continue
 		if row[0]+row[1]+row[2] not in range(1,7):continue
 		towns[i]={"rank":row.slice(0,3),"homes":row[3],"food":row[4],"cash":row[5],"law":row[6],"lock":row[7]==1}
+	var contracts=cfg.get_value(SECTION,"workers31",{})
+	if contracts is Dictionary:
+		for i in contracts:
+			var row=contracts[i]
+			if not towns.has(i) or not _ints(row,[4,4,4,4]):continue
+			if row.count(2)<=1 and row.count(3)<=1 and row.count(4)<=1:
+				workers[i]=row.duplicate()
 	var time=cfg.get_value(SECTION,"clock21",0.)
 	if (time is int or time is float) and is_finite(float(time)) and time>=0. and time<PERIOD:elapsed=float(time)
 	var text=cfg.get_value(SECTION,"last21","")
@@ -123,17 +137,17 @@ func hostile(i:int)->bool:return c.treaties[c.owner(i)]<0
 func militia(i:int)->bool:return towns.has(i) and towns[i].law==2 and towns[i].food>0 and c.allied(i)
 func strength(i:int)->int:
 	if not towns.has(i) or towns[i].food==0:return 0
-	return int(rank(i,2)>=2)+int(militia(i))
+	return int(rank(i,2)>=2)+int(militia(i))+int(on_duty(i,0))
 func walls(i:int)->int:return 16*rank(i,2)
 func duty(i:int)->int:
 	if not towns.has(i):return 0
-	return [-1,1,0][towns[i].law]+int(towns[i].food==0)
+	return [-1,1,0][towns[i].law]+int(towns[i].food==0)-int(on_duty(i,2) and c.danger[i]<2)
 func subsidy(i:int)->int:return int(rank(i,1)>=2 and towns[i].food>0)
 
 func delta(i:int)->int:
 	var t:Dictionary=towns[i]
 	var harvest:=1+rank(i,0)+int(g.realm.supply(i)>0)
-	var need:int=1+floori(float(t.homes)/10.)+int(c.danger[i]>=2)+int(militia(i))+c.arsenal.upkeep(c,i)
+	var need:int=1+floori(float(t.homes)/10.)+int(c.danger[i]>=2)+int(militia(i))+c.arsenal.upkeep(c,i)+int(on_duty(i,0))
 	return harvest-need-int(c.damage[i]>=60)
 func income(i:int)->int:
 	var t:Dictionary=towns[i]
@@ -205,7 +219,7 @@ func _save(text:String):
 func price(i:int,n:int)->Array:
 	var level:=rank(i,n)
 	if not towns.has(i):return [6,1,1,0]
-	return [8+level*7+used(i)*2,1+level+int(n==2),1+level+int(n==0),30+level*15]
+	return [8+level*7+used(i)*2,1+level+int(n==2),1+level+int(n==0),30+level*15-10*int(on_duty(i,1))]
 func build():
 	if works.has(area):return _post("Сначала закончи нынешнюю стройку.")
 	if rank(area,site)>=3:return _post("Эта постройка уже достигла III ступени.")
@@ -269,6 +283,44 @@ func arm_garrison():
 		_post(warning)
 		return
 	_save("Оружейный склад пополнен · %d / %d."%[c.arsenal.arms(area),c.arsenal.MAX_ARMS])
+
+func resident(i:int,n:int)->String:
+	return People.who(i*4+n)
+
+func roster(i:int)->Array:
+	return workers.get(i,[0,0,0,0])
+
+func has_station(i:int,role:int)->bool:
+	return (role!=0 or rank(i,2)>0) and (role!=2 or rank(i,1)>0)
+
+func on_duty(i:int,role:int)->bool:
+	return workers.has(i) and c.owner(i)==c.CUSTOM and towns[i].food>=3 and has_station(i,role) and role+2 in workers[i]
+
+func enroll(n:int):
+	if not c.arsenal.eligible(c,area):return _post("Набирать жителей можно в своём городе с грамотой.")
+	var crew:=roster(area)
+	if crew[n]!=0:return _post("Житель уже на службе.",false)
+	if g.town.data.silver<SIGNING_PAY:return _post("Для набора нужно %d серебра."%SIGNING_PAY)
+	g.town.data.silver-=SIGNING_PAY
+	crew[n]=IDLE
+	workers[area]=crew
+	_save(resident(area,n)+" · в списке добровольцев.")
+
+func assign(n:int,role:int):
+	if not c.arsenal.eligible(c,area):return _post("Назначать на службу можно в своём городе с грамотой.")
+	var crew:=roster(area)
+	if crew[n]==0:return _post("Сначала найми жителя.")
+	var station:=role+2
+	if crew[n]==station:
+		crew[n]=IDLE
+		c._mark(area)
+		return _save(resident(area,n)+" · в резерве.")
+	if station in crew:return _post("Это место уже занято. Сначала переведи назначенного жителя в резерв.")
+	if not has_station(area,role):
+		return _post("Для стражи нужен бастион." if role==0 else "Для торговли нужен торговый двор.")
+	crew[n]=station
+	c._mark(area)
+	_save("%s · %s."%[resident(area,n),SERVICE[role]])
 
 func _rivalry(i:int)->int:
 	var id:int=c.owner(i)
@@ -402,6 +454,9 @@ func aftermath(i:int,won:bool,defense:bool,changed:bool):
 	if not towns.has(i):return
 	var t:Dictionary=towns[i]
 	if changed:
+		if workers.has(i):
+			for n in workers[i].size():
+				if workers[i][n]>IDLE:workers[i][n]=IDLE
 		t.food=maxi(0,t.food-3)
 		t.cash=t.cash/2
 		t.homes=maxi(4,t.homes-2)
