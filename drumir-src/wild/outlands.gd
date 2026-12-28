@@ -1,6 +1,7 @@
 extends RefCounted
 
 var g
+var saltworks=preload("res://belfry29/saltworks.gd").new()
 var wander=preload("res://wander28/wander.gd").new()
 var active:=false
 var gates=preload("res://journey/gates.gd").new()
@@ -344,6 +345,7 @@ func build_chunk(k:Vector2i):
 		var lair:Vector2=packs.lair(j)-c
 		if lair.length_squared()<1600.:spec.append(lair)
 	var jetty:Array=places.pier(data,k,section,spec)
+	saltworks.anchors(self,k,c,spec,things)
 	Deposits.populate(self,k,seed_id,spec,things)
 	wander.anchors(k,c,spec,things)
 	var blocks:Array=scenery.build(biome(i),seed_id,section,hub,spec,i,g.locals.DEPTH)
@@ -362,7 +364,8 @@ func spawn_site(k:Vector2i,item:Dictionary):
 	tile.root.add_child(holder)
 	holder.position=g.floor_pos(item.pos)-tile.root.position
 	var kind:String=item.kind
-	if kind=="grotto28":wander.grotto.build(self,item,holder,tile.solid)
+	if kind=="salt29":saltworks.build(self,item,holder,tile.solid)
+	elif kind=="grotto28":wander.grotto.build(self,item,holder,tile.solid)
 	elif kind=="ferry28":wander.build(item,holder)
 	elif kind in ["door","depth","vault"]:gates.build(self,item,holder,tile.solid)
 	elif kind=="npc":
@@ -403,6 +406,7 @@ func refresh():
 		it.node.visible=available(it)
 		if it.kind=="beacon":places.set_lit(it.node,tales.lit(it.port))
 		if not it.node.visible:continue
+		if it.kind=="salt29" and not saltworks.reaches(self,it.site):continue
 		if it.kind=="grotto28" and not wander.grotto.reaches(self,it.site):continue
 		if it.kind=="pier28" and not wander.pier.reaches(self,it.site):continue
 		if it.kind=="log28" and not wander.village.reaches(self,it.site):continue
@@ -441,6 +445,7 @@ func use(selected:=""):
 	refresh()
 	if selected!="":
 		if not objs.has(selected) or not available(objs[selected]) or pos().distance_to(objs[selected].pos)>DIST:return
+		if objs[selected].kind=="salt29" and not saltworks.reaches(self,objs[selected].site):return
 		if objs[selected].kind=="pier28" and not wander.pier.reaches(self,objs[selected].site):return
 		if objs[selected].kind=="log28" and not wander.village.reaches(self,objs[selected].site):return
 		focus=selected
@@ -450,7 +455,8 @@ func use(selected:=""):
 	if g.hp<=0 or g.page!="":return
 	stop_walk()
 	var s:Dictionary=objs[focus]
-	if s.kind in ["ferry28","grotto28","log28","pier28"]:wander.arrive(s.site)
+	if s.kind=="salt29":saltworks.use(self,s.site)
+	elif s.kind in ["ferry28","grotto28","log28","pier28"]:wander.arrive(s.site)
 	elif s.kind=="road18":g.command("trail_map")
 	elif s.kind=="vault":g.locals.enter_vault(s.area)
 	elif s.kind in ["door","depth"]:
@@ -645,8 +651,8 @@ func tap(target:Vector2)->bool:
 	var best:=62.
 	for item in objs.values():
 		if not item.node.visible:continue
-		if item.kind in ["grotto28","log28","pier28"]:
-			var owner=wander.pier if item.kind=="pier28" else wander.village if item.kind=="log28" else wander.grotto
+		if item.kind in ["grotto28","log28","pier28","salt29"]:
+			var owner=saltworks if item.kind=="salt29" else wander.pier if item.kind=="pier28" else wander.village if item.kind=="log28" else wander.grotto
 			if not owner.reaches(self,item.site):continue
 			if g.camera.unproject_position(g.floor_pos(item.pos,.95)).distance_to(target)<62.:
 				use(item.key)
@@ -793,7 +799,7 @@ func command(cmd:String)->bool:
 		return true
 	if cmd.begins_with("site:") and g.page=="":
 		var key:=cmd.substr(5)
-		if objs.has(key) and objs[key].kind not in ["grotto28","log28","pier28"] and available(objs[key]):
+		if objs.has(key) and objs[key].kind not in ["grotto28","log28","pier28","salt29"] and available(objs[key]):
 			navigate(objs[key].pos)
 			auto_interact=key
 		return true
