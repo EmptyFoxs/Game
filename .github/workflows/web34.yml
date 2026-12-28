@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV2 · Web
+name: Эхо Друмира · 0.34 DEV3 · Web
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -6,6 +6,7 @@ on:
       - '.github/workflows/web34.yml'
       - '.github/checks/web34/**'
       - 'drumir-src/**'
+      - 'docs/drumir-0.34/DEV3-cover.webp'
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +21,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /drumir-src/
+            /docs/drumir-0.34/DEV3-cover.webp
             /.github/checks/web34/
             /drumir/index.wasm
             /drumir/index.js
@@ -36,8 +38,8 @@ jobs:
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           export PATH="$RUNNER_TEMP/bin:$PATH"
           bash "$GITHUB_WORKSPACE/.github/checks/web34/build.sh" | tee export.txt
-          dest=$(sed -n 's/^DEV2 web output //p' export.txt)
-          test -s "$dest/Drumir-0.34-DEV2.html"
+          dest=$(sed -n 's/^DEV3 web output //p' export.txt)
+          test -s "$dest/Drumir-0.34-DEV3.html"
           echo "WEB34=$dest" >> "$GITHUB_ENV"
       - name: Проверить автономный запуск и игру по HTTP в Chrome
         shell: bash
@@ -58,6 +60,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: Web34
-          path: ${{ env.WEB34 }}/Drumir-0.34-DEV2*
+          path: ${{ env.WEB34 }}/Drumir-0.34-DEV3*
           compression-level: 1
           retention-days: 7

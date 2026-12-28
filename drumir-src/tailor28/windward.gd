@@ -14,6 +14,7 @@ var speeds:=PackedVector3Array()
 var thread:ShaderMaterial
 var tier:=-1
 var guard34:=false
+var bare34:=false
 var fold:=0.
 var gathered:bool:
 	get:return fold>0.
@@ -49,37 +50,56 @@ func clear_weather():
 
 # Remove triangles weighted to the imported two-joint cloak. Keep the order
 # of the surfaces so per-character overrides (including dyes) remain valid.
-static func _unlined(mesh:ArrayMesh,skin:Skin,field_guard:bool)->ArrayMesh:
-	var id:=-mesh.get_instance_id() if field_guard else mesh.get_instance_id()
+static func _unlined(mesh:ArrayMesh,skin:Skin,field_guard:bool,bare:=false)->ArrayMesh:
+	var id:="%d/%d/%d"%[mesh.get_instance_id(),int(field_guard),int(bare)]
 	if bodies.has(id):return bodies[id]
 	var hidden:=PackedByteArray()
 	hidden.resize(skin.get_bind_count())
-	for i in hidden.size():hidden[i]=int(skin.get_bind_name(i) in [&"mantle",&"hem"])
+	for i in hidden.size():
+		var bone:=skin.get_bind_name(i)
+		hidden[i]=int(bone in [&"mantle",&"hem"] or (bare and bone in [&"head",&"crest_dwarf",&"crest_elf"]))
 	# Clear the old ceremonial red horsehair and gold cage only on
 	# the combat helmet. Leave race emblems and the steel visor intact.
 	var helm:=-1
+	var chest:=-1
+	var blade:=-1
+	var shield:=-1
 	if field_guard:
 		for i in hidden.size():
-			if skin.get_bind_name(i)==&"head":helm=i
+			match skin.get_bind_name(i):
+				&"head":helm=i
+				&"chest":chest=i
+				&"weapon":blade=i
+				&"handslot.l":shield=i
 	var out:=ArrayMesh.new()
 	for i in mesh.get_surface_count():
 		var surf:=mesh.surface_get_name(i)
 		var a:=mesh.surface_get_arrays(i)
-		if surf in ["Shadow","Inlay","Cloth"]:
+		if surf in ["Leather","Plate"]:
+			preload("res://tailor28/grip.gd").unglove(a,skin,surf)
+		if bare or surf in ["Shadow","Inlay","Cloth"] or (field_guard and surf in ["Plate","Edge","Leather","Rune","Mail"]):
+			var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
 			var b:PackedInt32Array=a[Mesh.ARRAY_BONES]
 			var w:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
 			var f:PackedInt32Array=a[Mesh.ARRAY_INDEX]
 			var ids:=PackedInt32Array()
 			for k in range(0,f.size(),3):
 				var at:=4*f[k]
-				if b[at]==helm and surf!="Shadow":continue
+				if b[at]==helm and surf in ["Inlay","Cloth","Rune","Edge"]:continue
+				if b[at]==chest and surf in ["Plate","Edge","Inlay","Rune","Mail","Shadow","Cloth"]:continue
+				# Replace the entire blade, guard and kite, keeping the old
+				# leather handles and the wrist. No intersecting decorated hull.
+				if b[at]==blade and surf!="Leather":continue
+				if b[at]==shield:
+					var q:Vector3=skin.get_bind_pose(shield)*pts[f[k]]
+					if surf not in ["Shadow","Leather"] or q.z>.124 or absf(q.x)>.12 or absf(q.y)>.12:continue
 				if (hidden[b[at]] and w[at]>0.) or (hidden[b[at+1]] and w[at+1]>0.):continue
 				ids.append(f[k])
 				ids.append(f[k+1])
 				ids.append(f[k+2])
-			a[Mesh.ARRAY_INDEX]=ids
-		elif surf in ["Leather","Plate"]:
-			preload("res://tailor28/grip.gd").unglove(a,skin,surf)
+			# Void and Portrait may consist entirely of helmet parts. A
+			# degenerate triangle preserves material indices without a face.
+			a[Mesh.ARRAY_INDEX]=ids if not ids.is_empty() else PackedInt32Array([0,0,0])
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 		out.surface_set_name(i,surf)
 		out.surface_set_material(i,mesh.surface_get_material(i))
@@ -94,7 +114,7 @@ static func unpin(source:MeshInstance3D):
 func pin(source:MeshInstance3D):
 	if not source.has_meta(REST):
 		source.set_meta(REST,source.mesh)
-		source.mesh=_unlined(source.mesh,source.skin,guard34)
+		source.mesh=_unlined(source.mesh,source.skin,guard34,bare34)
 
 func take_off(a):
 	clear_weather()
@@ -113,18 +133,18 @@ func palette(a):
 
 static func _point(job:int,u:float,v:float)->Vector3:
 	if job==0:
-		# The fabric is gathered under the gorget. Long alternating pleats
-		# grow deeper below the belt and open at different points at the hem.
-		var width:=.224+.384*pow(maxf(v,0.),.83)
-		var fall:=v*v
-		var phase:=u*13.8+1.03*v+.39*sin(4.7*u+4.1*v)+.31*sin(2.7*u)
-		var roll:=cos(phase)-.21*sin(phase*2.3+v)
-		var pleat:=roll*(.018+.018*v)+.008*sin(u*27.-4.*v)
-		var scallop:=.064*u*u+.04*sin(5.*u+.3)+.019*roll+.009*sin(23.*u)
-		var x:=u*width+.103*fall+.023*roll*v+.041*sin(v*TAU)*sin(v*PI)
-		var depth:=.131+.365*v+.142*fall+.091*sin(v*PI)
-		var z:=-depth+.097*u*u-.029*fall*u+pleat
-		return Vector3(x,-.037-v*1.223+scallop*pow(maxf(v,0.),5.),z)
+		# Short on the sword side, swept clear of the trailing boot on
+		# the other. Gather the weave at the yoke, release below the belt.
+		var billow:=v*v
+		var width:=.213+.155*v+.096*billow
+		var phase:=u*10.4+.63*sin(4.3*u+2.9*v)+1.68*v+.91*sin(3.3*v-1.2*u)
+		var roll:=cos(phase)-.25*sin(phase*2.+v)
+		var pleat:=roll*(.021+.026*v)+.007*sin(u*29.-6.*v)
+		var scallop:=.052*u*u-.111*u+.029*sin(6.*u+.3)+.014*roll+.006*sin(27.*u)
+		var x:=u*width+.245*pow(maxf(v,0.),1.38)+.014*roll*v
+		var depth:=.132+.323*v+.166*billow+.076*sin(v*PI)
+		var z:=-depth+.091*u*u+.042*billow*u+pleat
+		return Vector3(x,-.034-v*1.046+scallop*pow(maxf(v,0.),3.),z)
 	var h:float=[1.257,1.31,.793][job]
 	var width:float=[.559,.467,.446][job]
 	var wave:=cos(PI*(4.4*u+.19*v+.08*sin(4.*u+v*PI)))
@@ -181,9 +201,14 @@ static func _pattern(job:int,ultra:bool)->ArrayMesh:
 	return mesh
 
 func fit(a,level:int):
-	if level==tier:return
+	var bare:bool=a._job==0 and bool(a.get_meta(&"bare34",false))
+	if level==tier and bare==bare34:return
 	var item:MeshInstance3D=a._parts[0]
 	guard34=a._job==0
+	if bare!=bare34:
+		# Always filter the pristine imported body, never a previous cut.
+		unpin(item)
+		bare34=bare
 	pin(item)
 	tier=level
 	if not is_instance_valid(rig):
@@ -236,7 +261,7 @@ func _gather(amount:float):
 			if guard34:
 				# The broad field cloak must also clear both lanterns on
 				# the short skiff. Tuck the free cloth up under the belt.
-				if r<4:p.x+=(1.-col)*.034*fold
+				if r<4:p.x-=.054*fold
 				if r>=2:p.y*=1.-.34*fold
 			elif r>=2:p.y*=1.-.16*fold
 			rig.set_bone_pose_position(k,p)

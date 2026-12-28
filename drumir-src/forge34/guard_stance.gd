@@ -4,6 +4,24 @@ extends RefCounted
 ## The hip, knee and sole solve in the same rig space as ordinary steps.
 
 static func brace(a,_dt:float):
+	if a._state in ["idle","run"]:
+		# Turn the torso into a fencing guard as the last step settles.
+		# The head follows the target. Leave all support-foot and pivot
+		# solutions untouched and unwind the twist on the first stride.
+		var ready:float=(1.-smoothstep(.01,.74,a._gait_weight))*(1.-a._crouch)
+		if ready>.0:
+			a._offset_rotation(a._spine,Vector3(.015,-.106,-.017)*ready)
+			a._offset_rotation(a._chest,Vector3(.027,-.142,-.042)*ready)
+			a._offset_rotation(a._head,Vector3(-.024,.207,.028)*ready)
+			# Advance the sword elbow just enough to show the wrist from
+			# above while keeping the bracer away from the belly.
+			var r:Skeleton3D=a._rig
+			var shoulder:=r.get_bone_global_pose(a._arm_r).basis
+			var lower:=r.find_bone("lowerarm.r")
+			var forearm:=r.get_bone_global_pose(lower).basis
+			a._set_orientation(a._arm_r,Basis(Vector3.FORWARD,.18*ready)*shoulder)
+			a._set_orientation(lower,Basis(Vector3.UP,.19*ready)*Basis(Vector3.RIGHT,-.15*ready)*forearm)
+		return
 	if a._state!="block" or a._taking_step or a._gait_weight>.05:return
 	var r:Skeleton3D=a._rig
 	var t:float=a._progress

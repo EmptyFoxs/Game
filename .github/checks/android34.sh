@@ -1,5 +1,7 @@
 set -eu
-pkg=io.github.emptyfoxs.drumir.dev2
+edition=DEV3
+if [[ -f "$RUNNER_TEMP/Drumir-0.34-DEV2.apk" ]]; then edition=DEV2; fi
+pkg=io.github.emptyfoxs.drumir.${edition,,}
 mkdir -p smoke
 trap 'adb logcat -d > smoke/logcat.txt' EXIT
 adb shell wm dismiss-keyguard
@@ -12,7 +14,7 @@ adb shell svc wifi disable
 adb shell svc data disable
 adb shell cmd connectivity airplane-mode enable
 adb shell settings get global airplane_mode_on | grep -q 1
-adb install "$RUNNER_TEMP/Drumir-0.34-DEV2.apk"
+adb install "$RUNNER_TEMP/Drumir-0.34-$edition.apk"
 adb logcat -c
 launch() {
   adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pkg/com.godot.game.GodotAppLauncher"

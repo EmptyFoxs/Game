@@ -610,6 +610,11 @@ func aim(unit,dir:Vector2):
 func make_actor(kind:String,p:Vector2):
 	var unit=Actor.new()
 	units.add_child(unit)
+	if kind=="knight":
+		var rank:=0
+		for other in foes:
+			if other.kind=="knight":rank+=1
+		unit.set_meta(&"style34",rank%3)
 	unit.setup(kind)
 	var contact:=MeshInstance3D.new()
 	contact.name="Contact"

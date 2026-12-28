@@ -138,6 +138,10 @@ func refit_sculpt24():
 	if not is_inside_tree():return
 	var quality:int=get_tree().get_meta(&"sculpt24",1)
 	sculpt24.actor(self,quality)
+	# The new cuirass includes shoulder and helmet fittings. Keep the
+	# legacy relief on both fallback tiers, never draw both sets together.
+	if _loadout=="hero" and is_instance_valid(_detail):
+		_detail.visible=quality<2 or not is_instance_valid(sculpt24.detail)
 	if _metalwork:_metalwork.set_shader_parameter("campaign34",quality>=2 and _loadout in ["hero","knight"])
 	if quality>=2 and _job>=0 and not creature and _mantle>=0:
 		if not cape28:cape28=preload("res://tailor28/windward.gd").new()

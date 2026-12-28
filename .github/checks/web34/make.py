@@ -1,16 +1,13 @@
 from pathlib import Path
-import base64,gzip,zipfile,sys,json
+import base64,gzip,zipfile,sys,json,hashlib,zlib
 out=Path('output')
 pack=out/'index.pck'
 template=Path("launch.in").read_text().replace('PACKSIZE',str(pack.stat().st_size))
-(out/'index.html').write_text(template.replace('<!--RUNTIME-->','<script src="index.js"></script>'))
-if 'zip' in sys.argv:
- with zipfile.ZipFile("Drumir-0.34-DEV2-Web.zip","w",compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
-  for f in sorted(out.iterdir()):z.write(f,f.name)
 if 'single' in sys.argv:
- pre,post=template.split('<!--RUNTIME-->')
+ cover='data:image/webp;base64,'+base64.b64encode((out/'ford.webp').read_bytes()).decode()
+ pre,post=template.replace("ford.webp",cover).split('<!--RUNTIME-->')
  # Keep binary data out of JS literals, stream decoded bytes to the loader.
- with open('Drumir-0.34-DEV2.html','w') as f:
+ with open('Drumir-0.34-DEV3.html','w') as f:
   f.write(pre)
   for kind in ['wasm','pck']:
    src=(out/('index.'+kind)).read_bytes()
@@ -36,3 +33,42 @@ if 'single' in sys.argv:
    script=script.replace('`${loadPath}.'+kind+'`',json.dumps(url))
   f.write(script+'\n</script>\n')
   f.write(post)
+
+# Only the hosted version uses content-addressed chunks. Build the standalone
+# file above from the untouched runtime, WASM, worklets and game pack.
+def chunks(path, mime):
+ size = 6 * 1024 * 1024
+ compressed = gzip.compress(path.read_bytes(), compresslevel=6, mtime=0)
+ parts = []
+ verify = zlib.decompressobj(16 + zlib.MAX_WBITS)
+ with path.open('rb') as original:
+  for i in range(0, len(compressed), size):
+   block = compressed[i:i+size]
+   name = path.name + '-' + hashlib.sha256(block).hexdigest() + '.bin'
+   part = out / name
+   part.write_bytes(block)
+   readback = part.read_bytes()
+   decoded = verify.decompress(readback)
+   if readback != block or decoded != original.read(len(decoded)):
+    raise ValueError('Invalid compressed part ' + name)
+   parts.append(name)
+  if not verify.eof or verify.unused_data or original.read(1):
+   raise ValueError('Incomplete gzip stream ' + path.name)
+ print(path.name, path.stat().st_size, '->', len(compressed), 'bytes in', len(parts), 'parts')
+ return {'size':path.stat().st_size, 'type':mime, 'parts':parts}
+
+assets = {'index.wasm':chunks(out/'index.wasm','application/wasm'),
+          'index.pck':chunks(pack,'application/octet-stream')}
+hook = Path(__file__).with_name('stream.js').read_text().replace('__DRUMIR_ASSETS__', json.dumps(assets))
+runtime = out/'index.js'
+script = runtime.read_text()
+call = 'return fetch(file).then(function (response)'
+if script.count(call) != 1: raise RuntimeError('Unexpected Godot HTTP loader')
+script = script.replace(call, call.replace('fetch(file)', 'bridgeFetch34(file)'))
+runtime.write_text(hook + '\n' + script)
+(out/'index.html').write_text(template.replace('<!--RUNTIME-->','<script src="index.js"></script>'))
+for key in assets: (out/key).unlink()
+if 'zip' in sys.argv:
+ with zipfile.ZipFile("Drumir-0.34-DEV3-Web.zip","w",compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
+  for f in sorted(out.iterdir()):
+   z.write(f,f.name,compress_type=zipfile.ZIP_STORED if f.suffix=='.bin' else zipfile.ZIP_DEFLATED)

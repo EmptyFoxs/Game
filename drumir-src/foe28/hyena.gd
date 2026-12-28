@@ -93,7 +93,7 @@ static func refit28(a,level:int):
 	var item:MeshInstance3D=a._parts[0]
 	var rig:Skeleton3D=a._rig
 	var kind:String=a._loadout
-	if kind=="knight":a._detail.visible=level<2
+	if kind in ["knight","archer"]:a._detail.visible=level<2
 	if level<2:
 		if item.has_meta(&"harness28"):
 			item.mesh=item.get_meta(&"harness28")
@@ -111,7 +111,10 @@ static func refit28(a,level:int):
 		cut.resize(first.get_bind_count())
 		for i in first.get_bind_count():
 			if first.get_bind_name(i)==&"head":head=i
-			if kind=="knight" and first.get_bind_name(i) in [&"handslot.l",&"chest"]:cut[i]=1
+			if kind in ["knight","archer"] and first.get_bind_name(i) in [
+				&"handslot.l",&"handslot.r",&"chest",&"upperarm.l",&"upperarm.r",
+				&"lowerarm.l",&"lowerarm.r",&"lowerleg.l",&"lowerleg.r"]:
+				cut[i]=1
 		cut[head]=1
 		suits28[kind]=_body(item.mesh,cut)
 		for j in JOINTS28.size():
@@ -126,9 +129,9 @@ static func refit28(a,level:int):
 			rig.reset_bone_pose(child)
 	item.skin=skins28[kind]
 	item.mesh=suits28[kind]
-	pose28(a,a._state,a._stride_phase)
+	pose28(a,a._state,a._stride_phase,false)
 
-static func pose28(a,state:String,phase:float):
+static func pose28(a,state:String,phase:float,animated:=true):
 	var rig:Skeleton3D=a._rig
 	var jaw:=rig.find_bone(JOINTS28[0])
 	if jaw<0:return
@@ -141,6 +144,11 @@ static func pose28(a,state:String,phase:float):
 		# Anticipation, release and recovery use the same normalized combat
 		# clock even when the bow, axe and sword have different clip lengths.
 		snarl=smoothstep(.12,.56,a._progress)*(1.-smoothstep(.66,.93,a._progress))
+	if animated and a._kind=="knight" and state in ["idle","run","attack"]:
+		# The snout tracks the opponent over the shield. Do not alter the
+		# chest: both weapon sockets derive their reach and sweep from it.
+		var dip:=.174+.032*pace+.086*snarl
+		a._offset_rotation(a._head,Vector3(dip,.031*sin(time*1.7),-.036))
 	var gap:=.061+.018*sin(time*3.2)+.036*pace+(.52 if a._kind=="boss" else .33)*snarl+.17*flinch
 	var flatten:=.72*snarl+.38*flinch+.075*pace
 	if a._kind=="knight" and a._rebound_time34>0.:
@@ -330,8 +338,8 @@ func knight(source:Skin,kind:String,race:int,ultra:bool):
 	fur=Color("607f82") if hunt else (Color("b56a42") if leader else Color("955634"))
 	cheek=Color("d4d7bf") if hunt else (Color("deb681") if leader else Color("d7ac78"))
 	mane=Color("1b3544") if hunt else (Color("571f22") if leader else Color("332325"))
-	if kind=="knight":
-		_forge34()
+	if kind=="knight" or hunt:
+		_forge34(hunt)
 	else:
 		_face28(leader,hunt)
 		_crest28(leader,hunt)

@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV2 · Переправа
+name: Эхо Друмира · 0.34 DEV3 · Переправа
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -7,7 +7,6 @@ on:
       - '.github/checks/tts23.py'
       - '.github/checks/android34.sh'
       - '.github/checks/duel34.sh'
-      - '.github/checks/lighting/film34.gd'
       - '.github/tests/drumir/*34.gd'
       - '.github/checks/lighting/lens34.gd'
       - '.github/tests/drumir/bridge28.gd'
@@ -21,7 +20,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Android stays available for a later manual run. No APK during the
+  # mobile web iteration. No video capture in any automatic job.
   build:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -85,7 +87,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          version=0.34.0-dev2
+          version=0.34.0-dev3
           sed -i 's/^package\/signed=true/package\/signed=false/' drumir-src/export_presets.cfg
           godot --headless --path drumir-src --export-release Android "$RUNNER_TEMP/base.apk" > "$RUNNER_TEMP/android.log"
           python3 .github/checks/tts23.py "$RUNNER_TEMP/base.apk" "$RUNNER_TEMP/voice.apk" "$version"
@@ -94,13 +96,13 @@ jobs:
           export CI_PASS="$(openssl rand -hex 21)"
           echo "::add-mask::$CI_PASS"
           trap 'rm -f test.p12' EXIT
-          keytool -genkeypair -alias dev2 -keystore test.p12 -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Drumir DEV2 test only" -storepass:env CI_PASS -keypass:env CI_PASS
-          apk=Drumir-0.34-DEV2.apk
-          apksigner sign --ks test.p12 --ks-pass env:CI_PASS --ks-key-alias dev2 --out "$apk" aligned.apk
+          keytool -genkeypair -alias dev3 -keystore test.p12 -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Drumir DEV3 test only" -storepass:env CI_PASS -keypass:env CI_PASS
+          apk=Drumir-0.34-DEV3.apk
+          apksigner sign --ks test.p12 --ks-pass env:CI_PASS --ks-key-alias dev3 --out "$apk" aligned.apk
           apksigner verify --verbose --print-certs "$apk"
           zipalign -c -P 16 4 "$apk"
           aapt2 dump badging "$apk" > badging
-          grep -F "name='io.github.emptyfoxs.drumir.dev2' versionCode='43' versionName='$version'" badging
+          grep -F "name='io.github.emptyfoxs.drumir.dev3' versionCode='44' versionName='$version'" badging
           grep -E "native-code: .*arm64-v8a.*x86_64" badging
           if grep -F 'android.permission.INTERNET' badging; then exit 1; fi
           sha256sum "$apk"
@@ -108,7 +110,7 @@ jobs:
         with:
           name: Apk34
           compression-level: 0
-          path: ${{ runner.temp }}/Drumir-0.34-DEV2.apk
+          path: ${{ runner.temp }}/Drumir-0.34-DEV3.apk
           if-no-files-found: error
           retention-days: 7
       - name: Подготовить образ Android 14
@@ -136,7 +138,7 @@ jobs:
             printf 'hw.lcd.width=360\nhw.lcd.height=640\nhw.lcd.density=140\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
           emulator-options: -no-window -skin 360x640 -gpu swangle -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: bash .github/checks/duel34.sh
+          script: bash .github/checks/android34.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -160,7 +162,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: 0cc5bff24dd6b29c5e1ec4f12c4d1ea4269ccb88
+          ref: 81837816ffc02a7f6fee41857c640fc0395dd2bd
           path: previous
           sparse-checkout: drumir-src
       - name: Godot 4.8
@@ -173,7 +175,7 @@ jobs:
           unzip -q godot.zip
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: У ворот и на переправе в DEV1 и DEV2
+      - name: У ворот и на переправе в DEV2 и DEV3
         shell: bash
         run: |
           set -euo pipefail
@@ -209,7 +211,7 @@ jobs:
           path: ${{ runner.temp }}/gates33
           if-no-files-found: error
           retention-days: 7
-  film:
+  checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
@@ -233,27 +235,21 @@ jobs:
           unzip -q godot.zip
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Проверки и запись игровой сцены
+      - name: Проверки пути, моделей и боя
         shell: bash
         run: |
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
-          mkdir -p "$RUNNER_TEMP/film" "$RUNNER_TEMP/proof"
-          export FILM34="$RUNNER_TEMP/film"
-          for test in preview34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
+          mkdir -p "$RUNNER_TEMP/proof"
+          for test in preview34 pursuit34 valley34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
             log="$RUNNER_TEMP/proof/$test.log"
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
           done
-          xvfb-run -a -s '-screen 0 1280x720x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --disable-vsync --fixed-fps 15 --path drumir-src --script "$PWD/.github/checks/lighting/film34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/film.log"
-          grep -F 'FILM34 OK' "$RUNNER_TEMP/proof/film.log"
-          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/proof/film.log"; then exit 1; fi
-          test "$(find "$FILM34" -name '*.jpg' | wc -l)" = 315
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: Film34
+          name: Proof34
           path: |
-            ${{ runner.temp }}/film
             ${{ runner.temp }}/proof
           retention-days: 5

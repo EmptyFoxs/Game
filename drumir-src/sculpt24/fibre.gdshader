@@ -4,6 +4,7 @@ uniform sampler2D toolmarks33 : repeat_enable,filter_linear_mipmap;
 uniform vec3 dye : source_color = vec3(.5,.19,.24);
 uniform vec3 plate : source_color = vec3(.69,.72,.79);
 uniform bool precise = false;
+uniform int field34 = 0;
 varying vec2 surface;
 
 void vertex(){
@@ -31,6 +32,22 @@ void fragment(){
 	} else if(zone<1.5){
 		hue*=.95+.085*lines;
 		smoothness=.53+.1*lines;
+		if(field34==1){
+			float strand=sin(89.*UV.x+4.*sin(UV.y*5.));
+			hue*=1.08+.14*strand*nearby;
+			smoothness=.84;
+		}
+		if(field34>=2){
+			// Tawny guard hairs part in tapered locks above the darker roots.
+			// Filter both scales independently as the camera pulls out.
+			float lock=sin(UV.x*43.+2.8*sin(UV.y*5.4));
+			float tufts=1.-smoothstep(.024,.115,footprint.x);
+			hue*=1.02+.17*tufts*lock+.09*nearby*weave*aa;
+			hue*=mix(vec3(.71,.61,.56),vec3(1.13,1.06,.98),smoothstep(.0,.84,UV.y));
+			RIM=.23;
+			RIM_TINT=.86;
+			smoothness=.78;
+		}
 	} else if(zone<2.5 || zone>6.5){
 		if(zone>6.5) hue*=plate;
 		metal=.68;
@@ -45,6 +62,22 @@ void fragment(){
 			float recess=1.-smoothstep(.015,.083,abs(UV.y-.75));
 			hue*=1.-nearby*(nick*.39+.21*recess);
 			smoothness+=nearby*(.19*nick+.079*recess);
+			if(field34!=0){
+				// A cool sky band, brown reflection below. Follow the normal of
+				// each overlapping lamella as the fighter turns under the trees.
+				vec3 bounce=(mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL));
+				float sky=smoothstep(-.24,.41,bounce.y);
+				float horizon=1.-smoothstep(.01,.25,abs(bounce.y-.19));
+				float wear=smoothstep(.69,.94,filed)*abrasion;
+				float bevel=pow(1.-clamp(abs(dot(NORMAL,VIEW)),.0,1.),3.);
+				vec3 tint=mix(vec3(.94,.81,.72),vec3(1.06,1.15,1.22),sky);
+				hue*=tint*(.98+.17*horizon+.11*wear);
+				hue=mix(hue,vec3(.83,.85,.84),(.075*wear+.11*bevel)*smoothstep(.03,.29,hue.r+hue.g));
+				smoothness=clamp(smoothness-.075*wear+.04*(1.-sky),.32,.69);
+				metal=field34==1?.59:.54;
+				RIM=.13;
+				RIM_TINT=.67;
+			}
 		}
 	} else if(zone<3.5){
 		smoothness=.69;
@@ -55,6 +88,12 @@ void fragment(){
 		float stitch33=(1.-smoothstep(.009,.027,seam))*(1.-smoothstep(.24,.38,abs(fract(UV.x*24.)-.5)));
 		hue=mix(hue*(1.-.39*crease*nearby),vec3(.62,.35,.14),stitch33*nearby*.8);
 		smoothness-=.17*crease*nearby;
+		if(precise && field34!=0){
+			float scars=textureGrad(toolmarks33,UV.yx,ddx.yx,ddy.yx).r;
+			float edge=1.-smoothstep(.01,.096,min(UV.y,1.-UV.y));
+			hue*=.8+.27*scars-.28*edge;
+			smoothness+=.12*(1.-scars)-.1*edge;
+		}
 	} else if(zone<4.5 || zone>5.5){
 		if(zone>5.5) hue*=dye;
 		smoothness=.83;
@@ -70,5 +109,5 @@ void fragment(){
 	// Normals are authored outwards on both mirror halves.
 	METALLIC=metal;
 	ROUGHNESS=smoothness;
-	SPECULAR=.34;
+	SPECULAR=field34==1 && zone<1.5 ? .16 : .34;
 }

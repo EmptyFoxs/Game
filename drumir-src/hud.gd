@@ -218,7 +218,7 @@ func press(id:int,pos:Vector2):
 	if game.page!="" or game.hp<=0 or game.hunts14.finished():return
 	# Two neighbouring buttons can share a few pixels of generous touch padding
 	# on the largest setting. Resolve by distance to the visible rim.
-	if not game.in_city and not game.wild.sail() and (not game.locals.active or game.locals.hostile()):
+	if not ("walking34" in game and game.walking34) and not game.in_city and not game.wild.sail() and (not game.locals.active or game.locals.hostile()):
 		var chosen:=-1
 		var best:=10.
 		for i in OFFSETS.size():
@@ -286,7 +286,7 @@ func lift(id:int,cancel:=false):
 		stick_id=-20
 		stick=Vector2.ZERO
 		game.move_dir=Vector2.ZERO
-		if not cancel and game.page=="" and stick_tap_until>Time.get_ticks_msec():game.assist.tap(stick_base,true)
+		if not cancel and game.page=="" and not ("walking34" in game and game.walking34) and stick_tap_until>Time.get_ticks_msec():game.assist.tap(stick_base,true)
 		stick_tap_until=0
 	if held.has(id):
 		var skill:int=held[id]
@@ -753,7 +753,7 @@ func over_enemy(i:int)->bool:
 		if not game.camera.is_position_behind(point) and obscures(game.camera.unproject_position(point),i):return true
 	return false
 
-func controls():
+func controls(stick_only:=false):
 	if game.counter_time>0.:
 		var v:=Vector2(size.x*.5,size.y-169)
 		draw_arc(v,19.,-PI/2.,TAU*game.counter_time/2.2-PI/2.,34,BLUE,3.,true)
@@ -777,7 +777,7 @@ func controls():
 		draw_circle(knob,38,Color(GOLD,.9),false,2,true)
 		gem(knob,10,Color(IVORY,.78))
 		gem(knob,6,INK)
-	if game.in_city or game.wild.sail() or (game.locals.active and not game.locals.hostile()):return
+	if stick_only or game.in_city or game.wild.sail() or (game.locals.active and not game.locals.hostile()):return
 	for i in OFFSETS.size():
 		p=action_center(i)
 		var r:float=action_radius(i)
@@ -991,6 +991,7 @@ func _draw():
 		words("Поверни экран",size*.5+Vector2(0,49),90,IVORY,TITLE)
 		words("Для игры нужен горизонтальный режим",size*.5+Vector2(0,155),41,GOLD)
 	elif game.page=="bridge34":game.draw_bridge34(self)
+	elif game.page=="" and "walking34" in game and game.walking34:game.draw_walk34(self)
 	elif game.page=="touch16":game.touchpad.draw(self)
 	elif game.arena14.active or game.page=="arena14":game.arena14.draw(self)
 	elif game.page=="legends14":game.legends14.paint(self)

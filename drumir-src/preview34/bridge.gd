@@ -1,13 +1,18 @@
 extends "res://world.gd"
 
 # A self-contained encounter. The full campaign keeps its own main scene.
-const CROSSING_LABEL:="Переправа    ·    DEV2"
+const CROSSING_LABEL:="Переправа    ·    DEV3"
+var walking34:=false
+var guided34:=false
 var light34:=0
+var bare34:=true
 var group34:=false
+var lineup34:=0
+const LINEUPS34:=["Поединок","Трое и лучник","Трое в ближнем бою"]
 var software34:=false
 var analysis34:=false
 var view34:=0
-const ANGLE34:=["Общий план","Страж","Гнолл","Мельница","Тропа"]
+const ANGLE34:=["Общий план","Страж","Гнолл","Мельница","Тропа","Плащ","Лучник"]
 func view_title34()->String:
 	return "Берег" if view34==3 and detail_quality()<2 else ANGLE34[view34]
 
@@ -21,10 +26,11 @@ func inspect34():
 	if view34==0:
 		update_camera(1.)
 		return
-	var targets:=[Vector3.ZERO,hero.position+Vector3.UP*.97,foes[0].node.position+Vector3.UP*.95,
-		Vector3(6.41,-.64,-3.43),Vector3(-.54,.29,-7.66)]
-	var offsets:=[Vector3.ZERO,Vector3(3.98,2.34,-3.04),Vector3(4.09,2.34,2.94),
-		Vector3(4.45,4.1,5.8),Vector3(3.08,4.06,5.79)]
+	var targets:=[Vector3.ZERO,hero.position+Vector3.UP*.92,foes[0].node.position+Vector3.UP*.95,
+		Vector3(6.41,-.64,-3.43),Vector3(-.54,.29,-7.66),hero.position+Vector3.UP*1.02,
+		foes.back().node.position+Vector3.UP*.93]
+	var offsets:=[Vector3.ZERO,Vector3(3.22,1.67,-4.11),Vector3(3.02,1.72,3.84),
+		Vector3(4.45,4.1,5.8),Vector3(3.08,4.06,5.79),Vector3(2.47,2.4,4.59),Vector3(-4.32,1.94,2.34)]
 	if view34==3 and detail_quality()<2:
 		targets[3]=Vector3(4.22,.0,-5.24)
 		offsets[3]=Vector3(6.1,6.45,9.4)
@@ -54,12 +60,18 @@ func tune_rendering():
 		get_viewport().scaling_3d_scale=.72 if quality<=1 else .9
 		Engine.max_fps=30
 
+# Skip creation of a temporary hero, an NPC and the campaign editor during
+# browser startup. The preview has its own fixed roster and no save files.
+func begin_creation():
+	draft.preset()
+
 func _ready():
 	if OS.has_feature("android"):
 		var gpu:=RenderingServer.get_video_adapter_name().to_lower()
 		software34="swiftshader" in gpu or "emulator" in gpu or "llvmpipe" in gpu or OS.has_feature("x86_64")
 	seed(117)
 	save_path="user://bridge34.cfg"
+	quality=1 if software34 else 3
 	super()
 	draft.job=0
 	draft.preset()
@@ -85,26 +97,39 @@ func _first_frame34():
 	await RenderingServer.frame_post_draw
 	print("DEV34_FRAME")
 
+# Use the normal spawn pipeline, including contact shadows and combat state.
+func make_actor(kind:String,p:Vector2):
+	var actor=super(kind,p)
+	if kind=="hero":actor.set_meta(&"bare34",bare34)
+	return actor
+
+func deploy_group():
+	if stage!=1:
+		super()
+		return
+	if walking34:return
+	var first=spawn_enemy("knight",0.,-1.25)
+	first.hp=180 if group34 else 320
+	first.maximum=first.hp
+	if group34:
+		spawn_enemy("knight",-1.35,-4.75)
+		spawn_enemy("knight",1.37,-5.38)
+		if lineup34==1:spawn_enemy("archer",-.45,-7.15)
+
 func reset34():
+	walking34=false
+	guided34=false
+	destination=null
+	zoom_to=1.
+	lens=1.
 	view34=0
 	seed(117)
 	quest_taken=true
 	gift=-1
 	checkpoint=1
 	spawn_stage(1)
-	for i in range(foes.size()-1,0,-1):
-		if group34:
-			foes[i].node.position=Vector3(-1.35 if i%2 else 1.37,0,-4.-1.05*i)
-			aim(foes[i].node,Vector2.DOWN)
-			continue
-		foes[i].node.hide()
-		foes[i].node.queue_free()
-		foes.remove_at(i)
 	var f=foes[0]
-	f.hp=180 if group34 else 320
-	f.maximum=f.hp
 	hero.position=Vector3(0,0,1.25)
-	f.node.position=Vector3(0,0,-1.25)
 	face=Vector2.UP
 	aim(hero,face)
 	aim(f.node,Vector2.DOWN)
@@ -139,6 +164,9 @@ func show_parts34():
 	hud.queue_redraw()
 
 func step(dt:float):
+	if walking34:
+		step_walk34(dt)
+		return
 	super(dt)
 	elapsed34+=dt
 	if elapsed34>=3. and elapsed34-dt<3.:print("DEV34_ACTIVE ",hp," ",hero.position)
@@ -157,11 +185,35 @@ func _process(dt:float):
 	super(dt)
 	if page=="bridge34":
 		hero.pose(dt,"idle",0.)
-		foes[0].node.pose(dt,"idle",0.)
+		for f in foes:f.node.pose(dt,"idle",0.)
 		bridge28.update(minf(dt,.05))
 
 func command(cmd:String,skill_axis:=Vector2.ZERO):
 	match cmd:
+		"helm34":
+			if page!="bridge34" or detail_quality()<2:return
+			bare34=not bare34
+			hero.set_meta(&"bare34",bare34)
+			hero.refit_sculpt24()
+			print("DEV34_BARE ",bare34)
+			hud.queue_redraw()
+		"walk34":
+			if page=="bridge34":begin_walk34()
+		"pace34":
+			if not walking34:return
+			if guided34 or destination!=null:
+				guided34=false
+				destination=null
+			else:
+				guided34=true
+				if arrived34:
+					forward34=not forward34
+					arrived34=false
+		"lens34":
+			if not walking34:return
+			lens34=(lens34+1)%3
+			zoom_to=[1.,.65,1.32][lens34]
+			print("DEV34_LENS ",lens34)
 		"fight34":
 			if page!="bridge34":return
 			analysis34=false
@@ -175,7 +227,8 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			print("DEV34_FIGHT ",tries34," ",light34," ",detail_quality())
 		"look34":
 			if page!="bridge34":return
-			view34=(view34+1)%ANGLE34.size()
+			view34=(view34+1)%(ANGLE34.size() if lineup34==1 else ANGLE34.size()-1)
+			print("DEV34_VIEW ",view34)
 			analysis34=false
 			inspect34()
 			hud.queue_redraw()
@@ -183,7 +236,10 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			analysis34=not analysis34
 			hud.queue_redraw()
 		"squad34":
-			group34=not group34
+			if page!="bridge34":return
+			lineup34=(lineup34+1)%LINEUPS34.size()
+			group34=lineup34!=0
+			print("DEV34_LINEUP ",lineup34)
 			result34=""
 			reset34()
 		"layers0","layers1","layers2","layers3":
@@ -196,6 +252,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 		"sky34":
 			light34=(light34+1)%3
 			illuminate34()
+			print("DEV34_SKY ",light34)
 		"grade34":
 			quality=(quality+3)%4
 			display16.reset()
@@ -210,11 +267,13 @@ func draw_bridge34(h):
 	var w:float=h.size.x
 	var y:float=h.size.y
 	h.grad(Rect2(0,0,w,168),Color("041117ed"),Color("04111700"),true)
-	h.words("Д Р У М И Р    /    0.34   DEV2",Vector2(44,43),18,h.GOLD,h.BODY,0.)
+	h.words("Д Р У М И Р    /    0.34   DEV3",Vector2(44,43),18,h.GOLD,h.BODY,0.)
 	h.words((view_title34() if view34 else "Переправа") if result34=="" or view34!=0 else result34,Vector2(42,103),48,h.IVORY,h.TITLE,0.)
 	h.button("sky34",LIGHTS34[light34],Vector2(w-330,61),198.,false,62.)
 	h.button("grade34",DETAIL34[quality],Vector2(w-126,61),182.,false,62.)
 	h.button("more34","Закрыть" if analysis34 else "Настройки",Vector2(w-545,61),198.,false,62.)
+	if not analysis34 and detail_quality()>=2 and view34 in [1,5]:
+		h.button("helm34","Надеть шлем" if bare34 else "Снять шлем",Vector2(147,170),213.,false,75.)
 	if analysis34:
 		var x:float=w-238.
 		h.draw_rect(Rect2(x-219.,110,438,344),Color("09171bf5"))
@@ -226,8 +285,97 @@ func draw_bridge34(h):
 			h.button("layers%d"%i,title34,Vector2(x-101+(i%2)*202,270.+floori(i*.5)*69),191.,parts34[i],58.)
 		h.words("Частота кадров    %d"%Engine.get_frames_per_second(),Vector2(x-194,418),22,h.IVORY,h.BODY,0.)
 	h.grad(Rect2(0,y-185,w,185),Color("04111700"),Color("041117f6"),true)
-	h.button("look34","Ракурс  ·  "+view_title34()+"  ›",Vector2(200,y-71),326.,false,73.)
+	h.button("look34","Ракурс  ·  "+view_title34()+"  ›",Vector2(189,y-71),314.,false,78.)
+	h.button("walk34","Пройти долину",Vector2(473,y-71),218.,false,78.)
 	if view34==0 and not analysis34:
 		h.words("Перед ударом нажми щит, затем меч",Vector2(44,141),21,h.IVORY,h.BODY,0.)
-	h.button("squad34","Отряд гноллов" if group34 else "Поединок",Vector2(w-543,y-71),309.,false,73.)
+	h.button("squad34",LINEUPS34[lineup34]+"  ›",Vector2(w-538,y-71),282.,false,78.)
 	h.button("fight34","Вступить в бой" if tries34==0 else "Ещё один бой",Vector2(w-205,y-71),328.,true,79.)
+
+# The path uses the existing walkable banks, the plank deck and the camp.
+# Ordinary movement, collision and the camera remain live in both directions.
+const SOUTH34:=Vector2(-3.85,14.9)
+const NORTH34:=Vector2(.48,-19.65)
+const TRAIL34:=[SOUTH34,Vector2(.32,7.3),Vector2(.32,3.2),Vector2(.73,-.86),
+	Vector2(.48,-5.7),Vector2(-.63,-8.5),Vector2(-1.56,-13.36),NORTH34]
+var lens34:=0
+var forward34:=true
+var arrived34:=false
+var still34:=0.
+
+func begin_walk34():
+	analysis34=false
+	walking34=true
+	forward34=true
+	guided34=true
+	arrived34=false
+	still34=0.
+	lens34=0
+	camera.fov=32.
+	spawn_stage(1)
+	hero.position=floor_pos(SOUTH34)
+	face=SOUTH34.direction_to(TRAIL34[1])
+	aim(hero,face)
+	camera_target=hero.position
+	panel("")
+	illuminate34()
+	update_camera(1.)
+	print("DEV34_WALK ",hero.position)
+
+func tap(pos:Vector2):
+	if not walking34:
+		super(pos)
+		return
+	var point:=ground(pos)
+	if not in_bounds(point,body_radius(hero)):return
+	guided34=false
+	destination=point
+	ring(point,.26,Color("edd494"),.52)
+
+func step_walk34(dt:float):
+	var foot:=xz(hero.position)
+	if hud.stick_id!=-20 or not move_dir.is_zero_approx():
+		guided34=false
+		destination=null
+	if guided34:
+		# Rejoin the trail ahead of the player after a manual detour.
+		var sign_z:float=-1. if forward34 else 1.
+		destination=NORTH34 if forward34 else SOUTH34
+		for k in TRAIL34.size():
+			var node:Vector2=TRAIL34[k if forward34 else -1-k]
+			if (node.y-foot.y)*sign_z>.44:
+				destination=node
+				break
+	super.step(dt)
+	var now:=xz(hero.position)
+	if guided34 and now.distance_to(NORTH34 if forward34 else SOUTH34)<.22:
+		arrived34=true
+		guided34=false
+		destination=null
+		print("DEV34_ARRIVED ",forward34," ",now)
+	if destination!=null and now.distance_squared_to(foot)<.0000002:
+		still34+=dt
+		if still34>.56:
+			guided34=false
+			destination=null
+	else:still34=0.
+
+func draw_walk34(h):
+	var w:float=h.size.x
+	var y:float=h.size.y
+	var z:float=hero.position.z
+	var place:="Южный берег" if z>6.25 else ("Переправа" if z> -6.25 else ("Лесная тропа" if z> -12. else "Лагерь гноллов"))
+	h.grad(Rect2(0,0,w,156),Color("041117e9"),Color("04111700"),true)
+	h.words(place,Vector2(42,66),37,h.IVORY,h.TITLE,0.)
+	var course:=clampf(inverse_lerp(SOUTH34.y,NORTH34.y,z),0.,1.)
+	h.draw_line(Vector2(45,92),Vector2(343,92),h.INK,7.)
+	h.draw_line(Vector2(45,92),Vector2(45+298*course,92),h.GOLD,4.)
+	for post in [SOUTH34.y,6.25,-6.25,NORTH34.y]:
+		h.gem(Vector2(45+298*inverse_lerp(SOUTH34.y,NORTH34.y,post),92),5,h.IVORY)
+	h.gem(Vector2(45+298*course,92),8,h.GOLD)
+	h.button("sky34",LIGHTS34[light34],Vector2(w-555,61),197.,false,73.)
+	h.button("lens34",["Камера · Обычно","Камера · Близко","Камера · Далеко"][lens34],Vector2(w-322,61),232.,false,73.)
+	h.button("pause","К бою",Vector2(w-111,61),155.,false,73.)
+	h.controls(true)
+	var label:="Остановиться" if guided34 or destination!=null else ("Пойти обратно" if arrived34 else "Идти по тропе")
+	h.button("pace34",label,Vector2(w-189,y-73),313.,true,79.)

@@ -84,19 +84,25 @@ void fragment() {
 		// Compressed wool absorbs more light in the deep pleats. Use the
 		// same phase as the moving mesh. No screen-dependent fabric masks.
 		float u=uv.x*2.-1.;
-		float phase=u*13.8+1.03*uv.y+.39*sin(4.7*u+4.1*uv.y)+.31*sin(2.7*u);
+		float phase=u*10.4+.63*sin(4.3*u+2.9*uv.y)+1.68*uv.y+.91*sin(3.3*uv.y-1.2*u);
 		float pleat=.5+.5*cos(phase);
-		float occlusion=1.-.46*pleat;
+		float occlusion=1.-.39*pleat;
 		float fade=smoothstep(.55,.98,uv.y);
-		felt*=vec3(.68,.49,.63)*occlusion;
-		felt*=1.-.27*fade;
+		felt*=vec3(.39,.46,.52)*occlusion;
+		felt*=1.-.19*fade;
+		felt=mix(felt,vec3(.073,.039,.029),(.19+.27*(1.-nap))*fade);
 		// Deep crimson folds and dusty brass leaves on a worn border.
-		wire=mix(wire,vec3(.26,.151,.07),.51)*(.71+.29*occlusion);
+		wire=mix(wire,vec3(.26,.151,.07),.76)*(.64+.36*occlusion);
 		vec2 motif=vec2(fract(uv.x*17.)-.5,(.974-uv.y)*13.);
 		float leaf=abs(motif.x)+.43*abs(motif.y-.35);
 		float stitch=1.-smoothstep(.12,.19+aa*6.,leaf);
 		glitter=clamp(glitter+.45*stitch+.21*stroke(edge-.014,.01,aa),0.,1.);
-		glitter*=.93-.18*pleat;
+		// A scuffed fold-back at the hem, with individually worn stitches.
+		float seam34=stroke(uv.y-.967,.01,aa)+.43*stroke(uv.y-.925,.004,aa);
+		float chip34=1.-smoothstep(.14,.31,abs(fract(31.*uv.x)-.5));
+		glitter=clamp(glitter+seam34*(.51+.32*chip34)+.57*stitch,0.,1.);
+		glitter*=.88-.18*pleat-.16*(1.-nap);
+		felt=mix(felt,vec3(.11,.048,.03),.28*smoothstep(.86,.99,uv.y+.08*(nap-.5)));
 	}
 	ALBEDO=mix(felt,wire,glitter)*grain;
 	ROUGHNESS=mix(.92-.13*nap,.53-.093*under,glitter);
@@ -111,7 +117,7 @@ void fragment() {
 		NORMAL=normalize(NORMAL-near33*grad/max(abs(det),.0000008));
 	}
 	METALLIC=.51*glitter;
-	SPECULAR=.33;
+	SPECULAR=order==0?.18:.33;
 	if(weather28.x+weather28.z>0.) {
 		// Saturated felt goes dark, while threads of metal stay legible.
 		// Fresh rain gathers along folds and the bottom binding first.

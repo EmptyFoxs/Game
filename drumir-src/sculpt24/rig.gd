@@ -7,6 +7,7 @@ const FINISH=preload("res://sculpt24/fibre.gdshader")
 static var meshes:={}
 static var outfits:={}
 static var fabric:={}
+static var field_fabric:={}
 var expression:=preload("res://folk/expression28.gd").new()
 var detail:MeshInstance3D
 var tier:=-1
@@ -101,18 +102,34 @@ func actor(a,level:int):
 			clear()
 		return
 	var item:MeshInstance3D=a._parts[0]
-	var key:String=a._loadout+str(a._race)+"/"+str(level)
+	# Keep variation bounded and independent of actor race or spawn order.
+	var style:int=clampi(int(a.get_meta(&"style34",0)),0,2) if a._loadout=="knight" else a._race
+	var bare:bool=a._loadout=="hero" and a.get_meta(&"bare34",false)
+	var key:String=a._loadout+str(style)+"/"+str(level)+("/aren" if bare else "")
 	if key==variant:return
 	if not meshes.has(key):
 		var cutter=Foes28 if a._loadout in ["knight","archer","boss"] else Builder
 		if a._job>=0:cutter=preload("res://tailor28/trim.gd")
-		meshes[key]=cutter.new().knight(item.skin,a._loadout,a._race,level==3)
+		var pattern=cutter.new()
+		if bare:
+			pattern=preload("res://forge34/guard.gd").new()
+			pattern.bare34=true
+		meshes[key]=pattern.knight(item.skin,a._loadout,style,level==3)
 	_wear(item,level,key)
 	if not detail in a._parts:a._parts.append(detail)
 	if a._job>=0:
 		detail.material_override=detail.material_override.duplicate()
+		if a._loadout=="hero":detail.material_override.set_shader_parameter("field34",1)
 		detail.material_override.set_shader_parameter("dye",a._garb.Cloth.albedo_color)
 		detail.material_override.set_shader_parameter("plate",a._garb.Plate.albedo_color)
+	elif a._loadout in ["knight","archer"]:
+		# Shared by all three shield designs. Never tint the citizen material.
+		var field_key:int=level*10+(2 if a._loadout=="knight" else 3)
+		if not field_fabric.has(field_key):
+			var hide:ShaderMaterial=detail.material_override.duplicate()
+			hide.set_shader_parameter("field34",field_key%10)
+			field_fabric[field_key]=hide
+		detail.material_override=field_fabric[field_key]
 	elif a._loadout=="hermit":
 		detail.visibility_range_end=34. if level==3 else 28.
 		detail.visibility_range_end_margin=2.

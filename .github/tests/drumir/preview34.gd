@@ -19,13 +19,17 @@ func run():
 	check(g.page=="bridge34" and g.hero._job==0 and g.foes.size()==1 and g.foes[0].kind=="knight","duel entry")
 	check(g.CROSSING_LABEL.ends_with(str(ProjectSettings.get_setting("application/config/version")).get_slice("-",1).to_upper()),"HUD matches build")
 	var center:Vector3=g.camera.position
-	for i in range(1,6):
+	for i in range(1,7):
 		g.command("look34")
 		check(is_equal_approx(g.camera.fov,44. if i==3 else 32.),"lens for %d"%i)
-		check(g.view34==i%5 and g.page=="bridge34","rotate views")
-		check(g.camera.position.is_finite() and ((g.camera.position.distance_to(center)>.5)==(i<5)),"inspect view and restore")
+		check(g.view34==i%6 and g.page=="bridge34","rotate views")
+		check(g.camera.position.is_finite() and ((g.camera.position.distance_to(center)>.5)==(i<6)),"inspect view and restore")
 	g.command("squad34")
-	check(g.foes.size()==4,"squad")
+	check(g.foes.size()==4 and g.foes.back().kind=="archer","squad")
+	for i in 6:g.command("look34")
+	check(g.view34==6 and g.view_title34()=="Лучник","bow view")
+	g.command("squad34")
+	check(g.foes.size()==3 and g.foes.all(func(f):return f.kind=="knight"),"melee formation")
 	g.command("squad34")
 	for i in 3:
 		g.command("shadow34")

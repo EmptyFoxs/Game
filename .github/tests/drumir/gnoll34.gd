@@ -9,6 +9,56 @@ func check(ok,label):
 	if not ok:
 		failures+=1
 		printerr("FAIL ",label)
+# The three shield cuts must stay distinct when the mobile quality tier
+# changes. All share the imported rig, blade trajectory and base harness.
+func check_pack():
+	for kind in ["knight","archer"]:
+		var seen:={}
+		var shapes:={}
+		for rank in (3 if kind=="knight" else 1):
+			var a:=Actor.new()
+			root.add_child(a)
+			a.set_meta(&"style34",rank)
+			a.setup(kind)
+			var base:MeshInstance3D=a._parts[0]
+			var bulk:=base.mesh
+			var label:String=kind+str(rank)
+			var original:=a._race
+			for tier in [3,2,1,2,3]:
+				a.sculpt24.actor(a,tier)
+				check(a._detail.visible==(tier<2),label+" old outfit visibility")
+				check(original==a._race,label+" race preserved")
+				if tier<2:
+					check(base.mesh!=bulk and not is_instance_valid(a.sculpt24.detail),label+" legacy rig")
+					continue
+				var model:ArrayMesh=a.sculpt24.detail.mesh
+				var key:String=label+"/"+str(tier)
+				var tri:=model.surface_get_array_index_len(0)/3
+				check(tri<(24000 if tier==3 else 11000),key+" mobile budget")
+				check(base.mesh==bulk,key+" original harness cached")
+				if seen.has(key):
+					check(seen[key]==model,key+" detail cached")
+					continue
+				seen[key]=model
+				var geometry:=model.surface_get_arrays(0)
+				var signature:=hash(geometry[Mesh.ARRAY_VERTEX])
+				check(not shapes.has(signature),key+" distinct geometry")
+				shapes[signature]=true
+				var joints:PackedInt32Array=geometry[Mesh.ARRAY_BONES]
+				var skin:Skin=base.skin
+				var valid:=true
+				for k in geometry[Mesh.ARRAY_VERTEX].size():
+					var n:Vector3=geometry[Mesh.ARRAY_NORMAL][k]
+					var v:Vector3=geometry[Mesh.ARRAY_VERTEX][k]
+					valid=valid and n.is_finite() and absf(n.length_squared()-1.)<.002 and v.is_finite() and joints[k*4]<skin.get_bind_count()
+				check(valid,key+" finite vertices and valid binds")
+				print("PACK34 ",key," ",tri," triangles")
+			for k in 90:
+				a.pose(1./60.,"idle",0.)
+			var head:Transform3D=a._rig.get_bone_global_pose(a._head)
+			check(head.basis.z.dot(Vector3.BACK)>.7,label+" no drift at rest")
+			a.free()
+
 func go():
 	set_meta(&"sculpt24",3)
 	var a=Actor.new()
@@ -54,5 +104,6 @@ func go():
 		check(good,"normal length tier %s"%tier)
 	a.free()
 	b.free()
+	check_pack()
 	print("GNOLL34 ",tests," checks, ",failures," errors")
 	quit(int(failures>0))

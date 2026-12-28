@@ -143,6 +143,21 @@ static func approach(g,f:Dictionary,p:Vector2,hero:Vector2,reach:float,clear:boo
 		# Clockwise on an exact tie. A third attacker takes the open side.
 		bias=-signf(width) if absf(width)>.052 else (1. if allies%2 else -1.)
 		in_lane=true
+	# A cask can leave a visible gap along a rail which is narrower than
+	# a fighter. Steer round its inside edge using the body clearance,
+	# even if the thinner line for an attack is already clear.
+	if closing and f.kind=="knight" and g.stage==1 and not (g.trail.active
+			or g.wild.active or g.locals.active or g.expedition.active or g.siege.active):
+		var hit=g.elements.props.obstruction(p,hero,r,true)
+		if hit and absf(hit.item.p.y)<g.BANK and g.RAIL-absf(hit.item.p.x)<hit.item.r+2.*r:
+			var inner:Vector2=hit.item.p-Vector2(signf(hit.item.p.x)*(hit.item.r+r+.23),0.)
+			if absf(p.y-inner.y)>3.:
+				return (run+force.limit_length(.85)).limit_length()
+			if absf(p.x)>absf(inner.x)+.15:
+				inner.y-=signf(axis.y)*(hit.item.r+r+.12)
+			else:
+				inner.y+=signf(axis.y)*.68
+			return (p.direction_to(inner)+force.limit_length(.72)).limit_length()
 	if not boss and clear:
 		var cover:bool=g.elements.props.obstruction(p,hero,.065)!=null
 		if cover or (in_lane and closing):
@@ -164,9 +179,15 @@ static func order(g,f:Dictionary,p:Vector2,hero:Vector2,request:Vector2,clear:bo
 	for pool in g.elements.pools:
 		if pool.kind=="burn" and p.distance_squared_to(pool.p)<pow(pool.r+.38,2.) and _room(g,p,p+p.direction_to(pool.p)*-.78,.33):
 			return -p.direction_to(pool.p)
-	if f.hp<=f.maximum*.25 and p.distance_to(hero)<2.6:
-		var retreat:=-to_hero
-		if _room(g,p,p+retreat*.65,.35):return retreat*.72
+	# Wounded fighters may give ground only while recovering a swing. A
+	# distance-only retreat prevented them from ever entering sword range.
+	# Ease to a stop inside the 1.9 m facing radius, then rejoin the queue.
+	if f.hp<=f.maximum*.25 and f.attack>0 and f.cool>.60:
+		var gap:=p.distance_to(hero)
+		if gap<1.9:
+			var retreat:=clampf((1.8-gap)*1.9,0.,.72)
+			if retreat>.07 and _room(g,p,p-to_hero*.65,.35):return -to_hero*retreat
+			return Vector2.ZERO
 	if g.state=="block" and to_hero.dot(-g.face)>.44 and p.distance_to(hero)<2.65:
 		var arc:=_pass(g,f,p,to_hero,-1.,.35)
 		if not arc.is_zero_approx():return (arc*.78+to_hero*.31).limit_length()

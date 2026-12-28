@@ -1,28 +1,34 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Эхо Друмира · Переправа 0.34 DEV2</title>
+<title>Эхо Друмира · Переправа 0.34 DEV3</title>
 <link rel="icon" href="data:,">
 <style>
-*{box-sizing:border-box}html,body,#canvas,#intro{margin:0;width:100%;height:100%;background:#101618;color:#f6ead3;font:16px/1.5 system-ui,sans-serif;overflow:hidden}
-#canvas{display:block;touch-action:none;outline:none}
-#intro{position:absolute;inset:0;text-align:center;overflow:auto;background:radial-gradient(ellipse at 50% 20%,#2b4240,#101b20 67%,#0a1115);padding:4vh 5vw}
-main{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;margin:auto}
-header{margin-bottom:1vh;color:#dcb677;text-transform:uppercase;letter-spacing:.18em;font-size:clamp(11px,2vw,15px)}h1{font:normal clamp(38px,7vw,72px)/1.07 Georgia,serif;margin:1vh 0}p{margin:1vh 0 3vh;color:#c4d4d7;max-width:520px}
-button{color:#2c200f;background:linear-gradient(#ffdf9b,#cc9950);border:1px solid #ffe6ad;border-radius:8px;font-size:18px;font-weight:600;min-height:49px;min-width:222px;box-shadow:0 6px 26px #0005;cursor:pointer;touch-action:manipulation}
-button:disabled{opacity:.72}#msg{display:block;margin:2.6vh 0 0;color:#a8c9c9;font-size:14px;min-height:2em}
-progress{width:218px;height:7px;accent-color:#ecc885;margin-top:12px}
-@media(max-height:360px){h1{font-size:36px}header{font-size:11px}p{font-size:14px;margin-bottom:8px}#msg{margin-top:5px}}
+*{box-sizing:border-box}html,body,#canvas,#intro{margin:0;width:100%;height:100%;background:#0d1216;color:#fff2d7;overflow:hidden}
+body{font:16px/1.45 system-ui,sans-serif}#canvas{display:block;touch-action:none;outline:none}
+#intro{position:absolute;inset:0;overflow:auto;background:linear-gradient(90deg,#080e12fa 2%,#0a1014ed 24%,#0d1117a1 45%,#0d131911 68%),linear-gradient(0deg,#050c10bc,transparent 37%),#141d1f url('ford.webp') 70% 50%/cover no-repeat}
+main{min-height:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:5vh max(6vw,env(safe-area-inset-left));width:100%}
+header{color:#f6c980;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.16em;display:flex;gap:14px;align-items:center}
+header:before{content:'';width:10px;height:10px;border:1px solid #ddb270;box-shadow:inset 0 0 0 2px #171c1b,inset 0 0 0 9px #ca9458;transform:rotate(45deg)}
+h1{font:normal clamp(43px,min(8vw,16vh),114px)/1.04 Georgia,serif;margin:2vh 0;color:#fff0d3;letter-spacing:-.04em;text-shadow:0 3px 12px #05060688}
+p{margin:0 0 6vh;color:#e3ddd0;max-width:min(410px,39vw);text-shadow:0 1px 5px #020406;font-size:clamp(16px,1.5vw,21px);text-wrap:pretty}
+button{color:#2b1c0f;background:linear-gradient(#ffdfa4,#d39d57);border:1px solid #ffe6ad;font:600 clamp(17px,1.4vw,20px) Georgia,serif;min-height:52px;min-width:223px;box-shadow:inset 0 0 0 3px #d6a567,inset 0 0 0 4px #815a2e;cursor:pointer;touch-action:manipulation;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px)}
+button:active{filter:brightness(.91)}button:disabled{opacity:.84}
+#msg{display:block;margin:2.3vh 0 0;color:#d0d6cc;font-size:14px;min-height:2em;max-width:43vw}
+progress{width:222px;height:6px;accent-color:#ecc885;margin-top:12px}
+@media(max-height:420px){header{font-size:12px}p{margin-bottom:4vh;max-width:42vw}#msg{margin-top:7px}}
+@media(orientation:portrait){#intro{background:linear-gradient(0deg,#080f14 8%,#080f14ee 44%,#080f1411 74%),#0a1418 url('ford.webp') 93% 19%/auto 64% no-repeat}main{justify-content:flex-end;padding:7vh 8vw 6vh}h1{font-size:clamp(46px,13vw,84px)}p,#msg{max-width:95%}p{margin-bottom:4vh}}
 </style></head>
-<body><canvas id="canvas" tabindex="0" aria-label="Бой на мосту"></canvas>
-<section id="intro"><main><header>Эхо Друмира · 0.34 DEV2</header><h1>Переправа</h1>
-<p>Выбери ракурс, рассмотри бойцов и мельницу. В бою нажми на щит перед ударом и ответь мечом.</p>
+<body><canvas id="canvas" tabindex="0" aria-label="Переправа через реку"></canvas>
+<section id="intro"><main><header>Эхо Друмира · 0.34 DEV3</header><h1>Переправа</h1>
+<p>Отрази удар гнолла щитом и ответь мечом. Или пройди через долину без боя.</p>
 <button id="start">К переправе</button>
-<progress id="progress" value="0" max="1" hidden></progress><span id="msg">Для игры на телефоне поверни экран горизонтально.</span>
+<progress id="progress" value="0" max="1" hidden></progress><span id="msg" role="status" aria-live="polite">Поверни телефон горизонтально</span>
 </main></section>
 <!--RUNTIME-->
 <script>
 const id=s=>document.getElementById(s),start=id('start'),intro=id('intro'),msg=id('msg'),meter=id('progress'),canvas=id('canvas');
+if(innerWidth>=innerHeight)msg.textContent='Управление касанием';
 function fail(reason){
  console.error(reason);intro.hidden=false;meter.hidden=true;msg.textContent='Не удалось запустить сцену. Открой файл в Chrome с поддержкой WebGL 2 и WebAssembly.';
  start.disabled=false;start.textContent='Повторить';start.onclick=()=>location.reload();
@@ -36,14 +42,14 @@ start.onclick=async()=>{
   start.disabled=true;start.textContent='Загрузка…';meter.hidden=false;msg.textContent='Подготовка игрового мира…';
   let worldReady=false;
   function reveal(){
-   if(worldReady)return;
+   if(worldReady||!start.disabled)return;
    worldReady=true;meter.value=1;intro.hidden=true;canvas.focus();
   }
   let engine=new Engine({executable:'index',canvas,canvasResizePolicy:2,
     persistentPaths:[],focusCanvas:true,ensureCrossOriginIsolationHeaders:false,
     fileSizes:{'index.wasm':32012415,'index.pck':PACKSIZE},
     onProgress:(size,total)=>{
-      if(total<=0||worldReady)return;
+      if(total<=0||worldReady||!start.disabled||meter.value>=.82)return;
       const f=Math.min(1,size/total);meter.value=.76*f;
       msg.textContent=f<1?'Подготовка данных · '+Math.round(100*f)+'%':'Запуск движка…';
     },
@@ -61,7 +67,7 @@ start.onclick=async()=>{
   // Leave the loading panel up during shader compilation, even if the
   // WebAssembly runtime has returned before Godot draws the menu.
   if(!worldReady)setTimeout(()=>{if(!worldReady)msg.textContent='Первый запуск может занять немного времени…'},12000);
-  if(!worldReady)setTimeout(reveal,60000);
+  if(!worldReady)setTimeout(()=>{if(!worldReady&&start.disabled)fail('First frame timeout')},150000);
  } catch(e){fail(e)}
 };
 </script></body></html>
