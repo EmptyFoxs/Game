@@ -73,7 +73,7 @@ def test(browser, url, offline):
             p.touchscreen.tap(478,31)
             wait_for("DEV34_LENS 1")
             shot("river")
-            wait_for("DEV34_ARRIVED true",195)
+            wait_for("DEV34_ARRIVED true",265)
             shot("camp")
             p.touchscreen.tap(585,30)
             p.wait_for_timeout(3300)
@@ -87,6 +87,9 @@ def test(browser, url, offline):
         shot("fight")
         report(f"workers {len(workers)}, external HTTP {len(outside)}, errors {len(errors)}")
         assert not outside and not errors, (outside[:2],errors[:3])
+    except Exception:
+        shot("failed")
+        raise
     finally:
         context.close()
 

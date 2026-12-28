@@ -30,7 +30,7 @@ func inspect34():
 		Vector3(6.41,-.64,-3.43),Vector3(-.54,.29,-7.66),hero.position+Vector3.UP*1.02,
 		foes.back().node.position+Vector3.UP*.93]
 	var offsets:=[Vector3.ZERO,Vector3(3.22,1.67,-4.11),Vector3(3.02,1.72,3.84),
-		Vector3(4.45,4.1,5.8),Vector3(3.08,4.06,5.79),Vector3(2.47,2.4,4.59),Vector3(-4.32,1.94,2.34)]
+		Vector3(4.45,4.1,5.8),Vector3(3.08,4.06,5.79),Vector3(2.47,2.4,4.59),Vector3(-3.52,2.13,3.72)]
 	if view34==3 and detail_quality()<2:
 		targets[3]=Vector3(4.22,.0,-5.24)
 		offsets[3]=Vector3(6.1,6.45,9.4)
