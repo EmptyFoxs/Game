@@ -59,6 +59,9 @@ func draw(v,t,h):
 	var c:Vector2=(h.size*.5).round()
 	h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("02081285"))
 	t.journal._frame(h,Rect2(c-Vector2(516,310),Vector2(1032,620)))
+	if v.screen==v.doors.PAGE:
+		v.doors.draw(t,h,c)
+		return
 	match v.screen:
 		"archives","districts":_archives(v,t,h,c)
 		"brief","report":_brief(v,t,h,c)
@@ -110,10 +113,12 @@ func _brief(v,t,h,c:Vector2):
 	else:
 		g.wild.atlas._divider(h,c+Vector2(0,34),280.)
 		var reward:="Район пройден" if v._repeat else "Район пройден   ·   +2 серебра"
+		if v.doors.available(v,t):reward="За дверью кто-то зовёт"
 		h.words(reward,c+Vector2(0,91),26,SEA)
 		var last:bool=v._repeat or v.row==6
 		if not last:g.wild.atlas._fit(h,"Дальше   ·   "+v.plan[v.row+1].title,c+Vector2(0,145),886.,21,WHITE)
 		var label:="Ответ свидетеля" if v.conclusion()!="" else "Дальше" if not last else "Вернуться в город" if v.replay else "Завершить вылазку"
+		if v.doors.available(v,t):label="Стук за дверью"
 		h.button("voy_next",label,c+Vector2(0,228),420,true,69)
 
 func _map(v,t,h,c:Vector2):

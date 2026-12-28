@@ -1011,8 +1011,10 @@ func next_stage():
 
 func _notification(what):
 	if not is_node_ready():return
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:trail.speech.focus(false)
-	if what==NOTIFICATION_APPLICATION_FOCUS_IN:trail.speech.focus(true)
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN]:
+		var focused:bool=what==NOTIFICATION_APPLICATION_FOCUS_IN
+		trail.speech.focus(focused)
+		town.hearing.focus(self,focused)
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and page=="" and hp>0:panel("pause")
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		if menu_back():return

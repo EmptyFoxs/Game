@@ -94,8 +94,16 @@ func _say(t,action:String):
 				question="У ворот дрожала труба. И здесь тоже?"
 			_offer("ask",question)
 			_offer("trick",trick)
-			if action=="open":_memory(t)
+			if action=="open":
+				_memory(t)
+				if chapter==0 and t.g.town.data.gate33&1:_offer("lamp","Ты видел сына стража с мятым фонарём?")
 			else:_offer("open","Вернёмся к тому, что здесь случилось.")
+		"lamp":
+			_line=t.voyage.doors.NOTE
+			_topic="Ламповая"
+			_offer("ask","А кто стукнул в восьмой раз?")
+			_offer("trick",trick)
+			_offer("open","Вернёмся к завалу.")
 		"ask":
 			_line=_story.tell
 			_topic="Проверь догадку"
@@ -177,7 +185,8 @@ func draw(t,h):
 	h.words("ЦЕНА ИМЕНИ    ·    ГЛАВА %02d    ·    %s"%[chapter+1,t.Story.REGIONS[chapter/4].to_upper()],x+Vector2(0,-291),17,h.GOLD)
 	t.journal.fit(h,q.name,x+Vector2(0,-247),42,714,h.IVORY,h.TITLE)
 	var lines:=_wrap(h,_line,705.)
-	var start:=x+Vector2(-351,-151-(lines[1].size()-1)*17)
+	var center_y:=-170 if _options.size()>3 else -151
+	var start:=x+Vector2(-351,center_y-(lines[1].size()-1)*17)
 	for j in lines[1].size():
 		h.words(lines[1][j],start+Vector2(0,34*j),lines[0],h.IVORY,h.BODY,0.)
 	if clue:
@@ -193,10 +202,11 @@ func draw(t,h):
 		h.grad(Rect2(x+Vector2(-362,-59),Vector2(724,99)),Color(_tint,.12),Color(_tint,.03),true)
 		h.words(proof,x+Vector2(0,-29),27,JADE,h.TITLE)
 		h.words(hint,x+Vector2(0,9),21,SILVER)
-	var y:=92. if clue else 93.-(_options.size()-1)*69.
+	var spacing:=60. if _options.size()>3 else 69.
+	var y:=92. if clue else 93.-(_options.size()-1)*spacing
 	for id in _options:
-		h.button(id,_options[id][1],x+Vector2(0,y),716,false,57)
-		y+=69.
+		h.button(id,_options[id][1],x+Vector2(0,y),716,false,51 if _options.size()>3 else 57)
+		y+=spacing
 	var phrase:="Принять решение   ·   выбор сохранится" if clue else "Действовать сейчас   ·   без улики"
 	h.words(phrase,x+Vector2(0,158),19,h.GOLD)
 	for i in 2:

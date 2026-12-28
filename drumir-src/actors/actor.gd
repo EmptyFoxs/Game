@@ -87,6 +87,7 @@ var _foot_yaw:=PackedFloat32Array([0.,0.])
 var _stop_feet:=PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
 var _corner_force:=0.
 var _slope:=Vector2.ZERO
+var _floor_origin:=0.
 var _last_yaw:=0.
 var _wrist_l:int
 var _wrist_r:int
@@ -508,6 +509,11 @@ func _terrain(delta:float):
 		target=target.limit_length(.58)
 	_slope=_slope.lerp(target,1.-exp(-delta*25.))
 	if _slope.length_squared()<.000001:_slope=Vector2.ZERO
+	# Keep the sampled height relative to the actor's support surface.
+	# Companion roots and a raised display stand may have a vertical offset.
+	if not _slope.is_zero_approx() and ground_height.is_valid():
+		_floor_origin=ground_height.call(Vector2(global_position.x,global_position.z))
+	else:_floor_origin=global_position.y
 
 func _measure(delta:float,state:String,was_moving:bool,velocity:float):
 	# Follow the solved path, including a wall slide or a short stick release.
@@ -596,10 +602,23 @@ func _sole(roll:float,yaw:=0.)->Quaternion:
 	var up:=Vector3(-_slope.x,1.,-_slope.y).normalized()
 	return Quaternion(Vector3.UP,up)*Quaternion(Vector3.UP,yaw)*Quaternion(Vector3.RIGHT,2.374+roll)
 
-func _conform_idle(leg:PackedInt32Array,pelvis:Transform3D):
-	var ankle:=_rig.get_bone_global_pose(leg[2]).origin
-	ankle.y=.119+clampf(_slope.dot(Vector2(ankle.x,ankle.z)),-.147,.147)
-	_solve_leg(leg,pelvis,ankle,_sole(0.),maxf(_crouch,smoothstep(.003,.18,_slope.length())))
+# The smoothed plane controls balance, not the height of a boot on a
+# different triangle. Use the actual terrain under the ankle on slopes.
+func _ankle_floor(ankle:Vector3)->float:
+	var space:=_rig.global_transform
+	var mark:=space*ankle
+	var ground:float=ground_height.call(Vector2(mark.x,mark.z))
+	var offset:=(ground-_floor_origin)/space.basis.y.length()
+	return .119+clampf(offset,-.33,.43)
+
+func _conform_idle(frame:Transform3D):
+	var amount:=maxf(_crouch,smoothstep(.003,.18,_slope.length()))
+	for i in 2:
+		var ankle:=_rig.get_bone_global_pose(_legs[i][2]).origin
+		ankle.y=_ankle_floor(ankle) if ground_height.is_valid() and not _slope.is_zero_approx() else .119
+		_stop_feet[i]=ankle
+	frame=_fit_pelvis(frame,amount)
+	for i in 2:_solve_leg(_legs[i],frame,_stop_feet[i],_sole(0.),amount)
 
 func _clear_support():
 	_planted.fill(false)
@@ -644,14 +663,26 @@ func _support(i:int,want:Vector3,hip:Vector3,stance:bool,lift:float)->Vector3:
 		_heading[i]=_yaw
 		_swing_time[i]=.1
 		_under_way[i]=true
-	if stance and not _released[i]:
-		if ground_height.is_valid():
-			var ground:float=ground_height.call(Vector2(mark.x,mark.z))
-			var surface:=ground+.119*_space.basis.y.length()
-			# Catch a kerb at touchdown without extending the leg past its reach.
-			var corrected:=Vector3(mark.x,surface,mark.z)
-			if absf(surface-mark.y)<.235 and (_inverse*corrected).distance_squared_to(hip)<.866*.866:
-				mark.y=surface
+	var planting:bool=stance and not _released[i]
+	if ground_height.is_valid() and (planting or not _slope.is_zero_approx()):
+		var ground:float=ground_height.call(Vector2(mark.x,mark.z))
+		var unit:=_space.basis.y.length()
+		var rise:=(ground-_floor_origin)/unit
+		# The swinging foot reaches the next triangle before the body does.
+		# Shorten its reach on steep steps rather than forcing the knee
+		# above the hip or leaving a loaded boot hanging in the air.
+		if rise>.33 or (planting and rise<-.155 and rise>-.6):
+			var ratio:=.33/rise if rise>0. else -.155/rise
+			mark.x=lerpf(_space.origin.x,mark.x,ratio)
+			mark.z=lerpf(_space.origin.z,mark.z,ratio)
+			ground=ground_height.call(Vector2(mark.x,mark.z))
+		var surface:=_space.origin.y+ground-_floor_origin+.119*unit
+		var corrected:=Vector3(mark.x,surface,mark.z)
+		if surface>mark.y:
+			mark.y=minf(surface,_space.origin.y+.549*unit)
+		elif planting and absf(surface-mark.y)<.235 and (_inverse*corrected).distance_squared_to(hip)<.866*.866:
+			mark.y=surface
+	if planting:
 		_planted[i]=true
 		_swing_time[i]=0.
 	_anchors[i]=mark
@@ -708,6 +739,14 @@ func _plant_leg(i:int, phase: float, pelvis: Transform3D, sprint: float) -> void
 	if _state=="run" and _taking_step:
 		ankle=_support(i,ankle,hip,phase<stance,lift)
 	_solve_leg(leg,pelvis,ankle,_orientation(i,roll),_gait_weight)
+	if _gait_weight<1. and _state in ["run","idle"] and not _slope.is_zero_approx() and ground_height.is_valid():
+		# The authored idle crossfade still contributes during the first
+		# few frames of a turn. Correct only if that blend buried the foot.
+		var blended:=_rig.get_bone_global_pose(leg[2]).origin
+		var height:=_ankle_floor(blended)
+		if blended.y<height:
+			blended.y=height
+			_solve_leg(leg,pelvis,blended,_sole(0.),1.)
 
 func _solve_leg(leg:PackedInt32Array,pelvis:Transform3D,ankle:Vector3,sole:Quaternion,weight:float):
 	var hip:=pelvis*_rig.get_bone_pose_position(leg[0])
@@ -726,14 +765,27 @@ func _solve_leg(leg:PackedInt32Array,pelvis:Transform3D,ankle:Vector3,sole:Quate
 func _blend_joint(joint:int,target:Quaternion,weight:float):
 	_rig.set_bone_pose_rotation(joint,_rig.get_bone_pose_rotation(joint).slerp(target,weight))
 
-func _settle_feet():
-	var frame:=_rig.get_bone_global_pose(_hips)
-	var release:=smoothstep(.85,1.,_settle.progress)
-	var amount:=maxf(_crouch,smoothstep(.003,.18,_slope.length()))
+func _fit_pelvis(frame:Transform3D,weight:float)->Transform3D:
 	var drop:=0.
 	var reach:=_thigh+_shin-.002
 	# Match pelvis height to the more extended leg before solving either
 	# knee. A tall boss can otherwise lift its loaded boot on a slope.
+	for i in 2:
+		var leg:=_legs[i]
+		var ankle:=_stop_feet[i]
+		var span:=frame*_rig.get_bone_pose_position(leg[0])-ankle
+		drop=maxf(drop,span.y-sqrt(maxf(0.,reach*reach-span.x*span.x-span.z*span.z)))
+	if drop>0.:
+		var hips:=_rig.get_bone_pose_position(_hips)
+		hips.y-=minf(drop,.16)*weight
+		_rig.set_bone_pose_position(_hips,hips)
+		frame=_rig.get_bone_global_pose(_hips)
+	return frame
+
+func _settle_feet():
+	var frame:=_rig.get_bone_global_pose(_hips)
+	var release:=smoothstep(.85,1.,_settle.progress)
+	var amount:=maxf(_crouch,smoothstep(.003,.18,_slope.length()))
 	for i in 2:
 		var leg:=_legs[i]
 		var rest:=_rest_feet[i]
@@ -743,14 +795,13 @@ func _settle_feet():
 			var idle:=_rig.get_bone_global_pose(leg[2]).origin
 			idle.y=lerpf(idle.y,.119+clampf(_slope.dot(Vector2(idle.x,idle.z)),-.147,.147),amount)
 			ankle=ankle.lerp(idle,release)
+		if not _slope.is_zero_approx() and ground_height.is_valid():
+			var plane:=.119+_slope.dot(Vector2(ankle.x,ankle.z))
+			var contact:=smoothstep(0.,.21,_settle.progress) if _settle.support==i else _settle.phase(i)
+			var correction:=_ankle_floor(ankle)-plane
+			ankle.y+=maxf(correction,correction*contact)
 		_stop_feet[i]=ankle
-		var span:=frame*_rig.get_bone_pose_position(leg[0])-ankle
-		drop=maxf(drop,span.y-sqrt(maxf(0.,reach*reach-span.x*span.x-span.z*span.z)))
-	if drop>0.:
-		var hips:=_rig.get_bone_pose_position(_hips)
-		hips.y-=minf(drop,.16)*(1.-release)
-		_rig.set_bone_pose_position(_hips,hips)
-		frame=_rig.get_bone_global_pose(_hips)
+	frame=_fit_pelvis(frame,lerpf(1.,amount,release))
 	for i in 2:
 		var leg:=_legs[i]
 		var turn_out:=.17 if i==0 else -.17
@@ -796,8 +847,7 @@ func _ground_feet(delta: float, moving: bool) -> void:
 	if _gait_weight <= 0.0:
 		if pivoting:_pivot_feet(_rig.get_bone_global_pose(_hips))
 		elif _state=="idle" and not _seated and (_crouch>0. or not _slope.is_zero_approx()):
-			var resting:=_rig.get_bone_global_pose(_hips)
-			for leg in _legs:_conform_idle(leg,resting)
+			_conform_idle(_rig.get_bone_global_pose(_hips))
 		return
 	var sprint := smoothstep(1.16, 3.15, _stride)
 	var bob := cos(TAU * 2.0 * (_stride_phase - .16))

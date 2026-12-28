@@ -495,6 +495,7 @@ func transact(cmd:String):
 			g.life.open_shop()
 			return
 		"leave":
+			if hearing.active:hearing.close(g)
 			last_position=START
 			g.wild.enter(g.wild.START)
 			return

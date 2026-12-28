@@ -15,8 +15,10 @@ func clear():
 	_until=0.
 
 func open(g,f):
-	clear()
-	if f==null or g.state!="block" or f.dead or not is_instance_valid(f.node):return
+	# Arrows can still bounce off an ordinary late block. Only a precise
+	# parry on a vulnerable foe can create or replace a counter target.
+	if g.state!="block" or g.phase*g.length_sec>g.Tempo.PARRY_WINDOW:return
+	if f==null or f.dead or not is_instance_valid(f.node) or g.arena14.shielded(f):return
 	serial+=1
 	_target=f
 	_until=g.elapsed+WINDOW

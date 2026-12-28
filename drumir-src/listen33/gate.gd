@@ -1,6 +1,8 @@
 extends RefCounted
 ## The conversation borrows the street camera. Neither actor is moved.
 const LINES={
+	"nuts":["Сын дома. Говорит, ты узнал его по ореху.","А я думал, зря тогда оставил вмятину."],
+	"second":["Сын дома. Просит у меня второй фонарь.","Хочет отнести его гнолу, который стучал снизу."],
 	"guard":["Семеро остались под завалом. Я пересчитал их фонари.","Ты мне скажи, кто тогда стучит восьмым?"],
 	"lamp":["Видишь вмятину? Сын прятал здесь орехи.","Я сам ему починил дужку. Сегодня вынесли только фонарь."],
 	"pipe":["Видишь, как дрожит на трубе кольцо? Ухо к трубе приложи.","По рельсам восьмой удар не идёт."],
@@ -28,7 +30,7 @@ func open(g,key:String)->bool:
 	close(g)
 	if key!="guard" or not g.in_city or not g.town.npcs.has("guard"):return false
 	var t=g.trail
-	var first:bool=t.road.guard() and t.road.near() and g.watch.voice("guard").is_empty()
+	var first:bool=t.road.guard() and t.road.near()
 	var returned:bool=t.choice(0)>=0 and t.progress(0)>0 and t.name27.charter<0 and g.town.data.gate33&1 and not (g.town.data.gate33&4)
 	if not first and not returned:return false
 	_speaker=g.town.npcs.guard
@@ -51,10 +53,11 @@ func open(g,key:String)->bool:
 			_foreground.append(actor)
 			actor.hide()
 	_make_post(g)
+	var greeting:="guard"
 	if returned:
-		g.town.data.gate33|=4
-		g.save_game()
-	_speak(g,("mole" if t.choice(0)==1 else "back") if returned else "guard")
+		if t.voyage.doors.result==t.voyage.doors.FOUND:greeting="second" if t.choice(0)==1 else "nuts"
+		else:greeting="mole" if t.choice(0)==1 else "back"
+	_speak(g,greeting)
 	return true
 
 func _make_post(g):
@@ -135,12 +138,20 @@ func _speak(g,next:String):
 	tick(g,0.)
 	g.hud.queue_redraw()
 
+func focus(g,enabled:bool):
+	if not active:return
+	if not enabled:
+		_tap.stop()
+	elif g.in_city and g.page=="talk" and age<_span:_speak(g,topic)
+
 func tick(g,delta:float):
 	if not active:return
 	if not is_instance_valid(_speaker) or not g.in_city or g.page!="talk":
 		close(g)
 		return
+	if not g.trail.speech._in_focus:return
 	age+=delta
+	if age>=_span:_acknowledge(g)
 	var cam:Camera3D=g.camera
 	var focus:Vector3=_speaker.position
 	var detail:=topic in ["lamp","pipe"] and age<3.12
@@ -181,15 +192,22 @@ func tick(g,delta:float):
 				_tap.play()
 			g.hud.queue_redraw()
 	_loop.rotation.z=shake
-	_speaker.mood28=-.72 if topic=="lamp" else .45 if topic in ["back","mole"] else -.2
+	_speaker.mood28=-.72 if topic=="lamp" else .45 if topic in ["back","mole","nuts","second"] else -.2
 	_speaker.voice28=(.59+.34*sin(age*22.)+.07*sin(age*8.)) if age<_span else 0.
 	_speaker.attend(.37 if detail else -.12,true,age<_span,"")
 	_speaker._process(minf(.067,delta))
 	_speaker._add(2,.24 if detail else .035*sin(age*4.),.14 if detail else 0.)
 	if g.hero.visible:g.hero.pose(minf(.067,delta),"idle",0.)
 
+func _acknowledge(g):
+	# A cold start before the player finishes or leaves must replay the greeting.
+	if topic not in ["back","mole","nuts","second"] or g.town.data.gate33&4:return
+	g.town.data.gate33|=4
+	g.save_game()
+
 func close(g):
 	if not active:return
+	if g.page=="talk" and g.in_city:_acknowledge(g)
 	active=false
 	g.trail.speech.stop()
 	if is_instance_valid(_post):
@@ -222,6 +240,8 @@ func draw(g,h):
 	var first:bool=g.trail.road.guard()
 	h.grad(Rect2(0,0,s.x,139),Color("061016de"),Color("06101600"),true)
 	h.words("ЯСНЫЙ ГОРОД    /    ВОСТОЧНЫЕ ВОРОТА",Vector2(34,40),17,h.GOLD,h.BODY,0.)
+	var news:String=g.watch.voice("guard")
+	if news!="":g.trail.journal.fit(h,news,Vector2(318,78),17,574.,h.IVORY,h.BODY)
 	h.grad(Rect2(0,s.y-398,s.x,177),Color("06101600"),Color("061016f9"),true)
 	h.draw_rect(Rect2(0,s.y-221,s.x,221),Color("061016f9"))
 	h.words("Страж",c+Vector2(0,-224),37,h.HIGHLIGHT,h.TITLE)
@@ -243,4 +263,6 @@ func draw(g,h):
 	for i in actions.size()+1:
 		var at:=c+Vector2((i-actions.size()*.5)*step,0)
 		if i==actions.size():h.button("resume","Закрыть",at,step-16,false,70)
-		else:h.button("buy_"+actions[i][0],actions[i][1],at,step-16,i==0,70)
+		else:
+			var label:String="Старая тропа" if actions[i][0]=="accept" else actions[i][1]
+			h.button("buy_"+actions[i][0],label,at,step-16,i==0,70)

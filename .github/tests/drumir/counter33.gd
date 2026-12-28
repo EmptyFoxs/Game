@@ -94,6 +94,135 @@ func defend():
 	g.take_hit(15.,f)
 	check(g.reply33.ready(g),"opening")
 
+func basilisk(job:int):
+	# A fresh hero, the unmodified king, both wards and the reward. All
+	# damage comes from the game, only the attack and block controls are used.
+	g.command("new")
+	g.draft.job=job
+	g.draft.preset()
+	g.command("enter")
+	g.panel("legends14")
+	g.command("hunt_basilisk")
+	var hunt=g.hunts14
+	check(hunt.active and hunt.phase=="duel" and g.build.job==job,"king encounter")
+	if not hunt.active:return
+	f=hunt.beast
+	var floor_hp:=ceili(.03*f.maximum)
+	var answers:=0
+	var stone_frames:=0
+	var thawed:=false
+	var protected:=true
+	var clean:=true
+	check(f.hp==f.maximum and not hunt.won(0),"king starts whole")
+	for i in 1800:
+		if hunt.finished():break
+		if hunt.phase=="shell":
+			stone_frames+=1
+			if f.hp!=floor_hp or not f.dead or hunt.won(0) or g.reply33.remaining(g,f)>0.:
+				protected=false
+			if g.state=="idle":
+				var ward=g.nearest(1.54)
+				if ward!=null:g.action(0,hunt._hero().direction_to(hunt._point(ward)))
+		else:
+			if stone_frames>0 and not thawed:
+				thawed=true
+				check(hunt.answered==2 and f.hp==floor_hp and not f.dead and not g.reply33.ready(g),"thawed without stale reply")
+			var axis:Vector2=hunt._hero().direction_to(hunt._point(f))
+			if f.warn>0. and f.warn<.13 and g.state=="idle":
+				g.action(1,axis)
+			elif g.reply33.ready(g):
+				g.action(0,axis)
+				if g.hero_hit.get("reply_id",0)!=f.node.get_instance_id():clean=false
+				answers+=1
+			elif g.state=="idle" and f.warn<=0. and hunt._hero().distance_to(hunt._point(f))<1.53:
+				g.action(0,axis)
+		g.step(dt)
+	check(answers>0 and clean,"counter strikes target king")
+	check(stone_frames>0 and protected,"stone holds exactly three percent")
+	check(thawed and hunt.answered==2,"both wards interrupted")
+	check(hunt.finished() and hunt.won(0) and f.hp==0 and g.hp>0,"victory after shield")
+	print("KING ",job," full ",f.maximum," floor ",floor_hp," counters ",answers," wards ",hunt.answered)
+	g.command("hunt_exit")
+	check(g.in_city and not hunt.active,"leave king")
+
+func protected_archer():
+	# Arena rune is still closed, even an accurately reflected arrow must
+	# not pay a reply against the protected hunter.
+	g.paths.selected=0
+	g.town.data.xp=g.town.Growth.threshold(20)
+	g.refresh_gear()
+	g.panel("trials17")
+	g.command("trials17:go")
+	check(g.arena14.active and g.arena14.trial,"arena exam")
+	if not g.arena14.active:return
+	f=g.foes[2]
+	check(g.arena14.shielded(f),"rune shield")
+	var old:float=f.hp
+	var serial:int=g.reply33.serial
+	var axis:Vector2=g.xz(g.hero.position).direction_to(g.xz(f.node.position))
+	g.aim(f.node,-axis)
+	g.fire(f,-axis)
+	for i in 65:
+		if g.arrows.is_empty():break
+		if g.arrows[0].p.distance_to(g.xz(g.hero.position))<1.38 and g.state=="idle":g.action(1,axis)
+		tick(1)
+		g.update_arrows(dt)
+		if not g.arrows.is_empty() and g.arrows[0].reflected:break
+	check(not g.arrows.is_empty() and g.arrows[0].reflected and not g.reply33.ready(g),"shielded hunter cannot be marked")
+	for i in 50:g.update_arrows(dt)
+	check(f.hp==old and g.arrows.is_empty(),"protected hunter absorbs reflected arrow")
+	check(g.reply33.serial==serial,"no latent reply to claim once the rune opens")
+	g.command("pause")
+	g.command("vet_stop")
+	check(not g.arena14.active and not g.reply33.ready(g),"leave arena")
+	g.panel("")
+
+func reflect(job:int,late:bool)->float:
+	setup(job)
+	f.node.position.z=6.
+	f=g.foes[1]
+	f.node.position=Vector3.FORWARD*1.22
+	g.aim(f.node,Vector2.DOWN)
+	g.action(1,Vector2.UP)
+	if late:tick(12) # 200 ms into the 260 ms reflection, beyond the precise 180 ms
+	g.fire(f,Vector2.DOWN)
+	for i in 10:
+		if g.arrows.is_empty() or g.arrows[0].reflected:break
+		tick(1)
+		g.update_arrows(dt)
+	check(not g.arrows.is_empty() and g.arrows[0].reflected,"arrow reflected")
+	check(g.reply33.ready(g)!=late,"mark limited to precise parry")
+	for i in 15:g.update_arrows(dt)
+	check(f.hp<500 and g.mana==24. and g.tempo.stamina==83. and g.reply33.ready(g)!=late,"no award on reflected hit")
+	var old:float=f.hp
+	if late:tick(20) # let the ordinary guard end before the control attack
+	g.action(0,Vector2.UP)
+	tick(48)
+	check(f.hp<old,"follow-up hit")
+	check(g.tempo.stamina==(97. if job==0 and not late else 83.),"reflection stamina")
+	check(g.mana==(16. if job==1 and late else 24.),"reflection mana")
+	return old-f.hp
+
+func replace_and_expire(job:int):
+	setup(job)
+	defend()
+	var second:Dictionary=g.foes[2]
+	second.node.position=Vector3(.34,0,-1.)
+	g.hud.trigger(7,0)
+	tick(4)
+	g.take_hit(15.,second)
+	g.hud.lift(7)
+	check(g.state=="block" and g.reply33.remaining(g,f)==0.,"first touch cannot spend the replacement")
+	check(g.reply33.remaining(g,second)>.99,"second parry restarts window")
+	var opened:float=g.elapsed
+	tick(44)
+	check(g.reply33.remaining(g,second)>0. and g.reply33.remaining(g,f)==0.,"only second mark survives at 733 ms")
+	g.elapsed=opened+.75
+	check(not g.reply33.ready(g),"second mark expires at 750 ms")
+	g.action(0,Vector2.UP)
+	tick(40)
+	check(not g.hero_hit.has("reply_id") and g.tempo.stamina==83. and g.mana==(16. if job==1 else 24.),"expired reply has no bonus")
+
 func run():
 	root.size=Vector2i(1280,720)
 	g=load("res://world.tscn").instantiate()
@@ -220,6 +349,18 @@ func run():
 	g.action(1,Vector2.UP)
 	g.take_hit(15.,f)
 	check(f.dead and not g.reply33.ready(g),"dead target")
+	for job in 3:
+		replace_and_expire(job)
+		var normal:float=reflect(job,true)
+		var precision:float=reflect(job,false)
+		check(absf(precision-normal*(1.2 if job==2 else 1.))<1.1,"reflection damage")
+		await process_frame
+	for job in 3:
+		basilisk(job)
+		protected_archer()
+		await process_frame
+	for i in 3:DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profiles.path(i)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profiles.base+".profiles"))
 	g.queue_free()
 	await process_frame
 	print("COUNTER33 ",checks," checks, ",failures," failures")

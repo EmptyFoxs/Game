@@ -15,6 +15,7 @@ static func state(t)->Array:
 		t.choice(6) if n>=7 else -1,
 		t.living.drainage if n>=7 else 0,
 		t.living.ending(t) if n>=12 else -1,
+		n>=1 and t.voyage.doors.result==t.voyage.doors.FOUND,
 	]
 
 func install(city,changes:Array):
@@ -25,6 +26,12 @@ func install(city,changes:Array):
 		_lights(Vector2(17.41,-3.49),Vector2(17.33,3.54),7,changes[0]==1)
 		_place(city,"ShiftLights",Vector2.ZERO)
 		notes.append([Vector2(16,0),"Семь огней мастера у ворот." if changes[0]==0 else "Мел вплёл в гирлянду синие ленты Миры."])
+	if changes.size()>7 and changes[7]:
+		# A separate low light on the existing post leaves the seven miners' lights intact.
+		_lamp_hook(0.)
+		if changes[0]==1:_lamp_hook(PI)
+		_place(city,"EighthLight",Vector2(17.41,-3.49))
+		notes.append([Vector2(17.41,-3.49),"Фонарь с вмятиной. Рядом второй, для гнола." if changes[0]==1 else "На дужке фонаря осталась ореховая скорлупа."])
 	if changes[1]>=0:
 		_cart(changes[1],changes[3])
 		_place(city,"SeizedWagon",Vector2(11.2,2.91),Rect2(-1.35,-.68,3.72,1.52))
@@ -98,6 +105,16 @@ func _lights(a:Vector2,b:Vector2,count:int,blue:bool):
 			for s in S:
 				face([Vector3.ZERO,Vector3(.08*s,0,0),Vector3(.16*s,-.222,.07),Vector3(.065*s,-.15,.06)],BLUE,CLOTH)
 		frame=old
+
+func _lamp_hook(angle:float):
+	var old:=start(Vector3.ZERO,angle)
+	rod(Vector3(0,2.4,0),Vector3(.57,2.4,0),.035,BRASS,METAL,8)
+	rod(Vector3(0,2.09,0),Vector3(.34,2.4,0),.022,IRON,METAL,6)
+	rod(Vector3(.5,2.4,0),Vector3(.5,2.22,0),.019,BRONZE,METAL,6)
+	_hoop(Vector3(.5,2.13,0),.107,.018,.02,BRASS)
+	_light(.5,1.731,0)
+	rod(Vector3(.55,1.77,0),Vector3(.67,1.45,.09),.038,BLUE,CLOTH,5)
+	frame=old
 
 func _cart(choice:int,trial:int):
 	_wagon()

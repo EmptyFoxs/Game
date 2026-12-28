@@ -22,7 +22,23 @@ func inspect(t):
 			verify(stream and not stream.loop and stream.get_length()>1.5 and stream.get_length()<19.,file)
 			verify(reader.recording(line+"!","voice").is_empty(),"changed text")
 			verify(reader.recording(line,role+"?").is_empty(),"wrong speaker")
-	verify(seen.size()==68,"voice count")
+	verify(seen.size()==106,"voice count")
+	var v=t.voyage
+	for cue in v.doors.LINES.values():clip(cue[0],cue[1])
+	clip("Мастер",v.doors.NOTE)
+	var testimony:Dictionary=t.voices.Text.SCENES[0]
+	for key in ["open","tell","no","yes","trick"]:clip(testimony.speaker,testimony[key])
+	clip(testimony.speaker,testimony.aside[1])
+	for choice in 2:
+		var plan:Array=v.Scenes.plan(t,0,choice)
+		for district in plan:
+			clip(district.speaker,district.line)
+			clip(district.speaker,district.answer)
+			for i in district.actions.size():
+				if district.actions[i]=="question":clip(district.speaker,v.board.Questions.clue(district.names[i],0)[0])
+		var w0:Array=v.Crossing.STORIES[0]
+		clip(w0[0],w0[1])
+		clip(w0[0],w0[2+choice][2])
 	for id in Lens.LINES:clip("guard"," ".join(Lens.LINES[id]))
 	clip("guard"," ".join(t.journal.introduction(t)))
 	var town=g.town
@@ -158,6 +174,13 @@ func run():
 		g.town.data.gate33=3
 		await walk_to_guard()
 		verify(scene.active and scene.topic==("back" if choice==0 else "mole"),"return dialogue")
+		verify(g.town.data.gate33==3,"opening is not acknowledgement")
+		g._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		var paused:float=scene.age
+		scene.tick(g,30.)
+		verify(scene.age==paused and g.town.data.gate33==3,"background acknowledgement")
+		g._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+		verify(scene.age==0. and g.town.data.gate33==3,"restart unfinished line")
 		await visible_buttons()
 		await press("resume")
 		await walk_to_guard()

@@ -6,6 +6,7 @@ extends RefCounted
 const RADIUS:=.362
 const GAP:=.78
 const STOP:=2.65
+const YIELD_ACCEL:=10.
 const TURN:=4.2
 const STEER:=[.45,-.45,.92,-.92,1.36,-1.36,1.74,-1.74]
 var crowd:=[]
@@ -233,7 +234,10 @@ func _drive(w:Dictionary,hero:Vector2,target:String,dt:float):
 	var max_turn:=TURN*(1.12 if w.pace>1.3 else 1.)
 	var speed_goal:=0.
 	if moving_away:
-		speed_goal=minf(1.42,sqrt(2.*STOP*((.91 if threat!=hero else .80)-gap)))
+		# A passer-by crossing at a run leaves less than half a second
+		# for a lateral step. Brake using the same rate as the sidestep.
+		if threat!=hero:speed_goal=minf(1.85,sqrt(2.*YIELD_ACCEL*(.91-gap)))
+		else:speed_goal=minf(1.42,sqrt(2.*STOP*(.80-gap)))
 	elif not waiting:
 		var corner:=0.
 		if length<1.1 and w.detour.is_empty() and not goal in w.stops:
@@ -243,7 +247,7 @@ func _drive(w:Dictionary,hero:Vector2,target:String,dt:float):
 		speed_goal*=(1.-yielding)*(1.-smoothstep(.48,1.7,turning))
 	var accelerating:bool=speed_goal>w.speed
 	var rate:float=1.42+.3*w.pace if accelerating else STOP
-	if threat!=hero and (moving_away or stand_clear):rate=4.2
+	if threat!=hero and (moving_away or stand_clear):rate=YIELD_ACCEL
 	var old_speed:float=w.speed
 	w.speed=move_toward(old_speed,speed_goal,dt*rate)
 	var ramp:=minf(dt,absf(speed_goal-old_speed)/rate)

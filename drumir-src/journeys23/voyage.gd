@@ -20,6 +20,7 @@ const LABEL={
 	"forge":"Ковать","bridge":"Проложить путь",
 }
 const SALT=Color("a8efe3")
+var doors=preload("res://listen33/doors.gd").new()
 var classic:=false
 var active:=false
 var replay:=false
@@ -65,6 +66,7 @@ func _init():fresh()
 
 func fresh():
 	clear()
+	doors.result=0
 	classic=false
 	cursor.resize(SIZE)
 	methods.resize(SIZE)
@@ -83,6 +85,7 @@ func _int(cfg:ConfigFile,name:String,maximum:int)->int:
 
 func read_save(cfg:ConfigFile):
 	fresh()
+	doors.read_save(cfg)
 	for i in SIZE:
 		promises[i]=_int(cfg,"crossing23_"+str(i),4)
 		cursor[i]=_int(cfg,"voyage23_"+str(i),LIMIT)
@@ -93,6 +96,7 @@ func read_save(cfg:ConfigFile):
 		reports[i]=(_int(cfg,"report23_"+str(i),(1<<count)-1) | ((1<<required)-1))
 
 func write(cfg:ConfigFile):
+	doors.write(cfg)
 	for i in SIZE:
 		cfg.set_value("chronicle","voyage23_"+str(i),cursor[i])
 		cfg.set_value("chronicle","tactics23_"+str(i),methods[i])
@@ -171,7 +175,8 @@ func _launch(t,i:int,optional:bool,district:=0):
 	g.camera_target=g.hero.position
 	g.panel("")
 	g.update_camera(1.)
-	if awaiting_report:_speak(t,true)
+	if awaiting_report and doors.result and doors.available(self,t):doors.show(self,t)
+	elif awaiting_report:_speak(t,true)
 	elif crossing:_crossing(t)
 	else:_prepare(t)
 	land.focus(here)
@@ -570,13 +575,15 @@ func back(t):
 	if not active:
 		if screen=="districts":screen="archives"
 		else:t.g.panel(_origin)
-	elif screen=="crossing":return
+	elif screen in ["crossing",doors.PAGE]:return
 	elif screen in ["report","letter"]:_close_report(t)
 	else:t.g.panel("")
 	t.g.hud.queue_redraw()
 
 func _close_report(t):
-	if screen=="report" and conclusion()!="":
+	if screen=="report" and doors.available(self,t):
+		doors.show(self,t)
+	elif screen=="report" and conclusion()!="":
 		_panel(t,"letter")
 		t.speech.say(t,conclusion(),witness()[0])
 	else:_report(t)
@@ -609,6 +616,9 @@ func command(t,cmd:String)->bool:
 			"voy_map":_panel(t,"map")
 		return true
 	if g.page!=PAGE:return true
+	if screen==doors.PAGE:
+		doors.command(self,t,cmd)
+		return true
 	if cmd=="voy_back":
 		back(t)
 		return true

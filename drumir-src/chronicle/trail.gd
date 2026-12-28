@@ -340,6 +340,14 @@ func command(cmd:String)->bool:
 				memory_page=clampi(memory_page+(-1 if cmd=="trail_older" else 1),0,maxi(0,decisions.size()-1)/4)
 		"trail_epilogue":
 			if g.page=="trail_memories" and verdict>=0:g.panel("trail_epilogue")
+		"trail_father33":
+			if g.page=="trail_map" and can_visit_father():
+				g.panel("")
+				if g.in_city:g.town.visit("guard")
+				elif g.wild.active:
+					g.wild.navigate(g.wild.center(0),true)
+					g.wild.auto_interact="v0_3"
+					g.note("Идём в Ясный город. У ворот открой кампанию и выбери «К стражу».",4.)
 		"trail_return27":
 			if g.page=="trail_epilogue" and name27.charter>=0:
 				if g.wild.active:
@@ -410,6 +418,8 @@ func command(cmd:String)->bool:
 				if index>=limit():
 					g.sound.play("win")
 					g.panel("trail_final")
+				elif index==1 and can_visit_father():
+					g.note("Страж ждёт вестей о сыне. Журнал → Кампания → К воротам пешком.",5.)
 				elif route==0 and index in road.UNLOCK:
 					g.note("Открыта новая история   ·   Кампания → Другая весть",4.)
 				else:g.note("Следующая весть   ·   "+road.goal(),4.)
@@ -422,6 +432,9 @@ func command(cmd:String)->bool:
 				if guided:g.destination=next_goal()
 				else:g.destination=null
 	return true
+
+func can_visit_father()->bool:
+	return progress(0)>0 and choice(0)>=0 and name27.charter<0 and g.town.data.gate33&1 and not (g.town.data.gate33&4) and not active and not resume_trail and (g.in_city or g.wild.active) and parent_page!="title"
 
 func xp_reward()->int:
 	return 47 if index%4==3 else 24

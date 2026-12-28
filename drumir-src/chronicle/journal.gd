@@ -95,7 +95,9 @@ func _route(h, rect: Rect2):
 		if i>=active:h.gem(dot,5,h.INK)
 		h.words(labels[i],dot+Vector2(29,-11),25,color,h.TITLE,0.)
 		h.words(details[i],dot+Vector2(29,16),16,color,h.BODY,0.)
-	if t.road.next_route()!=t.route and not t.resume_trail:
+	if t.index==1 and t.can_visit_father() and t.road.next_route()==t.route:
+		h.button("trail_father33","К стражу" if g.in_city else "К воротам пешком",c+Vector2(0,152),width,false,53)
+	elif t.road.next_route()!=t.route and not t.resume_trail:
 		h.button("trail_routes","Другая весть",c+Vector2(0,152),width,false,53)
 	else:h.words("В пути   ·   "+_clock(),c+Vector2(0,151),18,DIM)
 	h.button("talents","Умения",c+Vector2(-width*.25-3,213),width*.5-6,false,53)
@@ -251,6 +253,8 @@ func _conclusion(h, c: Vector2, complete: bool):
 		h.button("trail_memories","Решения",c+Vector2(103,213),199,false,68)
 		h.button("trail_back","Назад",c+Vector2(321,213),211,true,68)
 	else:
+		if t.index==0 and g.town.data.gate33&1:
+			fit(h,"Отец у Восточных ворот ждёт вестей о сыне.",c+Vector2(0,159),19,820.,TEAL,h.BODY)
 		h.button("trail_claim","Совет города" if t.index==35 else "Забрать и выйти",c+Vector2(0,213),384,true,68)
 
 # Reserve full-width lines for the scene. The two routes have equal visual

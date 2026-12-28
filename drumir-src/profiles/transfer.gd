@@ -132,6 +132,7 @@ func _valid_fields(fields:Dictionary)->bool:
 		for key in data:
 			if not key is String or key.length()>80 or not key.is_valid_identifier():return false
 			var x=data[key]
+			if section=="chronicle" and key=="lamp33" and (not x is int or x<0 or x>2):return false
 			if section=="talents" and key in ["n00","n01","n10","n11","n20","n21","n30","n31"]:
 				if not x is String or x!=Hero.new().clean_name(x):return false
 				continue
