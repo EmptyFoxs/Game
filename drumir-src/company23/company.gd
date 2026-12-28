@@ -12,6 +12,7 @@ var party:=[]
 # State 6 closes the story. An old save starts with every offer intact.
 var requests:=[0,0,0,0,0]
 var delay:=[0.,0.,0.,0.,0.]
+var embers=preload("embers30.gd").new()
 var march:=March.new()
 var camp=preload("camp.gd").new()
 var selected:=0
@@ -39,8 +40,15 @@ func clear():
 	delay.fill(0.)
 	signal_step=-1
 
+func detach(i:int):
+	party.erase(i)
+	march.dismiss(i)
+	replies.erase(i)
+	if party.is_empty():march.clear()
+
 func fresh():
 	clear()
+	embers.fresh()
 	camp.start()
 	party.clear()
 	requests.fill(0)
@@ -49,6 +57,7 @@ func fresh():
 	previous="trail_map"
 
 func write(cfg:ConfigFile):
+	embers.write(cfg)
 	for j in 2:cfg.set_value("chronicle","companion_"+str(j),party[j] if j<party.size() else -1)
 	for i in requests.size():cfg.set_value("chronicle","favour_"+str(i),requests[i])
 
@@ -58,14 +67,17 @@ func read_save(cfg:ConfigFile):
 	var first=cfg.get_value("chronicle","answer_0",-1)
 	if not stage is int or stage<0 or stage>36:stage=0
 	if not first is int or first not in [0,1]:first=-1
+	var known:=[false,false,false,false,false]
 	for i in requests.size():
 		var met=cfg.get_value("chronicle","answer_"+str(ENTRY[i]),-1)
 		if not _known(i,stage,first,met is int and met in [0,1]):continue
+		known[i]=true
 		var value=cfg.get_value("chronicle","favour_"+str(i),0)
 		if value is int and value>=0 and value<=6:requests[i]=value
+	embers.read_save(cfg,known[1] and known[2])
 	for j in 2:
 		var i=cfg.get_value("chronicle","companion_"+str(j),-1)
-		if not i is int or i<0 or i>=ENTRY.size() or i in party:continue
+		if not i is int or i<0 or i>=ENTRY.size() or i in party or i==embers.absent:continue
 		var met=cfg.get_value("chronicle","answer_"+str(ENTRY[i]),-1)
 		if _known(i,stage,first,met is int and met in [0,1]):party.append(i)
 
@@ -92,7 +104,7 @@ func _seconds(t,i:int)->float:
 
 func _speak(t):
 	t.speech.stop()
-	if not unlocked(t,selected):return
+	if not unlocked(t,selected) or selected==embers.absent:return
 	if selected==1 and t.choice(5)<0:return # The shard has not returned his voice yet.
 	var state:int=requests[selected]
 	var task:Array=V.REQUESTS[selected][mini(1,state/3)]
@@ -131,7 +143,7 @@ func command(t,cmd:String)->bool:
 			_speak(t)
 			g.hud.queue_redraw()
 			return true
-	if not unlocked(t,selected):return true
+	if not unlocked(t,selected) or selected==embers.absent:return true
 	# Bind buttons to both the person and the displayed state. A late tap
 	# cannot dismiss the next recruit or sign a second promise.
 	var state:int=requests[selected]
@@ -154,10 +166,7 @@ func command(t,cmd:String)->bool:
 			party.append(selected)
 			g.save_game()
 	elif cmd=="company23_drop"+str(selected) and has(selected):
-		party.erase(selected)
-		march.dismiss(selected)
-		replies.erase(selected)
-		if party.is_empty():march.clear()
+		detach(selected)
 		g.save_game()
 	elif cmd=="company23_talk%d_%d"%[selected,state] and state in [0,2,3,5]:
 		# A reply belongs to this particular exchange, once play resumes.
@@ -340,7 +349,8 @@ func draw(t,h):
 		if not has(i):h.gem(pos+Vector2(-147,0),7.,h.INK)
 		h.words(name_of(i),pos+Vector2(-122,-12),25,h.IVORY if open else col,h.TITLE,0.)
 		var label:String="В отряде" if has(i) else ("В лагере" if open else "Ещё не встречен")
-		if requests[i] in [2,5]:label="Ждёт ответа"
+		if i==embers.absent:label="Вышел один"
+		elif requests[i] in [2,5]:label="Ждёт ответа"
 		elif requests[i] in [1,4]:label+="   ·   Есть просьба"
 		h.words(label,pos+Vector2(-122,15),16,col,h.BODY,0.)
 	h.button("company23_back","Назад",l+Vector2(0,318),260,false,56.)
@@ -354,6 +364,11 @@ func draw(t,h):
 		h.words("Знакомство",r+Vector2(0,-30),32,h.HIGHLIGHT,h.TITLE)
 		_fit(t,h,"Глава %d   ·   «%s»"%[chapter+1,t.Story.JOURNEYS[chapter].name],r+Vector2(0,22),22,h.IVORY)
 		if chapter==0:_fit(t,h,"Первым к тебе присоединится тот, кому поможешь у завала.",r+Vector2(0,74),19,accent)
+		return
+	if i==embers.absent:
+		_fit(t,h,"Ушёл один",r+Vector2(0,-30),32,h.HIGHLIGHT)
+		_fit(t,h,"На запад от Ясного города. Разбей лагерь "+embers.marker()+".",r+Vector2(0,24),19,h.IVORY)
+		_fit(t,h,"У костра выбери «Поиски».",r+Vector2(0,75),21,accent)
 		return
 	if camp.task>=0:
 		camp.draw(t,h,r,accent)

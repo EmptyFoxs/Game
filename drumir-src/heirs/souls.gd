@@ -18,6 +18,7 @@ const EXPLAIN=["+1,5% здоровья","ещё +30% к удару","+4 маны
 const SECTION="souls17"
 var g
 var ui=UI.new()
+var memory=preload("res://heirs/memory30.gd").new()
 var dust:=0
 var dry:=0
 var levels:=[0,0,0]
@@ -33,6 +34,7 @@ var sites:={}
 func setup(world):g=world
 
 func fresh():
+	memory.fresh()
 	sites.clear()
 	dust=0
 	dry=0
@@ -46,6 +48,7 @@ func fresh():
 	note=""
 
 func write(cfg):
+	memory.write(cfg,SECTION)
 	cfg.set_value(SECTION,"dust",dust)
 	cfg.set_value(SECTION,"dry",dry)
 	cfg.set_value(SECTION,"levels",levels.duplicate())
@@ -82,6 +85,7 @@ func read_save(cfg):
 			if hit is Array and hit.size()>i:pulses[i]=_number(hit[i],2)
 	picked=_number(cfg.get_value(SECTION,"picked",6),6)
 	view=_number(cfg.get_value(SECTION,"view",0),2)
+	memory.read_save(cfg,self)
 
 func family(role:String)->int:
 	match role:
@@ -108,6 +112,7 @@ func fallen(f:Dictionary):
 	var amount:=0
 	if levels[k]>0:amount=1+floori(mini(n,levels[k])/40.)+int(boss)
 	if upgrade:
+		if levels[k]==0:memory.capture(k,role)
 		levels[k]=n
 		sources[k]=role
 		if levels.count(0)==2 and g.tracker.pin!=g.tracker.Pin.SOULS17:view=k
@@ -128,6 +133,7 @@ func _select(i:int):
 				break
 
 func open():
+	memory.opened=false
 	note=""
 	if g.page=="tracker":return
 	var m=g.retinue
@@ -243,6 +249,10 @@ func _cut():
 func act(action:String):
 	if g.page!="souls17" or not g.has_save or g.hp<=0.:return
 	note=""
+	if memory.opened or action=="souls17:memory":
+		memory.act(self,action)
+		g.hud.queue_redraw()
+		return
 	match action:
 		"souls17:prev":_select(posmod(picked-1,7))
 		"souls17:next":_select(posmod(picked+1,7))
@@ -274,6 +284,7 @@ func resonate(i:int,f:Dictionary,n:float)->float:
 	if pulses[i]!=0:return value
 	var q:Vector2=g.xz(f.node.position)
 	g.ring(q,1.22,TINT[k],.54)
+	value+=memory.pulse(g,k,tier,n,q)
 	match k:
 		0:value+=n*(.15+.2*tier)
 		2:

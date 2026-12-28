@@ -2137,7 +2137,9 @@ func _physics_process(dt:float):
 
 func _process(delta:float):
 	trail.speech.tick()
-	# Only the moving water and the lid animate while the puzzle pauses the world.
+	# Animate just the cast or the open puzzle while the world is paused.
+	if page==wild.wander.PAGE and wild.wander.scene==3 and trail.company.embers.beat>=0:
+		trail.company.embers.animate(minf(delta,.08))
 	if page==wild.wander.PAGE and wild.wander.scene in [6,7]:
 		wild.wander.grotto.update(wild,minf(delta,.08))
 	if page==wild.wander.PAGE and wild.wander.scene>=wild.wander.pier.DOCK:

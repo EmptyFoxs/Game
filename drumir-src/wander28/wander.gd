@@ -52,6 +52,7 @@ func fresh():
 	clear()
 
 func clear():
+	if scene==3:g.trail.company.embers.close(self)
 	if scene in [9,10,11,12]:village.close(self)
 	if scene>=pier.DOCK and w.active:w.places.set_focus(w.pos())
 	if scene==8 and grotto.channel_at(self)!=null:
@@ -305,6 +306,10 @@ func leave():
 	w.refresh()
 
 func back():
+	if scene==3 and g.trail.company.embers.beat>=0:
+		g.trail.company.embers.close(self)
+		g.hud.queue_redraw()
+		return
 	if scene in [4,5]:
 		g.camera.transform=_before
 		clear()
@@ -352,6 +357,7 @@ func command(cmd:String)->bool:
 		arrive(4)
 		return true
 	if g.page!=PAGE:return true
+	if scene==3 and g.trail.company.embers.command(self,cmd):return true
 	if cmd=="wander28_back":back();return true
 	if scene>=pier.DOCK:
 		pier.command(self,cmd)
@@ -400,7 +406,7 @@ func command(cmd:String)->bool:
 				else:
 					var speaker:String=g.trail.company.name_of(companion)
 					note=speaker+"  ·  "+TALK[companion]
-					g.trail.speech.say(g.trail,TALK[companion],speaker)
+					if companion!=1:g.trail.speech.say(g.trail,TALK[companion],speaker)
 					companion=party[(party.find(companion)+1)%party.size()]
 	elif scene==1 and result==1 and cmd=="wander28_rest":
 		if w.pos().distance_to(POINTS[1])>w.DIST:return true
@@ -433,6 +439,9 @@ func draw(h):
 		h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("06121bd2"))
 		c=mid
 	a._badge(h,Rect2(c-Vector2(276,318),Vector2(552,636)),Color("08151ef5"))
+	if scene==3 and g.trail.company.embers.beat>=0:
+		g.trail.company.embers.draw(self,h,c)
+		return
 	if scene>=pier.DOCK:
 		pier.draw(self,h,c)
 		return
@@ -476,7 +485,12 @@ func draw(h):
 		3:
 			text=hint()
 			var who:String=g.trail.company.name_of(companion) if companion>=0 else "Записи"
-			h.button("wander28_talk",who,c+Vector2(0,-10),450,false,63)
+			var company=g.trail.company
+			if company.embers.can_open(company):
+				h.button("wander28_talk",who,c+Vector2(-116,-10),215,false,63)
+				h.button("wander28_debate",company.embers.title(),c+Vector2(116,-10),215,true,63)
+			else:
+				h.button("wander28_talk",who,c+Vector2(0,-10),450,false,63)
 			h.button("wander28_meal","Каша  ·  1 древесина",c+Vector2(0,66),450,false,63)
 			h.button("wander28_wait","До рассвета" if g.watch.night() else "До сумерек",c+Vector2(0,142),450,true,63)
 		4:

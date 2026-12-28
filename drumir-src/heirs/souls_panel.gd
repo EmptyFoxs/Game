@@ -77,6 +77,39 @@ func _cards(s,h,o:Vector2):
 		_fit(h,tag,p+Vector2(154,82),149,21,c)
 		h.zones["souls17:"+str(k)]=box
 
+func _memory(s,h,o:Vector2,k:int,c:Color):
+	var m=s.memory
+	var mode:int=m.calls[k]
+	_fit(h,"Память камня",o+Vector2(0,32),670,51,TEXT,true,0.)
+	h.button("souls17:close_memory","К огранке",o+Vector2(1052,32),276,false,64)
+	_box(h,Rect2(o+Vector2(0,91),Vector2(1192,224)),DARK.lerp(c,.07),c.darkened(.37))
+	var center:=o+Vector2(112,203)
+	for radius in [84.,74.]:
+		h.draw_arc(center,radius,.18,TAU-.18,72,Color(c,.52),1.7,true)
+	_crystal(h,center,k,c,57.)
+	var title:String="Первая душа" if m.origin[k]>0 else "Последний известный след"
+	_fit(h,"%s   ·   %s   ·   %s"%[s.FACETS[k],title,m.species(s,k)],o+Vector2(225,136),930,31,c,true,0.)
+	var words:=("«"+str(m.scene(k))+"»").split(" ")
+	var line:=""
+	var y:=199
+	for part in words:
+		if h.BODY.get_string_size(line+" "+part,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x>921:
+			h.words(line,o+Vector2(225,y),26,TEXT,h.BODY,0.)
+			y+=40
+			line=""
+		line+=(" " if line!="" else "")+part
+	h.words(line,o+Vector2(225,y),26,TEXT,h.BODY,0.)
+	_fit(h,"Как ты обратишься к душе?",o+Vector2(0,361),541,32,TEXT,true,0.)
+	_fit(h,"Каждое третье попадание спутника с этим камнем",o+Vector2(1192,361),632,21,MUTED,false,1.)
+	var effects:=["Обычный отклик камня","Лечение 0,5% за грань","+8% урона за грань"]
+	for j in 3:
+		var spot:=o+Vector2(192+404*j,447)
+		h.button(m.key(k,j),m.CALLS[j],spot,376,mode==j,84)
+		_fit(h,effects[j],spot+Vector2(0,77),373,23,c if mode==j else MUTED)
+	var reply:String=["Душа ждёт твоего слова.",m.HOME[k],m.LEAD[k]][mode]
+	_fit(h,m.CALLS[mode]+"   ·   "+reply,o+Vector2(596,591),1170,25,h.GOLD)
+	_fit(h,s.note if s.note!="" else "Зов можно сменить вне боя. Камень, пыль и огранка сохранятся.",o+Vector2(596,639),1176,21,TEXT if s.note!="" else MUTED)
+
 func draw(s,h):
 	var o:Vector2=((h.size-Vector2(1192,662))*.5).round()
 	var k:int=s.view
@@ -85,6 +118,9 @@ func draw(s,h):
 	var c:Color=s.TINT[k]
 	h.grad(Rect2(Vector2.ZERO,h.size),DARK.lerp(c,.15),Color("07090d"),true)
 	h.draw_texture_rect(h.vignette,Rect2(Vector2.ZERO,h.size),false)
+	if s.memory.opened:
+		_memory(s,h,o,k,c)
+		return
 	h.words("Камни Душ",o+Vector2(0,31),51,h.IVORY,h.TITLE,0.)
 	_fit(h,"Магическая пыль   × %d"%s.dust,o+Vector2(556,32),344,24,SILK)
 	h.button("souls17:pin","В журнал",o+Vector2(865,32),202,false,64)
@@ -132,4 +168,10 @@ func draw(s,h):
 	var tip:="У тебя остаётся сильнейший камень каждого вида. Переработка в пыль   %d / 4"%s.dry
 	if s.levels[k]==0:tip="Победи существо за городом. Первый камень каждого вида достанется тебе сразу."
 	if s.note!="":tip=s.note
-	_fit(h,tip,o+Vector2(596,630),1186,21,h.IVORY if s.note!="" else MUTED)
+	if s.levels[k]>0 and s.memory.origin[k]!=0:
+		var mode:int=s.memory.calls[k]
+		h.button("souls17:memory","Память   ·   "+s.memory.CALLS[mode],o+Vector2(202,629),402,false,65)
+		if s.note=="":tip="Пыль   %d / 4   ·   Сильнейший камень хранит память прежней души."%s.dry
+		_fit(h,tip,o+Vector2(809,630),753,21,h.IVORY if s.note!="" else MUTED)
+	else:
+		_fit(h,tip,o+Vector2(596,630),1186,21,h.IVORY if s.note!="" else MUTED)
