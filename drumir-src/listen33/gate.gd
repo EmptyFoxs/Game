@@ -14,6 +14,7 @@ var active:=false
 var topic:=""
 var age:=0.
 var _old:={}
+var _foreground:Array[Node3D]=[]
 var _post:Node3D
 var _loop:Node3D
 var _speaker:Node3D
@@ -43,6 +44,12 @@ func open(g,key:String)->bool:
 	active=true
 	g.camera.near=.04
 	_speaker.distant=false
+	# A paused passerby between the lens and the speaker can hide the entire exchange.
+	for passer in g.town.walkers:
+		var actor:Node3D=passer.node
+		if actor.visible and actor.position.distance_squared_to(_speaker.position)<16.:
+			_foreground.append(actor)
+			actor.hide()
 	_make_post(g)
 	if returned:
 		g.town.data.gate33|=4
@@ -156,7 +163,8 @@ func tick(g,delta:float):
 	cam.position=target+boom
 	cam.look_at(target)
 	# The lower area belongs to subtitles and controls. Keep the eyes clear.
-	cam.translate_object_local(Vector3(0,-boom.length()*.151,0))
+	var headroom:=.128 if detail else .105 if g.hero.visible else .079
+	cam.translate_object_local(Vector3(0,-boom.length()*headroom,0))
 	var beat:=-1
 	for i in RING_TIMES.size():
 		if topic=="pipe" and age>=RING_TIMES[i]:beat=i
@@ -194,6 +202,9 @@ func close(g):
 		_speaker.attend(_old.glance,_old.greeting,_old.exchange,_old.station)
 		_speaker.distant=_old.far
 		_speaker._pose()
+	for actor in _foreground:
+		if is_instance_valid(actor):actor.show()
+	_foreground.clear()
 	if is_instance_valid(g.hero):g.hero.visible=_old.hero
 	g.camera.transform=_old.cam
 	g.camera.fov=_old.fov
@@ -210,7 +221,7 @@ func draw(g,h):
 	var c:=Vector2(s.x*.5,s.y-99.)
 	var first:bool=g.trail.road.guard()
 	h.grad(Rect2(0,0,s.x,139),Color("061016de"),Color("06101600"),true)
-	h.words("ЯСНЫЙ ГОРОД    /    ВОСТОЧНЫЕ ВОРОТА",Vector2(42,43),18,h.GOLD,h.BODY,0.)
+	h.words("ЯСНЫЙ ГОРОД    /    ВОСТОЧНЫЕ ВОРОТА",Vector2(34,40),17,h.GOLD,h.BODY,0.)
 	h.grad(Rect2(0,s.y-398,s.x,177),Color("06101600"),Color("061016f9"),true)
 	h.draw_rect(Rect2(0,s.y-221,s.x,221),Color("061016f9"))
 	h.words("Страж",c+Vector2(0,-224),37,h.HIGHLIGHT,h.TITLE)
@@ -225,11 +236,11 @@ func draw(g,h):
 			var key:String=["lamp","pipe","lesson"][j]
 			var label:String=["Чей это фонарь?","Откуда стук?","Как дать отпор?"][j]
 			h.button("hear33_"+key,label,c+Vector2((j-1)*309,-67),292,false,57)
-		# Keep the existing campaign and street hit regions accessible even mid-line.
-		h.button("trail_offer","За завалом",c+Vector2(0,-367),442,true,66)
+		# Leave the lamp, ring and faces clear while the camera changes shot.
+		h.button("trail_offer","За завалом",Vector2(s.x-173.,58.),274,true,66)
 	var actions:Array=g.town.choices().actions
 	var step:=minf(338.,920./(actions.size()+1))
 	for i in actions.size()+1:
 		var at:=c+Vector2((i-actions.size()*.5)*step,0)
 		if i==actions.size():h.button("resume","Закрыть",at,step-16,false,70)
-		else:h.button("buy_"+actions[i][0],actions[i][1],at,step-16,false,70)
+		else:h.button("buy_"+actions[i][0],actions[i][1],at,step-16,i==0,70)

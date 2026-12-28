@@ -62,6 +62,10 @@ func inspect(t):
 			t.index=chapter
 			var beats:Array=t.marsh32.beats(t) if chapter<40 else t.forge32.beats(t) if chapter<44 else t.frost32.beats(t)
 			verify(beats.size()==2,"beats")
+			if chapter==36:
+				var clue:String=["очнулся","спасённых","старый канал","очнулся","стропилах"][sample]
+				verify(beats[0].speaker=="Лодочник" and beats[0].text.contains(clue),"boatman speaks for himself")
+				verify(t.Story.JOURNEYS[chapter].intro[0].contains("я нашла"),"merchant retains her own line")
 			reader.align_recordings(beats)
 			for cue in beats:
 				var take:=clip(cue.speaker,cue.text)
@@ -98,6 +102,8 @@ func run():
 	var scene=g.town.hearing
 	g.muted=false
 	r.mode=1
+	var people:={}
+	for passer in g.town.walkers:people[passer.node]=passer.node.visible
 	await walk_to_guard()
 	verify(scene.active and scene.topic=="guard","intro")
 	if not scene.active:
@@ -110,6 +116,8 @@ func run():
 	var guard=g.town.npcs.guard.position
 	verify(is_instance_valid(r.track) and r.track.playing and r.track.stream.resource_path.ends_with("/guard.ogg"),"recordings only")
 	await visible_buttons()
+	var offer:Rect2=g.hud.zones.trail_offer
+	verify(offer.end.y<100 and offer.position.x>g.hud.size.x*.7,"offer clear of prop")
 	await press("hear33_lamp")
 	verify(r.track.stream.resource_path.ends_with("/lamp.ogg") and g.town.data.gate33==1,"lamp")
 	await press("hear33_lesson")
@@ -130,6 +138,7 @@ func run():
 		verify(xfer.decode(xfer.encode(copy))==null,"invalid flag")
 	await press("trail_offer")
 	verify(not scene.active and g.page=="trail_map" and g.hero.visible,"offer")
+	for actor in people:verify(actor.visible==people[actor],"street restored")
 	verify(g.camera.transform==before and g.camera.near==near and g.camera.fov==fov,"camera restored")
 	g.command("hear33_lamp")
 	verify(not scene.active,"stale button")

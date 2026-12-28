@@ -72,7 +72,6 @@ class Frame:
         self.map_left = self.cx - area / 2
         self.begin = (self.cx + (round(area * .32) + 22) / 2, self.cy + 267)
         self.campaign = (107, 249)
-        self.guard_offer = (self.cx, self.height - 466)
         self.gate_exit = (self.cx - 920 / 3, self.height - 99)
         self.field_tracker = (126, 226)
         # Read, map and walk share the lower action row of the pinned quest.
@@ -204,8 +203,16 @@ class Frame:
         r, g, b = self.rgb(self.map_left + 48, self.cy - 155)
         return (g > 155 and b > 140 and g > r + 25) == accepted
 
+    @property
+    def guard_offer(self):
+        # The 0.33 close-up uses a shorter button above the actors. Ordinary
+        # town dialogue and the previous release keep the centred button.
+        corner = self.width - 173, 58
+        return corner if self.button(corner, 274) else (self.cx, self.height - 466)
+
     def city_dialogue(self, guard):
-        return self.button(self.gate_exit, 290) and self.button(self.guard_offer, 442) == guard
+        at = self.guard_offer
+        return self.button(self.gate_exit, 290) and self.button(at, 274 if at[1] == 58 else 442) == guard
 
     def pinned_campaign(self):
         return (self.button((self.cx-27, self.cy-288), 224)

@@ -72,10 +72,24 @@ func testimony(t,marks:Dictionary)->String:
 
 func beats(t)->Array:
 	if t.index<CHAPTER or t.index>GATE:return []
-	var record:String=testimony(t,t.g.locals.marks)
-	if record.is_empty():record=t.Story.JOURNEYS[t.index].intro[0]
+	# The journal reports the evidence. On camera, the witness speaks directly.
+	var marks:Dictionary=t.g.locals.marks
+	var record:String=testimony(t,marks)
 	var who:String=["Лодочник","Приказчик","Звонарь","Смотритель"][t.index-CHAPTER]
 	var second:String=t.Story.JOURNEYS[t.index].scene
+	match t.index:
+		CHAPTER:
+			if marks.has(RESCUE):record="Я узнал метку на гире. Один из спасённых в Звоннице держал такую же у камер."
+			elif marks.has(SPILLWAY):record="Я видел, как открыли водосброс. Вода из гирь ушла в старый канал."
+			elif clues==7:record="Видишь соль на стропилах? Точно такая же на гире. Поток пришёл снизу, от солеварни."
+			else:record="Ночью я привязал лодку к причалу. Утром очнулся на крыше."
+			second="Тише! У меня под ногами черепица ползёт. Держусь за уключину."
+		WEIGHTS:
+			second="Отойди от весов! Чаши пустые, а стрелка упёрлась в край."
+		BELL:
+			record="Я вслух назвал имя с чаши. А люди слышали только два медных удара." if pond else "Я звонил, пока не оборвался канат. Ладони до сих пор горят."
+			second="Там, под водой! Сестра моя. Обеими руками держится за верёвку набата."
+	if record.is_empty():record=t.Story.JOURNEYS[t.index].intro[0]
 	return [
 		{"speaker":who,"text":record,"key":"","duration":maxf(3.,1.5+record.length()/13.)},
 		{"speaker":who,"text":second,"key":"","duration":maxf(3.,1.5+second.length()/13.)},

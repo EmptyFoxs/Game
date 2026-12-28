@@ -134,8 +134,7 @@ def campaign_back(f):
 
 def guard_dialogue(f):
     # Campaign offer above the conversation and a separate Open World choice.
-    return (f.button((f.cx, f.height - 466), 442)
-            and f.button((f.cx - 920 / 3, f.height - 99), 290))
+    return f.city_dialogue(True)
 
 
 def shadow_control(f):
@@ -347,7 +346,7 @@ def run():
     tap(route, route.begin)
     screen("campaign-walk", lambda f: f.city() or guard_dialogue(f))
     guard = screen("campaign-guard", guard_dialogue)
-    tap(guard, (guard.cx, guard.height - 466))
+    tap(guard, guard.guard_offer)
     offer = screen("campaign-offer", campaign)
     tap(offer, offer.begin)
     screen("campaign-accepted", Frame.city)
