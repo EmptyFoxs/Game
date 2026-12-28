@@ -1,0 +1,26 @@
+name: Друмир · Готовность 0.29.0
+on:
+  push:
+    branches: [ci/drumir-preflight-52201529170]
+permissions:
+  contents: read
+jobs:
+  refs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Сверить открытые и черновые выпуски, тег, ветки и предыдущую версию
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          r="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$r/git/ref/heads/main" --jq .object.sha)" = 33f5df4315b03398f2efb6eba374e274715564c2
+          test "$(gh api "$r/git/ref/heads/feature/drumir-0.29" --jq .object.sha)" = ff5471379b53e9f7d0d782fc3afadc10ffdb202c
+          gh api --paginate "$r/releases?per_page=100" --jq '.[] | .tag_name' > tags.txt
+          ! grep -q '^drumir-0\.29' tags.txt || exit 1
+          test "$(grep -m1 '^drumir-' tags.txt)" = drumir-0.28.0
+          gh api "$r/releases/tags/drumir-0.28.0" --jq '[.tag_name,.draft,.prerelease,.assets[0].name]'
+          gh api "$r/git/matching-refs/tags/drumir-0.29" | jq -e 'length==0'
+          gh api "$r/compare/main...ff5471379b53e9f7d0d782fc3afadc10ffdb202c" | jq -e '.behind_by==0 and .ahead_by>0 and .status=="ahead"'
+          echo "PASS 0.28.0 precedes 0.29.0, no duplicate publication, fast forward"
