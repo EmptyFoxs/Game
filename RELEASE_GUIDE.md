@@ -29,6 +29,8 @@ SHA-256 APK 0.28.0 — `fc11fe774545aec22ded260e6967bcf3d60bb8f98a80dee39260ad82
 
 Для 0.32.0 используй [экспорт Android 40 и WebGL](https://github.com/EmptyFoxs/Game/actions/runs/52225587243) из [кандидата](https://github.com/EmptyFoxs/Game/commit/935a37f443ab91dd29a38cd2ad44c2d36a6bf7c1) и [сценарии маршрутов](https://github.com/EmptyFoxs/Game/actions/runs/52225587356). До подписи повторно проверь исходный SHA и успешное завершение экспорта. Проверка старого героя: `DRUMIR_UPGRADE32=1 bash .github/checks/upgrade30/run.sh /путь/к/0.31 "$PWD/.github/checks/upgrade31/berth.gd"`. Для публикации нужны подписанная установка поверх Android 39, оба браузерных маршрута из готовых частей и повторная проверка публичного комплекта. Для упаковки есть сценарий перехода 0.31 → 0.32 в `.github/checks/drumir-pack.py`.
 
+У стабильной 0.32.0 SHA-256 APK — `1105e6aaeb50a03de2a3982a7b0f29c34617f4691a03b6a35cac04ff34b7d2ac`, Web PCK — `60553c16b1e2290ac966e56f134a609efc8aa1a2b9ccf073f651470a5bc3fa74`. У APK 26 частей, включая 9 повторно использованных. У PCK 16 частей, включая 8 повторно использованных. Прежний сертификат, [установка 39 → 40](https://github.com/EmptyFoxs/Game/actions/runs/52227925316), [WebGL из частей](https://github.com/EmptyFoxs/Game/actions/runs/52227925259) и публичные файлы проверены.
+
 ## 2. Проверить проект в рабочей ветке
 
 Для локальных проверок ниже нужны Bash, Godot 4.8 stable и команда `timeout`. Для полного выпуска также нужны соответствующие шаблоны экспорта, Python 3.10+, Node.js 20+, JDK 21 и Android SDK 36 с Build Tools 36.1.0. Для проверки первого запуска укажи в `OLD_GAME` отдельный каталог с исходниками тега 0.27.0. В нём должна быть папка `drumir-src`.
