@@ -13,8 +13,8 @@ float limb(vec2 a,vec2 b,float r,float blur){
 	return 1.-smoothstep(r-blur,r+blur,d);
 }
 void fragment(){
-	float body=limb(joint[4],joint[5],.275,.116);
-	body=max(body,limb(joint[5],joint[6],.192,.124));
+	float body=limb(joint[4],joint[5],.319,.112);
+	body=max(body,limb(joint[5],joint[6],.224,.109));
 	body=max(body,limb(joint[7],joint[8],.191,.107));
 	body=max(body,limb(joint[7],joint[9],.147,.097));
 	body=max(body,limb(joint[8],joint[10],.117,.101));

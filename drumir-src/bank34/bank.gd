@@ -72,6 +72,25 @@ func _make_bank()->void:
 			var d:=_rad(.14+j*.93)
 			_limb(PackedVector3Array([root,root+d*.37-UP*.24,root+d*.89-UP*.43,root+d*1.24-UP*.85]),.093,.018,5,Color("4c402d"),true)
 	rng.seed=4583906
+	# Amber saplings beyond the turn. Branches grow back from the
+	# path and share the alder draw and the same phase of wind.
+	for side:float in [-1.,1.]:
+		for j in 2:
+			var root:=Vector3(side*(3.82+1.31*j),-.05,-13.71-1.91*j)
+			var elbow:=root+Vector3(side*.17,1.43,-.25)
+			var fork:=elbow+Vector3(side*.2,1.2,-.33)
+			_limb(PackedVector3Array([root,elbow,fork]),.084,.03,6,Color("46332c"),true)
+			for tier in 6:
+				var d:=_rad(2.39*tier+.62*j)
+				var start:=elbow.lerp(fork,tier/5.)
+				var mid:=start+d*.71+UP*.44
+				var tip:=mid+d*.62+UP*_f(-.24,.19)
+				_limb(PackedVector3Array([start,mid,tip]),.032,.004,4,Color("58402c"))
+				for k in 11:
+					var axis:=d.rotated(UP,1.08 if k%2 else -.91)
+					var color:=Color("a4481f").lerp(Color("eca932"),_f(.03,.97))
+					_blade(mid.lerp(tip,k*.1),axis,_f(.19,.38),color,.69,_f(-.39,.21))
+	rng.seed=4583906
 	_finish("Alders")
 	for side:float in [-1.,1.]:
 		for i in 12:

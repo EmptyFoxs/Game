@@ -864,7 +864,7 @@ func battle():
 	game.tracker.xp(self,Vector2(91,102),220.)
 	var quest:bool=game.keeper!=null
 	if game.page=="" and game.has_method("draw_bridge34"):
-		words("Переправа    ·    DEV1",Vector2(94,y),17,GOLD,BODY,0.)
+		words(game.CROSSING_LABEL,Vector2(94,y),17,GOLD,BODY,0.)
 	elif game.trail.active:game.trail.draw_task(self,y)
 	else:words("Встреча с отшельником" if quest else "Этап %d    ·    %s"%[game.stage+1,game.NAMES[game.stage]],Vector2(94,y),17,GOLD,BODY,0.0)
 	if not quest:

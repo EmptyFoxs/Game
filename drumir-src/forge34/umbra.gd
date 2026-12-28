@@ -48,4 +48,4 @@ func _process(_delta:float):
 	var tip:Vector3=unit.blade_points()[1]
 	joints[13]=Vector2(tip.x,tip.z)+ray*maxf(0.,tip.y)
 	paint.set_shader_parameter("joint",joints)
-	paint.set_shader_parameter("shade",(.59 if g.display16.effective_shadows()==2 else .32)*g.sun.shadow_opacity*clampf(g.sun.light_energy/.76,.27,1.))
+	paint.set_shader_parameter("shade",(.78 if g.display16.effective_shadows()==2 else .39)*g.sun.shadow_opacity*clampf(g.sun.light_energy/.76,.27,1.))

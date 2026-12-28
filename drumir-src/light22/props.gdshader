@@ -90,15 +90,16 @@ void fragment(){
 				// The long opening between the trees follows the traffic lane.
 				float lane=1.-smoothstep(.45,3.8,abs(p.x+.53*sin(p.y*.82)));
 				float clearing=1.-smoothstep(.75,2.7,length((p+vec2(0.,.45))*vec2(.74,1.)));
-				float beam=smoothstep(.38,.65,gap+.109*lane-.064+.088*clearing);
+				float beam=smoothstep(.388,.659,gap+.105*lane-.064+.088*clearing);
 				beam=mix(beam,.89,clearing*.52);
-				vec3 shade=mix(vec3(.325,.37,.43),vec3(1.215,1.175,1.108),beam);
+				vec3 shade=mix(vec3(.26,.308,.381),vec3(1.25,1.202,1.14),beam);
 				col*=mix(vec3(1.),shade,canopy_level==2?1.:.64);
 				fiber*=.72+.071*beam;
 			}
 			float rim=1.-smoothstep(.827-aa,1.+aa,face.y+fiber.y*.33);
 			// Raised fibres and seasoning checks run parallel to the boards.
-			float wave=wood.x*411.+.56*sin(wood.y*6.23)+fiber.x*.78;
+			float cut=fract(floor(pos.z*(42./12.72)+21.)*.7124);
+			float wave=wood.x*(375.+cut*68.)+.79*sin(wood.y*(4.1+cut*4.))+fiber.x*.78;
 			float ray=sin(wave)*.55+sin(wave*2.13)*.32+sin(wave*.58)*.13;
 			col*=vec3(.97,.959,1.025)*(1.+.103*ray*(1.-smoothstep(.075,.32,aa)));
 			float lip=smoothstep(.65,.89,face.y)*(1.-smoothstep(.89,1.,face.y));

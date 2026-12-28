@@ -1,6 +1,7 @@
 extends "res://world.gd"
 
 # A self-contained encounter. The full campaign keeps its own main scene.
+const CROSSING_LABEL:="Переправа    ·    DEV2"
 var light34:=0
 var group34:=false
 var software34:=false

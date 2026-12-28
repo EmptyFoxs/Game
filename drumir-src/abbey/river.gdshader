@@ -119,7 +119,7 @@ void fragment() {
 		// Break up broad patches on open water. Fine stipple stays in the
 		// recirculation pocket and flows away from the submerged paddles.
 		float flecks=texture(noise_map,current*vec2(1.18,2.47)+vec2(chop,ripple)*.29).r;
-		foam*=.65+.38*smoothstep(.29,.68,flecks+.086*streak);
+		foam*=(.51+.13*contact)+.38*smoothstep(.29,.68,flecks+.086*streak);
 		foam+=underfall*.19*smoothstep(.53,.71,flecks);
 		water+=vec3(.009,.024,.018)*sky_band;
 		water*=1.+.22*stream+.34*seam_noise;

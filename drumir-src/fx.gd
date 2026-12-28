@@ -326,12 +326,16 @@ func _draw() -> void:
 	for a in game.arrows:
 		if cam.is_position_in_frustum(game.floor_pos(a.p)+Vector3.UP): bolt(a)
 	var labels:Array[Rect2]=[]
+	# The armoured gnoll's ears rise above the old marker during a block.
+	# Keep both the health gauge and the counter window above the ear tips.
+	var raised:bool=game.stage==1 and game.abbey.visible and game.detail_quality()>=2
 	for f in game.foes:
 		if f.dead or f.get("veiled",false) or cam.is_position_behind(f.node.position): continue
 		var p: Vector2 = game.xz(f.node.position)
 		var response:float=game.reply33.remaining(game,f)
 		if response>0. or f.kind != "boss" or game.wild.active or f.get("pressure",0.)>0. or f.get("breach",0.)>0.:
 			var at:=project(p,2.30).round()
+			if raised and f.kind in ["knight","archer"] and at.y>44.:at.y-=19.
 			# Head height can cross the camera plane before the feet. Do not
 			# triangulate the stun icon at arbitrarily large screen coordinates.
 			if not at.is_finite() or not Rect2(Vector2.ZERO,size).grow(104.).has_point(at):continue
@@ -358,6 +362,7 @@ func _draw() -> void:
 		if not numeric:tint=info.get("color",SPIRIT).lerp(PEARL,.17)
 		var lift := 38.*(1.-pow(1.-t,2.1))
 		var pos := project(info.p,2.30)+Vector2(-160.+(12. if damage else -8.)*t,-14.-lift)
+		if raised and pos.y>46.:pos.y-=19.
 		var font_size := 19 if numeric else 17
 		if numeric and not damage and text.to_int()>=50:font_size=22
 		var width:=minf(320.,FONT.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+9.)

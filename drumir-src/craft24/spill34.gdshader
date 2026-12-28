@@ -16,7 +16,8 @@ void vertex(){
 		// outward deflection as water spills past the side of the wheel.
 		VERTEX.y+=launch*t-4.905*t*t;
 		VERTEX.x+=(.33-.325*p.y)*spin*t+.045*s*s*sin(TIME*9.+COLOR.r*41.+s*4.);
-		VERTEX.z+=.105*t*sign(p.z);
+		VERTEX.z+=(.08+.19*COLOR.r)*t*sign(p.z);
+		VERTEX.x+=t*(.36*COLOR.g-.18);
 		VERTEX.xz+=vec2(.79,-.56)*(UV.x-.5)*(.075+.085*COLOR.g)*(1.+s*.44);
 	}
 }

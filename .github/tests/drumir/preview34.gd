@@ -17,6 +17,7 @@ func run():
 	g.sound.set_enabled(false)
 	await process_frame
 	check(g.page=="bridge34" and g.hero._job==0 and g.foes.size()==1 and g.foes[0].kind=="knight","duel entry")
+	check(g.CROSSING_LABEL.ends_with(str(ProjectSettings.get_setting("application/config/version")).get_slice("-",1).to_upper()),"HUD matches build")
 	var center:Vector3=g.camera.position
 	for i in range(1,6):
 		g.command("look34")
