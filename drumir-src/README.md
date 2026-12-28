@@ -1,10 +1,16 @@
 # Эхо Друмира
 
-EmptyFoxs · Android и браузер 0.29.0 · код версии Android 37
+EmptyFoxs · Android и браузер 0.30.0 · код версии Android 38
 
-[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.29.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.29.0/Echo-Drumir-0.29.0.apk) · [Сравнить режимы графики](https://emptyfoxs.github.io/Game/drumir/trail28.html)
+[Играть в браузере](https://emptyfoxs.github.io/Game/drumir/) · [Скачать APK 0.30.0](https://github.com/EmptyFoxs/Game/releases/download/drumir-0.30.0/Echo-Drumir-0.30.0.apk) · [Сравнить режимы графики](https://emptyfoxs.github.io/Game/drumir/trail28.html)
 
-**Установите поверх 0.28.0 без удаления игры.** Продолжайте сохранённым героем. При переходе с 0.27 или более ранней версии создайте нового героя.
+**Установите поверх 0.29.0 без удаления игры.** Продолжайте сохранённым героем. При переходе с 0.27 или более ранней версии создайте нового героя.
+
+## Братство · 0.30.0
+
+У старой пошлины разведи костёр после знакомства с Жрицей и выбери «Лекарство». Сдай первую просьбу спутника, чтобы открыть его личную главу. В бою приказы доступны через «Пауза» → «Спутники». Отклик Камня Душ накапливается на каждом третьем попадании спутника.
+
+[Путеводитель](https://emptyfoxs.github.io/Game/drumir/legends.html#fellowship30)
 
 ## Глубины Друмира · 0.29.0
 
