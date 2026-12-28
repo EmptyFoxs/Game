@@ -3,6 +3,7 @@ extends "res://world.gd"
 # A self-contained encounter. The full campaign keeps its own main scene.
 var light34:=0
 var group34:=false
+var software34:=false
 var analysis34:=false
 var parts34:=[true,true,true,true]
 const LAYERS34:=["Река","Листва","Брызги","Искры"]
@@ -17,7 +18,19 @@ const DETAIL34:=["Ретро","Средняя","Высокая","Ультра"]
 func save_game():
 	pass
 
+func tune_rendering():
+	super()
+	if software34:
+		# Software GLES can stall the Android compositor on a cold pipeline.
+		# Keep UI resolution, limit only the 3D pass. All presets stay selectable.
+		get_viewport().msaa_3d=Viewport.MSAA_DISABLED
+		get_viewport().scaling_3d_scale=.72 if quality<=1 else .9
+		Engine.max_fps=30
+
 func _ready():
+	if OS.has_feature("android"):
+		var gpu:=RenderingServer.get_video_adapter_name().to_lower()
+		software34="swiftshader" in gpu or "emulator" in gpu or "llvmpipe" in gpu or OS.has_feature("x86_64")
 	seed(117)
 	save_path="user://bridge34.cfg"
 	super()
@@ -33,12 +46,12 @@ func _ready():
 	wild.fresh()
 	for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26]:service.fresh()
 	display16.adaptive=false
-	display16.shadow_mode=2
-	quality=3
+	display16.shadow_mode=0 if software34 else 2
+	quality=1 if software34 else 3
 	display16.reset()
 	hud.touch=true
 	reset34()
-	print("DEV34_READY ",renderer," ",get_viewport().size)
+	print("DEV34_READY ",renderer," ",get_viewport().size," quality=",quality," shadows=",display16.shadow_mode)
 
 func reset34():
 	seed(117)
@@ -95,6 +108,7 @@ func show_parts34():
 func step(dt:float):
 	super(dt)
 	elapsed34+=dt
+	if elapsed34>=3. and elapsed34-dt<3.:print("DEV34_ACTIVE ",hp," ",hero.position)
 	if not marker34 and elapsed34>=20.:
 		marker34=true
 		print("DEV34_20S ",hp," ",alive_count()," ",Performance.get_monitor(Performance.MEMORY_STATIC))

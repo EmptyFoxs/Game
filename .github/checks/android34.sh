@@ -30,18 +30,19 @@ adb shell pidof "$pkg"
 await_scene() {
   for i in $(seq 1 90); do
     adb logcat -d > smoke/current.log
-    if grep -F "$1" smoke/current.log; then return; fi
+    if grep -E "ANR in $pkg|FATAL EXCEPTION|Fatal signal|SCRIPT ERROR|SHADER ERROR" smoke/current.log; then exit 1; fi
+  if grep -F "$1" smoke/current.log; then return; fi
     sleep 2
   done
   tail -100 smoke/current.log
   exit 1
 }
 await_scene DEV34_READY
-sleep 16
+sleep 10
 adb exec-out screencap -p > smoke/arrival.png
 for attempt in $(seq 1 4); do
   adb shell input tap 538 324
-  sleep 7
+  sleep 8
   if adb logcat -d | grep -F 'DEV34_FIGHT'; then break; fi
 done
 await_scene DEV34_FIGHT
@@ -49,7 +50,7 @@ sleep 4
 adb exec-out screencap -p > smoke/battle.png
 adb shell dumpsys meminfo "$pkg" > smoke/memory.txt
 adb shell input swipe 97 268 96 184 1500
-sleep 3
+await_scene DEV34_ACTIVE
 adb exec-out screencap -p > smoke/guard.png
 adb shell pidof "$pkg"
 adb logcat -d -s godot > smoke/game.log

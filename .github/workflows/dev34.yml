@@ -16,8 +16,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: dev34-${{ github.ref }}
-  cancel-in-progress: true
+  group: dev34-check-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
