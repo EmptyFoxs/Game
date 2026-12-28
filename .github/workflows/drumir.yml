@@ -33,23 +33,23 @@ jobs:
             /drumir/android/0.23.0-08
             /drumir/android/0.23.0-09
             /drumir/android/0.23.0-10
-            /drumir/android/0.27.0-00
-            /drumir/android/0.27.0-05
-            /drumir/android/0.27.0-11
-            /drumir/android/0.27.0-12
-            /drumir/android/0.27.0-13
-            /drumir/android/0.27.0-14
-            /drumir/android/0.27.0-15
-            /drumir/android/0.27.0-16
-            /drumir/android/0.27.0-17
-            /drumir/android/0.27.0-18
-            /drumir/android/0.27.0-19
-            /drumir/android/0.27.0-20
-            /drumir/android/0.27.0-21
-            /drumir/android/0.27.0-22
-            /drumir/android/0.27.0-23
-            /drumir/android/0.27.0-24
-            /drumir/android/0.27.0-25
+            /drumir/android/0.28.0-00
+            /drumir/android/0.28.0-05
+            /drumir/android/0.28.0-11
+            /drumir/android/0.28.0-12
+            /drumir/android/0.28.0-13
+            /drumir/android/0.28.0-14
+            /drumir/android/0.28.0-15
+            /drumir/android/0.28.0-16
+            /drumir/android/0.28.0-17
+            /drumir/android/0.28.0-18
+            /drumir/android/0.28.0-19
+            /drumir/android/0.28.0-20
+            /drumir/android/0.28.0-21
+            /drumir/android/0.28.0-22
+            /drumir/android/0.28.0-23
+            /drumir/android/0.28.0-24
+            /drumir/android/0.28.0-25
           sparse-checkout-cone-mode: false
           fetch-depth: 0
           persist-credentials: false
@@ -64,14 +64,14 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Проверить установочный файл и подпись версии 0.27.0
+      - name: Проверить установочный файл и подпись версии 0.28.0
         if: steps.changed.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/Echo-Drumir-0.27.0.apk"
-          cat drumir/android/{0.27.0-00,0.23.0-01,0.23.0-02,0.23.0-03,0.23.0-04,0.27.0-05,0.23.0-06,0.23.0-07,0.23.0-08,0.23.0-09,0.23.0-10,0.27.0-11,0.27.0-12,0.27.0-13,0.27.0-14,0.27.0-15,0.27.0-16,0.27.0-17,0.27.0-18,0.27.0-19,0.27.0-20,0.27.0-21,0.27.0-22,0.27.0-23,0.27.0-24,0.27.0-25} > "$apk"
-          echo "81dea5771078db71e3f1658fbb344a0c4b661fbb2f00e2b418cd14c4256af2d6  $apk" | sha256sum --check
+          apk="$RUNNER_TEMP/Echo-Drumir-0.28.0.apk"
+          cat drumir/android/{0.28.0-00,0.23.0-01,0.23.0-02,0.23.0-03,0.23.0-04,0.28.0-05,0.23.0-06,0.23.0-07,0.23.0-08,0.23.0-09,0.23.0-10,0.28.0-11,0.28.0-12,0.28.0-13,0.28.0-14,0.28.0-15,0.28.0-16,0.28.0-17,0.28.0-18,0.28.0-19,0.28.0-20,0.28.0-21,0.28.0-22,0.28.0-23,0.28.0-24,0.28.0-25} > "$apk"
+          echo "fc11fe774545aec22ded260e6967bcf3d60bb8f98a80dee39260ad82c87bff16  $apk" | sha256sum --check
           signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/certs.log"
           grep -F 'certificate SHA-256 digest: df95c505f01c9e60a2b288f8f47d4b7f90b38dd0691e3c088c2854e00a95b734' "$RUNNER_TEMP/certs.log"
@@ -82,16 +82,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=drumir-0.27.0
-          apk="$RUNNER_TEMP/Echo-Drumir-0.27.0.apk"
+          tag=drumir-0.28.0
+          apk="$RUNNER_TEMP/Echo-Drumir-0.28.0.apk"
           if git show-ref --verify --quiet "refs/tags/$tag"; then
-            gh release download "$tag" --pattern "Echo-Drumir-0.27.0.apk" --dir "$RUNNER_TEMP/existing"
-            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.27.0.apk"
+            gh release download "$tag" --pattern "Echo-Drumir-0.28.0.apk" --dir "$RUNNER_TEMP/existing"
+            cmp "$apk" "$RUNNER_TEMP/existing/Echo-Drumir-0.28.0.apk"
             exit 0
           fi
           gh release create "$tag" "$apk" --target "$GITHUB_SHA" --latest \
-            --title "Эхо Друмира 0.27.0 · Великая сага" \
-            --notes "Великая сага. Главы 29–36 «Имя на корме», совет с живыми свидетелями и следы решения у ворот Ясного города. Карта 48 глав и 270 поручений. Установи поверх 0.26.0."
+            --title "Эхо Друмира 0.28.0 · Земли неизведанного" \
+            --notes "Земли неизведанного. Пройди по следам от западных ворот до Медного Лога, загляни за водопад и доставь свёрток в Сетные Дворы. Установи поверх 0.27.0 без удаления игры. Создай нового героя. Прогресс из 0.27 и более ранних версий не переносится."
 
   build:
     if: github.ref == 'refs/heads/main'
@@ -156,7 +156,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          for suite in alliance architecture arsenal arts beacons beasts bestiary catacombs climate courts crafting dangers delves deposits districts domain fauna folio frontier harvest interactions journey journeys_books life loadouts manuscript market mastery motion mounts nature newareas packs pearls pedestrians play politics portrait portraits profiles quarters regalia regions residents riddles rides roam routes saga salvage satchel save scenery sieges skyline species spellcraft story talents topography traction trail_save vault_touch vaults arena14 chambers14 hunts14 legends14 markets14 skills14 visual14 annex_routes14 aim141 motion141 fx141 interact141 impact15 atlas15 expedition15 realm15 relics15 retinue15 elements15 story15 abilities16 assist16 display16 growth16 journal16 touch16 estate17 events17 evolve17 forge17 guild17 lineage repute17 souls17 trials17 boss18 forge18 road18 saga18 action19 chronicle19 saga19 watch19 arms20 bonds20 legacy20 motion20 crowds21 gait21 lands21 walk21 light_save22 armor23 cinema23 city23 company23 dub23 journeys23 letters23 living23 voices23 imprint24 inheritance23 palace24 preview24 sculpt24 terrain24 war25 world26 name27; do
+          for suite in alliance architecture arsenal arts beacons beasts bestiary catacombs climate courts crafting dangers delves deposits districts domain fauna folio frontier harvest interactions journey journeys_books life loadouts manuscript market mastery motion mounts nature newareas packs pearls pedestrians play politics portrait portraits profiles quarters regalia regions residents riddles rides roam routes saga salvage satchel save scenery sieges skyline species spellcraft story talents topography traction trail_save vault_touch vaults arena14 chambers14 hunts14 legends14 markets14 skills14 visual14 annex_routes14 aim141 motion141 fx141 interact141 impact15 atlas15 expedition15 realm15 relics15 retinue15 elements15 story15 abilities16 assist16 display16 growth16 journal16 touch16 estate17 events17 evolve17 forge17 guild17 lineage repute17 souls17 trials17 boss18 forge18 road18 saga18 action19 chronicle19 saga19 watch19 arms20 bonds20 legacy20 motion20 crowds21 gait21 lands21 walk21 light_save22 armor23 cinema23 city23 company23 dub23 journeys23 letters23 living23 voices23 imprint24 inheritance23 palace24 preview24 sculpt24 terrain24 war25 world26 name27 bankride berth28 biome28 bridge28 campaignparty cast28 children12 coast28 crossing duet10 falls28 family12 fitting28 foe28 gearparty gestureparty grip28 grotto28 gunwale28 hearth11 lens28 log28 mantle28 pathparty pier28 regalia10 reins relief10 requests10 roadside seat28 shore28 shoulder28 spring28 support surf28 tailor28 threshold11 tide28 tracks28 visitors28 wake28 wander28 wardrobe workshop28; do
             timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
               --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -Eq 'ERROR:|^ERROR|FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi

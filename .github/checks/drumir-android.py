@@ -72,7 +72,7 @@ def create_hero(prefix):
     for number in [1, 2, 3]:
         frame = screen(f"{prefix}-creator-{number}", lambda f: f.creation(number), 140)
         tap(frame, frame.next)
-        if isolated and number == 3:
+        if number == 3:
             # Let the first city draw finish on the cold software GPU before
             # making repeated synchronous copies of the framebuffer.
             time.sleep(16)
@@ -212,11 +212,16 @@ def run():
     adb("shell", "settings", "put", "system", "user_rotation", "1")
     adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(12)
+    adb("shell", "svc", "wifi", "disable")
+    adb("shell", "svc", "data", "disable")
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    assert adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
+    print("Offline AVD, Wi-Fi and cellular disabled")
     adb("logcat", "-c")
-    previous = install_and_launch("previous.apk", 34)
+    previous = install_and_launch("previous.apk", 35)
     create_hero("previous")
     # Install in place. Only the 0.27 -> 0.28 transition retires the old roster.
-    current = install_and_launch("game.apk", 35)
+    current = install_and_launch("game.apk", 36)
     fresh_start = previous < 36 <= current
     if fresh_start:
         create_hero("fresh")
@@ -345,6 +350,7 @@ def run():
     else:
         tap(chart, chart.close_chart)
     world = screen("back-in-world", Frame.roam)
+    (output / "memory-at-map.txt").write_text(adb("shell", "dumpsys", "meminfo", package))
     check_settings(world)
     assert adb("shell", "pidof", package)
     policy = "new hero and passive after restart" if fresh_start else "retained hero and passive after update and restart"
