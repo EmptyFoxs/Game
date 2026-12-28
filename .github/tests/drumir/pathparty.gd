@@ -175,7 +175,20 @@ func run():
 	t.set_area(false)
 	check(m.members.is_empty() and not m.started,"leave")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
+	# The last interaction can leave an Ogg playing on the headless driver.
+	t.speech.stop()
+	if is_instance_valid(t.speech.track):
+		t.speech.track.stream=null
 	g.queue_free()
 	await process_frame
+	await process_frame
+	m=null
+	c=null
+	v=null
+	t=null
+	g=null
+	for i in 8:
+		OS.delay_msec(35)
+		await process_frame
 	print("PATHPARTY ",checks," checks, ",failures," failures, ",frames," frames, pair >= %.3f, hero %.3f..%.3f"%[min_pair,min_hero,max_lag])
 	quit(0 if failures==0 else 1)

@@ -99,6 +99,10 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/drumir-0.33'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -107,22 +111,21 @@ jobs:
             drumir-src
             .github/tests/drumir
       - uses: actions/setup-java@v6
+        if: matrix.shard == 0
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Установить Godot 4.8 и шаблоны экспорта
+      - name: Установить Godot 4.8 и подготовить экспорт Android
         working-directory: ${{ runner.temp }}
         shell: bash
         run: |
           set -euo pipefail
           release=https://github.com/godotengine/godot/releases/download/4.8-stable
-          for file in Godot_v4.8-stable_linux.x86_64.zip Godot_v4.8-stable_export_templates.tpz; do
-            curl --fail --silent --show-error --location --retry 3 "$release/$file" -o "$file"
-          done
+          file=Godot_v4.8-stable_linux.x86_64.zip
+          curl --fail --silent --show-error --location --retry 3 "$release/$file" -o "$file"
           sha512sum --check <<'CHECKSUMS'
           3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  Godot_v4.8-stable_linux.x86_64.zip
-          1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  Godot_v4.8-stable_export_templates.tpz
           CHECKSUMS
           unzip -q Godot_v4.8-stable_linux.x86_64.zip
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
@@ -130,12 +133,19 @@ jobs:
           echo "XDG_DATA_HOME=$RUNNER_TEMP/data" >> "$GITHUB_ENV"
           echo "XDG_CONFIG_HOME=$RUNNER_TEMP/config" >> "$GITHUB_ENV"
           echo "XDG_CACHE_HOME=$RUNNER_TEMP/cache" >> "$GITHUB_ENV"
+          if [[ "${{ matrix.shard }}" != 0 ]]; then exit 0; fi
+          file=Godot_v4.8-stable_export_templates.tpz
+          curl --fail --silent --show-error --location --retry 3 "$release/$file" -o "$file"
+          sha512sum --check <<'CHECKSUMS'
+          1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  Godot_v4.8-stable_export_templates.tpz
+          CHECKSUMS
           templates="$RUNNER_TEMP/data/godot/export_templates/4.8.stable"
           mkdir -p "$templates"
           unzip -qj Godot_v4.8-stable_export_templates.tpz templates/version.txt \
             'templates/android_*.apk' -d "$templates"
 
       - name: Настроить Android SDK
+        if: matrix.shard == 0
         shell: bash
         run: |
           set -euo pipefail
@@ -158,13 +168,19 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          index=0
           for suite in alliance architecture arsenal arts beacons beasts bestiary catacombs climate courts crafting dangers delves deposits districts domain fauna folio frontier harvest interactions journey journeys_books life loadouts manuscript market mastery motion mounts nature newareas packs pearls pedestrians play politics portrait portraits profiles quarters regalia regions residents riddles rides roam routes saga salvage satchel save scenery sieges skyline species spellcraft story talents topography traction trail_save vault_touch vaults arena14 chambers14 hunts14 legends14 markets14 skills14 visual14 annex_routes14 aim141 motion141 fx141 interact141 impact15 atlas15 expedition15 realm15 relics15 retinue15 elements15 story15 abilities16 assist16 display16 growth16 journal16 touch16 estate17 events17 evolve17 forge17 guild17 lineage repute17 souls17 trials17 boss18 forge18 road18 saga18 action19 chronicle19 saga19 watch19 arms20 bonds20 legacy20 motion20 crowds21 gait21 lands21 walk21 light_save22 armor23 cinema23 city23 company23 dub23 journeys23 letters23 living23 voices23 imprint24 inheritance23 palace24 preview24 sculpt24 terrain24 war25 world26 name27 bankride berth28 biome28 bridge28 campaignparty cast28 children12 coast28 crossing duet10 falls28 family12 fitting28 foe28 gearparty gestureparty grip28 grotto28 gunwale28 hearth11 lens28 log28 mantle28 pathparty pier28 regalia10 reins relief10 requests10 roadside seat28 shore28 shoulder28 spring28 support surf28 tailor28 threshold11 tide28 tracks28 visitors28 wake28 wander28 wardrobe workshop28 bell29 keeper29 saltroad29 awakening30 camp30 memory30 mercy30 orders30 vows30 arsenal31 marsh32 counter33 footing33 hearing33 lantern33 slope33 surface33; do
+            slot=$((index % 4))
+            index=$((index + 1))
+            if [[ "$slot" != "${{ matrix.shard }}" ]]; then continue; fi
+            echo "Регрессия $suite"
             timeout 200s godot --headless --path drumir-src --fixed-fps 60 \
               --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -Eq 'ERROR:|^ERROR|FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
           done
 
       - name: Собрать отдельную тестовую версию с временной подписью
+        if: matrix.shard == 0
         shell: bash
         run: |
           set -euo pipefail
@@ -187,6 +203,7 @@ jobs:
           unzip -tq "$apk"
 
       - uses: actions/upload-artifact@v7
+        if: matrix.shard == 0
         with:
           name: Drumir-CI
           path: ${{ runner.temp }}/Drumir-CI.apk
