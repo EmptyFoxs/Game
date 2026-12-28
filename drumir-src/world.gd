@@ -1649,6 +1649,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 	amount=maxf(1.,roundf(amount*(1.-clampf(armor_bonus,0.,.85))))
 	amount=retinue.absorb(amount,source)
 	amount=legacy20.absorb(amount)
+	amount=souls17.memory.absorb(amount)
 	if amount<=0.:return
 	if not guarded:amount=trail.company.tactics.cover(trail,amount,source,smash)
 	action19.cancel()
@@ -1670,6 +1671,7 @@ func take_hit(amount:float,source,smash:=false,incoming:=Vector2.ZERO):
 		hud.release_all()
 
 func reset_combat():
+	souls17.memory.clear_ward()
 	tempo.reset()
 	legacy20.reset()
 	action19.reset()
@@ -2030,6 +2032,7 @@ func step(dt:float):
 	play_time+=dt
 	if trail.active and hp>0 and not trail.voyage.replay:trail.seconds+=dt
 	dt=impact.tick(dt)
+	souls17.memory.advance(dt)
 	notice_time-=dt
 	red=maxf(red-dt,0)
 	shake=move_toward(shake,0,dt*1.05)

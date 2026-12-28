@@ -51,13 +51,25 @@ const UNNAMED=[
 const CALLS=["Без зова","Помни дом","Веди меня"]
 const HOME=["Вместо погони зверь прикрывает твой след.","На миг ты слышишь дыхание за надёжной дверью.","Тёплый свет ложится на рану."]
 const LEAD=["Из чащи доносится короткий рык. Дорога свободна.","Страж первым идёт под удар. Бей следом.","На доспехах врага вспыхивает слабое место."]
+const CAPTURE=[
+	"Пока след остывал, я ещё пытался встать. Потом всё вокруг сделалось тесным.",
+	"Последним я видел знакомую руку. Потом под ладонью остался один камень.",
+	"В камне свет поворачивает обратно. В первый миг я подумал, что вернулся домой."]
+const GROWTH=4
 var origin:=[0,0,0]
 var calls:=[0,0,0]
+var shelter:=[0,0,0]
+var pursuit:=[0,0,0]
+var ward:=0.
+var ward_time:=0.
 var opened:=false
 
 func fresh():
 	origin.fill(0)
 	calls.fill(0)
+	shelter.fill(0)
+	pursuit.fill(0)
+	clear_ward()
 	opened=false
 
 func capture(k:int,role:String,older:=false):
@@ -71,6 +83,8 @@ func write(cfg,section:String):
 		if origin[k]==0:continue
 		cfg.set_value(section,"memory30_origin%d"%k,origin[k])
 		cfg.set_value(section,"memory30_call%d"%k,calls[k])
+		cfg.set_value(section,"memory30_shelter%d"%k,shelter[k])
+		cfg.set_value(section,"memory30_pursuit%d"%k,pursuit[k])
 
 func read_save(cfg,s):
 	fresh()
@@ -83,9 +97,37 @@ func read_save(cfg,s):
 				origin[k]=id
 				var call_id=cfg.get_value(s.SECTION,"memory30_call%d"%k,0)
 				if call_id is int and call_id in [1,2]:calls[k]=call_id
+				shelter[k]=_replies(cfg,s.SECTION,"memory30_shelter%d"%k)
+				pursuit[k]=_replies(cfg,s.SECTION,"memory30_pursuit%d"%k)
 				continue
 		var known:String=s.sources[k]
 		capture(k,known if s.family(known)==k else "",true)
+
+func _replies(cfg:ConfigFile,section:String,key:String)->int:
+	var value=cfg.get_value(section,key,0)
+	return value if value is int and value>=0 and value<=GROWTH else 0
+
+func clear_ward():
+	ward=0.
+	ward_time=0.
+
+func advance(dt:float):
+	ward_time=maxf(0.,ward_time-dt)
+	if ward_time==0.:ward=0.
+
+func absorb(amount:float)->float:
+	if ward<=0. or amount<=0.:return amount
+	var remainder:=maxf(0.,amount-ward)
+	clear_ward()
+	return remainder
+
+func progress(k:int,mode:int)->int:
+	return shelter[k] if mode==1 else pursuit[k]
+
+func capture_memory(k:int)->String:
+	if maxi(shelter[k],pursuit[k])<2:return "После двух откликов душа расскажет о пленении."
+	if origin[k]<0:return "Первое пленение осталось за пределами этой памяти."
+	return CAPTURE[k]
 
 func species(s,k:int)->String:
 	var id:=absi(origin[k])
@@ -121,12 +163,30 @@ func act(s,cmd:String):
 
 # One effect on the existing third strike. Never add an attack or advance
 # the counter here: several companions may be linked to the same stone.
-func pulse(g,k:int,tier:int,n:float,q:Vector2)->float:
+func pulse(g,k:int,tier:int,n:float,q:Vector2,foe:Dictionary)->float:
 	if calls[k]==0 or g.hp<=0.:return 0.
 	var lead:bool=calls[k]==2
 	if not lead:
 		if g.hp>=g.max_hp:return 0.
 		g.hp=minf(g.max_hp,g.hp+g.max_hp*.005*tier)
-	g.floating.append({"p":q+Vector2(0,-1.38),"text":CALLS[calls[k]],"life":1.08,
+	var remembered:Array=pursuit if lead else shelter
+	var mature:bool=remembered[k]==GROWTH
+	if not mature:
+		remembered[k]+=1
+		g.save_game()
+	var label:String=CALLS[calls[k]]
+	var damage:=n*.08*tier if lead else 0.
+	if mature:
+		if lead:
+			label="Охотничье эхо"
+			if foe.kind=="boss":damage+=n*.04*tier
+			else:
+				foe.wind=0.
+				foe.stun=maxf(foe.stun,.20+.12*tier)
+		else:
+			label="Память об укрытии"
+			ward=maxf(ward,ceilf(g.max_hp*.018*tier))
+			ward_time=5.
+	g.floating.append({"p":q+Vector2(0,-1.38),"text":label,"life":1.08,
 		"color":Color("ffbb7f") if lead else Color("8fefc2")})
-	return n*.08*tier if lead else 0.
+	return damage

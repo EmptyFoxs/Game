@@ -183,6 +183,7 @@ def page28(page, html):
 def plan(old, new, code, previous, fresh, notes):
     changes = {}
     reset28 = (old, new) == ("0.27.0", "0.28.0")
+    fellowship30 = (old, new) == ("0.29.0", "0.30.0")
     download = text(TEST)
     for group, filename in (("android", "download.js"), ("packs", "launch.js")):
         client = text(SITE / filename)
@@ -231,6 +232,11 @@ def plan(old, new, code, previous, fresh, notes):
         web = replace(text(WEB), "feature/drumir-0.28", "feature/drumir-0.29")
         web = replace(web, " · 0.28 · ", " · 0.29 · ")
         changes[WEB] = replace(web, "Web28-route-", "Web29-route-")
+    if fellowship30:
+        workflow = replace(workflow, "0.30.0 · Глубины Друмира", "0.30.0 · Братство")
+        web = replace(text(WEB), "feature/drumir-0.29", "feature/drumir-0.30")
+        web = replace(web, " · 0.29 · ", " · 0.30 · ")
+        changes[WEB] = replace(web, "Web29-route-", "Web30-route-")
     workflow = replace(workflow, "#RELEASE_NOTES#", '--notes "' + notes + '"')
     suites = single(r"^ +for suite in ([\w ]+); do$", workflow)
     names = sorted(t.stem for t in TEST.parent.glob("*.gd") if t.stem != "duration")
@@ -243,6 +249,8 @@ def plan(old, new, code, previous, fresh, notes):
         emulator = replace(emulator, "feature/drumir-0.27", "feature/drumir-0.28")
     if (old, new) == ("0.28.0", "0.29.0"):
         emulator = replace(emulator, "feature/drumir-0.28", "feature/drumir-0.29")
+    if fellowship30:
+        emulator = replace(emulator, "feature/drumir-0.29", "feature/drumir-0.30")
     prior, actual = re.findall(CHUNKS, emulator)
     require(actual == before, "Emulator workflow is out of sync")
     emulator = replace(replace(emulator, before, after), prior, before)
@@ -279,6 +287,29 @@ def plan(old, new, code, previous, fresh, notes):
             html = html.replace(label + old, label + new)
         html = html.replace("Установи поверх " + older, "Установи поверх " + old)
         html = html.replace("Прогресс " + older, "Прогресс " + old)
+        if fellowship30:
+            if page == SITE / "index.html":
+                html = replace(html, "ГЛУБИНЫ ДРУМИРА · 0.29.0", "БРАТСТВО · 0.30.0")
+                html = html.replace("Герой из 0.28 сохранится.", "Герой из 0.29 сохранится.")
+                html = replace(html, "Твой герой из 0.28 продолжает путь. Вход в Звонницу ищи к югу от Сетных Дворов.",
+                               "Герой из 0.29 продолжает путь. Разбей лагерь за Ясным городом и поговори со спутниками.")
+                html = html.replace('legends.html#bell29', 'legends.html#fellowship30')
+                html = replace(html, "Как найти Звонницу", "Как начать «Братство»")
+            elif page == SITE / "android.html":
+                html = replace(html, "Герой и настройки из 0.28 сохранятся.", "Герой и настройки из 0.29 сохранятся.")
+                html = html.replace("legends.html#falls28", "legends.html#fellowship30")
+            elif page == SITE / "legends.html":
+                html = replace(html, "Глубины <br><i>Друмира</i>", "<i>Братство</i>")
+                html = replace(html, "Под Соляными топями звонит колокол. В журнале экспедиции семь имён, а в книге караула — семь пустых вёдер. Кого поднимали из шахты?",
+                               "У старой пошлины ждут пленный и лекарство. Выбор у костра решит, кто успеет до рассвета.")
+                html = replace(html, '<nav><a href="#bell29">', '<nav><a href="#fellowship30">Братство</a><a href="#bell29">')
+                html = replace(html, '<section id="bell29"', '''<section id="fellowship30" aria-labelledby="fellowship30-title">
+<span class="over">Братство · 0.30.0</span>
+<h2 id="fellowship30-title">У костра</h2>
+<p class="entry">От Ясного города иди на запад к старой пошлине. Разбей лагерь через «Карта» → «В пути». После знакомства с Жрицей доступно «Лекарство». Для личной главы спутника выполни и сдай его первую просьбу.</p>
+<p>Открой «Спутники» на карте глав или в паузе, чтобы выбрать свободную помощь, прикрытие или совместный приём. У Камней Душ открой «Память». Камень запоминает отклики на выбранный зов и открывает свой приём.</p>
+</section>
+<section id="bell29"''')
         changes[page] = page28(page, html) if reset28 else html
     manifest = replace(text(MANIFEST), "const drumirVersion = '" + old + "';",
                        "const drumirVersion = '" + new + "';")

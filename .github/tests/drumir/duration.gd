@@ -32,6 +32,7 @@ func start():
 	solved="solve" in args
 	sprint="sprint" in args
 	guard_run="guard" in args
+	var fellowship:bool="party30" in args
 	for entry in args:
 		if entry.begins_with("route"):route=entry.right(1).to_int()
 	root.disable_3d=true
@@ -73,6 +74,18 @@ func start():
 			print("MAP ERROR ",game.page," ",t.index)
 			quit(1)
 			return
+		if fellowship and mission==6:
+			game.command("trail_map")
+			game.command("company23")
+			for ally in [1,2]:
+				game.command("company23_view"+str(ally))
+				game.command("company23_add"+str(ally))
+			game.command("company23_order2")
+			game.command("company23_back")
+			if t.company.party!=[1,2] or t.company.tactics.order!=2:
+				print("FAIL fellowship recruitment ",t.company.party," ",game.page)
+				quit(1)
+				return
 		t.road.ingress=game.wild.center(mission/4)+t.road.ENTRY[mission%4]
 		t.begin()
 		await process_frame
@@ -172,7 +185,9 @@ func start():
 		var city:Node3D=game.watch.streets.root.get_node_or_null("NewCharter")
 		aftermath=aftermath and city!=null and city.get_meta("contract")==("Второй ключ" if guard_run else "Сигналы без голоса")
 		check_city(aftermath,city,guard_run)
-	var ok:bool=journey_complete and aftermath and count==scheduled and t.index==t.limit() and t.solved==(seals if solved else 0) and absf(t.seconds-frames*HZ)<.001
+	var party_ok:bool=t.company.party==[1,2] and t.company.tactics.order==2 if fellowship else t.company.party.is_empty()
+	if not party_ok:print("FAIL final party ",t.company.party)
+	var ok:bool=journey_complete and aftermath and party_ok and count==scheduled and t.index==t.limit() and t.solved==(seals if solved else 0) and absf(t.seconds-frames*HZ)<.001
 	game.queue_free()
 	await process_frame
 	quit(0 if ok else 1)

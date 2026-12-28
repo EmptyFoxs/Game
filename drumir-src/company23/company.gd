@@ -15,6 +15,7 @@ var delay:=[0.,0.,0.,0.,0.]
 var embers=preload("embers30.gd").new()
 var mercy=preload("mercy30.gd").new()
 var tactics=preload("orders30.gd").new()
+var vows=preload("vows30.gd").new()
 var march:=March.new()
 var camp=preload("camp.gd").new()
 var selected:=0
@@ -36,6 +37,8 @@ func _known(i:int,progress:int,first:int,met:bool)->bool:
 func unlocked(t,i:int)->bool:
 	return i>=0 and i<ENTRY.size() and _known(i,t.progress(0),t.choice(0),t.choice(ENTRY[i])>=0)
 
+func absent(i:int)->bool:return i==embers.absent or vows.absent(i)
+
 func clear():
 	march.clear()
 	tactics.clear()
@@ -54,6 +57,7 @@ func fresh():
 	embers.fresh()
 	mercy.fresh()
 	tactics.fresh()
+	vows.fresh()
 	camp.start()
 	party.clear()
 	requests.fill(0)
@@ -65,6 +69,7 @@ func write(cfg:ConfigFile):
 	embers.write(cfg)
 	mercy.write(cfg)
 	tactics.write(cfg)
+	vows.write(cfg)
 	for j in 2:cfg.set_value("chronicle","companion_"+str(j),party[j] if j<party.size() else -1)
 	for i in requests.size():cfg.set_value("chronicle","favour_"+str(i),requests[i])
 
@@ -84,9 +89,10 @@ func read_save(cfg:ConfigFile):
 	embers.read_save(cfg,known[1] and known[2])
 	mercy.read_save(cfg,known[mercy.PRIEST])
 	tactics.read_save(cfg)
+	vows.read_save(cfg,known)
 	for j in 2:
 		var i=cfg.get_value("chronicle","companion_"+str(j),-1)
-		if not i is int or i<0 or i>=ENTRY.size() or i in party or i==embers.absent:continue
+		if not i is int or i<0 or i>=ENTRY.size() or i in party or absent(i):continue
 		var met=cfg.get_value("chronicle","answer_"+str(ENTRY[i]),-1)
 		if _known(i,stage,first,met is int and met in [0,1]):party.append(i)
 
@@ -106,14 +112,15 @@ func trust(t,i:int)->int:
 	var value:=clampi(score,0,2)+int(requests[i]/3)
 	if i==1:
 		value=clampi(value+[0,1,-1,1][t.imprint.lamp.custody]-int(t.ford.witness==2),0,4)
-	return mini(4,value+mercy.trust(i))
+	var broken:bool=i==4 and vows.choices[i]==1 and vows.progress[i] in [1,2]
+	return clampi(value+mercy.trust(i)-int(broken),0,4)
 
 func _seconds(t,i:int)->float:
-	return BASE_DELAY[i]*(1.-.085*trust(t,i))
+	return BASE_DELAY[i]*(1.-.085*trust(t,i))*(.90 if vows.brisk(i) else 1.)
 
 func _speak(t):
 	t.speech.stop()
-	if not unlocked(t,selected) or selected==embers.absent:return
+	if not unlocked(t,selected) or absent(selected):return
 	if selected==1 and t.choice(5)<0:return # The shard has not returned his voice yet.
 	var state:int=requests[selected]
 	var task:Array=V.REQUESTS[selected][mini(1,state/3)]
@@ -162,7 +169,7 @@ func command(t,cmd:String)->bool:
 				break
 		g.hud.queue_redraw()
 		return true
-	if not unlocked(t,selected) or selected==embers.absent:return true
+	if not unlocked(t,selected) or absent(selected):return true
 	# Bind buttons to both the person and the displayed state. A late tap
 	# cannot dismiss the next recruit or sign a second promise.
 	var state:int=requests[selected]
@@ -274,7 +281,7 @@ func tick(t,dt:float):
 	for i in party:
 		if delay[i]>0. or tactics.recovery[i]>0.:continue
 		var at:Vector2=g.xz(march.members[i].node.position)
-		if at.distance_squared_to(here)>36.:continue
+		if at.distance_squared_to(here)>(49. if vows.spare(i) else 36.):continue
 		match i:
 			0:
 				var nearest:Dictionary={}
@@ -370,7 +377,7 @@ func draw(t,h):
 		if not has(i):h.gem(pos+Vector2(-147,0),7.,h.INK)
 		h.words(name_of(i),pos+Vector2(-122,-12),25,h.IVORY if open else col,h.TITLE,0.)
 		var label:String="В отряде" if has(i) else ("В лагере" if open else "Ещё не встречен")
-		if i==embers.absent:label="Вышел один"
+		if absent(i):label="Ушёл к колоколу" if vows.absent(i) else "Вышел один"
 		elif has(i) and tactics.recovery[i]>0.:label="Ранен   ·   %d с"%ceili(tactics.recovery[i])
 		elif requests[i] in [2,5]:label="Ждёт ответа"
 		elif requests[i] in [1,4]:label+="   ·   Есть просьба"
@@ -388,16 +395,17 @@ func draw(t,h):
 		_fit(t,h,"Глава %d   ·   «%s»"%[chapter+1,t.Story.JOURNEYS[chapter].name],r+Vector2(0,22),22,h.IVORY)
 		if chapter==0:_fit(t,h,"Первым к тебе присоединится тот, кому поможешь у завала.",r+Vector2(0,74),19,accent)
 		return
-	if i==embers.absent:
+	if absent(i):
 		_fit(t,h,"Ушёл один",r+Vector2(0,-30),32,h.HIGHLIGHT)
-		_fit(t,h,"На запад от Ясного города. Разбей лагерь "+embers.marker()+".",r+Vector2(0,24),19,h.IVORY)
-		_fit(t,h,"У костра выбери «Поиски».",r+Vector2(0,75),21,accent)
+		_fit(t,h,"На запад от Ясного города. Разбей лагерь "+(vows.PLACES[2] if vows.absent(i) else embers.marker())+".",r+Vector2(0,24),19,h.IVORY)
+		_fit(t,h,"У костра выбери «Личные главы»." if vows.absent(i) else "У костра выбери «Поиски».",r+Vector2(0,75),21,accent)
 		return
 	if camp.task>=0:
 		camp.draw(t,h,r,accent)
 		return
 	_fit(t,h,"Доверие   %d / 4      ·      Помогает раз в %.1f с"%[trust(t,i),_seconds(t,i)],r+Vector2(0,-101),19,h.HIGHLIGHT)
-	_fit(t,h,reaction(t,i),r+Vector2(0,-61),22,h.IVORY)
+	var reply:String=reaction(t,i) if vows.item(i).is_empty() else "В походе  ·  "+vows.item(i)
+	_fit(t,h,reply,r+Vector2(0,-61),22,h.IVORY)
 	var state:int=requests[i]
 	var part:=mini(1,state/3)
 	var task:Array=V.REQUESTS[i][part]

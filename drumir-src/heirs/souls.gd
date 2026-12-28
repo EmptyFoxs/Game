@@ -284,7 +284,7 @@ func resonate(i:int,f:Dictionary,n:float)->float:
 	if pulses[i]!=0:return value
 	var q:Vector2=g.xz(f.node.position)
 	g.ring(q,1.22,TINT[k],.54)
-	value+=memory.pulse(g,k,tier,n,q)
+	value+=memory.pulse(g,k,tier,n,q,f)
 	match k:
 		0:value+=n*(.15+.2*tier)
 		2:

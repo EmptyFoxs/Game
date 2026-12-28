@@ -49,7 +49,7 @@ func animate(dt:float):
 		var m:Dictionary=cast.members[i]
 		if not is_instance_valid(m.node):continue
 		m.act=maxf(0.,m.act-dt)
-		if i==MEL:March.Signals.animate(m,i,dt,false)
+		if i<2:March.Signals.animate(m,i,dt,false)
 		else:March.Relief.animate(m,i,dt,false)
 
 func fresh():
@@ -121,7 +121,7 @@ func cue(a,id:int):
 	if not cast.members.has(id):return
 	var m:Dictionary=cast.members[id]
 	var at:Vector2=a.g.xz(a.fire.position)
-	if id==MEL:March.Signals.cue(m,at,true)
+	if id<2:March.Signals.cue(m,at,true)
 	else:March.Relief.cue(m,at,true)
 
 func _speak(a):

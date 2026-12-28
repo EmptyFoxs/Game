@@ -53,6 +53,7 @@ func fresh():
 
 func clear():
 	if scene==3:
+		g.trail.company.vows.close(self)
 		g.trail.company.mercy.close(self)
 		g.trail.company.embers.close(self)
 	if scene in [9,10,11,12]:village.close(self)
@@ -189,7 +190,7 @@ func camp_reason()->String:
 
 func campsite()->Vector2:
 	var company=g.trail.company
-	var room:bool=company.embers.can_open(company) or company.mercy.can_open(self)
+	var room:bool=company.embers.can_open(company) or company.mercy.can_open(self) or company.vows.can_open(company)
 	var fallback:=Vector2.INF
 	for i in 12:
 		var p:Vector2=w.pos()+Vector2(-1.28,-.43).rotated(i*TAU/12.)
@@ -317,6 +318,9 @@ func leave():
 	w.refresh()
 
 func back():
+	if scene==3 and g.trail.company.vows.opened:
+		g.trail.company.vows.command(self,"wander28_back")
+		return
 	if scene==3 and g.trail.company.mercy.beat>=0:
 		g.trail.company.mercy.close(self)
 		g.hud.queue_redraw()
@@ -373,9 +377,11 @@ func command(cmd:String)->bool:
 		return true
 	if g.page!=PAGE:return true
 	if scene==3 and is_instance_valid(fire):
+		if g.trail.company.vows.opened:return g.trail.company.vows.command(self,cmd)
 		if g.trail.company.mercy.beat>=0:return g.trail.company.mercy.command(self,cmd)
 		if g.trail.company.embers.command(self,cmd):return true
 		if g.trail.company.mercy.command(self,cmd):return true
+		if g.trail.company.vows.command(self,cmd):return true
 	if cmd=="wander28_back":back();return true
 	if scene>=pier.DOCK:
 		pier.command(self,cmd)
@@ -457,6 +463,9 @@ func draw(h):
 		h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("06121bd2"))
 		c=mid
 	a._badge(h,Rect2(c-Vector2(276,318),Vector2(552,636)),Color("08151ef5"))
+	if scene==3 and g.trail.company.vows.opened:
+		g.trail.company.vows.draw(self,h,c)
+		return
 	if scene==3 and g.trail.company.mercy.beat>=0:
 		g.trail.company.mercy.draw(self,h,c)
 		return
@@ -512,7 +521,11 @@ func draw(h):
 				h.button("wander28_debate",company.embers.title(),c+Vector2(116,-10),215,true,63)
 			else:
 				h.button("wander28_talk",who,c+Vector2(0,-10),450,false,63)
-			h.button("wander28_meal","Каша  ·  1 древесина",c+Vector2(0,66),450,false,63)
+			if company.vows.can_open(company):
+				h.button("wander28_meal","Каша  ·  1 древесина",c+Vector2(-116,66),215,false,63)
+				h.button("wander28_vows","Личные главы",c+Vector2(116,66),215,true,63)
+			else:
+				h.button("wander28_meal","Каша  ·  1 древесина",c+Vector2(0,66),450,false,63)
 			if company.mercy.can_open(self):
 				h.button("wander28_wait","До рассвета" if g.watch.night() else "До сумерек",c+Vector2(-116,142),215,false,63)
 				h.button("wander28_mercy","Лекарство",c+Vector2(116,142),215,true,63)

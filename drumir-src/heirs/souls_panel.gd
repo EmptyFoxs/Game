@@ -99,13 +99,19 @@ func _memory(s,h,o:Vector2,k:int,c:Color):
 			line=""
 		line+=(" " if line!="" else "")+part
 	h.words(line,o+Vector2(225,y),26,TEXT,h.BODY,0.)
+	_fit(h,m.capture_memory(k),o+Vector2(225,287),930,19,MUTED,false,0.)
 	_fit(h,"Как ты обратишься к душе?",o+Vector2(0,361),541,32,TEXT,true,0.)
 	_fit(h,"Каждое третье попадание спутника с этим камнем",o+Vector2(1192,361),632,21,MUTED,false,1.)
 	var effects:=["Обычный отклик камня","Лечение 0,5% за грань","+8% урона за грань"]
 	for j in 3:
 		var spot:=o+Vector2(192+404*j,447)
 		h.button(m.key(k,j),m.CALLS[j],spot,376,mode==j,84)
-		_fit(h,effects[j],spot+Vector2(0,77),373,23,c if mode==j else MUTED)
+		_fit(h,effects[j],spot+Vector2(0,69),373,21,c if mode==j else MUTED)
+		if j>0:
+			var seen:int=m.progress(k,j)
+			var path:String="Укрытие  ·  смягчает удар" if j==1 else "Охотничье эхо  ·  сбивает замах"
+			var bond:String=path if seen==m.GROWTH else "Отклики  ·  %d / %d"%[seen,m.GROWTH]
+			_fit(h,bond,spot+Vector2(0,103),373,18,MUTED)
 	var reply:String=["Душа ждёт твоего слова.",m.HOME[k],m.LEAD[k]][mode]
 	_fit(h,m.CALLS[mode]+"   ·   "+reply,o+Vector2(596,591),1170,25,h.GOLD)
 	_fit(h,s.note if s.note!="" else "Зов можно сменить вне боя. Камень, пыль и огранка сохранятся.",o+Vector2(596,639),1176,21,TEXT if s.note!="" else MUTED)

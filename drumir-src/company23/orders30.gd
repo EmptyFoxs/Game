@@ -59,7 +59,7 @@ func cover(t,amount:float,source,smash:bool)->float:
 		if not _ready(t,i,2.8):continue
 		var absorbed:=floorf(amount*(.34 if smash else .48))
 		if absorbed<1.:return amount
-		recovery[i]=WOUND_TIME if smash else WOUND_TIME*.7
+		recovery[i]=WOUND_TIME*(1. if smash else .7)*(.7 if c.vows.spare(i) else 1.)
 		c._help(t,i,at,"Ранен при защите",false)
 		for peer in c.party:
 			if peer==i or not _ready(t,peer,5.):continue
