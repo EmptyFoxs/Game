@@ -1,0 +1,224 @@
+{
+  "at": "fbadfcb5a5a11f95c0fb99ee92b3f000404881e2",
+  "renderer": "Godot 4.8 Compatibility, Mesa llvmpipe. 1152 x 648. Software times only, 4 frames per sample.",
+  "camera": [
+    "[X: (0.847255, 0.0, -0.531186), Y: (-0.349789, 0.752577, -0.557921), Z: (0.399758, 0.658505, 0.637624), O: (9.698986, 14.44555, 12.34037)]",
+    32.0,
+    0.860000014305115,
+    "(-0.593412, -0.890118, 0.0)",
+    1.0,
+    1.0,
+    3,
+    2
+  ],
+  "paired": 12,
+  "passes": {
+    "complete": {
+      "calls": 551.0,
+      "ms_per_frame_software": 1037.1835,
+      "objects": 3354.0,
+      "primitives": 1120133.0,
+      "static_bytes": 148762326.0,
+      "texture_bytes": 95722923.0
+    },
+    "material": {
+      "calls": 560.0,
+      "ms_per_frame_software": 1021.94625,
+      "objects": 3397.0,
+      "primitives": 1152173.0,
+      "static_bytes": 148762982.0,
+      "texture_bytes": 95722923.0
+    },
+    "no_river": {
+      "calls": 554.0,
+      "ms_per_frame_software": 971.85675,
+      "objects": 3391.0,
+      "primitives": 1109805.0,
+      "static_bytes": 148762934.0,
+      "texture_bytes": 95722923.0
+    },
+    "no_leaves": {
+      "calls": 552.0,
+      "ms_per_frame_software": 961.17725,
+      "objects": 3406.0,
+      "primitives": 1051138.0,
+      "static_bytes": 148763126.0,
+      "texture_bytes": 95722923.0
+    },
+    "no_spray": {
+      "calls": 558.0,
+      "ms_per_frame_software": 1021.4995,
+      "objects": 3429.0,
+      "primitives": 1117189.0,
+      "static_bytes": 148767546.0,
+      "texture_bytes": 95722923.0
+    },
+    "no_shadow": {
+      "calls": 474.0,
+      "ms_per_frame_software": 810.282,
+      "objects": 3345.0,
+      "primitives": 591645.0,
+      "static_bytes": 148773666.0,
+      "texture_bytes": 95722923.0
+    },
+    "no_effects": {
+      "calls": 401.0,
+      "ms_per_frame_software": 1028.848,
+      "objects": 1619.0,
+      "primitives": 1117708.0,
+      "static_bytes": 148770658.0,
+      "texture_bytes": 95722923.0
+    },
+    "answer": {
+      "calls": 536.0,
+      "ms_per_frame_software": 1021.74725,
+      "objects": 2765.0,
+      "primitives": 1118384.0,
+      "static_bytes": 148792430.0,
+      "texture_bytes": 95722923.0
+    }
+  },
+  "samples": {
+    "DEV1.webp": {
+      "Deck": {
+        "quantiles": [
+          61,
+          104,
+          160
+        ],
+        "pixels": 20304,
+        "above245": 0
+      },
+      "River": {
+        "quantiles": [
+          25,
+          31,
+          57
+        ],
+        "pixels": 20748,
+        "above245": 0
+      },
+      "Right": {
+        "quantiles": [
+          44,
+          65,
+          106
+        ],
+        "pixels": 6525,
+        "above245": 0
+      },
+      "Path": {
+        "quantiles": [
+          32,
+          50,
+          80
+        ],
+        "pixels": 12420,
+        "above245": 0
+      },
+      "Wheel": {
+        "quantiles": [
+          20,
+          56,
+          115
+        ],
+        "pixels": 53820,
+        "above245": 0
+      }
+    },
+    "DEV2.webp": {
+      "Deck": {
+        "quantiles": [
+          70,
+          120,
+          166
+        ],
+        "pixels": 20304,
+        "above245": 0
+      },
+      "River": {
+        "quantiles": [
+          33,
+          49,
+          89
+        ],
+        "pixels": 20748,
+        "above245": 0
+      },
+      "Right": {
+        "quantiles": [
+          45,
+          69,
+          133
+        ],
+        "pixels": 6525,
+        "above245": 0
+      },
+      "Path": {
+        "quantiles": [
+          26,
+          50,
+          83
+        ],
+        "pixels": 12420,
+        "above245": 0
+      },
+      "Wheel": {
+        "quantiles": [
+          21,
+          61,
+          123
+        ],
+        "pixels": 53820,
+        "above245": 0
+      }
+    },
+    "Drumir-0.34.png": {
+      "Deck": {
+        "quantiles": [
+          69,
+          116,
+          173
+        ],
+        "pixels": 42861,
+        "above245": 0
+      },
+      "River": {
+        "quantiles": [
+          38,
+          47,
+          78
+        ],
+        "pixels": 43844,
+        "above245": 5
+      },
+      "Right": {
+        "quantiles": [
+          30,
+          62,
+          134
+        ],
+        "pixels": 13716,
+        "above245": 7
+      },
+      "Path": {
+        "quantiles": [
+          26,
+          48,
+          95
+        ],
+        "pixels": 26532,
+        "above245": 2
+      },
+      "Wheel": {
+        "quantiles": [
+          18,
+          45,
+          116
+        ],
+        "pixels": 113082,
+        "above245": 40
+      }
+    }
+  }
+}
