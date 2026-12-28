@@ -230,7 +230,7 @@ jobs:
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
           done
-          xvfb-run -a -s '-screen 0 1280x720x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --disable-vsync --fixed-fps 60 --path drumir-src --script "$PWD/.github/checks/lighting/film34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/film.log"
+          xvfb-run -a -s '-screen 0 1280x720x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --disable-vsync --fixed-fps 15 --path drumir-src --script "$PWD/.github/checks/lighting/film34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/film.log"
           grep -F 'FILM34 OK' "$RUNNER_TEMP/proof/film.log"
           if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/proof/film.log"; then exit 1; fi
           test "$(find "$FILM34" -name '*.jpg' | wc -l)" = 315

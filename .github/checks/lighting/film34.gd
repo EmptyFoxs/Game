@@ -65,6 +65,8 @@ func prepare():
 		f.node.position=Vector3(-1.35 if i%2 else 1.37,0,-4.-1.05*i)
 		g.aim(f.node,Vector2.DOWN)
 		f.cool=.87+.4*i
+		f.maximum=395. if f.kind=="archer" else 450.
+		f.hp=f.maximum
 	# Hold the formation for the opening travelling shot.
 	g.grace=2.49
 	g.update_camera(1.)
