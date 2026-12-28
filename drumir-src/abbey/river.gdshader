@@ -75,7 +75,13 @@ void fragment() {
 		// Dark jade in deeper stretches. Leave the sun and foam bright
 		// instead of washing out the full width of the river.
 		float shoal=clamp(.39+eddy*1.43+.4*stream+.28*wake,0.,1.);
-		water=mix(vec3(.006,.062,.069),vec3(.039,.162,.151),shoal);
+		water=mix(vec3(.013,.082,.109),vec3(.054,.211,.212),shoal);
+		// Fine capillary lines intersect the broader moving swells. Direction
+		// follows the river even as deflection bends it around the masonry.
+		vec2 seam_uv=bent*vec2(.21,1.13)+vec2(.081*TIME,.29*stream+.083*chop);
+		float seam_noise=texture(noise_map,seam_uv).r-.5;
+		float crest=smoothstep(.103,.284,seam_noise+.55*cross_wave+.46*ripple+.34*stream);
+		float streak=1.-smoothstep(.005,.087,abs(seam_noise+.13*chop-.125));
 		vec2 pier=vec2(abs(river.x)-3.61,river.y-1.87*clamp(round(river.y/1.87),-3.,3.));
 		float seam=length(pier*vec2(.91,1.08));
 		float surge=1.-smoothstep(.17,.52,seam+.16*streaks);
@@ -98,12 +104,26 @@ void fragment() {
 		vec2 reflected=river+reflection.xz*(1.6/max(.24,reflection.y))-wheel.xy;
 		float vane=1.-smoothstep(1.25,2.1,length(reflected*vec2(1.,1.27)));
 		light*=(1.-.64*vane)*.78;
-		water*=.48+.31*smoothstep(.19,.83,seam);
+		water*=.56+.34*smoothstep(.19,.83,seam);
 		// Darken the open channel, but keep narrow interrupted streaks of
 		// froth where waves cross the masonry and the current accelerates.
 		float line=smoothstep(.06,.32,streaks+.19*eddy+.17*wake);
 		foam=max(foam,line*line*(.11+.42*contact));
-		light*=.42+.52*line;
+		float day=(1.-bridge_weather.x*.89)*(1.-.49*bridge_weather.y);
+		light*=.48+.52*line;
+		float sky_band=.22+.78*smoothstep(.12,.92,sky);
+		float scatter=sky_band*(.022+.095*crest+.064*streak*line+.065*line);
+		light+=vec3(.41,.71,.93)*scatter*day;
+		foam=clamp(foam*.76+.27*max(churn*wheel.z,edge)*streak+.12*crest*contact,0.,.95);
+		water*=1.+.22*stream+.34*seam_noise;
+		// Small floating beech leaves, sparse, following the local current.
+		vec2 tile=(current+vec2(.18*chop,.26*stream))*vec2(.43,.87);
+		vec2 ij=floor(tile);
+		float key=fract(ij.x*.34746+ij.y*.78402);
+		vec2 leaf=(fract(tile)-vec2(.24+key*.54,.5+.21*sin(ij.y*33.)))*vec2(2.31,1.15);
+		float hull=length(vec2(leaf.x,leaf.y*2.0+.77*leaf.x*sin(key*51.+TIME)));
+		float litter=(1.-smoothstep(.037,.063,hull))*step(.62,key)*(1.-foam);
+		water=mix(water,mix(vec3(.52,.17,.023),vec3(.97,.69,.21),fract(73.*key)),litter);
 		base=mix(water,bubbles,foam);
 		float sparks=flicker*(.07+.45*sky)*(.38+.62*contact);
 		glow=mix(water*.082+light+vec3(.68,.81,.94)*sparks*(1.-bridge_weather.x),bubbles*.115,foam);

@@ -15,7 +15,14 @@ void fragment(){
 		col*=texture(bark,UV2*vec2(.73,.41)).rgb*(OUTPUT_IS_SRGB?2.16:4.7);
 	}else{
 		float speckle=texture(grain,place.xz*.78+place.y*.23).r;
-		col*=.64+.53*speckle;
+		col*=.72+.58*speckle;
+		if(UV.x>.18){
+			// Broad leaves carry a raised vein and fine lateral ribbing.
+			float ridge=1.-smoothstep(.002,.07,abs(UV2.x-.5));
+			float ribs=sin(36.*UV2.y-8.*abs(UV2.x-.5));
+			float fade=1.-smoothstep(.022,.095,fwidth(UV2.y));
+			col*=1.+fade*(.27*ridge+.066*ribs);
+		}
 	}
 	ALBEDO=OUTPUT_IS_SRGB?col:pow(max(col,vec3(.001)),vec3(2.2));
 	SPECULAR=.14;

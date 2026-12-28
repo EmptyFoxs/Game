@@ -1,5 +1,5 @@
 set -eu
-pkg=io.github.emptyfoxs.drumir.dev1
+pkg=io.github.emptyfoxs.drumir.dev2
 # Install and start this exact binary under the original trial conditions.
 # This script runs on the same fresh, network-disabled AVD as the smoke test.
 source .github/checks/android34.sh

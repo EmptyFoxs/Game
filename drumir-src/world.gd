@@ -752,7 +752,12 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	camera_target=hero.position
 	hero.pose(.01,"idle",0)
 	for service in [expedition,retinue,elements,realm,relics]:service.enter()
-	if stage==1 and abbey.visible:bridge28.start_bridge(self)
+	if stage==1 and abbey.visible:
+		bridge28.start_bridge(self)
+		const Penumbra=preload("res://forge34/umbra.gd")
+		Penumbra.new().attach(hero,self)
+		for combatant in foes:
+			if combatant.kind in ["knight","archer"]:Penumbra.new().attach(combatant.node,self)
 	sync_lighting22.call_deferred(hero)
 
 func panel(name:String):

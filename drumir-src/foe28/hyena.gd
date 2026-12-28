@@ -1,4 +1,4 @@
-extends "res://sculpt24/person.gd"
+extends "res://forge34/gnoll.gd"
 ## Gnolls at the pass. The original skeleton still drives the body and all
 ## gameplay sockets. Children of the head only affect the new face.
 const JOINTS28:=[&"Jaw28",&"EarRight28",&"EarLeft28"]
@@ -8,7 +8,6 @@ const CHALK:=Color("f9e3b4")
 const INSET:=Color("16131c")
 static var suits28:={}
 static var skins28:={}
-var distant:=PackedInt32Array()
 var far_indices:=PackedInt32Array()
 
 # A second, coarse index buffer uses representative vertices at 42 mm
@@ -40,7 +39,7 @@ var cheek:Color
 # Filter only the index buffers. Reusing the imported vertex attributes,
 # tangent frames, compression, per-bone bounds and all levels of detail
 # avoids expanding or retessellating the whole suit for the three head swaps.
-static func _keep(indices:PackedByteArray,joints:PackedInt32Array,head:int,stride:int)->PackedByteArray:
+static func _keep(indices:PackedByteArray,joints:PackedInt32Array,cut:PackedByteArray,stride:int)->PackedByteArray:
 	var kept:=PackedByteArray()
 	var start:=0
 	var end:=3*stride
@@ -50,7 +49,7 @@ static func _keep(indices:PackedByteArray,joints:PackedInt32Array,head:int,strid
 		var remove:=false
 		for j in range(i,i+end,stride):
 			var v:=indices.decode_u16(j) if stride==2 else indices.decode_u32(j)
-			if joints[4*v]==head:
+			if cut[joints[4*v]]:
 				remove=true
 				break
 		if not remove:continue
@@ -59,14 +58,19 @@ static func _keep(indices:PackedByteArray,joints:PackedInt32Array,head:int,strid
 	if start<indices.size():kept.append_array(indices.slice(start))
 	return kept
 
-static func _body(source:ArrayMesh,head:int)->ArrayMesh:
+static func _body(source:ArrayMesh,cut:PackedByteArray)->ArrayMesh:
 	var surfaces:Array=source.get("_surfaces")
 	for i in range(surfaces.size()-1,-1,-1):
 		var part:Dictionary=surfaces[i]
 		var joints:PackedInt32Array=source.surface_get_arrays(i)[Mesh.ARRAY_BONES]
-		if not joints.has(head):continue
+		var touched:=false
+		for slot in cut.size():
+			if cut[slot] and joints.has(slot):
+				touched=true
+				break
+		if not touched:continue
 		var stride:int=part.index_data.size()/part.index_count
-		part.index_data=_keep(part.index_data,joints,head,stride)
+		part.index_data=_keep(part.index_data,joints,cut,stride)
 		if part.index_data.is_empty():
 			# The knight and archer have an eyes-only last material. The
 			# warden shares that material with the jewel in his axe.
@@ -76,7 +80,7 @@ static func _body(source:ArrayMesh,head:int)->ArrayMesh:
 		var levels:Array=part.get("lods",[])
 		var lower:=[]
 		for j in range(0,levels.size(),2):
-			var triangles:=_keep(levels[j+1],joints,head,stride)
+			var triangles:=_keep(levels[j+1],joints,cut,stride)
 			if not triangles.is_empty():
 				lower.append(levels[j])
 				lower.append(triangles)
@@ -89,6 +93,7 @@ static func refit28(a,level:int):
 	var item:MeshInstance3D=a._parts[0]
 	var rig:Skeleton3D=a._rig
 	var kind:String=a._loadout
+	if kind=="knight":a._detail.visible=level<2
 	if level<2:
 		if item.has_meta(&"harness28"):
 			item.mesh=item.get_meta(&"harness28")
@@ -102,9 +107,13 @@ static func refit28(a,level:int):
 	if not suits28.has(kind):
 		var first:Skin=item.skin.duplicate()
 		var head:=-1
+		var cut:=PackedByteArray()
+		cut.resize(first.get_bind_count())
 		for i in first.get_bind_count():
 			if first.get_bind_name(i)==&"head":head=i
-		suits28[kind]=_body(item.mesh,head)
+			if kind=="knight" and first.get_bind_name(i) in [&"handslot.l",&"chest"]:cut[i]=1
+		cut[head]=1
+		suits28[kind]=_body(item.mesh,cut)
 		for j in JOINTS28.size():
 			var pivot:=Transform3D(Basis.IDENTITY,-PIVOTS28[j])
 			first.add_named_bind(JOINTS28[j],pivot*first.get_bind_pose(head))
@@ -123,6 +132,7 @@ static func pose28(a,state:String,phase:float):
 	var rig:Skeleton3D=a._rig
 	var jaw:=rig.find_bone(JOINTS28[0])
 	if jaw<0:return
+	if a._kind=="knight" and is_instance_valid(a.sculpt24.detail):brace34(a,state)
 	var time:float=a._time
 	var pace:=sin(TAU*2.*phase-.42) if state=="run" else 0.
 	var flinch:=sin(PI*a._progress) if state=="hit" else 0.
@@ -147,9 +157,6 @@ static func pose28(a,state:String,phase:float):
 	for i in 2:
 		var s:=2.*i-1.
 		rig.set_bone_pose_rotation(jaw+i+1,Quaternion.from_euler(Vector3(-flatten+twitch*s,.23*s*flatten,-s*.44*flatten)))
-
-func _save_form(first:int):
-	distant.append_array(index.slice(first))
 
 func _ear(s:float,leader:bool,hunt:bool):
 	var i:=1 if s<0. else 2
@@ -241,12 +248,8 @@ func _crest28(leader:bool,hunt:bool):
 		var u:=float(j)/(6. if fine else 4.)
 		var p:=Vector3(0,272-u*u*180,89-213*u)
 		var rise:=(169. if hunt else 201.)+88.*float(leader)
-		if not hunt and not leader:
-			rise+=37.*sin(u*PI)-13.*cos(j*1.7)
 		var top:=p+Vector3(17.*sin(j),rise,-121.-100.*float(hunt))
 		var tail:=p+Vector3(29.*sin(2*j),rise*.66-u*176,-205.-119.*float(hunt))
-		if not hunt and not leader:
-			tail+=Vector3(22.*sin(j),29.*u,-95.-22.*cos(j))
 		tube(p,top,tail,74.,1.5,crown.lightened(.025*(j%3)),HAIR,9,.84)
 	for s:float in S:
 		var brow:=Vector3(s*132,178,116)
@@ -259,16 +262,13 @@ func _crest28(leader:bool,hunt:bool):
 			tube(Vector3(0,230,202),Vector3(114*s,281,220),Vector3(194*s,195,100),22.,35.,BRASS,METAL24,9)
 		elif hunt:
 			tube(brow,Vector3(183*s,276,150),Vector3(136*s,285,-95),24.,8.,Color("287c81"),WEAVE,7)
-		else:
-			tube(Vector3(0,221,218),Vector3(133*s,282,219),Vector3(180*s,198,79),24.,28.,Color("513328"),SUEDE,8)
-			tube(Vector3(8*s,193,241),Vector3(85*s,241,269),Vector3(172*s,232,140),14.,24.,Color("68727a"),METAL24,7,.64)
 	_save_form(first)
-	if not hunt:
-		# Miner lamp vs. the warden's enamel eye.
+	if leader:
+		# The warden's enamel eye.
 		var p:=Vector3(0,252,226)
 		oval(p,Vector3(61,62,28),IRON,METAL24,17)
-		oval(p+Z*15,Vector3(48,48,28),BRASS if leader else Color("896549"),METAL24,16)
-		oval(p+Z*32,Vector3(34,34,21),Color("9d221c") if leader else Color("d48d44"),EYE,14)
+		oval(p+Z*15,Vector3(48,48,28),BRASS,METAL24,16)
+		oval(p+Z*32,Vector3(34,34,21),Color("9d221c"),EYE,14)
 		if fine:
 			for i in 6:
 				var a:=i*TAU/6.
@@ -285,11 +285,9 @@ func _shoulder28(s:float,leader:bool,hunt:bool):
 	_use("chest")
 	var bare:=hunt and s>0.
 	var first:=index.size()
-	var knight34:=not hunt and not leader
 	var plate:=Color("3a4955") if not leader else Color("4e282b")
-	if knight34:plate=Color("4a5056")
-	var sash:=Color("247575") if hunt else (Color("971e21") if leader else Color("783627"))
-	var width:=(382. if leader else (258. if hunt else 311.))
+	var sash:=Color("247575") if hunt else Color("971e21")
+	var width:=(382. if leader else 258.)
 	var joint28:=Vector3(width*s,119,20)
 	var furrow:=Vector3(s*125,134,168)
 	if s<0.:
@@ -298,19 +296,7 @@ func _shoulder28(s:float,leader:bool,hunt:bool):
 	# Collar and leather mantle around the original chest.
 	tube(furrow,Vector3(s*193,80,265),Vector3(0,20,263),47.,29.,sash,WEAVE,9,.69)
 	tube(furrow,Vector3(s*194,51,279),Vector3(0,0,281),6.,5.,BRASS,METAL24,8)
-	if knight34:
-		# One raised spaulder faces the hero. Cut away the sword side
-		# at the neck to expose the teeth through the swing.
-		var lift:=1. if s>0. else .71
-		lathe(joint28,[Vector4(-90,166,209,0),Vector4(-70,205,245,0),
-			Vector4(-50,206,249,0),Vector4(4,207,255,0),Vector4(89*lift,190,224,0),
-			Vector4(140*lift,158,177,-8),Vector4(175*lift,119,145,-15),Vector4(191*lift,74,98,-16),
-			Vector4(196*lift,1,1,-17)],plate,METAL24,22)
-		lathe(joint28,[Vector4(-80,187,223,0),Vector4(-69,212,256,0),
-			Vector4(-49,212,256,0),Vector4(-38,205,248,0)],Color("634232"),SUEDE,22)
-		lathe(joint28,[Vector4(-42,206,250,0),Vector4(-35,211,255,0),
-			Vector4(-26,206,251,0)],Color("997753"),METAL24,18)
-	elif not bare:
+	if not bare:
 		lathe(joint28,[Vector4(-90,165,208,0),Vector4(-68,204,246,0),
 			Vector4(-53,206,249,0),Vector4(22,204,255,0),Vector4(115,184,233,0),
 			Vector4(186,159,189,0),Vector4(225,136,157,0),Vector4(252,98,105,0),
@@ -321,19 +307,19 @@ func _shoulder28(s:float,leader:bool,hunt:bool):
 	if not bare:
 		for j in (7 if fine else 4):
 			var u:=j/(6. if fine else 3.)
-			var p:=joint28+Vector3(161*s,45 if knight34 else 89,227*u-113)
+			var p:=joint28+Vector3(161*s,89,227*u-113)
 			tube(p,p+Vector3(86*s,19,65*u-40),p+Vector3(148*s,-180.+54*sin(u*PI),100*u-31),38.,2.,cheek.lerp(mane,.18+.31*u),HAIR,7)
 			var theta:=u*PI*.62
 			var rivet:=joint28+Vector3(s*210.*sin(theta),-60.,253.*cos(theta))
-			oval(rivet,Vector3.ONE*11,Color("947a5c") if knight34 else TRIM24,METAL24,8)
+			oval(rivet,Vector3.ONE*11,TRIM24,METAL24,8)
 	for j in (6 if fine else 3):
 		var u:=j/(5. if fine else 2.)
 		var p:=Vector3(s*(107+136*u),133,-119)
 		var m:=p+Vector3(115*s,135-12*u,-155)
 		tube(p,m,m+Vector3(s*(120+37*u),-151-j*11,-86),62.,1.,fur.lerp(mane,u*.7),HAIR,7)
 	if not bare:
-		oval(joint28+Vector3(s*43,29,243 if knight34 else 253),Vector3(46,57,18),Color("aa8760") if knight34 else BRASS,METAL24,13)
-		oval(joint28+Vector3(s*43,29,252 if knight34 else 262),Vector3(32,42,19),sash,SUEDE if knight34 else EYE,13)
+		oval(joint28+Vector3(s*43,29,253),Vector3(46,57,18),BRASS,METAL24,13)
+		oval(joint28+Vector3(s*43,29,262),Vector3(32,42,19),sash,EYE,13)
 
 func knight(source:Skin,kind:String,race:int,ultra:bool):
 	skin=source
@@ -344,11 +330,14 @@ func knight(source:Skin,kind:String,race:int,ultra:bool):
 	fur=Color("607f82") if hunt else (Color("b56a42") if leader else Color("955634"))
 	cheek=Color("d4d7bf") if hunt else (Color("deb681") if leader else Color("d7ac78"))
 	mane=Color("1b3544") if hunt else (Color("571f22") if leader else Color("332325"))
-	_face28(leader,hunt)
-	_crest28(leader,hunt)
-	for s:float in S:
-		_shoulder28(s,leader,hunt)
-		_hand(s)
+	if kind=="knight":
+		_forge34()
+	else:
+		_face28(leader,hunt)
+		_crest28(leader,hunt)
+		for s:float in S:
+			_shoulder28(s,leader,hunt)
+			_hand(s)
 	var arrays:=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=pos

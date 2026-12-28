@@ -7,7 +7,7 @@ void vertex(){
 	vec3 p=VERTEX-MODEL_MATRIX[3].xyz;
 	float level=max(0.,VERTEX.y+2.25);
 	// Bucket lips leave the river on the downstream half of the wheel.
-	density=smoothstep(.01,.32,level)*(1.-smoothstep(-.88,.59,p.y))*step(.15,p.x)*spin;
+	density=smoothstep(.01,.32,level)*(1.-smoothstep(-.45,1.14,p.y))*step(.06,p.x)*spin;
 	if(density>.001){
 		float s=UV.y;
 		float launch=.31*p.x*spin-.39;
@@ -17,7 +17,7 @@ void vertex(){
 		VERTEX.y+=launch*t-4.905*t*t;
 		VERTEX.x+=(.33-.325*p.y)*spin*t+.045*s*s*sin(TIME*9.+COLOR.r*41.+s*4.);
 		VERTEX.z+=.105*t*sign(p.z);
-		VERTEX.xz+=vec2(.79,-.56)*(UV.x-.5)*(.057+.067*COLOR.g)*(1.+s*.44);
+		VERTEX.xz+=vec2(.79,-.56)*(UV.x-.5)*(.075+.085*COLOR.g)*(1.+s*.44);
 	}
 }
 void fragment(){
@@ -30,6 +30,6 @@ void fragment(){
 	float veil=mix(.91,drops,smoothstep(.12,.79,UV.y));
 	vec3 spray=vec3(.63,.78,.85)*(.9+.13*wave);
 	ALBEDO=OUTPUT_IS_SRGB ? spray : pow(spray,vec3(2.2));
-	EMISSION=vec3(.09,.16,.18)*drops;
-	ALPHA=.77*edge*veil*density;
+	EMISSION=vec3(.06,.11,.13)*drops;
+	ALPHA=.64*edge*veil*density;
 }

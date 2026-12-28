@@ -1193,6 +1193,7 @@ func _animate(delta:float,state:String,progress:float,chain:int,is_magic:bool) -
 	_react(delta, state)
 	if _seated:return
 	_parry_pose34(delta)
+	if _job==0 and sculpt24.tier>=2:preload("res://forge34/guard_stance.gd").brace(self,delta)
 	if sculpt24.tier>=2 and state=="idle" and not _taking_step:
 		# Small head turns, independent of the weapon and movement tracks.
 		var scan:=sin(_time*.86)*smoothstep(.10,.78,cos(_time*.43))

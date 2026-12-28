@@ -17,6 +17,11 @@ func run():
 	g.sound.set_enabled(false)
 	await process_frame
 	check(g.page=="bridge34" and g.hero._job==0 and g.foes.size()==1 and g.foes[0].kind=="knight","duel entry")
+	var center:Vector3=g.camera.position
+	for i in range(1,6):
+		g.command("look34")
+		check(g.view34==i%5 and g.page=="bridge34","rotate views")
+		check(g.camera.position.is_finite() and ((g.camera.position.distance_to(center)>.5)==(i<5)),"inspect view and restore")
 	g.command("squad34")
 	check(g.foes.size()==4,"squad")
 	g.command("squad34")
@@ -37,7 +42,9 @@ func run():
 	check(g.bridge28._light>.99 or g.sun.light_energy<.6,"night")
 	g.command("sky34")
 	check(g.bridge28._rain<.01,"day")
+	g.command("look34")
 	g.command("fight34")
+	check(g.view34==0 and g.camera.position.distance_to(center)<.5,"combat framing")
 	var f=g.foes[0]
 	var hit:=false
 	for i in 180:

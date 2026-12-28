@@ -15,6 +15,7 @@ void fragment(){
  float n2=texture(turbulence,vec2(p.x*1.34+.061*sin(time),p.y*.85-time)).r;
  float n3=texture(turbulence,vec2(p.x*2.+time*.21,p.y*1.34-time*1.36)).r;
  float high=p.y+p.y*.09*sin(time*8.1);
+ high+=.064*sin(14.*p.x+time*2.4+n3*5.)*p.y;
  float flame_x=abs(p.x+(n-.45)*high*.54+high*high*.102);
  float shape=1.-smoothstep(.012,.35,flame_x+.31*high*high);
  float body=shape*(.26+n*.68+n2*.66+n3*.4)-high*.62;
@@ -25,5 +26,8 @@ void fragment(){
  float dist=length(VERTEX);
  float near_fade=smoothstep(1.7,5.8,dist);
  ALPHA=falloff*tinder*glow22*mix(.24,1.,near_fade);
- ALBEDO=mix(vec3(.97,.152,.014),vec3(1.,.731,.235),core);
+ vec3 ember=mix(vec3(.97,.128,.008),vec3(1.,.71,.13),core);
+ float tip=smoothstep(.71,1.21,body+.23*n3);
+ ALBEDO=mix(ember,vec3(1.,.966,.704),tip);
+ EMISSION=vec3(.21,.125,.029)*core;
 }

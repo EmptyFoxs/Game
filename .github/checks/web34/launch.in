@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Эхо Друмира · Переправа 0.34 DEV1</title>
+<title>Эхо Друмира · Переправа 0.34 DEV2</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}html,body,#canvas,#intro{margin:0;width:100%;height:100%;background:#101618;color:#f6ead3;font:16px/1.5 system-ui,sans-serif;overflow:hidden}
@@ -15,8 +15,8 @@ progress{width:218px;height:7px;accent-color:#ecc885;margin-top:12px}
 @media(max-height:360px){h1{font-size:36px}header{font-size:11px}p{font-size:14px;margin-bottom:8px}#msg{margin-top:5px}}
 </style></head>
 <body><canvas id="canvas" tabindex="0" aria-label="Бой на мосту"></canvas>
-<section id="intro"><main><header>Эхо Друмира · 0.34 DEV1</header><h1>Переправа</h1>
-<p>Пробная сцена боя у мельницы. Посмотри, как свет ложится на доски, и попробуй отбить удар на мосту.</p>
+<section id="intro"><main><header>Эхо Друмира · 0.34 DEV2</header><h1>Переправа</h1>
+<p>Выбери ракурс, рассмотри бойцов и мельницу. В бою нажми на щит перед ударом и ответь мечом.</p>
 <button id="start">К переправе</button>
 <progress id="progress" value="0" max="1" hidden></progress><span id="msg">Для игры на телефоне поверни экран горизонтально.</span>
 </main></section>
@@ -34,14 +34,34 @@ start.onclick=async()=>{
  }
  try{
   start.disabled=true;start.textContent='Загрузка…';meter.hidden=false;msg.textContent='Подготовка игрового мира…';
+  let worldReady=false;
+  function reveal(){
+   if(worldReady)return;
+   worldReady=true;meter.value=1;intro.hidden=true;canvas.focus();
+  }
   let engine=new Engine({executable:'index',canvas,canvasResizePolicy:2,
     persistentPaths:[],focusCanvas:true,ensureCrossOriginIsolationHeaders:false,
     fileSizes:{'index.wasm':32012415,'index.pck':PACKSIZE},
-    onProgress:(size,total)=>{if(total>0){meter.value=size/total;msg.textContent=size<total?'Загрузка · '+Math.round(100*meter.value)+'%':'Подготовка игрового мира…'}},
+    onProgress:(size,total)=>{
+      if(total<=0||worldReady)return;
+      const f=Math.min(1,size/total);meter.value=.76*f;
+      msg.textContent=f<1?'Подготовка данных · '+Math.round(100*f)+'%':'Запуск движка…';
+    },
+    onPrint:(...args)=>{
+     console.log(...args);
+     const line=args.join(' ');
+     if(line.includes('Godot Engine')){meter.value=.82;msg.textContent='Загружаем модели и материалы…'}
+     if(line.includes('DEV34_READY')){meter.value=.94;msg.textContent='Готовим первый кадр…'}
+     if(line.includes('DEV34_FRAME'))requestAnimationFrame(reveal);
+    },
     onExit:()=>{intro.hidden=false;start.disabled=false;start.textContent='Повторить';start.onclick=()=>location.reload();msg.textContent='Игра завершена.'}
   });
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   await engine.startGame();
-  intro.hidden=true;canvas.focus();
+  // Leave the loading panel up during shader compilation, even if the
+  // WebAssembly runtime has returned before Godot draws the menu.
+  if(!worldReady)setTimeout(()=>{if(!worldReady)msg.textContent='Первый запуск может занять немного времени…'},12000);
+  if(!worldReady)setTimeout(reveal,60000);
  } catch(e){fail(e)}
 };
 </script></body></html>

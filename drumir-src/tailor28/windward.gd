@@ -13,6 +13,7 @@ var bends:=PackedVector3Array()
 var speeds:=PackedVector3Array()
 var thread:ShaderMaterial
 var tier:=-1
+var guard34:=false
 var fold:=0.
 var gathered:bool:
 	get:return fold>0.
@@ -48,12 +49,18 @@ func clear_weather():
 
 # Remove triangles weighted to the imported two-joint cloak. Keep the order
 # of the surfaces so per-character overrides (including dyes) remain valid.
-static func _unlined(mesh:ArrayMesh,skin:Skin)->ArrayMesh:
-	var id:=mesh.get_instance_id()
+static func _unlined(mesh:ArrayMesh,skin:Skin,field_guard:bool)->ArrayMesh:
+	var id:=-mesh.get_instance_id() if field_guard else mesh.get_instance_id()
 	if bodies.has(id):return bodies[id]
 	var hidden:=PackedByteArray()
 	hidden.resize(skin.get_bind_count())
 	for i in hidden.size():hidden[i]=int(skin.get_bind_name(i) in [&"mantle",&"hem"])
+	# Clear the old ceremonial red horsehair and gold cage only on
+	# the combat helmet. Leave race emblems and the steel visor intact.
+	var helm:=-1
+	if field_guard:
+		for i in hidden.size():
+			if skin.get_bind_name(i)==&"head":helm=i
 	var out:=ArrayMesh.new()
 	for i in mesh.get_surface_count():
 		var surf:=mesh.surface_get_name(i)
@@ -65,6 +72,7 @@ static func _unlined(mesh:ArrayMesh,skin:Skin)->ArrayMesh:
 			var ids:=PackedInt32Array()
 			for k in range(0,f.size(),3):
 				var at:=4*f[k]
+				if b[at]==helm and surf!="Shadow":continue
 				if (hidden[b[at]] and w[at]>0.) or (hidden[b[at+1]] and w[at+1]>0.):continue
 				ids.append(f[k])
 				ids.append(f[k+1])
@@ -86,7 +94,7 @@ static func unpin(source:MeshInstance3D):
 func pin(source:MeshInstance3D):
 	if not source.has_meta(REST):
 		source.set_meta(REST,source.mesh)
-		source.mesh=_unlined(source.mesh,source.skin)
+		source.mesh=_unlined(source.mesh,source.skin,guard34)
 
 func take_off(a):
 	clear_weather()
@@ -104,16 +112,25 @@ func palette(a):
 	thread.set_shader_parameter("braid",a._garb.Inlay.albedo_color)
 
 static func _point(job:int,u:float,v:float)->Vector3:
+	if job==0:
+		# The fabric is gathered under the gorget. Long alternating pleats
+		# grow deeper below the belt and open at different points at the hem.
+		var width:=.224+.384*pow(maxf(v,0.),.83)
+		var fall:=v*v
+		var phase:=u*13.8+1.03*v+.39*sin(4.7*u+4.1*v)+.31*sin(2.7*u)
+		var roll:=cos(phase)-.21*sin(phase*2.3+v)
+		var pleat:=roll*(.018+.018*v)+.008*sin(u*27.-4.*v)
+		var scallop:=.064*u*u+.04*sin(5.*u+.3)+.019*roll+.009*sin(23.*u)
+		var x:=u*width+.103*fall+.023*roll*v+.041*sin(v*TAU)*sin(v*PI)
+		var depth:=.131+.365*v+.142*fall+.091*sin(v*PI)
+		var z:=-depth+.097*u*u-.029*fall*u+pleat
+		return Vector3(x,-.037-v*1.223+scallop*pow(maxf(v,0.),5.),z)
 	var h:float=[1.257,1.31,.793][job]
 	var width:float=[.559,.467,.446][job]
 	var wave:=cos(PI*(4.4*u+.19*v+.08*sin(4.*u+v*PI)))
 	var notch:float=pow(v,5.)*([.124*u*u,.155*absf(u),.147*(1.-absf(u))][job]+.023*wave)
 	var x:=u*lerpf(.23,width,pow(v,.81))
 	var z:=-.114-.351*v-.069*sin(PI*v)+.068*u*u+wave*(.016+.015*v)
-	if job==0:
-		x+=.046*v*v
-		z-=.079*v*v+.016*v*wave
-		notch+=.039*v*v*sin(5.*u+.8)
 	return Vector3(x,-.034-v*(h-.034)+notch,z)
 
 static func _pattern(job:int,ultra:bool)->ArrayMesh:
@@ -166,6 +183,7 @@ static func _pattern(job:int,ultra:bool)->ArrayMesh:
 func fit(a,level:int):
 	if level==tier:return
 	var item:MeshInstance3D=a._parts[0]
+	guard34=a._job==0
 	pin(item)
 	tier=level
 	if not is_instance_valid(rig):
@@ -215,7 +233,12 @@ func _gather(amount:float):
 			var k:=col*ROWS+r
 			var p:=rig.get_bone_rest(k).origin
 			p.x+=(1.-col)*.067*fold
-			if r>=2:p.y*=1.-.16*fold
+			if guard34:
+				# The broad field cloak must also clear both lanterns on
+				# the short skiff. Tuck the free cloth up under the belt.
+				if r<4:p.x+=(1.-col)*.034*fold
+				if r>=2:p.y*=1.-.34*fold
+			elif r>=2:p.y*=1.-.16*fold
 			rig.set_bone_pose_position(k,p)
 
 # Damped hinges, integrated at a bounded step even after an OS pause.
@@ -236,11 +259,16 @@ func update(a,dt:float,mount_speed:=0.,riding:=false,helm:=0.,saddle_blend:=-1.)
 	var hit:float=clampf(a._recoil*4.,0.,1.)*a._hit_side
 	var lift:float=.47*pace+.47*roll+.15*strike+.07*absf(sway)+.11*a._pitch
 	if a._job==0 and a._state=="block":
-		lift+=.175*smoothstep(.0,.18,a._progress)*(1.-smoothstep(.48,.97,a._progress))
+		lift+=.146*smoothstep(.0,.18,a._progress)*(1.-smoothstep(.48,.97,a._progress))
 	if a._seated:lift=.47+.2*clampf(mount_speed,0.,1.)
 	var drag:float=-turn*.34+strike*(a._progress-.5)*.8+hit*.21+sway*.074
 	# Steering, not the stale yaw from the last footfall, drives the
 	# lag of the hem. The rider's sway includes trot as well as banking.
+	if guard34 and not a._seated:
+		# The weight of the stitched hem makes it lag behind the sword.
+		if a._state=="block":
+			drag+=.213*smoothstep(.0,.14,a._progress)*(1.-smoothstep(.58,.99,a._progress))
+		drag+=.051*sin(a._time*2.13)*(.42+.58*pace)
 	if a._seated:
 		drag=helm*mount_speed*lerpf(.21,-.16,fold)
 		lift+=.15*fold
@@ -278,6 +306,9 @@ func update(a,dt:float,mount_speed:=0.,riding:=false,helm:=0.,saddle_blend:=-1.)
 			if a._state=="dead":goal=Vector3.ZERO
 			var stiffness:=(246.-35.*r)*(1.-.24*weight)
 			var damping:=(23.-3.*r)*(1.+.21*weight)
+			if guard34 and not a._seated:
+				stiffness*=.79
+				damping*=.96
 			var p:=bends[k]
 			var v:=speeds[k]
 			for i in steps:

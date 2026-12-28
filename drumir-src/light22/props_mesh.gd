@@ -13,8 +13,8 @@ const OAK=Color("ac795033")
 const BEAM=Color("89543819")
 # Keep these bridge-only selectors apart from the market and cask colours.
 const WROUGHT=Color("39373745")
-const PILE=Color("735f4e12")
-const TWINE=Color("75594280")
+const PILE=Color("896e5612")
+const TWINE=Color("95785580")
 const STONE=Color("92929299")
 const PAVE=Color("a29d9399")
 const SLATE=Color("54677299")
@@ -83,13 +83,13 @@ func _deck():
 		var right:=rng.randf_range(3.68,3.84)
 		var join:=1.16 if (i%5 in [0,2,4]) else -1.16
 		var h:=rng.randf_range(-.007,.001)
-		var cut:=rng.randf_range(.012,.019)
+		var cut:=rng.randf_range(.009,.014)
 		for pair:Vector2 in [Vector2(left,join-.009),Vector2(join+.009,right)]:
-			var tint:Color=Color("877f7800").darkened(rng.randf_range(.027,.229))
+			var tint:Color=Color("87807a00").darkened(rng.randf_range(.035,.184))
 			# Sun-bleached grey boards alternate with recently replaced oak.
 			if (i==6 and pair.x>0.) or (i==34 and pair.x<0.):tint=Color("bc9a7400")
 			elif i%9==4:tint=Color("705f5300")
-			_slab(Vector3((pair.x+pair.y)*.5,h,z),pair.y-pair.x,dz-rng.randf_range(.006,.015),.211,cut,tint)
+			_slab(Vector3((pair.x+pair.y)*.5,h,z),pair.y-pair.x,dz-rng.randf_range(.006,.012),.211,cut,tint)
 			# Countersunk iron butterflies hold split planks together.
 			if i in [3,11,18,22,32,39] and ((i%2==0)==(pair.y>3.)):
 				var origin:=Vector3(2.18 if i%2==0 else -2.18,h+.003,z)
@@ -184,8 +184,19 @@ func _balustrade():
 			var top:=(1.34 if j in [0,6] else 1.18)+rng.randf_range(-.057,.069)
 			var axes:=Basis(Y,rng.randf_range(-.067,.067))
 			var eye:=p+Y*(top-.357)
-			var wood:=PILE.darkened(rng.randf_range(.013,.18))
-			_timber(p-Y*2.57,top+2.57,.173,.033,wood,axes)
+			var wood:=PILE.darkened(rng.randf_range(.007,.137))
+			_timber(p-Y*2.57,top+2.57,.174,.047,wood,axes)
+			# Two turns of binding and a knotted fastening across each eye.
+			for y in [-.124,.126]:
+				var coil:=PackedVector3Array()
+				for k in 13:
+					var u:=ray(k*TAU/12.)
+					coil.append(eye+axes*(u*(.181/maxf(.77,maxf(absf(u.x),absf(u.z)))))+Y*y)
+				_strand(coil,.019,TWINE,Y,5)
+			_timber(p+Y*(top-.078),.044,.184,.041,WROUGHT,axes)
+			for side_n in [-1.,1.]:
+				var notch:=p+Y*(top+.001)+axes*Vector3(.084*side_n,0,.032)
+				_peg(notch,.018,.009,BLACK)
 			_timber(p+Y*.136,.118,.189,.023,WROUGHT,axes)
 			_timber(eye-Y*.101,.202,.191,.025,WROUGHT,axes)
 			# Small cold-peened rivets on the inward and outward flats.
@@ -194,8 +205,7 @@ func _balustrade():
 					var stud:=eye+axes*(X*.194*sign_x+Z*off)
 					box(stud,Vector3(.023,.037,.035),IRON.darkened(.25),axes)
 			if j:
-				_rope(prev_eye,eye,.054,rng.randf_range(.099,.182))
-				_rope(last+Y*.418,p+Y*.418,.035,rng.randf_range(.088,.125))
+				_rope(prev_eye,eye,.058,rng.randf_range(.099,.182))
 				beam(last-Y*.381,p-Y*1.77,.207,PILE)
 				beam(p-Y*.381,last-Y*1.77,.19,PILE)
 			last=p
@@ -220,13 +230,13 @@ func _cask(water:bool):
 	const DULL=Color("76726749")
 	const BROWN=Color("3a353343")
 	var enamel:=Color("36d9ffb3") if water else Color("ff963ab3")
-	var paint:=Color("2640474c") if water else Color("5137294c")
+	var paint:=Color("3541484c") if water else Color("4635284c")
 	# Tapered staves, sunk head, iron hoops and brass clasps. The dark
 	# internal wall seals the seams even when viewed from below.
 	drum(0.,1.09,.395,.395,BLACK,18)
 	var profile:=[Vector2(.407,.004),Vector2(.454,.259),Vector2(.478,.537),Vector2(.455,.84),Vector2(.405,1.108)]
 	for i in 18:
-		var c:Color=Color("623f2a33").lightened(rng.randf_range(.0,.075))
+		var c:Color=Color("61422e33").lightened(rng.randf_range(.0,.108))
 		var a:=ray((i-.48)*TAU/18.)
 		var b:=ray((i+.48)*TAU/18.)
 		for j in 4:
@@ -237,9 +247,9 @@ func _cask(water:bool):
 	for band:Vector2 in [Vector2(.061,.436),Vector2(.279,.472),Vector2(.55,.493),Vector2(.828,.471),Vector2(1.045,.435)]:
 		var r:=band.y
 		var h:=band.x
-		drum(h-.047,.094,r,r,paint if h==.55 else STEEL,24)
-		drum(h-.053,.015,r-.004,r+.004,BROWN,24)
-		drum(h+.038,.015,r+.004,r-.004,DULL,24)
+		drum(h-.039,.078,r,r,paint if h==.55 else STEEL,24)
+		drum(h-.045,.015,r-.004,r+.004,BROWN,24)
+		drum(h+.031,.015,r+.004,r-.004,DULL,24)
 
 		for j in 8:
 			var n:=ray(j*TAU/8.+.19)

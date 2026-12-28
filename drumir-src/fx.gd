@@ -64,7 +64,8 @@ void fragment(){
 			(.65+.35*t)+.48*(1.-smoothstep(.0,.6,abs(wave)))*heat;
 		light += .47*(1.-smoothstep(.0,.6,abs(wave)))*heat;
 	} else if(style==3){
-		alpha = (.76*fire+.58*heat)*(.43+.57*ash)*(1.-t*t);
+		float arc = 1.-smoothstep(.006,.018+fwidth(radius),abs(rim));
+		alpha = (.84*arc+.18*fire+.105*heat)*(.84+.16*ash)*(1.-t*t);
 		rgb = tint;
 		p=1.;
 	}
@@ -529,18 +530,19 @@ func cast_effects() -> void:
 # Generate a small fan in screen space, anchored to the shield boss.
 func clash34(center:Vector2,t:float):
 	var scale34:=size.y/720.
-	var heat:float=1.-t
-	glow(center,42.*scale34,Color("ff9735"),.76*heat*heat)
-	glow(center,19.*scale34,Color("fff1a9"),heat)
+	var heat:float=1.-t*t
+	glow(center,38.*scale34,Color("ff9735"),.79*heat*heat)
+	glow(center,13.*scale34,Color("fff1a9"),heat)
 	draw_circle(center,(1.6+3.6*heat)*scale34,Color(Color("fffbdb"),heat),true,-1.,true)
-	for ray34 in 7:
-		var tip34:=Vector2.from_angle(2.69*ray34)*(21.+ray34*5.)*heat*scale34
-		draw_line(center,center+tip34,Color(Color("ffdb86"),heat),1.6*scale34,true)
-	for i in 23:
+	for ray34 in 12:
+		var tip34:=Vector2.from_angle(2.401*ray34)*(12.+float((ray34*7)%5)*4.)*heat*scale34
+		var base34:=tip34.orthogonal().normalized()*scale34*1.39
+		draw_colored_polygon(PackedVector2Array([center-base34,center+tip34,center+base34]),Color(Color("ffdf94"),heat))
+	for i in 17:
 		var v:=Vector2.from_angle(2.4*i)*Vector2(1.09,.86)
-		var d:=float(32+(i*53)%87)
+		var d:=float(16+(i*53)%68)
 		var rise:=Vector2(0.,t*(55.*t-28.))
-		var tip:=center+(v*d*(1.-heat*heat)+rise)*scale34
+		var tip:=center+(v*d*(2.*t-t*t)+rise)*scale34
 		var tail:=tip-(v*(2.+d*.17)*heat+Vector2(0.,5.*t))*scale34
 		draw_line(tail,tip,Color(Color("ff9023"),heat),maxf(1.,2.8*scale34*heat),true)
 		draw_line(tail.lerp(tip,.43),tip,Color(Color("fff3a4"),heat),maxf(.8,1.3*scale34),true)

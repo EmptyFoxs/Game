@@ -32,6 +32,7 @@ void fragment(){
 	float edge = smoothstep(.07,1.,UV.y);
 	float wet = smoothstep(.0,2.1,-loc.y);
 	float canopy = mix(.72,1.11,smoothstep(-.15,.16,macro-.49+(mid-.5)*.37));
+	float smoothing=0.;
 	vec3 earth = mix(mix(grass,dust,trail),litter,fall);
 	if(craft24>1){
 		float rut=1.-smoothstep(.043,.219,abs(UV.x-.92+noise*.27));
@@ -41,20 +42,25 @@ void fragment(){
 		if(craft24==3)earth*=.879+.214*texture(patch,p*1.94).r;
 		// Narrow warm trail in cool leaf mould. Keep the two original wheel
 		// tracks and the full slope of the walkable terrace.
-		float bank=(1.-smoothstep(8.,14.,abs(p.x)))*(1.-smoothstep(2.,9.,abs(p.y+8.)));
+		float bank=(1.-smoothstep(8.,14.,abs(p.x)))*(1.-smoothstep(5.,11.,abs(p.y+8.)));
 		float tread=1.-smoothstep(.98,2.6,UV.x+.43*(mid-.5)+noise*1.7);
-		float opening=smoothstep(.4,.62,mid*.42+grit*.43+.15*macro+.075*tread);
-		float shade=mix(.27,.93,opening)*mix(.63,.98,tread);
+		float opening=smoothstep(.37,.71,mid*.48+grit*.25+.27*macro+.058*tread);
+		float shade=mix(.56,1.,opening)*mix(.46,.98,tread);
 		vec3 compost=mix(litter*vec3(.7,.82,.59),grass*vec3(.78,.87,.49),smoothstep(.37,.68,grit));
-		vec3 bed=mix(compost,dust*vec3(.98,.91,.86),tread);
+		// Foot traffic compresses fine silt and leaves broken fragments on
+		// the outer ruts. Smooth the worn center without losing their relief.
+		vec3 fine=texture(path,uv2*.42+.67).rgb;
+		vec3 clay=mix(dust,fine,.51)*vec3(1.08,1.03,1.16);
+		vec3 bed=mix(compost,clay,tread);
+		smoothing=.39*bank*tread;
 		bed*=1.-.19*rut*tread;
-		vec3 dapple=vec3(shade)*mix(vec3(.74,.87,1.),vec3(1.,.97,.88),opening);
+		vec3 dapple=vec3(shade)*mix(vec3(.77,.79,.95),vec3(1.,.96,.92),opening);
 		if(!OUTPUT_IS_SRGB)dapple*=dapple;
 		earth=mix(earth,bed*dapple,bank);
 	}
 	ALBEDO = earth * canopy * (1.-.42*edge) * (1.-.94*smoothstep(1.,2.,UV.y)) * (1.-.55*wet) * mix(vec3(1.),vec3(.7,.78,.65),UV.y*.57);
 	vec3 rgb = mix(mix(texture(meadow_n,uv1).rgb,texture(path_n,uv2).rgb,trail),texture(leaves_n,uv3).rgb,fall);
-	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(rgb.x-.5,0.,.5-rgb.y)*1.19);
+	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(rgb.x-.5,0.,.5-rgb.y)*(1.19-smoothing));
 	SPECULAR = .21 + wet*.21;
 	ROUGHNESS = .91-wet*.53;
 }

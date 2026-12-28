@@ -1,8 +1,8 @@
 config_version=5
 
 [application]
-config/name="Друмир · Переправа DEV1"
-config/version="0.34.0-dev1"
+config/name="Друмир · Переправа DEV2"
+config/version="0.34.0-dev2"
 run/main_scene="res://preview34/bridge.tscn"
 config/features=PackedStringArray("4.8","Mobile")
 run/max_fps=60

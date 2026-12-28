@@ -114,12 +114,12 @@ func shoot(frame:int):
 		offset=Vector3(3.14,6.08,7.15).lerp(Vector3(1.86,2.28,3.98),u)
 	elif time<4.8:
 		goal+=Vector3(0.,.20,-.62)
-		offset=Vector3(2.94,.76,1.56-.55*(time-2.6))
+		offset=Vector3(3.41,1.76,1.59-.51*(time-2.6))
 	elif time<9.:
 		goal+=Vector3(0.,-.14,-.94)
 		offset=Vector3(-2.39,3.82,5.51).lerp(Vector3(1.23,4.14,5.26),smoothstep(4.8,9.,time))
 	elif time<14.:
-		offset=Vector3(3.66,4.73,3.66).lerp(Vector3(2.5,2.45,3.56),smoothstep(9.,14.,time))
+		offset=Vector3(3.66,4.73,3.66).lerp(Vector3(2.5,2.67,3.56),smoothstep(9.,14.,time))
 	else:
 		offset=Vector3(2.56,4.39,5.04).lerp(Vector3(5.3,8.3,8.5),smoothstep(14.,21.,time))
 	if frame in [0,39,72,135,210]:focus=goal

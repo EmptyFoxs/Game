@@ -20,9 +20,9 @@ func apply(g,detail:int,level:int):
 	s.shadow_normal_bias=.75 if detail==0 else .95
 	s.shadow_bias=.024 if detail==0 else .035
 	if level==2 and detail>=2 and not g.has_meta(&"legacy_light34") and g.stage==1 and is_instance_valid(g.abbey) and g.abbey.visible:
-		s.directional_shadow_max_distance=36.
-		s.shadow_normal_bias=.44
-		s.shadow_bias=.023
+		s.directional_shadow_max_distance=32.
+		s.shadow_normal_bias=.98
+		s.shadow_bias=.058
 	if not is_instance_valid(g.hero):return
 	# Roll off snow, water and enamel with the environmental filmic curve.
 	# Outdoor weather uses its own environment. Never leave the setting behind.
@@ -44,7 +44,7 @@ func apply(g,detail:int,level:int):
 		post.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		g.add_child(post)
 	post.visible=detail>0
-	mat.set_shader_parameter("detail",.36 if detail==1 else .43)
+	mat.set_shader_parameter("detail",.36 if detail==1 else (.25 if g.stage==1 else .43))
 	mat.set_shader_parameter("taps",0 if level==0 else (4 if level==1 else (7 if detail==1 else 14)))
 	gear.apply(g,detail>0)
 	if tree and tree.get_meta(&"sculpt24",1)!=detail:

@@ -81,8 +81,22 @@ void fragment() {
 	float under=clamp(glitter-.13,0.,1.);
 	vec3 wire=braid*(.79+.18*under+.065*ribs);
 	if(order==0) {
-		felt*=vec3(.88,.71,.74)*(.91+.14*ribs);
-		wire=mix(wire,vec3(.35,.25,.16),.37);
+		// Compressed wool absorbs more light in the deep pleats. Use the
+		// same phase as the moving mesh. No screen-dependent fabric masks.
+		float u=uv.x*2.-1.;
+		float phase=u*13.8+1.03*uv.y+.39*sin(4.7*u+4.1*uv.y)+.31*sin(2.7*u);
+		float pleat=.5+.5*cos(phase);
+		float occlusion=1.-.46*pleat;
+		float fade=smoothstep(.55,.98,uv.y);
+		felt*=vec3(.68,.49,.63)*occlusion;
+		felt*=1.-.27*fade;
+		// Deep crimson folds and dusty brass leaves on a worn border.
+		wire=mix(wire,vec3(.26,.151,.07),.51)*(.71+.29*occlusion);
+		vec2 motif=vec2(fract(uv.x*17.)-.5,(.974-uv.y)*13.);
+		float leaf=abs(motif.x)+.43*abs(motif.y-.35);
+		float stitch=1.-smoothstep(.12,.19+aa*6.,leaf);
+		glitter=clamp(glitter+.45*stitch+.21*stroke(edge-.014,.01,aa),0.,1.);
+		glitter*=.93-.18*pleat;
 	}
 	ALBEDO=mix(felt,wire,glitter)*grain;
 	ROUGHNESS=mix(.92-.13*nap,.53-.093*under,glitter);

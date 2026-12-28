@@ -11,19 +11,32 @@ void vertex(){
 	axis=NORMAL;
 }
 void fragment(){
-	vec2 uv=vec2(place.x+.31*place.z,place.z+1.53*place.y)*.45;
-	vec3 seam=texture(relief,uv).rgb-.5;
-	float fleck=texture(grain,uv*.63).r;
-	vec3 slate=texture(rock,uv).rgb;
-	vec3 moss=texture(lichen,uv*1.91).rgb;
-	float cap=smoothstep(.33,.86,axis.y+.46*(fleck-.5)+.52*seam.x);
-	float water=1.-smoothstep(-2.27,-1.15,place.y+.33*fleck);
-	vec3 stain=mix(slate*vec3(.69,.78,.85),moss*vec3(.79,1.18,.51),cap);
-	stain*=mix(vec3(1.),vec3(.46,.59,.63),water);
-	float line=abs(fract(place.y*2.36-place.x*.67+seam.y*.24+.13*fleck)-.5);
-	stain*=mix(.67,1.,smoothstep(.0,.039,line+cap));
-	ALBEDO=stain*COLOR.rgb*(OUTPUT_IS_SRGB?.97:2.28);
-	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(seam.x,seam.y,-seam.y*.44)*1.26);
-	ROUGHNESS=mix(.89,.37,water);
-	SPECULAR=.19+.12*water;
+	// A vertical split in the bank must not stretch the strata across
+	// its sides. Crossfade three projections using the original slope.
+	vec3 w=abs(normalize(axis));
+	w=w*w;
+	w=w*w;
+	w/=max(.001,dot(w,vec3(1.)));
+	vec3 p=place*vec3(.32,.26,.32);
+	vec3 basalt=texture(rock,p.xy).rgb*w.z+texture(rock,p.zy).rgb*w.x+texture(rock,p.xz).rgb*w.y;
+	vec2 f=texture(relief,p.xy).rg-.5;
+	vec2 s=texture(relief,p.zy).rg-.5;
+	vec2 t=texture(relief,p.xz).rg-.5;
+	vec3 bevel=vec3(f.x,f.y,0.)*w.z+vec3(0.,s.y,s.x)*w.x+vec3(t.x,0.,t.y)*w.y;
+	float fleck=texture(grain,p.xz*1.44+place.y*.14).r;
+	vec3 moss=texture(lichen,p.xz*1.32+place.y*.13).rgb;
+	float cap=smoothstep(.53,.96,axis.y+1.19*(fleck-.55)+1.13*bevel.x+.64*bevel.y);
+	float wet=1.-smoothstep(-2.3,-1.36,place.y+.28*fleck);
+	vec3 slate=mix(basalt,vec3(dot(basalt,vec3(.28,.53,.19))),.63);
+	vec3 alga=mix(basalt,moss,.52)*vec3(.56,.74,.24);
+	vec3 stain=mix(slate*vec3(.85,.91,.98),alga,cap);
+	stain*=mix(vec3(1.),vec3(.52,.63,.69),wet);
+	float quartz=smoothstep(.63,.81,fleck+bevel.z*.33);
+	stain*=.67+.51*fleck+quartz*.34;
+	float seam=1.-smoothstep(.0,.046,abs(fract(place.y*.58+place.x*.82+.21*fleck+.081*bevel.y)-.43));
+	stain*=1.-.31*seam;
+	ALBEDO=stain*COLOR.rgb*(OUTPUT_IS_SRGB?1.24:1.74);
+	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*bevel*1.35);
+	ROUGHNESS=mix(.88,.44,wet);
+	SPECULAR=.17+.13*wet;
 }

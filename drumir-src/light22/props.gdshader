@@ -38,19 +38,35 @@ void fragment(){
 			float z=pos.z*(42./12.72)+21.;
 			float k=floor(z);
 			wood=vec2((mod(k*7.,9.)+fract(z)*.78+.11)/9.+.055,pos.x*.309+k*.381);
+			if(grade33>=2){
+				// Each length of oak is cut from inside one stave. Let the
+				// grain run down it, with a little bow where the saw drifted.
+				float bow=.039*sin(1.93*pos.x+k*7.17);
+				wood=vec2((floor(fract(k*.61803)*9.)+.16+.68*fract(z)+bow)/9.+.056,
+					pos.x*(.205+.081*fract(k*.38197))+k*.731);
+			}
 			float edge=smoothstep(1.85,3.62,abs(pos.x));
 			float wear=1.-smoothstep(.095,.82,abs(abs(pos.x)-.96));
 			// Water collects beneath the curb, especially at the joints.
 			wet=edge*smoothstep(.35,1.,edge+.19*face.y);
 			occlusion=1.-edge*.27;
-			col*=mix(vec3(1.),vec3(.411,.55,.57),wet)*(1.+wear*.085);
+			col*=mix(vec3(1.),vec3(.509,.60,.60),wet)*(1.+wear*.085);
 			polish=.81-wear*.15-wet*.23;
 		}else if(role<.08){
 			// Hewn piles are milled vertically. Bind their wet line to
 			// the river below deck. Their sawn caps use the horizontal cut.
 			wood=n.y>.86 ? pos.xz*.52 : vec2(uv.x*.27,pos.y*.31);
 			wet=1.-smoothstep(-1.72,.24,pos.y);
-			col*=mix(vec3(.67,.64,.65),vec3(.37,.48,.46),wet);
+			col*=mix(vec3(.85,.89,.91),vec3(.36,.46,.43),wet);
+			if(grade33>=2){
+				vec2 off=vec2(abs(pos.x)-3.61,pos.z-1.87*round(pos.z/1.87));
+				if(n.y>.86 && pos.y>.95){
+					float rings=length(off+vec2(.051,.019));
+					col*=1.12+.115*sin(rings*234.+sin(43.*off.x))-.24*smoothstep(.143,.197,rings);
+				}else{
+					col*=.89+.11*cos(83.*uv.x+.49*sin(pos.y*4.8))+.08*sin(uv.x*41.+pos.y*3.1);
+				}
+			}
 			polish=.83-wet*.29;
 		}else if(role<.15){
 			wood=vec2(uv.y*.37+.083,uv.x*.38);
@@ -65,20 +81,28 @@ void fragment(){
 				vec2 p=pos.xz;
 				vec2 sway=vec2(sin(TIME*1.13+dot(p,vec2(.76,.87))),cos(TIME*.71+p.y))*.046;
 				vec2 u=mat2(vec2(.81,-.59),vec2(.59,.81))*p;
-				float crown=texture(canopy,u*vec2(.067,.135)+.42).r;
-				float leaves=texture(canopy,(p+sway)*.395).r;
-				float gap=crown*.56+leaves*.44;
+				float crown=texture(canopy,u*vec2(.048,.089)+.39).r;
+				float leaves=texture(canopy,(p+sway)*.182).r;
+				float gap=crown*.62+leaves*.38;
 				if(canopy_level==2 && grade33>=3){
-					gap=mix(gap,texture(canopy,(u+sway)*.819).r,.21);
+					gap=mix(gap,texture(canopy,(u+sway)*.41).r,.148);
 				}
 				// The long opening between the trees follows the traffic lane.
 				float lane=1.-smoothstep(.45,3.8,abs(p.x+.53*sin(p.y*.82)));
-				float beam=smoothstep(.461,.597,gap+.088*lane-.037);
-				vec3 shade=mix(vec3(.248,.302,.366),vec3(1.29,1.19,1.104),beam);
+				float clearing=1.-smoothstep(.75,2.7,length((p+vec2(0.,.45))*vec2(.74,1.)));
+				float beam=smoothstep(.38,.65,gap+.109*lane-.064+.088*clearing);
+				beam=mix(beam,.89,clearing*.52);
+				vec3 shade=mix(vec3(.325,.37,.43),vec3(1.215,1.175,1.108),beam);
 				col*=mix(vec3(1.),shade,canopy_level==2?1.:.64);
-				fiber*=.96+.12*beam;
+				fiber*=.72+.071*beam;
 			}
 			float rim=1.-smoothstep(.827-aa,1.+aa,face.y+fiber.y*.33);
+			// Raised fibres and seasoning checks run parallel to the boards.
+			float wave=wood.x*411.+.56*sin(wood.y*6.23)+fiber.x*.78;
+			float ray=sin(wave)*.55+sin(wave*2.13)*.32+sin(wave*.58)*.13;
+			col*=vec3(.97,.959,1.025)*(1.+.103*ray*(1.-smoothstep(.075,.32,aa)));
+			float lip=smoothstep(.65,.89,face.y)*(1.-smoothstep(.89,1.,face.y));
+			col*=1.+.142*lip*close;
 			// Stagger shrinkage cracks along the grain at each butt joint.
 			float seed=fract(floor(pos.z*(42./12.72)+21.)*.618);
 			float split=1.-smoothstep(.006,.065+aa,abs(UV.y+fiber.x*.51-.93*seed+.43));
@@ -107,12 +131,16 @@ void fragment(){
 		polish=.31+patina*.18;
 		metal=role<.36?.75:.59;
 		if(role<.28){
+			if(grade33>=2){
+				float shine=smoothstep(.29,.97,axis.y);
+				col*=vec3(.92,.98,1.06)*(.78+.85*shine);
+			}
 			polish=.58+.21*patina;
 			metal=.52;
 		}
 	}else if(role<.55){
-		float strand=sin((pos.z+pos.y+pos.x*.37)*152.);
-		col*=.94+.13*strand;
+		float strand=sin((pos.z+pos.y+pos.x*.37)*113.);
+		col*=1.01+.23*strand;
 		polish=.89;
 	}else if(role<.65){
 		vec3 surface=texture(granite,uv*.248).rgb;
