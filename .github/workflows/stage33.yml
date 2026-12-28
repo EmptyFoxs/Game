@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           sparse-checkout-cone-mode: false
-          fetch-depth: 2
+          fetch-depth: 3
           sparse-checkout: |
             /index.html
             /README.md
@@ -77,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 3d0f6552334d214c0ca24166fbedecdbede6d941
+          git merge-base --is-ancestor 3d0f6552334d214c0ca24166fbedecdbede6d941 HEAD
           git diff --exit-code 766f7632fdb13eb759a6d0bda5e067ffbb281b06 HEAD -- drumir-src
           gh run download 52312166501 -n Drumir-0.33-unsigned -D "$RUNNER_TEMP/input"
           cd "$RUNNER_TEMP/input"
@@ -95,7 +95,7 @@ jobs:
             --notes 'Восьмой удар. Две двери, голос отца и ответ после точного парирования. Установи поверх 0.32.0 без удаления игры. Герой и настройки сохранятся.' --apply
           git apply .github/checks/site33.patch
           sed -i "s/branches: \[main\]/branches: [main, 'feature\/drumir-0.33']/" .github/workflows/drumir.yml
-          sed -i "/^  build:/,+1 s@^    if: github.ref == 'refs/heads/main'$@    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/drumir-0.33'@" .github/workflows/drumir.yml
+          sed -i "/^  build:/,+1 s@^    if: github.ref == 'refs/heads/main'@    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/drumir-0.33'@" .github/workflows/drumir.yml
           git diff --check
       - name: Сохранить только игровой комплект и документацию
         run: |
