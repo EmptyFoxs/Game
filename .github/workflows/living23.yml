@@ -1,10 +1,11 @@
-name: Эхо Друмира · 0.32 · Экспорт для подписи
+name: Эхо Друмира · 0.33 · Пробный экспорт Android и WebGL
 on:
   push:
-    branches: [feature/drumir-0.32]
+    branches: [feature/drumir-0.33]
     paths:
       - 'drumir-src/**'
       - '.github/checks/tts23.py'
+      - '.github/checks/voice_export33.py'
       - '.github/checks/wander28/web.py'
       - '.github/tests/drumir/web.py'
       - '.github/workflows/living23.yml'
@@ -13,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: export32-${{ github.ref }}
+  group: export33-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -86,7 +87,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          version="$(sed -n 's/^config\/version="\(0\.32\.0[^"]*\)"$/\1/p' drumir-src/project.godot)"
+          version="$(sed -n 's/^config\/version="\(0\.33\.0[^"]*\)"$/\1/p' drumir-src/project.godot)"
           test -n "$version"
           echo "DRUMIR_EXPORT_VERSION=$version" >> "$GITHUB_ENV"
           out="$RUNNER_TEMP/export"
@@ -98,12 +99,14 @@ jobs:
           zipalign -f -P 16 4 "$RUNNER_TEMP/voice.apk" "$out/unsigned.apk"
           zipalign -c -P 16 4 "$out/unsigned.apk"
           aapt2 dump badging "$out/unsigned.apk" > "$RUNNER_TEMP/badging"
-          grep -F "name='io.github.emptyfoxs.drumir' versionCode='40' versionName='$version'" "$RUNNER_TEMP/badging"
+          grep -F "name='io.github.emptyfoxs.drumir' versionCode='41' versionName='$version'" "$RUNNER_TEMP/badging"
           grep -E "native-code: .*arm64-v8a.*x86_64" "$RUNNER_TEMP/badging"
           aapt2 dump xmltree "$out/unsigned.apk" --file AndroidManifest.xml > "$RUNNER_TEMP/tree"
           grep -F 'android.intent.action.TTS_SERVICE' "$RUNNER_TEMP/tree"
           if grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/tree"; then exit 1; fi
           unzip -tq "$out/unsigned.apk"
+          python3 .github/checks/voices33/render.py
+          python3 .github/checks/voice_export33.py "$out/index.pck" "$out/unsigned.apk"
           cp "$ANDROID_HOME/build-tools/36.1.0/lib/apksigner.jar" "$out/"
           cd "$out"
           sha256sum unsigned.apk index.pck apksigner.jar | tee SHA256SUMS
@@ -116,20 +119,21 @@ jobs:
           set -euo pipefail
           python -m pip install playwright pillow
           python -m playwright install --with-deps chromium --only-shell
-          python .github/checks/wander28/web.py "$RUNNER_TEMP/export/index.pck" "$RUNNER_TEMP/webstable32" "$DRUMIR_EXPORT_VERSION"
+          python .github/checks/wander28/web.py "$RUNNER_TEMP/export/index.pck" "$RUNNER_TEMP/webcheck33" "$DRUMIR_EXPORT_VERSION"
+          export DRUMIR_GATE_33=1
           for route in 0 28; do
-            python .github/tests/drumir/web.py "$RUNNER_TEMP/webstable32" "$RUNNER_TEMP/webqa/$route" --size 640x360 --route "$route" --timeout 150
+            python .github/tests/drumir/web.py "$RUNNER_TEMP/webcheck33" "$RUNNER_TEMP/webqa/$route" --size 640x360 --route "$route" --timeout 150
           done
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: Web28-diagnostics
+          name: Web33-diagnostics
           path: ${{ runner.temp }}/webqa/
           if-no-files-found: ignore
           retention-days: 1
       - uses: actions/upload-artifact@v7
         with:
-          name: Drumir-0.32-unsigned
+          name: Drumir-0.33-unsigned
           path: ${{ runner.temp }}/export/
           if-no-files-found: error
           retention-days: 1

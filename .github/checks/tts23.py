@@ -1,6 +1,8 @@
 """Add narrow Android 11+ speech service visibility to Godot 4.8's binary manifest.
 Run on the unsigned export, before zipalign and signing. No broad app visibility.
 """
+from pathlib import Path
+import re
 import struct
 import sys
 import zipfile
@@ -71,7 +73,14 @@ def validate_manifest(data):
 
 
 if __name__ == "__main__":
-    version = sys.argv[3] if len(sys.argv) == 4 else "0.29.0"
+    if len(sys.argv) not in (3, 4):
+        raise SystemExit("usage: tts23.py BASE.apk OUTPUT.apk [EXPORT_VERSION]")
+    project = Path(__file__).resolve().parents[2] / "drumir-src" / "project.godot"
+    version = sys.argv[3] if len(sys.argv) == 4 else re.search(
+        r'^config/version="([^"]+)"$', project.read_text(encoding="utf-8"), re.M
+    )[1]
+    if not version:
+        raise ValueError("Missing Drumir version")
     with zipfile.ZipFile(sys.argv[1]) as source:
         manifest = "AndroidManifest.xml"
         if source.namelist().count(manifest) != 1:

@@ -214,6 +214,13 @@ class Frame:
         at = self.guard_offer
         return self.button(self.gate_exit, 290) and self.button(at, 274 if at[1] == 58 else 442) == guard
 
+    def eight_beats(self):
+        # Seven brass markers, then the blue-green beat below the rails.
+        y = self.height - 321
+        hits = sum(self.gold(self.rgb(self.cx + 149 + j * 18, y)) for j in range(7))
+        r, g, b = self.rgb(self.cx + 289, y)
+        return self.city_dialogue(True) and hits >= 6 and g > 170 and b > 155 and g > r + 35
+
     def pinned_campaign(self):
         return (self.button((self.cx-27, self.cy-288), 224)
                 and self.button(self.walk_to_passage, 218)
@@ -393,6 +400,14 @@ def run(url, folder, size, timeout, route):
             frame = wait_frame('05-meeting', lambda f: f.campaign_stage(False))
             touch(frame, frame.begin)
             frame = wait_frame('05-guard', lambda f: f.city_dialogue(True))
+            if os.getenv('DRUMIR_GATE_33') == '1':
+                if frame.guard_offer[1] != 58:
+                    raise RuntimeError('Expected the new gate conversation')
+                touch(frame, (frame.cx - 309, frame.height - 166))
+                frame = wait_frame('05-lamp', lambda f: f.city_dialogue(True))
+                touch(frame, (frame.cx, frame.height - 166))
+                frame = wait_frame('05-knocks', Frame.eight_beats)
+                note('PASS WebGL 2 • guard, lamp, pipe and eight visible beats')
             touch(frame, frame.guard_offer)
             frame = wait_frame('05-offer', lambda f: f.campaign_stage(False))
             touch(frame, frame.begin)
