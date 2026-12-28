@@ -15,6 +15,8 @@ func trail_id(t)->int:
 	return (lead-1)*2+t.choice(1) if lead>0 and t.choice(1)>=0 else -1
 
 func answer(t,i:int,option:int)->Array:
+	if i==t.frost32.LAST:return t.frost32.answer(t,option)
+	if i==t.forge32.LAST:return t.forge32.answer(t,option)
 	if t.name27.covers(i):return t.name27.answer(t,i,option)
 	if i==1 and lead>0 and new_path(i):return TRAILS[(lead-1)*2+option]
 	if i==24 and t.house.owner>0 and option==1:return ["К новому адресу","escort",t.house.address()]
@@ -105,6 +107,7 @@ func steps(t)->Array:
 	# action ahead of us, never the index of a checkpoint behind us.
 	if t.index in [12,13,14,15]:return t.imprint.road(t)
 	if t.index in [16,17,18,19]:return t.ford.road(t)
+	if t.index==t.frost32.LAST:return t.frost32.steps(t)
 	if not new_path(t.index):return t.Story.JOURNEYS[t.index].steps
 	match t.index:
 		0:return ["rescue","meet","fork","trace"]

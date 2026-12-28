@@ -206,6 +206,12 @@ func _conclusion(h, c: Vector2, complete: bool):
 	if complete and t.route==0 and t.ending()>=0:title=Story.ENDINGS[t.ending()][0]
 	fit(h,title,c+Vector2(0,-101),50,855,h.IVORY,h.TITLE)
 	var lines: Array = ["На рассвете Ива сама выводит своё имя в книге дозора.", "Твоя тень отпускает камень. Теперь за стеной тихо."] if complete and t.route==0 else q.end
+	if (not complete and t.index==t.forge32.LAST and t.forge32.pending) or (complete and t.route==2 and t.forge32.outcome>=0):
+		var result:int=t.forge32.outcome if complete else t.choice(t.index)
+		lines=[t.forge32.ANSWERS[result][2],"В окне цеха кончился обещанный закат."]
+	if (not complete and t.index==t.frost32.LAST and t.frost32.pending) or (complete and t.route==3 and t.frost32.outcome>=0):
+		var result:int=t.frost32.outcome if complete else t.choice(t.index)
+		lines=[t.frost32.ANSWERS[result][2],"На дороге к крепости теперь слышны шаги дозора."]
 	if not complete and t.living.new_path(t.index):
 		lines=t.living.wrap_up(t,lines)
 	if not complete and not t.house.result(t.index).is_empty():lines=t.house.result(t.index)
@@ -258,6 +264,8 @@ func _encounter(h,c:Vector2):
 	h.linework(c+Vector2(0,-147),192)
 	var carried:Array=t.echo()
 	var proof:String=t.marsh32.testimony(t,g.locals.marks)
+	if proof.is_empty():proof=t.forge32.testimony(t)
+	if proof.is_empty():proof=t.frost32.testimony(t)
 	if not proof.is_empty():
 		fit(h,proof,c+Vector2(0,-105),21,width-84.,TEAL,h.BODY)
 	elif not carried.is_empty() and not carried[1].is_empty():
@@ -265,14 +273,16 @@ func _encounter(h,c:Vector2):
 	else:
 		fit(h,q.goal,c+Vector2(0,-105),21,width-84.,TEAL,h.BODY)
 	fit(h,q.scene,c+Vector2(0,-50),27,width-74.,h.IVORY,h.BODY)
-	for i in 2:
-		var answer:Array=q.answers[i]
-		var at:=c+Vector2((i-.5)*(width*.5-14),50)
+	var slots:=3 if t.index==t.forge32.LAST else 2
+	var card_width:=width/slots
+	for i in slots:
+		var answer:Array=t.living.answer(t,t.index,i) if t.index in [t.forge32.LAST,t.frost32.LAST] else q.answers[i]
+		var at:=c+Vector2((i-(slots-1)*.5)*(card_width-14),50)
 		var stage:String=answer[1]
 		var action:String=t.CRAFT[g.build.job] if stage=="craft" else t.LABEL[stage]
 		if t.index==30 and i==0:action+="   ·   +8 к воротам"
-		h.button("trail_decide"+str(i),answer[0],at,width*.5-52,false,78)
-		fit(h,action,at+Vector2(0,72),22,width*.5-68.,TEAL,h.BODY)
+		h.button("trail_decide"+str(i),answer[0],at,card_width-42,false,78)
+		fit(h,action,at+Vector2(0,72),22,card_width-58.,TEAL,h.BODY)
 	h.words("Выбор сохранится сразу",c+Vector2(0,178),18,DIM)
 	h.button("trail_back","Осмотреться",c+Vector2(0,233),284,false,58)
 

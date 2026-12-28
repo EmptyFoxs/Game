@@ -91,7 +91,7 @@ func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	_late=false
 	following=true
 	var extra:=18. if fort.style in ["keep","clock","ice"] else .0
-	gate_max=111.+power*16.+extra+g.lands21.walls(i)+g.politics.arsenal.walls(g.politics,i)+(30.*g.domain.ranks[0] if personal else 0.)
+	gate_max=111.+power*16.+extra+g.lands21.walls(i)+g.politics.arsenal.walls(g.politics,i)+g.trail.forge32.wall_bonus(i)+(30.*g.domain.ranks[0] if personal else 0.)
 	gate_hp=gate_max
 	if not defend and g.lands21.resistance(i)==g.lands21.CELL_GATE:
 		gate_hp=maxf(1.,gate_max-24.)

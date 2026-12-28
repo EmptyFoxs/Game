@@ -1,4 +1,4 @@
-name: Друмир · Соляные топи 0.32
+name: Друмир · Маршруты 0.32
 on:
   workflow_dispatch:
   push:
@@ -7,14 +7,18 @@ on:
       - 'drumir-src/chronicle/**'
       - 'drumir-src/belfry29/**'
       - 'drumir-src/signs/**'
+      - 'drumir-src/cinema23/**'
+      - 'drumir-src/hunt/**'
+      - 'drumir-src/sieges/**'
       - '.github/tests/drumir/marsh32.gd'
+      - '.github/tests/drumir/duration.gd'
       - '.github/workflows/marsh32.yml'
 permissions:
   contents: read
 jobs:
   marsh:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,13 +36,17 @@ jobs:
           unzip -q godot.zip
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Пройти расследование, Звонницу и проверить профили
+      - name: Проверить расследование, сохранения и шесть сюжетных маршрутов
         shell: bash
         run: |
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
           if grep -A 3 -E 'SCRIPT ERROR|SHADER ERROR|^ERROR' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          for suite in marsh32 bell29 profiles; do
+          for suite in marsh32 bell29 profiles arsenal31; do
             XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --path drumir-src --fixed-fps 60 --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR|^FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
+          done
+          for args in 'route1' 'route2 forge0' 'route2 forge1' 'route2 forge2' 'route3 frost0' 'route3 frost1'; do
+            XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --path drumir-src --fixed-fps 60 --script "$PWD/.github/tests/drumir/duration.gd" -- 0 0 60 gear solve $args 2>&1 | tee "$RUNNER_TEMP/route.log"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR|^FAIL ' "$RUNNER_TEMP/route.log"; then exit 1; fi
           done

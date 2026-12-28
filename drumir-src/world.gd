@@ -1296,6 +1296,7 @@ func strike_pose(unit,hit:Dictionary,d:Vector2,chain:int,magic:bool,t:float,dura
 			# A skill can spend the staff's mana between wind-up and contact.
 			# Record the actual shot so the echo and the judge agree.
 			if magic and mana<SPELL_COST:hit.weak=true
+			if trail.active and trail.index in [44,45,46]:trail.frost32.observe_combo(chain,magic)
 			history.append({"time":elapsed-t*duration,"face":d,"duration":duration,"combo":chain,"cast":magic,"weak":hit.weak,"grip":hit.get("grip",0)})
 		if magic:
 			if not echo and not hit.weak:mana=maxf(0.,mana-SPELL_COST)

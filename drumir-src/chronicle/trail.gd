@@ -45,6 +45,8 @@ var company=preload("res://company23/company.gd").new()
 var voices=preload("res://voices23/voices.gd").new()
 var theatre23=preload("res://stage23/stage.gd").new()
 var marsh32=preload("res://chronicle/marsh32.gd").new()
+var forge32=preload("res://chronicle/forge32.gd").new()
+var frost32=preload("res://chronicle/frost32.gd").new()
 var lead23:int:
 	get:return living.lead
 func evidence(i:int)->int:return living.clues.get(i,0)
@@ -125,6 +127,8 @@ func fresh():
 	company.fresh()
 	letters.fresh()
 	marsh32.fresh()
+	forge32.fresh()
+	frost32.fresh()
 	decisions.clear()
 	verdict=-1
 	protection=false
@@ -179,7 +183,7 @@ func read_save(cfg:ConfigFile):
 	# silently consent to an ending or replay previously collected rewards.
 	for i in TOTAL:
 		var v=cfg.get_value("chronicle","answer_"+str(i),-1)
-		if v is int and v in [0,1]:decisions[i]=v
+		if v is int and (v in [0,1] or (i==forge32.LAST and v==2)):decisions[i]=v
 	living.read_save(cfg)
 	imprint.read_save(cfg)
 	ford.read_save(cfg)
@@ -191,6 +195,8 @@ func read_save(cfg:ConfigFile):
 	company.read_save(cfg)
 	letters.read_save(cfg)
 	marsh32.read_save(cfg)
+	forge32.read_save(cfg)
+	frost32.read_save(cfg)
 	var result=cfg.get_value("chronicle","ending",-1)
 	if result is int and result>=0 and result<Story.ENDINGS.size() and progress(0)==36:verdict=result
 
@@ -205,6 +211,8 @@ func write(cfg:ConfigFile):
 	company.write(cfg)
 	letters.write(cfg)
 	marsh32.write(cfg)
+	forge32.write(cfg)
+	frost32.write(cfg)
 	records[route]=snapshot()
 	cfg.set_value("chronicle","route",route)
 	cfg.set_value("chronicle","ending",verdict)
@@ -268,10 +276,12 @@ func back():
 			else:command("trail_claim")
 
 func commit_answer(answer:int):
-	if answer not in [0,1] or not active or kind!="meet" or not can_touch() or choice(index)>=0:return
+	if (answer not in [0,1] and (index!=forge32.LAST or answer!=2)) or not active or kind!="meet" or not can_touch() or choice(index)>=0:return
 	if index in [12,13,14,15] and not imprint.solved(index):return
 	if index in [16,17,18,19] and not ford.can_answer(index):return
 	decisions[index]=answer
+	if index==forge32.LAST:forge32.pending=true
+	if index==frost32.LAST:frost32.pending=true
 	if index<12:living.clues[index]=clampi(voices.clue,0,2)
 	g.panel("")
 	finish()
@@ -318,7 +328,7 @@ func command(cmd:String)->bool:
 	match cmd:
 		"trail_use":
 			interact()
-		"trail_decide0","trail_decide1":
+		"trail_decide0","trail_decide1","trail_decide2":
 			if g.page=="trail_case":commit_answer(cmd.right(1).to_int())
 		"trail_memories":
 			if g.page in ["trail_map","trail_final"]:
@@ -384,6 +394,8 @@ func command(cmd:String)->bool:
 					g.panel("trail_council")
 					return true
 				marsh32.complete(self)
+				forge32.complete(self)
+				frost32.complete(self)
 				g.town.earn(xp_reward())
 				g.town.data.silver+=silver_reward()
 				if has_seal() and not skipped:solved+=1
@@ -708,7 +720,11 @@ func spawn_party():
 		var f=g.spawn_enemy(model,at.x,at.y)
 		ai.configure(f,role,index/4)
 		g.aim(f.node,at.direction_to(p))
-		if role=="warden":f.title=Story.JOURNEYS[index].boss
+		if role=="warden":
+			f.title=Story.JOURNEYS[index].boss
+			if index==frost32.LAST and frost32.pending:
+				f.title="Отражённая тень"
+				f.hunt.frost32=true
 		var strength:=1.+.06*(index/4)+.04*mini(8,index)
 		if index>=36:
 			strength=1.+.08*(index%4)+.04*(index/4-9)+.048*g.town.combat_rank()

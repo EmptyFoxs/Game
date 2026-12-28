@@ -233,7 +233,13 @@ func _cast(f, here: Vector2, hero: Vector2, dir: Vector2) -> void:
 				for n in [-2,-1,1,2]: rel.append((side*.83+dir*h.side*.57)*n*1.8)
 				h.side*=-1.
 				r=1.16
-		g.floating.append({"p":here,"text":SIGILS[h.zone],"life":1.06,"color":h.color})
+		var name_text:String=SIGILS[h.zone]
+		if h.get("frost32",false):
+			var echo:Array=g.trail.frost32.attacks(here,hero,dir,h.sequence)
+			rel=echo[0]
+			r=echo[1]
+			name_text=g.trail.frost32.attack_name()
+		g.floating.append({"p":here,"text":name_text,"life":1.06,"color":h.color})
 	h.targets.clear()
 	for delta in rel:
 		var pos: Vector2 = hero+delta

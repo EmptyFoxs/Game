@@ -1,7 +1,7 @@
-name: Эхо Друмира · 0.31 · Экспорт для подписи
+name: Эхо Друмира · 0.32 · Экспорт для подписи
 on:
   push:
-    branches: [feature/drumir-0.31]
+    branches: [feature/drumir-0.32]
     paths:
       - 'drumir-src/**'
       - '.github/checks/tts23.py'
@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: export31-${{ github.ref }}
+  group: export32-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -86,7 +86,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          version="$(sed -n 's/^config\/version="\(0\.31\.0[^"]*\)"$/\1/p' drumir-src/project.godot)"
+          version="$(sed -n 's/^config\/version="\(0\.32\.0[^"]*\)"$/\1/p' drumir-src/project.godot)"
           test -n "$version"
           echo "DRUMIR_EXPORT_VERSION=$version" >> "$GITHUB_ENV"
           out="$RUNNER_TEMP/export"
@@ -98,7 +98,7 @@ jobs:
           zipalign -f -P 16 4 "$RUNNER_TEMP/voice.apk" "$out/unsigned.apk"
           zipalign -c -P 16 4 "$out/unsigned.apk"
           aapt2 dump badging "$out/unsigned.apk" > "$RUNNER_TEMP/badging"
-          grep -F "name='io.github.emptyfoxs.drumir' versionCode='39' versionName='$version'" "$RUNNER_TEMP/badging"
+          grep -F "name='io.github.emptyfoxs.drumir' versionCode='40' versionName='$version'" "$RUNNER_TEMP/badging"
           grep -E "native-code: .*arm64-v8a.*x86_64" "$RUNNER_TEMP/badging"
           aapt2 dump xmltree "$out/unsigned.apk" --file AndroidManifest.xml > "$RUNNER_TEMP/tree"
           grep -F 'android.intent.action.TTS_SERVICE' "$RUNNER_TEMP/tree"
@@ -116,9 +116,9 @@ jobs:
           set -euo pipefail
           python -m pip install playwright pillow
           python -m playwright install --with-deps chromium --only-shell
-          python .github/checks/wander28/web.py "$RUNNER_TEMP/export/index.pck" "$RUNNER_TEMP/webstable31" "$DRUMIR_EXPORT_VERSION"
+          python .github/checks/wander28/web.py "$RUNNER_TEMP/export/index.pck" "$RUNNER_TEMP/webstable32" "$DRUMIR_EXPORT_VERSION"
           for route in 0 28; do
-            python .github/tests/drumir/web.py "$RUNNER_TEMP/webstable31" "$RUNNER_TEMP/webqa/$route" --size 640x360 --route "$route" --timeout 150
+            python .github/tests/drumir/web.py "$RUNNER_TEMP/webstable32" "$RUNNER_TEMP/webqa/$route" --size 640x360 --route "$route" --timeout 150
           done
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -129,7 +129,7 @@ jobs:
           retention-days: 1
       - uses: actions/upload-artifact@v7
         with:
-          name: Drumir-0.31-unsigned
+          name: Drumir-0.32-unsigned
           path: ${{ runner.temp }}/export/
           if-no-files-found: error
           retention-days: 1

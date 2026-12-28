@@ -3,7 +3,8 @@ extends RefCounted
 ## exit restores the original camera and actors before returning to the case.
 const Stage=preload("res://cinema23/tableau.gd")
 const PAGE="trail_film23"
-const MAX_CLIPS=36
+const MAX_CLIPS=48
+const MemoryShot=preload("res://chronicle/shot32.gd")
 const NameShot=preload("res://name27/shot.gd")
 const HouseShot=preload("res://house26/shot.gd")
 const FordShot=preload("res://ford25/shot.gd")
@@ -67,7 +68,10 @@ func _enter(t,ending:bool)->bool:
 	elif t.index<16:beats=t.imprint.beats(t)
 	elif t.index<20:beats=t.ford.beats(t)
 	elif t.index<28:beats=t.house.beats(t)
-	else:beats=t.name27.beats(t)
+	elif t.index<36:beats=t.name27.beats(t)
+	elif t.index<40:beats=t.marsh32.beats(t)
+	elif t.index<44:beats=t.forge32.beats(t)
+	else:beats=t.frost32.beats(t)
 	if beats.is_empty():return false
 	final=ending
 	_replay=g.page in ["trail_case","trail_imprint24","trail_ford25","trail_house26","trail_name27"]
@@ -94,7 +98,8 @@ func _enter(t,ending:bool)->bool:
 	elif t.index<16:shot=Tribunal.new()
 	elif t.index<20:shot=FordShot.new()
 	elif t.index<28:shot=HouseShot.new()
-	else:shot=NameShot.new()
+	elif t.index<36:shot=NameShot.new()
+	else:shot=MemoryShot.new()
 	shot.name="StoryShot"
 	t.realm.add_child(shot)
 	shot.stage(t,ending)
@@ -165,6 +170,7 @@ func skip(t):
 		t.seal(false)
 	else:
 		if not restore:t.meeting()
+		elif t.index>=36:t.g.panel("trail_case")
 		elif t.index>=28:t.g.panel(t.name27.PAGE)
 		elif t.index>=20:
 			t.g.panel(t.house.PAGE)

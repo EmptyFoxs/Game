@@ -18,12 +18,15 @@ func run():
 	g.sound.set_enabled(false)
 	await process_frame
 	var v=ProjectSettings.get_setting("application/config/version")
+	var upgrade32:=OS.get_environment("DRUMIR_UPGRADE32")=="1"
+	var previous:="0.31.0" if upgrade32 else "0.30.0"
+	var current:="0.32.0" if upgrade32 else "0.31.0"
 	var w=g.wild
 	var a=w.wander
 	var at=Vector2(-254.67,14.53)
 	var c=g.trail.company
 	if phase=="seed":
-		if v!="0.30.0":
+		if v!=previous:
 			quit(3)
 			return
 		g.draft.preset()
@@ -33,6 +36,11 @@ func run():
 		g.trail.index=12
 		g.trail.decisions[0]=1
 		g.trail.decisions[5]=1
+		if upgrade32:
+			g.trail.records[2]={"quest":44}
+			g.trail.records[3]={"quest":47,"part":4}
+			g.trail.decisions[43]=1
+			g.trail.decisions[47]=1
 		c.party=[1,2]
 		c.requests=[0,6,4,1,3]
 		c.vows.progress[1]=3
@@ -63,7 +71,7 @@ func run():
 		assert(code.begins_with("DR28."))
 		FileAccess.open("user://qa-drumir.dat",FileAccess.WRITE).store_string(code)
 	else:
-		if v!="0.31.0":
+		if v!=current:
 			quit(4)
 			return
 		if phase=="transfer":
@@ -80,6 +88,12 @@ func run():
 		ok=ok and c.vows.progress[1]==3 and c.vows.choices[1]==1 and c.tactics.order==2
 		ok=ok and g.trail.speech.mode==1 and g.trail.speech.loudness==3 and g.trail.speech.speed==2 and not g.shadows
 		ok=ok and g.lands21.workers.is_empty() and g.lands21.cells.is_empty()
+	if upgrade32 and phase!="seed":
+		var t=g.trail
+		ok=ok and t.progress(2)==4 and t.choice(43)==1 and t.choice(47)==1
+		ok=ok and t.forge32.outcome==-1 and t.frost32.outcome==-1 and not t.frost32.pending
+		t.restore(3)
+		ok=ok and t.index==47 and t.step==4 and t.resolve_stage()=="ward"
 	g.queue_free()
 	await process_frame
 	quit(int(not ok))

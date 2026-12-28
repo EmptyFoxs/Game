@@ -192,6 +192,10 @@ func rumor(i:int)->String:
 	if not _valid(i):return ""
 	if i==g.trail.marsh32.REGION and g.trail.marsh32.outcome>=0 and danger[i]<2:
 		return g.trail.marsh32.afterward()
+	if i==g.trail.forge32.REGION and g.trail.forge32.outcome>=0 and danger[i]<2:
+		return g.trail.forge32.afterward()
+	if i==g.trail.frost32.REGION and g.trail.frost32.outcome>=0 and danger[i]<2:
+		return g.trail.frost32.afterward()
 	if g.lands21.resistance(i)>0:return "В городе действует подполье. Связь через «Поселения» → «Служба»."
 	if g.realm.agent==i and danger[i]>=1:return "Дозор: к тракту подходит клан «%s». Разведка задержит обстрел."%clan(attacker(i))
 	if treaties[owner(i)]==1 and respect[owner(i)]<=-1:

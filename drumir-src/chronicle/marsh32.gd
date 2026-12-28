@@ -70,6 +70,17 @@ func testimony(t,marks:Dictionary)->String:
 			if pond:return "В отражении внутри гири виден сухой канал за вторым затвором."
 	return ""
 
+func beats(t)->Array:
+	if t.index<CHAPTER or t.index>GATE:return []
+	var record:String=testimony(t,t.g.locals.marks)
+	if record.is_empty():record=t.Story.JOURNEYS[t.index].intro[0]
+	var who:String=["Лодочник","Приказчик","Звонарь","Смотритель"][t.index-CHAPTER]
+	var second:String=t.Story.JOURNEYS[t.index].scene
+	return [
+		{"speaker":who,"text":record,"key":"","duration":maxf(3.,1.5+record.length()/13.)},
+		{"speaker":who,"text":second,"key":"","duration":maxf(3.,1.5+second.length()/13.)},
+	]
+
 func complete(t):
 	if t.index!=GATE or outcome>=0:return
 	var choice:int=t.choice(GATE)

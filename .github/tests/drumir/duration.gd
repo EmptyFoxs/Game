@@ -18,6 +18,10 @@ var fighting:=0
 var transitions:=0
 var walk_anchor:=Vector2.INF
 var blocked_for:=0.
+var forge_choice:=-1
+var frost_choice:=-1
+var final_kills:=0
+var memory_films:=0
 
 func _initialize():
 	OS.set_environment("ECHO_QA","1")
@@ -35,6 +39,8 @@ func start():
 	var fellowship:bool="party30" in args
 	for entry in args:
 		if entry.begins_with("route"):route=entry.right(1).to_int()
+		if entry.begins_with("forge"):forge_choice=entry.right(1).to_int()
+		if entry.begins_with("frost"):frost_choice=entry.right(1).to_int()
 	root.disable_3d=true
 	game=load("res://world.tscn").instantiate()
 	game.save_path="user://duration%d%d%s-%d.cfg"%[job,race,str(best_gear),route]
@@ -89,6 +95,7 @@ func start():
 		t.road.ingress=game.wild.center(mission/4)+t.road.ENTRY[mission%4]
 		t.begin()
 		await process_frame
+		if mission==t.frost32.LAST:final_kills=t.kills
 		var splits:=[]
 		var initial:=frames
 		scheduled+=t.parts()
@@ -112,7 +119,11 @@ func start():
 					for action in {"weigh":["1","2","check"],"knock":["short","short","long","send"],"trial":["fight"],"sluice":["01","12","20","clear"],"oath":["release"]}[t.kind]:
 						game.command("device23_"+action)
 						actions+=1
-				if game.page=="trail_film23":game.command("film23_skip")
+				if game.page=="trail_film23":
+					if mission>=36 and not t.cinema.cues.is_empty():
+						t.cinema.tick(t,1.5)
+						if t.cinema.place>=0:memory_films+=1
+					game.command("film23_skip")
 				if game.page=="trail_imprint24":
 					var script:Array={
 						12:["up","left","left","left","find","push","left","left","left","left","find","hall"],
@@ -145,7 +156,10 @@ func start():
 					game.command("name27_inspect")
 					game.command("name27_"+("a" if (mission+job)%2==0 else "b"))
 					if mission==35:game.command("name27_signed")
-				if game.page=="trail_case":game.command("trail_decide"+str((mission+job)%2))
+				if game.page=="trail_case":
+					var pick:int=forge_choice if mission==t.forge32.LAST and forge_choice>=0 else (mission+job)%2
+					if mission==t.frost32.LAST and frost_choice>=0:pick=frost_choice
+					game.command("trail_decide"+str(pick))
 				tick+=1
 				if tick%240==0:await process_frame
 			if game.page=="dead" or tick>=max_frames or t.step!=part+1:
@@ -187,7 +201,33 @@ func start():
 		check_city(aftermath,city,guard_run)
 	var party_ok:bool=t.company.party==[1,2] and t.company.tactics.order==2 if fellowship else t.company.party.is_empty()
 	if not party_ok:print("FAIL final party ",t.company.party)
-	var ok:bool=journey_complete and aftermath and party_ok and count==scheduled and t.index==t.limit() and t.solved==(seals if solved else 0) and absf(t.seconds-frames*HZ)<.001
+	var forge_ok:=true
+	if route==2 and forge_choice>=0:
+		var saved:=ConfigFile.new()
+		var load_ok:=saved.load(game.save_path)==OK
+		var copied=game.profiles.transfer.decode(game.profiles.transfer.encode(saved)) if load_ok else null
+		var memory=preload("res://chronicle/forge32.gd").new()
+		if copied!=null:memory.read_save(copied)
+		var supply:int=game.realm.supply(t.forge32.REGION)
+		forge_ok=t.forge32.outcome==forge_choice and memory.outcome==forge_choice and not memory.pending
+		forge_ok=forge_ok and supply==[-2,-1,2][forge_choice] and game.realm.fee(t.forge32.REGION)==[16,8,-6][forge_choice]
+		forge_ok=forge_ok and game.politics.rumor(t.forge32.REGION)==t.forge32.afterward()
+		forge_ok=forge_ok and t.forge32.wall_bonus(t.forge32.REGION)==[-18.,0.,18.][forge_choice]
+		if not forge_ok:print("FAIL forge ",t.forge32.outcome," transfer ",memory.outcome," supply ",supply)
+	var frost_ok:=true
+	if route==3 and frost_choice>=0:
+		var saved:=ConfigFile.new()
+		var load_ok:=saved.load(game.save_path)==OK
+		var copied=game.profiles.transfer.decode(game.profiles.transfer.encode(saved)) if load_ok else null
+		var memory=preload("res://chronicle/frost32.gd").new()
+		if copied!=null:memory.read_save(copied)
+		frost_ok=t.frost32.outcome==frost_choice and memory.outcome==frost_choice and not memory.pending
+		frost_ok=frost_ok and (t.kills==final_kills if frost_choice==1 else t.kills>final_kills)
+		frost_ok=frost_ok and memory.combo==t.frost32.combo and game.politics.rumor(t.frost32.REGION)==t.frost32.afterward()
+		if not frost_ok:print("FAIL frost ",t.frost32.outcome," transfer ",memory.outcome," kills ",t.kills-final_kills)
+	var films_ok:=route==0 or memory_films==4
+	if not films_ok:print("FAIL films ",memory_films)
+	var ok:bool=films_ok and frost_ok and forge_ok and journey_complete and aftermath and party_ok and count==scheduled and t.index==t.limit() and t.solved==(seals if solved else 0) and absf(t.seconds-frames*HZ)<.001
 	game.queue_free()
 	await process_frame
 	quit(0 if ok else 1)
