@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage only the current Web PCK with the 0.27 loader in a new scratch directory."""
+"""Stage only the current Web PCK with the installed 4.8 loader in a new scratch directory."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -22,7 +22,9 @@ launch = (src / "launch.js").read_text(encoding="utf-8")
 prefix, payload = files.split("const drumirBuild = ", 1)
 raw, tail = payload.split(";\n", 1)
 old = json.loads(raw)["packs"]
-if "const drumirVersion = '0.27.0';" not in prefix:
+versions = ("0.27.0", version)
+installed = next((v for v in versions if f"const drumirVersion = '{v}';" in prefix), None)
+if not installed:
     raise SystemExit("Unexpected loader version")
 
 data = pck.read_bytes()
@@ -39,7 +41,7 @@ for key in ("bytes", "sha256"):
     if launch.count(str(old[key])) != 1:
         raise SystemExit("Unexpected loader metadata")
     launch = launch.replace(str(old[key]), str(pack[key]))
-manifest = prefix.replace("'0.27.0'", repr(version)) + "const drumirBuild = "
+manifest = prefix.replace(repr(installed), repr(version)) + "const drumirBuild = "
 (site / "files.js").write_text(manifest + json.dumps({"packs": pack}) + ";\n" + tail, encoding="utf-8")
 (site / "launch.js").write_text(launch, encoding="utf-8")
 print("Web QA", version, len(parts), "fresh parts", pack["sha256"])

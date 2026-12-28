@@ -2,7 +2,7 @@ name: Эхо Друмира · 0.28 · Проверка игры в браузе
 on:
   push:
     branches: [feature/drumir-0.28]
-    paths: ['drumir/files.js', '.github/workflows/web27.yml']
+    paths: ['drumir/files.js', '.github/tests/drumir/web.py', '.github/workflows/web27.yml']
 permissions:
   contents: read
 jobs:

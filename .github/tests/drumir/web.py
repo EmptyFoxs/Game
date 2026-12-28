@@ -226,7 +226,13 @@ class Frame:
         return self.mana() > 130 and sum(r > 100 and r > 2*g and r > 2*b for r, g, b in filled) >= 10
 
     def pause(self):
-        return self.button((self.cx, self.cy-61), 466) and self.mana() < 60
+        # Campaign pause replaces the wide Resume control with a row:
+        # Companions / Next / Clues. Require both neighbours and Speech.
+        x, y = self.cx, self.cy - 61
+        campaign = (self.button((x, y), 164)
+                    and all(self.bronze_tab((x + dx, y)) for dx in (-170, 170))
+                    and self.bronze_tab((x + 181, self.cy - 123)))
+        return (self.button((x, y), 466) or campaign) and self.mana() < 60
 
 
 def run(url, folder, size, timeout, route):
@@ -370,9 +376,11 @@ def run(url, folder, size, timeout, route):
                     touch(frame, frame.close_chart)
                 frame = wait_frame('07-field', Frame.roam)
                 touch(frame, (frame.width-57, 51))
-                wait_frame('08-pause', Frame.pause)
+                paused = wait_frame('08-pause', Frame.pause)
+                touch(paused, (paused.cx, paused.cy-61))
+                wait_frame('09-resumed', Frame.roam)
                 check()
-                note('PASS WebGL 2 • hero creation, journal, kit switch, crafting, open world, world map, dungeon routes, return and pause')
+                note('PASS WebGL 2 • hero creation, journal, kit switch, crafting, open world, world map, dungeon routes, pause and resume')
                 return
             touch(frame, frame.campaign)
             frame = wait_frame('05-meeting', lambda f: f.campaign_stage(False))
@@ -406,9 +414,11 @@ def run(url, folder, size, timeout, route):
             finally:
                 page.keyboard.up('f')
             touch(shot, (shot.width-57, 51))
-            wait_frame('08-pause', Frame.pause)
+            paused = wait_frame('08-pause', Frame.pause)
+            touch(paused, (paused.cx, paused.cy-61))
+            wait_frame('09-resumed', Frame.battle)
             check()
-            note('PASS WebGL 2 • hero creation, guard, offer, gate, pinned walk, passage, battle, staff and pause')
+            note('PASS WebGL 2 • hero creation, guard, offer, gate, pinned walk, passage, battle, staff, pause and resume')
         finally:
             browser.close()
 
