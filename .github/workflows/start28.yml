@@ -113,6 +113,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          ref: 62bc17bcbb66ee9589fbc93b7ac65bef759178c3
+          path: baseline12
+          sparse-checkout: drumir-src
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
           ref: 53984763452ea27eded676068533d1feac873e90
           path: baseline3
           sparse-checkout: drumir-src
@@ -147,7 +153,7 @@ jobs:
           set -euo pipefail
           bash .github/checks/upgrade28/early.sh baseline3
           bash .github/checks/upgrade28/early.sh baseline4
-      - name: Проверить рейсы из dev5–dev11 и доставку свёртка в dev12
+      - name: Проверить рейсы из dev5–dev12 и доставку свёртка в 0.28.0
         shell: bash
         run: |
           set -euo pipefail
@@ -158,11 +164,12 @@ jobs:
           bash .github/checks/upgrade28/berth.sh baseline9
           bash .github/checks/upgrade28/berth.sh baseline10
           bash .github/checks/upgrade28/berth.sh baseline11
+          bash .github/checks/upgrade28/berth.sh baseline12
       - name: Проверить дороги, лица, жесты и спутников
         shell: bash
         run: |
           set -euo pipefail
-          for scene in bridge28 surf28 tide28 wake28 berth28 shore28 pier28 log28 workshop28 threshold11 hearth11 family12 children12 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17 gearparty pathparty campaignparty gestureparty roadside support regalia10 relief10 duet10 requests10 trail_save company23 bonds20 inheritance23; do
+          for scene in shoulder28 cast28 lens28 bridge28 surf28 tide28 wake28 berth28 shore28 pier28 log28 workshop28 threshold11 hearth11 family12 children12 grip28 gunwale28 fitting28 tailor28 mantle28 traction arsenal portrait reins seat28 crossing bankride trials17 gearparty pathparty campaignparty gestureparty roadside support regalia10 relief10 duet10 requests10 trail_save company23 bonds20 inheritance23; do
             log="$RUNNER_TEMP/$scene.log"
             timeout 300 godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/$scene.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
@@ -232,6 +239,7 @@ jobs:
           if [[ ! -x "$ANDROID_HOME/build-tools/36.1.0/apksigner" || ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0'
           fi
+          sha256sum "$ANDROID_HOME/build-tools/36.1.0/lib/apksigner.jar"
           echo "$ANDROID_HOME/build-tools/36.1.0" >> "$GITHUB_PATH"
           mkdir -p "$RUNNER_TEMP/config/godot"
           cat > "$RUNNER_TEMP/config/godot/editor_settings-4.8.tres" <<SETTINGS

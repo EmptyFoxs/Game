@@ -193,9 +193,15 @@ func _table(w:float,d:float,h:=.843):
 	for s in S:box((w*.5-.25)*s,h+.003,0,.076,.022,d+.022,BRONZE,METAL)
 
 func _mug(x:float,y:float,z:float):
-	band(x,z,y,.102,.193,BRASS,METAL,8)
-	band(x,z,y+.172,.108,.042,IVORY,STONE,8)
-	rod(Vector3(x+.078,y+.184,z),Vector3(x+.161,y+.071,z),.033,BRASS,METAL)
+	ring(x,z,y,.081,y+.182,.107,BRONZE,METAL)
+	ring(x,z,y+.182,.107,y+.197,.093,BRASS,METAL)
+	band(x,z,y+.171,.095,.012,SOOT)
+	var a:=Vector3(x+.086,y+.156,z)
+	for i in 5:
+		var angle:=(i+1)*PI/5.
+		var b:=Vector3(x+.086+.088*sin(angle),y+.094+.062*cos(angle),z)
+		rod(a,b,.017,BRASS,METAL)
+		a=b
 
 func _bottle(x:float,y:float,z:float,c:Color):
 	var h:=rng.randf_range(.183,.276)
@@ -250,8 +256,16 @@ func _supper():
 			box(t*.974,.221,s*.942,.136,.438,.25,BEAM,WOOD)
 			var x:float=t*.77
 			var z:float=s*.313
-			band(x,z,.847,.239,.042,IVORY,STONE,10)
-			jewel(x,.942,z,.123,vary(OAK),WOOD)
+			# A split loaf, the lighter cuts baked into its crust.
+			band(x,z,.845,.171,.021,IVORY)
+			ring(x,z,.866,.171,.899,.233,IVORY)
+			ring(x,z,.899,.233,.908,.239,cloth,CLOTH)
+			var crust:=vary(Color("d88b41"))
+			ring(x,z,.867,.128,.926,.151,crust)
+			ring(x,z,.926,.151,.984,.083,crust)
+			ring(x,z,.984,.083,1.002,0.,crust)
+			for u in [-.046,.023]:
+				rod(Vector3(x+u-.026,.982,z-.057),Vector3(x+u+.037,.986,z+.058),.019,IVORY)
 			_mug(x-.387,.846,z-.076)
 	_bottle(.073,.844,-.072,PINE)
 	_candle(-.241,.844,.104)
@@ -309,6 +323,25 @@ func _crates():
 			box(x,y+s*.373,z,1.109,.112,.934,BEAM,WOOD)
 		rod(Vector3(x-.476,y-.377,z+.471),Vector3(x+.476,y+.377,z+.471),.056,BEAM)
 
+	# A two-pan balance on the upper case. Its beam and slings lean
+	# towards the weights, with coins on the opposite tray.
+	var base:=start(Vector3(.216,1.722,.102))
+	band(0,0,.0,.181,.082,BRONZE,METAL)
+	rod(Vector3(0,.08,0),Vector3(0,.719,0),.046,BRASS,METAL,8)
+	var arm:=Vector3(.337,.052,0)
+	var pivot:=Vector3(0,.61,0)
+	rod(pivot-arm,pivot+arm,.027,BRASS,METAL)
+	jewel(0,.612,.025,.071,BRONZE)
+	for side in S:
+		var hook:Vector3=pivot+arm*side
+		var y:=hook.y-.367
+		var x:=hook.x
+		for j in 3:rod(hook,polar(x,y+.054,0,.172,j*TAU/3.),.011,BRONZE,METAL)
+		ring(x,0,y,.102,y+.054,.172,BRASS,METAL)
+		band(x,0,y,.107,.019,BRASS,METAL)
+		band(x,0,y+.019,.074,.151 if side<0. else .049,IRON if side<0. else BRASS,METAL)
+	frame=base
+
 func _fabrics():
 	_table(2.346,1.029)
 	for i in 4:
@@ -359,6 +392,15 @@ func _trough():
 		box(0,.686,s*.567,2.59,.281,.154,BEAM,WOOD)
 		box(s*1.016,.366,0,.088,.735,1.304,IRON,METAL)
 
+	# Forging tongs rest on the rim. Only the tips sit in the water.
+	for s in S:
+		var joint:=Vector3(-.43,.82,0)
+		rod(Vector3(-1.28,.88,.141*s),joint,.034,IRON,METAL,6)
+		rod(joint,Vector3(-.117,.69,-.052*s),.048,SOOT,METAL,6)
+	band(-.43,0,.813,.052,.057,BRASS,METAL)
+	for r in [.143,.244,.371]:
+		ring(-.117,0,.719,r,.721,r+.013,IVORY,STONE,16)
+
 func _altar():
 	box(0,.163,0,3.124,.341,1.257,wall)
 	box(0,.659,0,2.717,.721,.941,IVORY)
@@ -368,6 +410,11 @@ func _altar():
 		_candle(1.081*s,1.148,-.178)
 		face([Vector3(0,1.17,.423),Vector3(s*.472,1.248,.423),Vector3(s*.472,1.248,-.381),Vector3(0,1.17,-.381)],IVORY,STONE)
 	for i in 7:jewel((i-3.)*.326,.663,.529,.099,light,GLASS)
+	# Two brass clasps and a bookmark draped over the front of the altar.
+	for s in S:box(.437*s,1.251,.327,.082,.026,.185,BRASS,METAL)
+	rod(Vector3(0,1.184,.22),Vector3(0,1.158,.62),.035,ROSE,CLOTH)
+	rod(Vector3(0,1.158,.62),Vector3(.038,.745,.598),.035,ROSE,CLOTH)
+	jewel(.038,.732,.6,.056,BRASS)
 
 func _sanctuary():
 	match province:
@@ -462,25 +509,70 @@ func _table_map():
 	for i in 13:
 		var x:=rng.randf_range(-.449,.449)
 		var z:=rng.randf_range(-1.106,1.116)
+		if absf(z)<.275:continue
+		x=.36*signf(x) if absf(x-.23*sin(3.*z))<.211 else x
 		ring(x,z,.876,.175,rng.randf_range(1.053,1.259),.057,STONE_GREY if i%2 else PINE,STONE,5)
 	for s in S:
 		rod(Vector3(s*.389,.86,s*.952),Vector3(s*.389,1.479,s*.952),.024,BRASS,METAL)
 		flag(s*.389+.132,1.426,s*.952,.241,.179,ROSE if s>0 else cloth)
+
+	# The brass ford links the two camps across a river of blue tiles.
+	for i in 10:
+		var z:=(i-5)*.261
+		var a:=Vector3(.23*sin(z*3.),.882,z)
+		var b:=Vector3(.23*sin((z+.261)*3.),.882,z+.261)
+		rod(a,b,.035,WATER_BLUE,CLOTH)
+	for i in 7:
+		box((i-3)*.081,.932,0,.067,.052,.24,OAK,WOOD)
+	for s in S:
+		for i in 3:
+			var x:float=s*(.33+i*.122)
+			band(x,0,.874,.056,.09,BRONZE,METAL,8)
+			jewel(x,1.,0,.049,ROSE if s<0 else cloth,CLOTH)
 
 func _bars():
 	for i in 12:box((i-5.5)*.397,1.375,0,.073,2.755,.074,IRON,METAL)
 	for y in [.243,1.37,2.676]:box(0,y,0,4.465,.106,.141,IRON,METAL)
 	jewel(.17,1.374,.112,.108,BRASS)
 
+func _pillow(x:float):
+	var c:=IVORY
+	var old:=start(Vector3(x,.875,-.999))
+	frame.basis=frame.basis.scaled(Vector3(.461,.286,.347))
+	ring(0,0,-.33,.77,-.11,1.,c.darkened(.14),CLOTH,16)
+	ring(0,0,-.11,1.,.13,.95,c,CLOTH,16)
+	ring(0,0,.13,.95,.43,.61,c,CLOTH,16)
+	ring(0,0,.43,.61,.5,0.,c,CLOTH,16)
+	frame=old
+
 func _bed():
 	box(0,.288,0,2.111,.497,3.079,BEAM,WOOD)
 	box(0,.618,0,1.979,.341,2.876,IVORY,CLOTH)
-	box(0,.757,.417,2.094,.313,2.17,cloth,CLOTH)
-	box(0,.917,.927,2.111,.048,.224,BRASS,CLOTH)
+	# Each course wraps the foot and both sides of the bed. A shallow
+	# sag, turned-down hem and paired woven borders replace a flat slab.
+	var stripes:=[[-.67,-.51,cloth.lightened(.27)],[-.51,.92,cloth],[.92,1.01,IVORY],
+		[1.01,1.14,cloth],[1.14,1.21,BRASS],[1.21,1.435,cloth]]
 	for s in S:
-		box(s*.436,.877,-.986,.847,.243,.613,IVORY,CLOTH)
+		var prev:=Vector3.ZERO
+		for i in 15:
+			var x:float=s*(minf(i,12)*.083+.05*maxi(0,i-12))
+			var y:=.91+.024*cos(x*13.)-.075*pow(x,6.)-.06*maxi(0,i-12)
+			var p:=Vector3(x,y,0)
+			if i:
+				for stripe in stripes:
+					var a:Vector3=Vector3.BACK*stripe[0]
+					var b:Vector3=Vector3.BACK*stripe[1]
+					var points:=[prev+a,prev+b,p+b,p+a]
+					if s<0:points.reverse()
+					face(points,stripe[2],CLOTH)
+				var lip:=Vector3.BACK*1.435
+				face([prev+lip,p+lip,Vector3(x,.621,1.435),Vector3(prev.x,.621,1.435)],cloth,CLOTH)
+				rod(prev+Vector3.FORWARD*.659,p+Vector3.FORWARD*.659,.042,cloth.lightened(.36),CLOTH,6)
+			prev=p
+		_pillow(s*.46)
 		for t in S:
-			box(s, .674,t*1.428,.184,1.34,.182,OAK,WOOD)
+			band(s,1.428*t,0.,.115,1.34,OAK,WOOD,8)
+			band(s,1.428*t,1.23,.134,.064,BRONZE,METAL,8)
 			jewel(s,1.411,t*1.428,.138,BRASS)
 	box(0,1.058,-1.426,2.128,.617,.181,BEAM,WOOD)
 

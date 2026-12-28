@@ -27,24 +27,35 @@ func _head24(kind:String):
 	lathe(Vector3.ZERO,[Vector4(58,3,5,99),Vector4(62,nose,13,110),Vector4(69,nose,17,114),Vector4(76,nose*.87,15,114),Vector4(97,10,10,108),Vector4(128,8,7,100),Vector4(135,2,2,101)],tone,SKIN,14)
 	var brown:=hair.lerp(SHADOW,.52)
 	var eyes:Color=[Color("285946"),Color("337494"),Color("69381d")][1 if kind=="masked" else seed24%3]
+	var head_slot:=joint
+	var lid:=skin.get_bind_count()-4
 	var lip:=Color("a54543") if lady else tone.lerp(Color("722f2d"),.55)
+	if not warrior:
+		oval(Vector3(0,37,101),Vector3(24,8,4),Color("5c242a"),SKIN,12)
+		joint=lid+3
 	oval(Vector3(0,33,101),Vector3(24,5,5),lip,SKIN,12)
 	for s:float in S:
+		joint=head_slot
 		oval(Vector3(s*nose,66,109),Vector3(9,6,10),tone,SKIN,10)
 		oval(Vector3(s*nose*.79,62,116),Vector3(5,2,3),Color("582e2a"),SKIN,8)
 		tube(Vector3(0,41,102),Vector3(10*s,46,109),Vector3(29*s,38,94),4.,1.,lip,SKIN)
 		tube(Vector3(0,38,106),Vector3(16*s,38,106),Vector3(29*s,39,96),2.1,.6,Color("56211e"),SKIN)
 		var eye:=Vector3(42*s,111,91)
 		var tilt:=s*(.13 if lady else .06)
+		if not warrior:joint=lid
 		oval(eye,Vector3(23,10,10),Color("e4d9c7"),EYE,12,tilt)
+		if not warrior:joint=lid+1
 		oval(eye+Z*9.+Y,Vector3(9,9,4.2),eyes,EYE,12)
 		oval(eye+Z*12.+Y,Vector3(4.9,6.2,2.4),SHADOW,EYE,9)
 		if fine:oval(eye+Z*14.+Y*4.-X*2.,Vector3.ONE*2.4,Color("fff9db"),EYE,7)
+		if not warrior:joint=lid
 		var start:=Vector3(19*s,108,99)
 		var end:=Vector3(70*s,113+tilt*s*26.,80)
 		tube(start,Vector3(43*s,131,111),end,3.3,2.2,brown,HAIR)
 		tube(start,Vector3(43*s,91,104),end,3.3,2.8,tone.darkened(.14),SKIN)
+		if not warrior:joint=lid+2
 		tube(Vector3(18*s,130,104),Vector3(49*s,147 if lady else 141,105),Vector3(80*s,137,72),6.4 if lady else 9.,1.7,brown,HAIR)
+		joint=head_slot
 		var point:=Vector3(s*(166 if elf else 124),167 if elf else 129,-37)
 		tube(Vector3(93*s,85,6),Vector3(119*s,113,-14),point,22.,3.,tone,SKIN,7)
 		if not warrior and not covered:
@@ -145,6 +156,12 @@ func citizen(source:Skin,kind:String,ultra:bool,free:=false):
 		silk=Color("222e41")
 	_use("head")
 	scale24=Vector3(.99 if lady else 1.08,1.04 if beard else 1.,1.)
+	# Adapt the cheekbones, jaw and brow to the trade, leaving props fixed.
+	match kind:
+		"guard","mason":scale24.x=1.15
+		"courier","herald":scale24.x=.935
+		"pilgrim","gravekeeper":scale24.z=1.07
+		"priest","scribe","masked":scale24.x=.96
 	offset24=Vector3(0,22,14)
 	_head24(kind)
 	scale24=Vector3.ONE
@@ -178,6 +195,29 @@ func citizen(source:Skin,kind:String,ultra:bool,free:=false):
 		_use("body")
 	oval(Vector3(0,390 if heavy else 347,229),Vector3(37,44,16),BRASS,METAL24,14)
 	oval(Vector3(0,390 if heavy else 347,238),Vector3(26,32,14),silk.lightened(.16),EYE,14)
+	# Enamel signs on the clasps stay readable when a herald puts away
+	# the warrant or an artisan has to set down a tool for a conversation.
+	var clasp:=Vector3(0,390 if heavy else 347,253)
+	var motif:=TRIM24
+	match kind:
+		"guard","courier","herald":
+			for s:float in S:
+				tube(clasp-Y*18,clasp+X*s*14,clasp+Vector3(s*20,16,-5),4.,2.,motif,METAL24)
+				strap(clasp-Y*3,clasp+Vector3(s*14,22,-5),2.,motif,METAL24)
+		"smith","mason":
+			strap(clasp-Y*21,clasp+Y*10,4.,motif,METAL24)
+			strap(clasp-X*18+Y*10,clasp+X*18+Y*10,7.,motif,METAL24)
+		"priest","gravekeeper","pilgrim":
+			for j in 6:
+				var axis:=Y.rotated(Z,TAU*j/6.)
+				tube(clasp,clasp+axis*12+Z*6,clasp+axis*21-Z*4,5.,1.,motif,METAL24)
+		"merchant","citizen":
+			for j in 3:
+				oval(clasp+Vector3(8-j*8,j*13-13,0),Vector3(8,8,4),motif,METAL24,8)
+		_:
+			for s:float in S:
+				tube(clasp-Y*19,clasp+Vector3(30*s,12,4),clasp+Y*19,3.,2.,motif,METAL24)
+			oval(clasp,Vector3(5,9,4),motif,METAL24,8)
 	# Gather the scarf behind the head instead of a straight horizontal edge.
 	for j in 3:
 		var row:=[]

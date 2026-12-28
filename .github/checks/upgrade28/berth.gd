@@ -16,11 +16,11 @@ func run():
 	if stage.is_empty() or not OS.get_user_data_dir().begins_with(stage+"/"):
 		quit(2)
 		return
-	if source not in ["dev5","dev6","dev7","dev8","dev9","dev10","dev11"] or phase not in [source,"dev12","restart"]:
+	if source not in ["dev5","dev6","dev7","dev8","dev9","dev10","dev11","dev12"] or phase not in [source,"stable","restart"]:
 		quit(2)
 		return
-	var expected:=source if previous else "dev12"
-	if ProjectSettings.get_setting("application/config/version")!="0.28.0-"+expected:
+	var expected:="0.28.0-"+source if previous else "0.28.0"
+	if ProjectSettings.get_setting("application/config/version")!=expected:
 		quit(2)
 		return
 	var prior:=ConfigFile.new()
@@ -41,8 +41,8 @@ func run():
 	var port=a.pier
 	var v=a.village
 	# From dev9 the family reward and today's exchange have been used.
-	# A dev11 hero is carrying a folded shirt for the repaired landing.
-	var parcel:=source=="dev11"
+	# A dev11 or dev12 hero is carrying a folded shirt for the repaired landing.
+	var parcel:=source in ["dev11","dev12"]
 	var trade:=1 if source=="dev9" or parcel else (2 if source=="dev10" else 0)
 	if previous:
 		verify(not g.has_save and g.page=="create","empty roster at first launch")

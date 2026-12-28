@@ -1,0 +1,74 @@
+name: Друмир · Плечо Чернокнижника 0.28
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/drumir-0.28]
+    paths:
+      - '.github/workflows/arm28.yml'
+      - '.github/checks/lighting/arm28.*'
+      - '.github/tests/drumir/shoulder28.gd'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      VOYAGE: mage
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GODOT_SILENCE_ROOT_WARNING: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/checks/lighting
+            .github/tests/drumir
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 62bc17bcbb66ee9589fbc93b7ac65bef759178c3
+          path: dev12
+          sparse-checkout: drumir-src
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Снять замах, выпуск и возврат руки в трёх ракурсах
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/arm28"
+          for sample in before after; do
+            scene=drumir-src
+            if [ "$sample" = before ]; then scene=dev12/drumir-src; fi
+            export VOYAGE_OUT="$out/$sample"
+            export XDG_DATA_HOME="$RUNNER_TEMP/arm-profile-$sample"
+            mkdir -p "$VOYAGE_OUT" "$XDG_DATA_HOME"
+            git -C "$scene" rev-parse HEAD > "$VOYAGE_OUT/revision.txt"
+            godot --headless --path "$scene" --import > "$RUNNER_TEMP/import.log" 2>&1
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
+            xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/arm28.gd" 2>&1 | tee "$VOYAGE_OUT/metrics.txt"
+          done
+          python3 .github/checks/lighting/arm28.py "$out"
+      - name: Проверить плечо, прицел и точку выхода заклинания в игре
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/arm28/shoulder28.txt"
+          godot --headless --fixed-fps 60 --path drumir-src --script "$PWD/.github/tests/drumir/shoulder28.gd" 2>&1 | tee "$log"
+          grep -E '^SHOULDER28 .* 48 casts, .* 0 failures$' "$log"
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arm28
+          path: ${{ runner.temp }}/arm28
+          if-no-files-found: error
+          retention-days: 7

@@ -866,15 +866,23 @@ func _staff_grip28(fore:Basis,frame:Basis):
 	var flex:=.54*tanh(staff.y*1.35)
 	var reach:=approach*sqrt(1.-flex*flex)+staff*flex
 	var steer:=Basis(Quaternion(Vector3.UP,reach))
-	# Lift the casting arm as the staff tips forward. The elbow stays
-	# bent. Sweep it outside the hip so the long butt clears the cloak.
+	# As the chest unwinds, bring the elbow down and in before release.
+	# Roll the forearm, cuff and glove together about the staff axis.
+	# This carries the wrist back up without changing the aim or bend.
+	var cast:=0.
+	if _clip=="Cast_A":
+		cast=smoothstep(.345,.525,_progress)*(1.-smoothstep(.59,.79,_progress))
 	var lift:=smoothstep(.46,.94,staff.y)
-	if lift>0.:
+	if lift>0. or cast>0.:
 		var upper:=r.get_bone_global_pose(_arm_r)
 		var arm:=r.get_bone_global_pose(elbow).origin-upper.origin
 		var shift:=fore*(Vector3.UP-reach)*r.get_bone_rest(_wrist_r).origin.length()
 		shift.x-=.12*forward
-		var arc:=Quaternion(arm.normalized(),(arm+shift*lift).normalized())
+		var direction:=(arm+shift*lift).normalized()
+		if cast>0.:
+			direction=(direction+Vector3(.19,-.47,0.)*cast).normalized()
+			fore=Basis((fore*staff).normalized(),-.51*cast)*fore
+		var arc:=Quaternion(arm.normalized(),direction)
 		_set_orientation(_arm_r,Basis(arc)*upper.basis)
 	_set_orientation(elbow,fore*steer)
 	var socket:=r.get_bone_rest(_grip_r).basis

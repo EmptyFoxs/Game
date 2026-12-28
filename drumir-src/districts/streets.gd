@@ -55,6 +55,7 @@ func _init_map(parent:Node3D,region:int,title:String,half:Vector2,start:Vector2)
 	_palette=Wards.LIST[region][1]
 	_theme=Wards.LIST[region][3]
 	_rng.seed=2331+region*191
+	_material._material.set_shader_parameter("indoor",false)
 	_material.set_focus(start)
 
 func _piece(kind:String,p:Vector2,angle:=0.,scale:=1.,indoor:=false)->MeshInstance3D:
@@ -324,6 +325,7 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	if not Wards.HOST.has(kind):kind="house"
 	_init_map(root,region,Wards.LABEL[kind],Vector2(7.8,6.5),Vector2(0,3.34))
 	_kind=kind
+	_material._material.set_shader_parameter("indoor",true)
 	_piece("room_"+kind,Vector2.ZERO,0.,1.,true)
 	_site("exit",Vector2(0,5.53),"На улицу")
 	var host:Array=Wards.HOST[kind]

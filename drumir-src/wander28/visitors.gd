@@ -37,7 +37,6 @@ class Pair extends Node3D:
 			if not actor.visible:continue
 			# Restore the underlying planted pose before adding any gesture.
 			actor._time+=dt
-			actor._pose()
 			var talking:=speaker==i
 			var listening:=speaker>=0 and not talking
 			var side:=1. if i==0 else -1.
@@ -45,6 +44,8 @@ class Pair extends Node3D:
 			turn[i]=move_toward(turn[i],yaw,dt*2.7)
 			emphasis[i]=move_toward(emphasis[i],float(talking),dt*3.4)
 			var voice:float=emphasis[i]
+			actor.voice28=voice
+			actor._pose()
 			var beat:=sin(actor._time*4.2)
 			actor._add(1,.044*voice,.26*turn[i])
 			actor._add(2,voice*(.072*beat-.08),.74*turn[i],side*.038*voice)

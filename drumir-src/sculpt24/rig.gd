@@ -7,6 +7,7 @@ const FINISH=preload("res://sculpt24/fibre.gdshader")
 static var meshes:={}
 static var outfits:={}
 static var fabric:={}
+var expression:=preload("res://folk/expression28.gd").new()
 var detail:MeshInstance3D
 var tier:=-1
 var variant:=""
@@ -81,11 +82,13 @@ func person(item:MeshInstance3D,kind:String,level:int):
 		return
 	var key:="folk/"+kind+str(level)
 	if key==variant:return
+	var portrait:=expression.equip(item,kind)
 	if not meshes.has(key):
 		var look:="mason" if kind.ends_with("_visor") else kind.trim_suffix("_free")
-		meshes[key]=Builder.new().citizen(item.skin,look,level==3,kind!=look)
+		meshes[key]=Builder.new().citizen(portrait,look,level==3,kind!=look)
 	source.mesh=_coat(original,source.skin,kind)
 	_wear(item,level,key)
+	detail.skin=portrait
 	if item.material_override:detail.material_override=item.material_override
 
 func actor(a,level:int):

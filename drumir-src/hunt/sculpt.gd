@@ -23,10 +23,13 @@ class MobileProp24 extends MeshInstance3D:
 var species24:=""
 var _tier24:=0
 var _count24:=0
+var splay28:=Vector2.ZERO
+var _trunk28:=false
 
-func part(parent:Node3D,key:String,recipe:Callable)->MeshInstance3D:
+func part(parent:Node3D,key:String,recipe:Callable,trunk28:=false)->MeshInstance3D:
 	var piece:=MobileProp24.new() if species24=="miner" else MeshInstance3D.new()
 	piece.name=key
+	if trunk28:piece.set_meta(&"crest28",true)
 	if piece is MobileProp24:piece.modeller=self
 	var level:=1
 	if species24!="":
@@ -65,9 +68,21 @@ func _refit24(piece:MeshInstance3D,level:int,key:String,recipe:Callable):
 		_tool=SurfaceTool.new()
 		_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_tool.set_material(_coat24())
+		_trunk28=level>=2 and piece.get_meta(&"crest28",false)
+		if _trunk28:_tool.set_uv(Vector2.ZERO)
 		recipe.call()
-		if level<2:_tool.index()
-		_cache[slot]=_tool.commit()
+		if _trunk28:
+			# Distance discards the moving fringe, never the underlying body.
+			var base_indices:PackedInt32Array=_tool.commit_to_arrays()[Mesh.ARRAY_INDEX]
+			preload("res://foe28/crest.gd").add(self,species24)
+			var data:=_tool.commit_to_arrays()
+			var mesh:=ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{.028:base_indices})
+			mesh.surface_set_material(0,_coat24())
+			_cache[slot]=mesh
+		else:
+			if level<2:_tool.index()
+			_cache[slot]=_tool.commit()
 		_tool=null
 	piece.mesh=_cache[slot]
 
@@ -173,6 +188,7 @@ func curl24(a:Vector3,b:Vector3,c:Vector3,r:float,t:float,color:Color,heat:=0.):
 	shade.a=1.-heat
 	for i in steps+1:
 		var u:=float(i)/steps
+		if _trunk28:_tool.set_uv(splay28*u*u)
 		var p:=a.lerp(b,u).lerp(b.lerp(c,u),u)
 		axis=(b-a).lerp(c-b,u).normalized()
 		x=x.slide(axis).normalized()

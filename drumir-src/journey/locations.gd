@@ -22,6 +22,7 @@ var under_city:=true
 var root:Node3D
 var data:Dictionary={}
 var sites:Dictionary={}
+var indoor_view=preload("res://journey/indoor_view.gd").new()
 var nav=preload("res://journey/navigation.gd").new()
 var display=preload("res://journey/guide.gd").new()
 var streets
@@ -309,6 +310,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 			_enemy("mob"+str(n),data.enemies[n],Ranges.dungeon(i,level,n,roles[(n+data.layout)%roles.size()],data.layout))
 		if sites.has("boss"):_enemy("boss",sites.boss.pos,"warden")
 	if place=="dungeon":chamber.place(self)
+	if place in ROOMS or place=="dungeon":
+		indoor_view.prepare(root,Vector2.ZERO if place=="dungeon" else sites[place].pos)
 	var p:Vector2=data.start
 	if resume and last.is_finite() and valid(last,.345):p=last
 	elif sites.has(at) and valid(sites[at].pos,.345):p=sites[at].pos

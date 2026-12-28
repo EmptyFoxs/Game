@@ -2,10 +2,12 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform int family = 0;
 uniform bool precise = false;
+uniform float opening28 = 0.;
 varying vec3 local;
 
 void vertex() {
 	local = VERTEX;
+	VERTEX.xy += UV * opening28;
 }
 
 void fragment() {

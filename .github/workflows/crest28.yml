@@ -1,0 +1,75 @@
+name: Друмир · Перед ударом и на площади
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/drumir-0.28]
+    paths:
+      - '.github/checks/lighting/crest28.gd'
+      - '.github/tests/drumir/cast28.gd'
+      - '.github/workflows/crest28.yml'
+      - 'drumir-src/foe28/crest.gd'
+      - 'drumir-src/folk/expression28.gd'
+      - 'drumir-src/sculpt24/coat.gdshader'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [before, after]
+    env:
+      SAMPLE: ${{ matrix.sample }}
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GODOT_SILENCE_ROOT_WARNING: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/checks/lighting
+            .github/tests/drumir
+      - uses: actions/checkout@v7
+        if: matrix.sample == 'before'
+        with:
+          persist-credentials: false
+          ref: 62bc17bcbb66ee9589fbc93b7ac65bef759178c3
+          path: dev12
+          sparse-checkout: drumir-src
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Проверить 21 вид и снять три портрета и пять замахов
+        shell: bash
+        run: |
+          set -euo pipefail
+          scene=drumir-src
+          if [ "$SAMPLE" = before ]; then scene=dev12/drumir-src; fi
+          export SHOT_OUTPUT="$RUNNER_TEMP/capture"
+          mkdir -p "$SHOT_OUTPUT"
+          godot --headless --path "$scene" --import > "$RUNNER_TEMP/import.log" 2>&1
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          if [ "$SAMPLE" = after ]; then
+            godot --headless --path "$scene" --script "$PWD/.github/tests/drumir/cast28.gd" 2>&1 | tee "$SHOT_OUTPUT/test.txt"
+            grep '^CAST28 .* failures 0' "$SHOT_OUTPUT/test.txt"
+          fi
+          xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/crest28.gd" 2>&1 | tee "$SHOT_OUTPUT/metrics.txt"
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOT_OUTPUT"/*.txt; then exit 1; fi
+          grep '^CREST28 8 errors 0' "$SHOT_OUTPUT/metrics.txt"
+          test "$(find "$SHOT_OUTPUT" -name '*.png' | wc -l)" -eq 8
+      - uses: actions/upload-artifact@v7
+        with:
+          name: crest28-${{ matrix.sample }}
+          path: ${{ runner.temp }}/capture
+          if-no-files-found: error
+          retention-days: 5

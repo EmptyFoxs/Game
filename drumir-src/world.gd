@@ -1967,13 +1967,17 @@ func update_camera(dt:float):
 		camera.look_at(camera_target)
 		return
 	var interior:=0.
+	var indoors:bool=not title and locals.active and (locals.kind in locals.ROOMS or locals.kind=="dungeon")
 	var target_lens:=zoom_to*(1.+.24*smoothstep(3.5,10.0,spread))
 	if wild.active and not title and not wild.harvest.active():
 		target_lens=maxf(target_lens,zoom_to*1.16)
 		if wild.pos().distance_squared_to(wild.wander.village.Site.HOME)<36.:
 			interior=wild.wander.village.framing
 			target_lens=lerpf(target_lens,clampf(zoom_to*.71,.56,.86),interior)
+	if indoors:
+		target_lens=locals.indoor_view.frame(locals.nav,xz(hero.position),away,target_lens,spread,dt)
 	var rate:=4.6 if lens<target_lens else 2.1
+	if indoors and spread<1.5:rate=minf(rate,2.45)
 	if wild.active and not title:
 		var distance_home:float=wild.pos().distance_squared_to(wild.wander.village.Site.HOME)
 		if distance_home<100.:
@@ -1987,6 +1991,7 @@ func update_camera(dt:float):
 		# A constant screen-space allowance for the control cluster. Never track a foe.
 		var border:=1.-smoothstep(1.7,2.25,ratio)
 		point+=(right*.78+away*.83)*border*lens
+	if indoors:point=locals.indoor_view.target(hero.position,point,locals.nav.tunnels)
 	if interior>0.:
 		# Keep the active surface toward the centre, clear of the thumb pad.
 		# Blend between stations continuously instead of switching on focus.
@@ -2008,6 +2013,7 @@ func update_camera(dt:float):
 	elif locals.active and locals.kind in ["city","estate"]:offset*=1.095*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
 	elif in_city:offset*=.80*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
 	else:offset*=.814*lens*clampf(1.49/maxf(.5,ratio),1,1.33)
+	if indoors:offset=locals.indoor_view.clear_eye(point,offset,right)
 	camera.position=point+offset
 	camera.look_at(point)
 

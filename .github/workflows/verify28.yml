@@ -1,0 +1,38 @@
+name: Друмир · Сверка опубликованных установщиков и Android SDK
+on:
+  push:
+    branches: [feature/drumir-0.28]
+    paths: ['.github/workflows/verify28.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  released:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Сверить два стабильных APK с контрольными суммами и ключом EmptyFoxs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.1.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.1.0'
+          fi
+          sha256sum "$tools/lib/apksigner.jar"
+          for v in 0.23.0 0.27.0; do
+            tag="drumir-$v"
+            apk="Echo-Drumir-$v.apk"
+            gh api "repos/$GH_REPO/releases/tags/$tag" > "$tag.json"
+            jq -e --arg tag "$tag" --arg name "$apk" '.tag_name==$tag and .draft==false and .prerelease==false and ([.assets[]|select(.name==$name)]|length)==1' "$tag.json"
+            gh release download "$tag" --pattern "$apk"
+            "$tools/apksigner" verify --verbose --print-certs "$apk" > "$tag.cert"
+            grep -Fx "Signer #1 certificate SHA-256 digest: df95c505f01c9e60a2b288f8f47d4b7f90b38dd0691e3c088c2854e00a95b734" "$tag.cert"
+          done
+          sha256sum --check <<'APK'
+          e45c1e95d113291931bcd4aed269d5fd50e9745609e18854578a7623d4b75190  Echo-Drumir-0.23.0.apk
+          81dea5771078db71e3f1658fbb344a0c4b661fbb2f00e2b418cd14c4256af2d6  Echo-Drumir-0.27.0.apk
+          APK

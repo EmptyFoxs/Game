@@ -1,11 +1,13 @@
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 
+#include "res://journey/sight.gdshaderinc"
 uniform int craft24=0;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D plank : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D pores : source_color, repeat_enable, filter_linear_mipmap;
+uniform bool indoor=false;
 uniform float dusk = 0.;
 uniform vec2 focus = vec2(17.,0.);
 varying vec3 world;
@@ -36,7 +38,10 @@ void fragment() {
 		if(!tips && !apex && x>.04)discard;
 	}
 	// Geometric cutaway on the line of sight. Preserve low collision cues at the feet.
-	if (p.y>.54) {
+	if(indoor && p.y>.105) {
+		float cut=indoor_cut(p,eye,focus);
+		if(cut>0. && fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<cut)discard;
+	} else if (p.y>.54) {
 		vec3 o=vec3(focus.x,1.06,focus.y);
 		vec3 ray=eye-o;
 		vec3 v=p-o;

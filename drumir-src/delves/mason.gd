@@ -565,6 +565,16 @@ func _portal():
 					var p:=Vector3(x*cos(t),2.21+sin(t)*1.32,-1.43)
 					_rock(p.x,p.y-.26,p.z,.47,.86,vary(wall))
 					rod(p,p-Vector3.UP*rng.randf_range(.36,.86),.128,wall,TILE,5,.0)
+		# Each landing carries one brass stud per floor. Read the depth
+		# from either side of the arch even when the label has faded.
+		var count:int=plan.floor_id+(1 if up else 2)
+		for sign_side in S:
+			var z:float=-1.43+sign_side*.286
+			for x in [-.34,.34]:
+				rod(Vector3(x,3.21,z),Vector3(x,3.45,-1.43),.025,BRONZE,METAL)
+			box(0,3.12,z,.85,.228,.065,SOOT,METAL)
+			for i in count:
+				jewel((i-(count-1)*.5)*.172,3.12,z+.041*sign_side,.078,BRASS)
 		jewel(0,3.54,-1.43,.34,BRASS)
 		jewel(0,3.54,-1.13,.14,glow,LIGHT)
 		_hot(Vector3(.0,1.4,-.92),glow,4.4)

@@ -42,6 +42,7 @@ func _process(dt:float):
 # The parent still controls the legs using its distance-based walk cycle.
 # Gestures are local to the upper body, including a working arm or tool.
 func _pose():
+	mood28=signf(standing)*_gesture
 	super._pose()
 	if job<0:return
 	var time:=_time+job*.43

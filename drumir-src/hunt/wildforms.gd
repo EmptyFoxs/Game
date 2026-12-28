@@ -13,7 +13,7 @@ var reach:=0.
 var opened:=false
 
 func _part(node:Node3D,slot:String,recipe:Callable)->Node3D:
-	return part(node,"Field_"+kind+"_"+slot,recipe)
+	return part(node,"Field_"+kind+"_"+slot,recipe,slot=="core")
 
 func setup(c,species:String):
 	kind=species

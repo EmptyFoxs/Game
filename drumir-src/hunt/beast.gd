@@ -39,6 +39,19 @@ var _stride_axis:=Vector3.BACK
 var _slope:=Vector2.ZERO
 
 var _quality24:=1
+var _crest28:ShaderMaterial
+var _opening28:=0.
+
+func _signal28():
+	if not _trunk:return
+	var body:=_trunk as MeshInstance3D
+	_crest28=null
+	if _quality24>=2:
+		_crest28=body.mesh.surface_get_material(0).duplicate()
+		_crest28.set_shader_parameter("opening28",_opening28)
+	body.material_override=_crest28
+	body.extra_cull_margin=.42 if _crest28 else 0.
+
 
 func _enter_tree():
 	if not is_in_group(&"sculpt24"):add_to_group(&"sculpt24")
@@ -49,6 +62,7 @@ func refit_sculpt24():
 	_quality24=get_tree().get_meta(&"sculpt24",1)
 	for item in _surfaces:
 		if item.has_meta(&"refit24"):item.get_meta(&"refit24").call(item,_quality24)
+	_signal28()
 
 func setup(species:String,boss:bool,glint:StandardMaterial3D):
 	_species=species
@@ -64,7 +78,7 @@ func setup(species:String,boss:bool,glint:StandardMaterial3D):
 		"marsh":
 			_height=.685
 			_stride=1.13
-			_trunk=_art.part(self,tag,_art.shell.bind(boss))
+			_trunk=_art.part(self,tag,_art.shell.bind(boss),true)
 			for s in [-1.,1.]:
 				for i in 4:
 					var z:float=(i-1.5)*.216
@@ -81,7 +95,7 @@ func setup(species:String,boss:bool,glint:StandardMaterial3D):
 		"ember":
 			_height=.971
 			_stride=1.36
-			_trunk=_art.part(self,tag,_art.basalt.bind(boss))
+			_trunk=_art.part(self,tag,_art.basalt.bind(boss),true)
 			for s in [-1.,1.]:
 				_leg(Vector3(.173*s,-.084,.018),Vector3(.253*s,.133,.026*s),Vector3(.27*s,0.,-1.),.45,.5 if s>0 else 0.,_art.part(self,"Slag",_art.rocklimb),_art.part(self,"Slag",_art.rocklimb),_art.part(self,"Boot",_art.boot))
 				_strike=_art.part(self,tag+"Fist",_art.fist.bind(boss))
@@ -91,7 +105,7 @@ func setup(species:String,boss:bool,glint:StandardMaterial3D):
 		"frost":
 			_height=.817
 			_stride=1.48
-			_trunk=_art.part(self,tag,_art.wolf.bind(boss))
+			_trunk=_art.part(self,tag,_art.wolf.bind(boss),true)
 			for s in [-1.,1.]:
 				for rear in [false,true]:
 					var z:=.402 if rear else -.354
@@ -113,6 +127,7 @@ func setup(species:String,boss:bool,glint:StandardMaterial3D):
 			_exotic.species24=species
 			_exotic.setup(self,species)
 	_surfaces=find_children("*","MeshInstance3D",true,false)
+	_signal28()
 	update(0.,"idle",0.)
 
 func _leg(a:Vector3,b:Vector3,pole:Vector3,length:float,phase:float,upper:Node3D,lower:Node3D,paw:Node3D=null):
@@ -186,6 +201,11 @@ func update(dt:float,state:String,phase:float):
 	var attack:float=phase if state=="attack" else 0.
 	var wind:=smoothstep(.03,.46,attack)*(1.-smoothstep(.49,.645,attack))
 	var strike:=smoothstep(.465,.646,attack)*(1.-smoothstep(.699,.978,attack))
+	# Anticipation follows the combat clock, including pauses and interrupted hits.
+	var opening:=wind-.31*strike-.52*fall-1.75*_hurt
+	if _opening28!=opening:
+		_opening28=opening
+		if _crest28:_crest28.set_shader_parameter("opening28",opening)
 	var sweep:=smoothstep(.555,.773,attack)
 	var walk:=sin(_travel*TAU)
 	var sway:=sin(_clock*2.26)

@@ -27,7 +27,7 @@ func setup(c,kind:String):
 	c._stride=1.28
 	c._base=Vector3(0,0,.03)
 	c._end=Vector3(0,0,-.52)
-	c._trunk=part(c,"Body"+kind,body)
+	c._trunk=part(c,"Body"+kind,body,true)
 	match kind:
 		"drake":
 			c._height=1.08

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Godot 4.8 and a checkout of dev5 (3ab5265), dev6 (9d3e5be), dev7 (59bc81e), dev8 (f7692a8), dev9 (2544f2c), dev10 (5210784) or dev11 (d5f064c).
+# Godot 4.8 and a checkout of dev5 (3ab5265), dev6 (9d3e5be), dev7 (59bc81e), dev8 (f7692a8), dev9 (2544f2c), dev10 (5210784), dev11 (d5f064c) or dev12 (62bc17b).
 set -euo pipefail
 new=$(cd "$(dirname "$0")/../../.." && pwd)
-old=$(cd "${1:?expected source directory of 0.28 dev5, dev6, dev7, dev8, dev9, dev10 or dev11}" && pwd)
-previous=$(sed -nE 's#^config/version="0\.28\.0-(dev([5-9]|10|11))"$#\1#p' "$old/drumir-src/project.godot")
-[[ -n "$previous" ]] || { echo "Expected a dev5–dev11 project" >&2; exit 1; }
-grep -Fxq 'config/version="0.28.0-dev12"' "$new/drumir-src/project.godot"
+old=$(cd "${1:?expected source directory of 0.28 dev5, dev6, dev7, dev8, dev9, dev10, dev11 or dev12}" && pwd)
+previous=$(sed -nE 's#^config/version="0\.28\.0-(dev([5-9]|10|11|12))"$#\1#p' "$old/drumir-src/project.godot")
+[[ -n "$previous" ]] || { echo "Expected a dev5–dev12 project" >&2; exit 1; }
+grep -Fxq 'config/version="0.28.0"' "$new/drumir-src/project.godot"
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 export DRUMIR_QA_BERTH="$stage" DRUMIR_QA_FROM="$previous"
@@ -21,14 +21,14 @@ run_godot() {
   fi
 }
 # Separate projects, one real user directory, three independent processes.
-for version in "$previous" dev12; do
+for version in "$previous" stable; do
   source_dir=$new
   if [[ "$version" == "$previous" ]]; then source_dir=$old; fi
   cp -R "$source_dir/drumir-src" "$stage/$version"
   run_godot "$stage/$version" "import-$version" --import
 done
-for phase in "$previous" dev12 restart; do
-  project=dev12
+for phase in "$previous" stable restart; do
+  project=stable
   if [[ "$phase" == "$previous" ]]; then project="$previous"; fi
   run_godot "$stage/$project" "$phase" --script "$new/.github/checks/upgrade28/berth.gd" -- "$phase"
   grep -E "^BERTH_UPGRADE $phase .* failures \\[\\]" "$stage/$phase.log"

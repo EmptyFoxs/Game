@@ -3,6 +3,7 @@ render_mode cull_disabled, fog_disabled, specular_schlick_ggx;
 
 // Geometry is built once on entry. The red/green/blue channels of the small
 // light field store local torch and mineral glows. Alpha stores contact shade.
+#include "res://journey/sight.gdshaderinc"
 uniform int craft24=0;
 uniform sampler2D bricks : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D rock : source_color, repeat_enable, filter_linear_mipmap;
@@ -40,19 +41,9 @@ void fragment(){
     vec3 p=world;
     float mat=UV.x;
     vec3 n=normalize(axis);
-    if(p.y>.46){
-        // Keep the hero, nearby opponents and the base of walls legible in
-        // narrow passages. No transparent sorting and no extra render pass.
-        vec3 start=vec3(focus.x,1.04,focus.y);
-        vec3 v=p-start;
-        vec3 ray=eye-start;
-        float t=dot(v,ray)/max(dot(ray,ray),.1);
-        vec3 delta=v-t*ray;
-        if(t>.02 && t<1.){
-            float d=dot(delta,delta);
-            float mask=smoothstep(.46,.93,p.y)*(1.-smoothstep(.59,1.67,d));
-            if(fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<mask)discard;
-        }
+    if(p.y>.105){
+        float cut=indoor_cut(p,eye,focus);
+        if(cut>0. && fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))<cut)discard;
     }
     vec3 ns=abs(n);
     bool top=ns.y>max(ns.x,ns.z);

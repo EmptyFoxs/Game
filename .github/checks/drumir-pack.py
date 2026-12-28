@@ -171,6 +171,12 @@ def page28(page, html):
 <p>Выйди из Ясного города и открой «Карта» → «В пути». Ищи весло с синей лентой к югу от дороги. От весла иди на северо-запад через мелководье. Справа от водопада стоят три медные чаши.</p>
 <p>Вернись после заката или в сильный дождь. В гроте тебя ждёт письмо Стеши. Когда пустишь воду, ищи Домну у водопоя или у поля льна.</p>
 <h2 id="name">''')
+    html = html.replace('href="drumir/look.html"', 'href="drumir/trail28.html"')
+    html = html.replace('Сравнить графику 0.23 и 0.24', 'Сравнить графику 0.27 и 0.28')
+    html = html.replace('href="look.html">Сравнить графику', 'href="trail28.html">Сравнить графику')
+    if page == SITE / "index.html":
+        html = replace(html, '<a href="living.html">Голоса героев</a>',
+                       '<a href="trail28.html">Было и стало</a><a href="living.html">Голоса героев</a>')
     return html.replace('legends.html#name"', 'legends.html#falls28"')
 
 

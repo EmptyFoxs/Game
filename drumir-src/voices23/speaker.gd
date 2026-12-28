@@ -27,9 +27,11 @@ func _process(dt:float):
 	super._process(dt)
 
 func _pose()->void:
-	super._pose()
 	var accent:=sin(PI*clampf(age/.93,0.,1.))
 	var no:=reaction in ["wrong","trick"]
+	voice28=accent
+	mood28=-accent if no else accent
+	super._pose()
 	var turn:float=sin(age*11.)*.30*accent if no else 0.
 	var dip:float=(.06+.16*sin(age*8.))*accent
 	_add(2,-.13*accent if no else dip,turn,.034*cos(_time*1.5))
