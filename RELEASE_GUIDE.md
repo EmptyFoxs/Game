@@ -21,7 +21,9 @@ SHA-256 APK 0.28.0 — `fc11fe774545aec22ded260e6967bcf3d60bb8f98a80dee39260ad82
 
 Для кандидата 0.30 используй экспорт [living23.yml](.github/workflows/living23.yml) на `feature/drumir-0.30`, код 38. Для проверки реального героя отдельно запусти `bash .github/checks/upgrade30/run.sh /путь/к/исходникам/0.29`. Тест создаёт героя и морской переход на коде выпущенной 0.29 и проверяет два способа загрузки в 0.30. Это дополнение к проверке в Android, где нужны обе подписанные версии. Полный проход кампании и новое управление отрядом описаны в [журнале](DEVELOPMENT_STATUS.md).
 
-У кандидата 0.30.0 SHA-256 подписанного APK — `c26a0ca02322dcbc8590e5b5abb5f4d1d4c4f55ab2cc60d57eca5d081b50225c`. Web PCK — `c19549ccd573845dea4b8a0ce2424fe3edc2a79a4cf0e7c69565d11aeb0971fd`. Сертификат совпадает с выпущенной 0.29.0. В 26 частях APK повторно использованы 9, в 16 частях Web — 8. [Экспорт](https://github.com/EmptyFoxs/Game/actions/runs/52212283954) · [Упаковка](https://github.com/EmptyFoxs/Game/actions/runs/52213227055).
+У опубликованной 0.30.0 SHA-256 подписанного APK — `c26a0ca02322dcbc8590e5b5abb5f4d1d4c4f55ab2cc60d57eca5d081b50225c`. Web PCK — `c19549ccd573845dea4b8a0ce2424fe3edc2a79a4cf0e7c69565d11aeb0971fd`. Сертификат совпадает с выпущенной 0.29.0. В 26 частях APK повторно использованы 9, в 16 частях Web — 8. [Экспорт](https://github.com/EmptyFoxs/Game/actions/runs/52212283954) · [Упаковка](https://github.com/EmptyFoxs/Game/actions/runs/52213227055).
+
+[Установка 0.30 поверх 0.29](https://github.com/EmptyFoxs/Game/actions/runs/52213667212) · [WebGL из частей](https://github.com/EmptyFoxs/Game/actions/runs/52213667157) · [APK](https://github.com/EmptyFoxs/Game/releases/tag/drumir-0.30.0) · [Сайт](https://github.com/EmptyFoxs/Game/actions/runs/52214785370). В следующем выпуске проверь 38 → 39. Подписывай только после сверки с опубликованным APK 0.30.
 
 ## 2. Проверить проект в рабочей ветке
 
