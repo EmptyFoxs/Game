@@ -22,6 +22,7 @@ var under_city:=true
 var root:Node3D
 var data:Dictionary={}
 var sites:Dictionary={}
+var bell=preload("res://belfry29/bell.gd").new()
 var indoor_view=preload("res://journey/indoor_view.gd").new()
 var nav=preload("res://journey/navigation.gd").new()
 var display=preload("res://journey/guide.gd").new()
@@ -84,10 +85,11 @@ func read_save(cfg):
 	if not cfg.has_section("district"):return
 	region=clampi(cfg.get_value("district","region",0),0,w.count()-1)
 	kind=cfg.get_value("district","kind","city")
-	if kind not in ROOMS+["city","dungeon","estate","memory"]:kind="city"
+	if kind not in ROOMS+["city","dungeon","estate","memory","belfry"]:kind="city"
 	vault=kind=="dungeon" and cfg.get_value("district","vault",0)==1
 	annex=kind=="dungeon" and cfg.get_value("district","annex",0)==1
-	level=clampi(cfg.get_value("district","floor",0),0,g.folio.Book.WALKS.size()-1 if kind=="memory" else 5)
+	level=clampi(cfg.get_value("district","floor",0),0,g.folio.Book.WALKS.size()-1 if kind=="memory" else (7 if kind=="belfry" else 5))
+	if kind=="belfry":region=9
 	origin="town" if region==0 and cfg.get_value("district","origin","")=="town" else "world"
 	under_city=cfg.get_value("district","urban",true)
 	saved=cfg.get_value("district","active",false)
@@ -116,6 +118,7 @@ func write(cfg):
 	timer=0.
 func unload():
 	if not active:return
+	if kind=="belfry":bell.leave(self)
 	stop()
 	active=false
 	annex=false
@@ -134,14 +137,16 @@ func unload():
 	data={}
 	sites.clear()
 func _pos()->Vector2:return g.xz(g.hero.position)
-func hostile()->bool:return active and kind in ["dungeon","siege"]
+func hostile()->bool:return active and (kind in ["dungeon","siege"] or (kind=="belfry" and level!=3))
 func area()->int:return region if active else (w.region(w.pos()) if w.active else 0)
-func _tag(key:String)->String:return ("v" if vault else "")+"%d/%d/%s"%[region,level,key]
+func _tag(key:String)->String:return ("b29/" if kind=="belfry" else "v" if vault else "")+"%d/%d/%s"%[region,level,key]
 func done(key:String)->bool:return marks.has(_tag(key))
 func _mark(key:String):marks[_tag(key)]=true
 func valid(p:Vector2,r:float)->bool:return nav.valid(p,r)
 func clear_path(a:Vector2,b:Vector2,r:float)->bool:return nav.clear(a,b,r)
-func slide(p:Vector2,d:Vector2,r:float)->Vector2:return nav.slide(p,d,r)
+func slide(p:Vector2,d:Vector2,r:float)->Vector2:
+	if kind=="belfry" and level==3:return bell.river.slide(self,p,d,r)
+	return nav.slide(p,d,r)
 func towards(p:Vector2,to:Vector2,r:float)->Vector2:return nav.towards(p,to,r)
 
 func vault_name(i:int)->String:return Vault.title(i)
@@ -247,7 +252,8 @@ func lead():
 	_approach(next)
 
 func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false,detour:=false):
-	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon","siege","estate","memory"]:return
+	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon","siege","estate","memory","belfry"]:return
+	if place=="belfry" and (i!=9 or floor_id<0 or floor_id>7):return
 	if place=="estate" and g.domain.home!=i:place="city"
 	if not resume:
 		if not active or i!=region:origin="town" if g.in_city and i==0 else "world"
@@ -269,7 +275,10 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	root=Node3D.new()
 	root.name="District"
 	g.add_child(root)
-	if place=="memory":
+	if place=="belfry":
+		level=floor_id
+		data=bell.halls.build(root,w,level,marks)
+	elif place=="memory":
 		level=clampi(floor_id,0,g.folio.Book.WALKS.size()-1)
 		streets=load("res://districts/itinerary.gd").new()
 		data=streets.build_memory(root,level)
@@ -310,8 +319,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 			_enemy("mob"+str(n),data.enemies[n],Ranges.dungeon(i,level,n,roles[(n+data.layout)%roles.size()],data.layout))
 		if sites.has("boss"):_enemy("boss",sites.boss.pos,"warden")
 	if place=="dungeon":chamber.place(self)
-	if place in ROOMS or place=="dungeon":
-		indoor_view.prepare(root,Vector2.ZERO if place=="dungeon" else sites[place].pos)
+	if place in ROOMS or place in ["dungeon","belfry"]:
+		indoor_view.prepare(root,Vector2.ZERO if place in ["dungeon","belfry"] else sites[place].pos)
 	var p:Vector2=data.start
 	if resume and last.is_finite() and valid(last,.345):p=last
 	elif sites.has(at) and valid(sites[at].pos,.345):p=sites[at].pos
@@ -321,14 +330,16 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.mana=g.max_mana*energy
 	g.potions=bottles
 	g.grace=1.5
+	if place=="belfry":bell.arrive(self)
 	g.panel("")
 	g.update_camera(1.)
 	if place=="siege":g.siege.start()
+	elif place=="belfry":bell.tick(self,0.)
 	elif place=="dungeon":hollows.tick(0.,p)
 	else:streets.tick(0.,p)
 	if not resume and place!="siege":
 		g.note(data.title,2.4)
-		if annex or at=="draft":pass
+		if place=="belfry" or annex or at=="draft":pass
 		elif hostile():g.emit_event("dungeon",i,str(level))
 		elif place=="city":g.emit_event("city",i)
 		elif place in ["estate","memory"]:g.note(data.title)
@@ -376,6 +387,7 @@ func siege_briefing()->bool:
 	return active and kind=="city" and guide=="companion" and near("companion") and g.saga.targets("siege",region) and visitor==g.saga.speaker()
 
 func _leave():
+	if kind=="belfry":return
 	if kind in ROOMS:enter(region,"city",0,kind)
 	elif hostile() and level>0:enter(region,"dungeon",level-1,"down")
 	elif hostile() and under_city:enter(region,"city",0,"dungeon")
@@ -426,9 +438,12 @@ func danger()->bool:
 		var pos:Vector2=g.xz(f.node.position)
 		if _pos().distance_squared_to(pos)>=100.:continue
 		# An alerted guard behind a grille cannot reach or shoot the hero.
-		if kind!="dungeon" or clear_path(_pos(),pos,.05):return true
+		if kind not in ["dungeon","belfry"] or clear_path(_pos(),pos,.05):return true
 	return false
 func kill(f:Dictionary):
+	if kind=="belfry":
+		bell.kill(self,f)
+		return
 	if g.siege.active:
 		g.siege.kill(f)
 		return
@@ -463,6 +478,10 @@ func walk(p:Vector2,key:=""):
 	prev=_pos()
 func _approach(key:String):
 	if not sites.has(key):return
+	if kind=="belfry":
+		if near(key,1.34):use(key)
+		else:walk(sites[key].pos,key)
+		return
 	if sealed(key):
 		g.note("Заперто  ·  "+vault_goal(),3.)
 		lead()
@@ -508,6 +527,7 @@ func drive(dt:float,manual:Vector2)->Vector2:
 		return Vector2.ZERO
 	return (trail[0]-p).limit_length(dt*5.7)/maxf(.001,dt*5.7)
 func usable(key:String)->bool:
+	if kind=="belfry":return sites.has(key)
 	if g.siege.active:return g.siege.usable(key)
 	if not hostile():return true
 	if annex or key=="draft":return chamber.open_site(self,key)
@@ -552,6 +572,7 @@ func tick(dt:float):
 	if g.siege.active:
 		g.siege.tick(dt)
 		if g.resolving:return
+	elif kind=="belfry":bell.tick(self,dt)
 	elif kind=="dungeon":
 		hollows.tick(dt,p)
 		chamber.tick(self,dt,p)
@@ -598,6 +619,12 @@ func _house_sites():
 
 func use(key:String):
 	if not near(key) or g.page!="":return
+	if kind=="belfry":
+		if g.hp<=0:return
+		stop()
+		if danger():g.note("Сначала закончи бой")
+		else:bell.use(self,key)
+		return
 	if sealed(key):
 		g.note("Заперто  ·  "+vault_goal(),3.)
 		return
@@ -860,6 +887,11 @@ func back():
 
 func command(cmd:String)->bool:
 	if not g.has_save:return false
+	if active and kind=="belfry" and g.page=="district":
+		if guide=="bell29" and cmd.begins_with("bell29:"):
+			bell.command(self,cmd.trim_prefix("bell29:"))
+			return true
+		if cmd in ["guide_world","guide_replay","guide_reset"]:return true
 	if cmd=="continue" and saved and g.page=="title":
 		enter(region,kind,level,"",true,vault,annex)
 		return true

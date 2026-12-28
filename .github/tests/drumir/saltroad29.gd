@@ -96,5 +96,12 @@ func weigh():
 	verify(g.trail.progress(1)==0 and not g.locals.done("boss"),"separate story and dungeon")
 	steer(Works.ORIGIN)
 	w.refresh()
+	journey_root=null
 	await press("world_use")
-	verify("лестница" in g.notice and w.active,"repeat inspection")
+	verify(g.locals.active and g.locals.kind=="belfry" and g.locals.level==0,"enter at first landing")
+	if not g.locals.active:return
+	g.command("nearby")
+	await process_frame
+	await process_frame
+	journey_root=w.root
+	verify(w.active and w.pos().distance_to(Works.ORIGIN)<1.,"return under the crossbar")

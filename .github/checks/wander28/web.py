@@ -8,28 +8,28 @@ import sys
 
 pck, site = map(Path, sys.argv[1:])
 src = Path("drumir")
-version = "0.28.0"
+version = "0.29.0"
 site.mkdir()
 (site / "packs").mkdir()
 for f in [*src.glob("index.*"), src / "cover.webp", src / "map.png"]:
     if f.name != "index.pck":
         copyfile(f, site / f.name)
 if (site / "index.wasm").stat().st_size != 32012415:
-    raise SystemExit("Expected the 0.27 Web engine")
+    raise SystemExit("Expected the 0.28 Web engine")
 
 files = (src / "files.js").read_text(encoding="utf-8")
 launch = (src / "launch.js").read_text(encoding="utf-8")
 prefix, payload = files.split("const drumirBuild = ", 1)
 raw, tail = payload.split(";\n", 1)
 old = json.loads(raw)["packs"]
-versions = ("0.27.0", version)
+versions = ("0.28.0", version)
 installed = next((v for v in versions if f"const drumirVersion = '{v}';" in prefix), None)
 if not installed:
     raise SystemExit("Unexpected loader version")
 
 data = pck.read_bytes()
 if not data.startswith(b"GDPC") or version.encode() not in data:
-    raise SystemExit("Expected the fresh 0.28.0 PCK")
+    raise SystemExit("Expected the fresh 0.29.0 PCK")
 parts = []
 unit = 4_500_000
 for offset in range(0, len(data), unit):

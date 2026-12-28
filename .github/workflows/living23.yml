@@ -1,7 +1,7 @@
-name: Эхо Друмира · 0.28 · Экспорт для подписи
+name: Эхо Друмира · 0.29 · Экспорт для подписи
 on:
   push:
-    branches: [feature/drumir-0.28]
+    branches: [feature/drumir-0.29]
     paths:
       - 'drumir-src/**'
       - '.github/checks/tts23.py'
@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: export28-${{ github.ref }}
+  group: export29-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -95,7 +95,7 @@ jobs:
           zipalign -f -P 16 4 "$RUNNER_TEMP/voice.apk" "$out/unsigned.apk"
           zipalign -c -P 16 4 "$out/unsigned.apk"
           aapt2 dump badging "$out/unsigned.apk" > "$RUNNER_TEMP/badging"
-          grep -F "name='io.github.emptyfoxs.drumir' versionCode='36' versionName='0.28.0'" "$RUNNER_TEMP/badging"
+          grep -F "name='io.github.emptyfoxs.drumir' versionCode='37' versionName='0.29.0'" "$RUNNER_TEMP/badging"
           grep -E "native-code: .*arm64-v8a.*x86_64" "$RUNNER_TEMP/badging"
           aapt2 dump xmltree "$out/unsigned.apk" --file AndroidManifest.xml > "$RUNNER_TEMP/tree"
           grep -F 'android.intent.action.TTS_SERVICE' "$RUNNER_TEMP/tree"
@@ -113,8 +113,8 @@ jobs:
           set -euo pipefail
           python -m pip install playwright pillow
           python -m playwright install --with-deps chromium --only-shell
-          python .github/checks/wander28/web.py "$RUNNER_TEMP/export/index.pck" "$RUNNER_TEMP/webstable28"
-          python .github/tests/drumir/web.py "$RUNNER_TEMP/webstable28" "$RUNNER_TEMP/webqa" --size 640x360 --route 28 --timeout 150
+          python .github/checks/wander28/web.py "$RUNNER_TEMP/export/index.pck" "$RUNNER_TEMP/webstable29"
+          python .github/tests/drumir/web.py "$RUNNER_TEMP/webstable29" "$RUNNER_TEMP/webqa" --size 640x360 --route 28 --timeout 150
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -124,7 +124,7 @@ jobs:
           retention-days: 1
       - uses: actions/upload-artifact@v7
         with:
-          name: Drumir-0.28-unsigned
+          name: Drumir-0.29-unsigned
           path: ${{ runner.temp }}/export/
           if-no-files-found: error
           retention-days: 1

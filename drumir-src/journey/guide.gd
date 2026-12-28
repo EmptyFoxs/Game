@@ -4,6 +4,7 @@ const JADE=Color("78e1d3")
 const GOLD=Color("f6ca7d")
 const DARK=Color("09141bea")
 const ASH=Color("9ab7bf")
+var belfry=preload("res://belfry29/panel.gd").new()
 func _tag(h,id:String,txt:String,p:Vector2,width:float,col:Color):
 	var box:=Rect2(p-Vector2(width*.5,19),Vector2(width,38))
 	h.draw_colored_polygon(h.bevel(box,8),DARK)
@@ -32,32 +33,35 @@ func hud(l,h):
 		h.button("folio_exit","Обратно",Vector2(134,169),210,false,54)
 		h.button("folio_next","К отметке" if g.folio.count_at(l.level)<3 else "Дальше",Vector2(134,238),210,true,54)
 	else:
-		h.button("guide_open","План этажа" if l.hostile() else "Путеводитель",Vector2(s.x-131,139),212,false,56)
+		h.button("guide_open","План этажа" if l.hostile() or l.kind=="belfry" else "Путеводитель",Vector2(s.x-131,139),212,false,56)
 		g.tracker.card(h,176.)
 	var fighting:bool=l.danger()
 	var heading:String=l.data.title
 	var nearby:Dictionary={}
 	for f in g.foes:
-		if (not l.vault or fighting) and not f.dead and f.active and (nearby.is_empty() or f.kind=="boss"):nearby=f
+		if ((not l.vault and l.kind!="belfry") or fighting) and not f.dead and f.active and (nearby.is_empty() or f.kind=="boss"):nearby=f
 	if not nearby.is_empty():heading=nearby.title
 	var duel:bool=l.kind=="dungeon" and not nearby.is_empty() and nearby.kind=="boss" and fighting
 	if duel:heading=l.hollows.guardian.heading(heading if l.vault else l.Bestiary.DENS[l.region][0])
-	var banner:=Rect2(mid-236,18,472,73)
-	h.draw_colored_polygon(h.bevel(banner,11),DARK)
-	h.rim(banner,11,h.BRASS,Color("483823"))
-	atlas._fit(h,heading,Vector2(mid,45),441,30,h.IVORY,true)
-	if nearby.is_empty():
-		if l.vault or l.annex:
-			h.zones["vault_step"]=banner
-			h.words("›",banner.end-Vector2(22,34),33,GOLD)
-		var subheading:String=l.vault_goal() if l.vault or l.annex else (l.hollows.name_of(l.region) if l.hostile() else l.w.hub_name(l.region))
-		if l.vault or l.annex:subheading+="  ·  маршрут"
-		if l.kind=="memory":subheading="Книжная прогулка  ·  осмотрено %d из 3"%g.folio.count_at(l.level)
-		if l.data.get("mode",0):subheading=l.Plan.MODES[l.data.mode]+"  ·  "+subheading
-		atlas._fit(h,subheading,Vector2(mid,73),430,17,GOLD)
-	else:h.bar(Vector2(mid-169,68),338,float(nearby.hp)/nearby.maximum)
-	var warning:bool=duel and l.hollows.guardian.hud(l,h,nearby,mid)
-	if not warning and g.notice_time>0 and g.notice!=l.data.title:_tag(h,"",g.notice,Vector2(mid,123),542,h.IVORY)
+	if l.kind=="belfry":
+		belfry.banner(h,l,nearby)
+	else:
+		var banner:=Rect2(mid-236,18,472,73)
+		h.draw_colored_polygon(h.bevel(banner,11),DARK)
+		h.rim(banner,11,h.BRASS,Color("483823"))
+		atlas._fit(h,heading,Vector2(mid,45),441,30,h.IVORY,true)
+		if nearby.is_empty():
+			if l.vault or l.annex:
+				h.zones["vault_step"]=banner
+				h.words("›",banner.end-Vector2(22,34),33,GOLD)
+			var subheading:String=l.vault_goal() if l.vault or l.annex else (l.hollows.name_of(l.region) if l.hostile() else l.w.hub_name(l.region))
+			if l.vault or l.annex:subheading+="  ·  маршрут"
+			if l.kind=="memory":subheading="Книжная прогулка  ·  осмотрено %d из 3"%g.folio.count_at(l.level)
+			if l.data.get("mode",0):subheading=l.Plan.MODES[l.data.mode]+"  ·  "+subheading
+			atlas._fit(h,subheading,Vector2(mid,73),430,17,GOLD)
+		else:h.bar(Vector2(mid-169,68),338,float(nearby.hp)/nearby.maximum)
+		var warning:bool=duel and l.hollows.guardian.hud(l,h,nearby,mid)
+		if not warning and g.notice_time>0 and g.notice!=l.data.title:_tag(h,"",g.notice,Vector2(mid,123),542,h.IVORY)
 	var a:Vector2=g.camera.unproject_position(g.hero.position)
 	for point in l.trail:
 		var b:Vector2=g.camera.unproject_position(g.floor_pos(point,.1))
@@ -72,8 +76,8 @@ func hud(l,h):
 	var at:=Vector2(mid,s.y-(66 if h.touch or not l.hostile() else 154))
 	# The optional hatch and the adjacent chest share an interaction radius.
 	# Reserve two fixed controls even if a floating caption would fall offscreen.
-	if nearest!="" and not fighting and l.kind=="dungeon" and not l.annex:
-		if l.usable("draft") and l.near("draft"):
+	if nearest!="" and not fighting and l.kind in ["dungeon","belfry"] and not l.annex:
+		if l.kind=="dungeon" and l.usable("draft") and l.near("draft"):
 			var second:String="chest2" if nearest=="draft" else "draft"
 			if l.usable(second) and l.near(second):other=second
 		occupied.append(Rect2(at-Vector2(196,104 if other!="" or l.sealed(nearest) else 36),Vector2(392,140 if other!="" or l.sealed(nearest) else 72)))
@@ -93,6 +97,7 @@ func hud(l,h):
 			rect.position.y=150.
 		if p.y<156 or p.y>s.y-157 or rect.position.x<8 or rect.end.x>s.x-8:continue
 		if l.hostile() and rect.end.x>s.x-456 and rect.end.y>216:continue
+		if l.kind=="belfry" and rect.position.y<164:continue
 		if rect.position.x<355 and p.y<302 or rect.end.x>s.x-261 and p.y<320:continue
 		if p.y>s.y-317 and (rect.position.x<239 or (l.hostile() and rect.end.x>s.x-433)):continue
 		var blocked:=false
@@ -102,9 +107,9 @@ func hud(l,h):
 		_tag(h,"walk:"+k,caption,p,width,ASH if l.sealed(k) else (JADE if entry.has("node") or k=="portal" else GOLD))
 		occupied.append(rect)
 	if nearest!="":
-		var action:String=l.sites[nearest].title
+		var action:String=belfry.action(l,nearest) if l.kind=="belfry" else l.sites[nearest].title
 		if fighting:
-			if l.kind=="dungeon":_tag(h,"",action+"  ·  идёт бой",at,337,ASH)
+			if l.kind in ["dungeon","belfry"]:_tag(h,"",action+"  ·  идёт бой",at,337,ASH)
 			return
 		if l.sealed(nearest):
 			var what:String={"secret":"Рычаг","chest2":"Вторая руна","relic":"Реликвия"}[nearest]
@@ -206,6 +211,10 @@ func _meeting(l,h):
 		else:h.button("guide_saga","Открыть главу" if quest else "Книжная сага",c+Vector2(290,262),267,quest,68)
 
 func draw(l,h):
+	if l.kind=="belfry" and l.active:
+		if l.guide=="bell29":belfry.draw(h,l)
+		else:belfry.plan(h,l)
+		return
 	if l.annex and l.guide in ["lockbox","picking","hinges","chronos"]:
 		_chamber(l,h)
 		return

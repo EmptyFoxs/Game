@@ -1448,6 +1448,9 @@ func remove_foe(f,dir:Vector2,strong:bool,execution:bool,surrender:=false):
 		sound.play("death")
 
 func update_hero(dt:float):
+	if locals.active and locals.kind=="belfry" and locals.level==3 and locals.bell.river.aboard:
+		locals.bell.river.steer(locals,dt)
+		return
 	action19.cooldown=maxf(0.,action19.cooldown-dt)
 	hero.sneaking="watch" in self and watch.sneaking and (wild.active or trail.active or locals.active) and not wild.sail() and not stable.is_mounted()
 	legacy20.shot=maxf(0.,legacy20.shot-dt)
@@ -1967,7 +1970,7 @@ func update_camera(dt:float):
 		camera.look_at(camera_target)
 		return
 	var interior:=0.
-	var indoors:bool=not title and locals.active and (locals.kind in locals.ROOMS or locals.kind=="dungeon")
+	var indoors:bool=not title and locals.active and (locals.kind in locals.ROOMS or locals.kind in ["dungeon","belfry"])
 	var target_lens:=zoom_to*(1.+.24*smoothstep(3.5,10.0,spread))
 	if wild.active and not title and not wild.harvest.active():
 		target_lens=maxf(target_lens,zoom_to*1.16)
@@ -2043,6 +2046,7 @@ func step(dt:float):
 		fade_out+=dt
 		hero.pose(dt,"dead",minf(fade_out,1))
 		if fade_out>=1.35:
+			if locals.active and locals.kind=="belfry":locals.bell.fallen(locals)
 			if siege.active:finish_siege(false)
 			else:panel("dead")
 		return

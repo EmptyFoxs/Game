@@ -1,0 +1,61 @@
+name: Друмир · Затонувшая звонница
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/drumir-0.29]
+    paths:
+      - '.github/workflows/bell29.yml'
+      - '.github/checks/lighting/bell29.gd'
+      - '.github/tests/drumir/*29.gd'
+      - 'drumir-src/belfry29/**'
+      - 'drumir-src/journey/locations.gd'
+      - 'drumir-src/journey/guide.gd'
+permissions:
+  contents: read
+jobs:
+  levels:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/tests/drumir
+            .github/checks/lighting
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Пройти два маршрута, три боя и восстановить игру на каждом этаже
+        run: |
+          set -euo pipefail
+          godot --headless --path drumir-src --import > "$RUNNER_TEMP/reg.log" 2>&1
+          if grep -E '^ERROR|SCRIPT ERROR|SHADER ERROR' "$RUNNER_TEMP/reg.log"; then exit 1; fi
+          for suite in saltroad29 bell29 keeper29 inheritance23; do
+            godot --headless --path drumir-src --fixed-fps 60 --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR|^FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
+          done
+      - name: Снять восемь этажей, причал, брод и диалоги
+        run: |
+          set -euo pipefail
+          export BELL_SHOTS="$RUNNER_TEMP/views"
+          mkdir -p "$BELL_SHOTS"
+          xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path drumir-src --script "$PWD/.github/checks/lighting/bell29.gd" 2>&1 | tee "$RUNNER_TEMP/frames.log"
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR' "$RUNNER_TEMP/frames.log"; then exit 1; fi
+          test "$(find "$BELL_SHOTS" -name '*.webp' | wc -l)" -eq 13
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Belfry-29
+          path: ${{ runner.temp }}/views
+          retention-days: 7
+          if-no-files-found: error

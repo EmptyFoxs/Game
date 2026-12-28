@@ -63,6 +63,9 @@ func use(w,i:int):
 		w.g.note("Сначала оторвись от погони")
 		return
 	if marks.has(OPEN):
+		if i==0:
+			w.g.locals.enter(9,"belfry",0,"exit")
+			return
 		w.g.note("Под весами сухая лестница. Внизу горит чужой фонарь.",4.)
 		return
 	if i==0:
