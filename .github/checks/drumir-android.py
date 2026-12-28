@@ -241,11 +241,12 @@ def run():
     assert adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
     print("Offline AVD, Wi-Fi and cellular disabled")
     adb("logcat", "-c")
-    previous = install_and_launch("previous.apk", 39)
+    trial33 = "--trial33" in sys.argv
+    previous = install_and_launch("previous.apk", 40 if trial33 else 39)
     retained = previous >= 36  # DR28 is the first profile format kept going forward.
     create_hero("previous", mark_settings=retained)
     # Install in place. Only the 0.27 -> 0.28 transition retires the old roster.
-    current = install_and_launch("game.apk", 40)
+    current = install_and_launch("game.apk", 41 if trial33 else 40)
     fresh_start = previous < 36 <= current
     if fresh_start:
         create_hero("fresh")
@@ -346,6 +347,13 @@ def run():
     tap(route, route.begin)
     screen("campaign-walk", lambda f: f.city() or guard_dialogue(f))
     guard = screen("campaign-guard", guard_dialogue)
+    if trial33:
+        assert guard.guard_offer[1] == 58
+        tap(guard, (guard.cx - 309, guard.height - 166))
+        lamp = screen("lamp", guard_dialogue)
+        tap(lamp, (lamp.cx, lamp.height - 166))
+        guard = screen("pipe", Frame.eight_beats)
+        print("PASS Android 14 gate and eighth beat")
     tap(guard, guard.guard_offer)
     offer = screen("campaign-offer", campaign)
     tap(offer, offer.begin)

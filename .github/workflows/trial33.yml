@@ -1,0 +1,139 @@
+name: Друмир · 0.33 · Пробное обновление Android 40 → 41
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/drumir-0.33]
+    paths:
+      - '.github/workflows/trial33.yml'
+      - '.github/checks/drumir-android.py'
+permissions:
+  contents: read
+
+# Test-only installs on a disposable offline AVD. Neither the keystore nor
+# the intermediate APKs are retained. The stable update has a separate test.
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/tests/drumir
+            .github/checks
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 66a64311eeb966377777d7a76bffdabdbc53e2a9
+          path: prior
+          sparse-checkout: |
+            drumir-src
+            .github/checks
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Установить Godot 4.8 и шаблоны экспорта
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release=https://github.com/godotengine/godot/releases/download/4.8-stable
+          for file in Godot_v4.8-stable_linux.x86_64.zip Godot_v4.8-stable_export_templates.tpz; do
+            curl --fail --silent --show-error --location --retry 3 "$release/$file" -o "$file"
+          done
+          sha512sum --check <<'CHECKSUMS'
+          3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  Godot_v4.8-stable_linux.x86_64.zip
+          1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  Godot_v4.8-stable_export_templates.tpz
+          CHECKSUMS
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/data" >> "$GITHUB_ENV"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/config" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/cache" >> "$GITHUB_ENV"
+          templates="$RUNNER_TEMP/data/godot/export_templates/4.8.stable"
+          mkdir -p "$templates"
+          unzip -qj Godot_v4.8-stable_export_templates.tpz templates/version.txt \
+            'templates/android_*.apk' -d "$templates"
+
+      - name: Настроить Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$ANDROID_HOME/build-tools/36.1.0/apksigner" || ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0'
+          fi
+          sha256sum "$ANDROID_HOME/build-tools/36.1.0/lib/apksigner.jar"
+          echo "$ANDROID_HOME/build-tools/36.1.0" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/config/godot"
+          cat > "$RUNNER_TEMP/config/godot/editor_settings-4.8.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          SETTINGS
+
+      - name: Подготовить ресурсы обеих игр к экспорту
+        run: |
+          set -euo pipefail
+          for project in prior/drumir-src drumir-src; do
+            log=$(mktemp)
+            godot --headless --path "$project" --import > "$log" 2>&1 || { tail -n 40 "$log"; exit 1; }
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
+          done
+      - name: Собрать два APK для одного эмулятора без ключа издателя
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          export CI_PASS=$(openssl rand -hex 21)
+          echo "::add-mask::$CI_PASS"
+          keytool -genkeypair -alias avd -keystore "$work/test.p12" -storetype PKCS12 -keyalg RSA \
+              -keysize 2048 -validity 2 -dname "CN=Emulator only" -storepass:env CI_PASS -keypass:env CI_PASS
+          build_test() {
+            local src=$1 out=$2 code=$3
+            local version
+            version="$(sed -n 's/^config\/version="\([^"]*\)"$/\1/p' "$src/drumir-src/project.godot")"
+            test -n "$version"
+            sed -i 's/^package\/signed=true/package\/signed=false/' "$src/drumir-src/export_presets.cfg"
+            godot --headless --path "$src/drumir-src" --export-release Android "$work/$out-base.apk" > "$work/$out.log"
+            python3 .github/checks/tts23.py "$work/$out-base.apk" "$work/$out-voice.apk" "$version"
+            zipalign -f -P 16 4 "$work/$out-voice.apk" "$work/$out-aligned.apk"
+            apksigner sign --ks "$work/test.p12" --ks-pass env:CI_PASS --ks-key-alias avd --out "$out.apk" "$work/$out-aligned.apk"
+            apksigner verify "$out.apk"
+            aapt2 dump badging "$out.apk" > "$work/$out-info"
+            grep -F "name='io.github.emptyfoxs.drumir' versionCode='$code' versionName='$version'" "$work/$out-info"
+          }
+          build_test prior previous 40
+          build_test . game 41
+          sudo chown "$(id -un)" /dev/kvm
+          python3 -m venv "$RUNNER_TEMP/qa"
+          "$RUNNER_TEMP/qa/bin/pip" install --quiet Pillow playwright
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          ram-size: 4096M
+          # Keep the web test aspect ratio and avoid stalling the software GPU.
+          # A wm override alone still leaves the Pixel 6 compositor at 1080x2400.
+          cores: 4
+          pre-emulator-launch-script: |
+            sed -i '/^hw.lcd.width[ ]*=/d; /^hw.lcd.height[ ]*=/d; /^hw.lcd.density[ ]*=/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
+            printf 'hw.lcd.width=360\nhw.lcd.height=640\nhw.lcd.density=140\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
+          emulator-options: -no-window -skin 360x640 -gpu swangle -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: '"$RUNNER_TEMP/qa/bin/python" -u .github/checks/drumir-android.py --compact --trial33'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Trial33-Android-34-${{ github.run_attempt }}
+          path: smoke/
+          retention-days: 2
