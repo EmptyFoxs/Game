@@ -1,0 +1,86 @@
+name: Друмир · Проверка выпуска 0.28.0 и сайта
+on:
+  push:
+    branches: [ci/drumir-confirm-52193308510]
+permissions:
+  contents: read
+jobs:
+  published:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /drumir/files.js
+            /drumir/index.html
+            /drumir/launch.js
+            /drumir/trail28.html
+            /drumir/android.html
+            /drumir/download.js
+            /drumir/legends.html
+            /drumir/v28/
+            /.github/tests/drumir/web.py
+      - name: Подтвердить стабильный выпуск и скачать опубликованный APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=drumir-0.28.0
+          file=Echo-Drumir-0.28.0.apk
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$RUNNER_TEMP/release.json"
+          jq -e --arg name "$file" --arg tag "$tag" '.tag_name==$tag and .draft==false and .prerelease==false and ([.assets[]|select(.name==$name)]|length)==1' "$RUNNER_TEMP/release.json"
+          jq -r '.html_url,.assets[].browser_download_url' "$RUNNER_TEMP/release.json"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "a4ce78b0c6c5d8d89ea14b724c3cea4fe78c763c"
+          curl --fail --location --silent --show-error --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" -o "$RUNNER_TEMP/game.apk"
+          echo "fc11fe774545aec22ded260e6967bcf3d60bb8f98a80dee39260ad82c87bff16  $RUNNER_TEMP/game.apk" | sha256sum --check
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          "$signer" verify --verbose --print-certs "$RUNNER_TEMP/game.apk" > "$RUNNER_TEMP/pub-cert"
+          grep -F 'certificate SHA-256 digest: df95c505f01c9e60a2b288f8f47d4b7f90b38dd0691e3c088c2854e00a95b734' "$RUNNER_TEMP/pub-cert"
+      - name: Дождаться именно этой версии сайта и сверить все части Web
+        run: |
+          set -euo pipefail
+          base=https://emptyfoxs.github.io/Game/drumir
+          public="$RUNNER_TEMP/public"
+          mkdir -p "$public/packs"
+          for try in {1..25}; do
+            if curl --fail --location --silent --show-error --max-time 20 "$base/files.js?v=0280&attempt=$try" -o "$public/files.js" && cmp -s drumir/files.js "$public/files.js"; then break; fi
+            sleep 15
+          done
+          cmp drumir/files.js "$public/files.js"
+          for page in index.html launch.js android.html trail28.html download.js legends.html; do
+            curl --fail --location --silent --show-error --retry 3 "$base/$page?v=0280" -o "$public/$page"
+            cmp "drumir/$page" "$public/$page"
+          done
+          curl --fail --location --silent --show-error --retry 3 "$base/?release=0280" -o "$RUNNER_TEMP/home"
+          cmp drumir/index.html "$RUNNER_TEMP/home"
+          grep -q 'Echo-Drumir-0.28.0.apk' "$public/index.html"
+          for f in index.js index.wasm index.audio.worklet.js index.audio.position.worklet.js index.icon.png index.apple-touch-icon.png cover.webp map.png; do
+            curl --fail --location --silent --show-error --retry 3 "$base/$f" -o "$public/$f"
+          done
+          for f in drumir/v28/*.webp; do
+            curl --fail --location --silent --show-error --retry 3 "$base/${f#drumir/}" -o "$RUNNER_TEMP/view"
+            cmp "$f" "$RUNNER_TEMP/view"
+          done
+          cd "$public"
+          python - <<'PY'
+          from pathlib import Path
+          import json,hashlib,subprocess
+          s=json.loads(Path('files.js').read_text().split("const drumirBuild = ")[1].split(";\n")[0])['packs']
+          digest=hashlib.sha256()
+          for i,sha in enumerate(s['parts']):
+              f="packs/%s-%02d"%(s['reuse'].get(str(i),'0.28.0'),i)
+              subprocess.run(['curl','--fail','--retry','3','-LsS','https://emptyfoxs.github.io/Game/drumir/'+f,'-o',f],check=True)
+              raw=Path(f).read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==sha
+              digest.update(raw)
+          assert digest.hexdigest()==s['sha256']=='36b45a33f5531de26beabc349fe20cb0b5adb3a553c975a162781e7c35285803'
+          print('VERIFIED PAGES',len(s['parts']),digest.hexdigest())
+          PY
+      - name: Запустить скачанную с сайта игру в WebGL
+        run: |
+          python -m pip install -q pillow playwright
+          python -m playwright install --with-deps chromium --only-shell
+          python .github/tests/drumir/web.py "$RUNNER_TEMP/public" "$RUNNER_TEMP/screens" --size 640x360 --route 0 --timeout 200
