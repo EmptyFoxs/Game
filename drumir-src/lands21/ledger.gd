@@ -126,7 +126,7 @@ func subsidy(i:int)->int:return int(rank(i,1)>=2 and towns[i].food>0)
 func delta(i:int)->int:
 	var t:Dictionary=towns[i]
 	var harvest:=1+rank(i,0)+int(g.realm.supply(i)>0)
-	var need:=1+floori(float(t.homes)/10.)+int(c.danger[i]>=2)+int(militia(i))+c.arsenal.upkeep(c,i)
+	var need:int=1+floori(float(t.homes)/10.)+int(c.danger[i]>=2)+int(militia(i))+c.arsenal.upkeep(c,i)
 	return harvest-need-int(c.damage[i]>=60)
 func income(i:int)->int:
 	var t:Dictionary=towns[i]

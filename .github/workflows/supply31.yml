@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
-          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          if grep -A 3 -E 'SCRIPT ERROR|SHADER ERROR|^ERROR' "$RUNNER_TEMP/import.log"; then exit 1; fi
           for suite in arsenal31 politics lands21 sieges profiles; do
             XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --path drumir-src --fixed-fps 60 --script "$PWD/.github/tests/drumir/$suite.gd" 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR|^FAIL ' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
