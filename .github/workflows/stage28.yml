@@ -1,0 +1,57 @@
+name: Эхо Друмира · 0.28 · Проверка комплекта для сайта
+on:
+  push:
+    branches: [ci/drumir-028-52193308510]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            .github/checks
+            .github/workflows
+            .github/tests/drumir
+            drumir-src
+            drumir
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Получить проверенный экспорт и восстановить подписанный APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "95baf678de8a22e5337176faadce2258a58e56c2"
+          gh run download 52193308510 -n Drumir-0.28-unsigned -D "$RUNNER_TEMP/input"
+          cd "$RUNNER_TEMP/input"
+          echo "32866b945da79f928648670da1a65dc9ac2309daf2193ca4f7a4d6fa0f018de2  unsigned.apk" | sha256sum -c
+          echo "36b45a33f5531de26beabc349fe20cb0b5adb3a553c975a162781e7c35285803  index.pck" | sha256sum -c
+          python3 "$GITHUB_WORKSPACE/.github/checks/parts28.py" "$GITHUB_WORKSPACE/.github/checks/release28.dat" game.apk
+          echo "fc11fe774545aec22ded260e6967bcf3d60bb8f98a80dee39260ad82c87bff16  game.apk" | sha256sum -c
+      - name: Сверить подпись, пакет, контрольные суммы и код игры
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
+          if ! command -v aapt2; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.1.0'; fi
+          cd "$GITHUB_WORKSPACE"
+          python3 .github/checks/drumir-pack.py --apk "$RUNNER_TEMP/input/game.apk" --pck "$RUNNER_TEMP/input/index.pck"
+          python3 .github/checks/drumir-pack.py --apk "$RUNNER_TEMP/input/game.apk" --pck "$RUNNER_TEMP/input/index.pck" --apply
+      - name: Сохранить только двоичные части в отдельной ветке для проверки
+        run: |
+          set -euo pipefail
+          echo "Verifying candidate contains no changes outside of the planned files"
+          git read-tree "95baf678de8a22e5337176faadce2258a58e56c2"
+          git add -f -- drumir/android/0.28.0-* drumir/packs/0.28.0-*
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "95baf678de8a22e5337176faadce2258a58e56c2" -m 'Stage signed offline APK and matching Web game for 0.28.0')
+          git diff --stat "95baf678de8a22e5337176faadce2258a58e56c2" "$commit"
+          git push origin "$commit:refs/heads/pack/drumir-028-52193308510"
