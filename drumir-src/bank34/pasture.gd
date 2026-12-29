@@ -17,6 +17,7 @@ var meshes:={}
 var maker:=Sprig.new()
 const CACHE_SIZE:=12
 var recent:={}
+var patches:=preload("res://bank34/patches34.gd").new()
 
 # Index in 4 m bins. Keep radius squared as a float (not Vector3.z)
 # so points exactly on a footprint keep the same strict comparison.
@@ -42,6 +43,7 @@ func detail(batch:MultiMeshInstance3D,q:int):
 	batch.multimesh.visible_instance_count=ceili(batch.multimesh.instance_count*[0.,.34,.73,1.][q])
 	batch.visibility_range_end=[0.,37.,48.,57.][q]
 	batch.extra_cull_margin=.43
+	if batch.get_child_count():patches.refresh(batch,q)
 
 func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->void:
 	# Keep a small ring of recently streamed CPU layouts. The key uses
@@ -51,11 +53,12 @@ func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->
 	if recent.has(seed_id) and recent[seed_id].key==key:
 		groups=recent[seed_id].layout
 	else:
+		patches.reset()
 		groups=_layout(s,seed_id,special,blocks,bridges)
 		recent.erase(seed_id)
 		if recent.size()>=CACHE_SIZE:recent.erase(recent.keys()[0])
-		recent[seed_id]={"key":key.duplicate(true),"layout":groups}
-	_emit(s,parent,groups)
+		recent[seed_id]={"key":key.duplicate(true),"layout":groups,"fill":patches.placements(s._area)}
+	_emit(s,parent,groups,recent[seed_id].fill)
 
 func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary:
 	var rng:=RandomNumberGenerator.new()
@@ -85,6 +88,7 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 	# sequence for its desert outcrops and plant the discarded garden
 	# positions separately. Shared batches keep the draw count constant.
 	var garden:bool=s._area==28
+	var exposed:bool=s._area in patches.CAP
 	var fill:=[]
 	var cuts:=[]
 	for b in bridges:cuts.append(b.affine_inverse())
@@ -105,7 +109,10 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		var shoulder:=1.-smoothstep(1.72,3.92,d)
 		var chance:=rng.randf()
 		var skip:=chance>lerpf(rate*(.78+.21*sweep),.97 if lush else .61,shoulder)
-		if skip and (not garden or d>7.25 or chance>.73+.124*sweep):continue
+		if skip:
+			if exposed:
+				if d>4. and chance>.71+.09*sweep:continue
+			elif not garden or d>7.25 or chance>.73+.124*sweep:continue
 		if coast and (not s.is_land.call(world) or not s.is_land.call(world+Vector2(.23,.23))):continue
 		if (workshop and Workshop.clip_grass(world)) or (pier and Pier.clear_at(world)):continue
 		if canyon:
@@ -129,6 +136,15 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		if not clear:continue
 		var up:Vector3=tile.normal((roundi(p.y*.5)+13)*27+roundi(p.x*.5)+13)
 		if up.y<.81:continue
+		if exposed:
+			if skip:
+				# Poll the seaward side as well and keep extra roots away
+				# from the tread and the tile seam.
+				if d<1.65 or maxf(absf(p.x),absf(p.y))>23.7:continue
+				if coast and not s.is_land.call(world-Vector2(.35,.35)):continue
+				patches.consider(n,p,tile.sample(world),up,d)
+				continue
+			patches.reserve(n)
 		if skip:
 			var size:=.83+.22*sin(n*Sprig.STEP)
 			var rot:=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,n*Sprig.STEP)
@@ -147,7 +163,7 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		groups.dry.append_array(fill)
 	return groups
 
-func _emit(s,parent:Node3D,groups:Dictionary):
+func _emit(s,parent:Node3D,groups:Dictionary,fill:Array):
 	for kind in groups:
 		var points:Array=groups[kind]
 		var batch:=MultiMeshInstance3D.new()
@@ -160,5 +176,8 @@ func _emit(s,parent:Node3D,groups:Dictionary):
 		buffer.instance_count=points.size()
 		for n in points.size():buffer.set_instance_transform(n,points[n])
 		batch.multimesh=buffer
+		if not fill.is_empty():
+			patches.install(batch,fill,s._area)
+			fill=[]
 		detail(batch,s.quality)
 		parent.add_child(batch)

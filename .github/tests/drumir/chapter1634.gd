@@ -25,6 +25,37 @@ func scene5(n:int):
 		for key in game.hud.zones:
 			if key!=cmd:require(not box.intersects(game.hud.zones[key]),cmd+" overlaps "+key)
 
+func interruption34():
+	var r=t.mines.room
+	var tray=t.imprint.lamp
+	var saved:=int(tray.slot)
+	var down:=InputEventScreenTouch.new()
+	down.pressed=true
+	down.index=9
+	down.position=r.point(t,r.rim(saved))
+	game.hud._input(down)
+	if not require(t.mines.pointer==9,"finger before suspend"):return
+	var drag:=InputEventScreenDrag.new()
+	drag.index=9
+	drag.position=r.point(t,r.rim(4))
+	game.hud._input(drag)
+	require(r.drag_slot==4,"lit during drag")
+	if branch:
+		var screen:Vector2i=root.size
+		root.size=Vector2i(screen.y,screen.x)
+		for i in 3:await process_frame
+		root.size=screen
+		for i in 3:await process_frame
+	else:
+		game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	require(game.page=="trail_map" and t.mines.pointer==-20 and r.hold==-1,"interrupted grip released")
+	down.position=drag.position
+	down.pressed=false
+	game.hud._input(down)
+	await process_frame
+	require(tray.slot==saved and tray.found==0 and game.page=="trail_map","stale finger changed no testimony")
+
 func dial(n:int,cancel:=false):
 	var r=t.mines.room
 	await turn9([r.rim(t.imprint.lamp.slot),r.rim(n)],cancel)
@@ -44,6 +75,8 @@ func porch_scene(n:int):
 	require(t.choice(n)<0,"no bypass")
 	match n:
 		12:
+			await interruption34()
+			if failed:return
 			await dial(2,true)
 			require(t.imprint.lamp.slot==0,"aborted turn")
 			await press5("up",r.WORK)

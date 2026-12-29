@@ -34,6 +34,7 @@ func _ready():
 	add_child(AUTUMN.new())
 	add_child(RIVER.new())
 	add_child(preload("res://bank34/bank.gd").new())
+	add_child(preload("res://bank34/brink34.gd").new())
 	make_hearths()
 
 func make_hearths():

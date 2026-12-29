@@ -41,7 +41,15 @@ var cover:Texture2D
 var leather:Texture2D
 var vignette:=GradientTexture2D.new()
 
+func viewport34():
+	# A drag belongs to one projection. A changed aspect ratio invalidates
+	# it even if Android never sends the old finger's touch-up.
+	if game is Node and game.is_node_ready() and game.get("page")=="trail_map":
+		release_all()
+		queue_redraw()
+
 func _ready():
+	resized.connect(viewport34)
 	creator.setup(self)
 	town_ui.h=self
 	# Fine grained hide under the brass inlay. Bake it once into a small tile.

@@ -1038,13 +1038,22 @@ func next_stage():
 		grace=2.25
 		ring(xz(foes[0].node.position),3.5,Color("ff8a36"),1.8)
 
+# During full-screen inspection the game is already paused. Clear only
+# temporary input there. Committed results are saved by the tool itself.
+func rest34():
+	if page=="" and hp>0:
+		panel("pause")
+	elif page=="trail_map":
+		hud.release_all()
+		hud.queue_redraw()
+
 func _notification(what):
 	if not is_node_ready():return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN]:
 		var focused:bool=what==NOTIFICATION_APPLICATION_FOCUS_IN
 		trail.speech.focus(focused)
 		town.hearing.focus(self,focused)
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and page=="" and hp>0:panel("pause")
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:rest34()
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		if menu_back():return
 		elif page=="workshop":close_gear()

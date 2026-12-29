@@ -1,7 +1,7 @@
 extends "res://world.gd"
 
 # A self-contained encounter. The full campaign keeps its own main scene.
-const CROSSING_LABEL:="Переправа    ·    DEV9"
+const CROSSING_LABEL:="Переправа    ·    DEV10"
 var leaving34:=false
 var walking34:=false
 var guided34:=false
@@ -152,6 +152,7 @@ func illuminate34():
 func show_parts34():
 	abbey.find_child("River",true,false).visible=parts34[0]
 	var foliage:Node=abbey.get_node("Riverbank34")
+	abbey.get_node("Brink34").visible=parts34[1]
 	for batch in foliage.get_children():
 		if batch.name=="Rift":continue
 		var fine:=batch.name=="Osmunda" or String(batch.name).begins_with("Ultra")
@@ -308,7 +309,7 @@ func draw_bridge34(h):
 	var w:float=h.size.x
 	var y:float=h.size.y
 	h.grad(Rect2(0,0,w,168),Color("041117ed"),Color("04111700"),true)
-	h.words("Д Р У М И Р    /    0.34   DEV9",Vector2(44,43),18,h.GOLD,h.BODY,0.)
+	h.words("Д Р У М И Р    /    0.34   DEV10",Vector2(44,43),18,h.GOLD,h.BODY,0.)
 	h.words((view_title34() if view34 else "Переправа") if result34=="" or view34!=0 else result34,Vector2(42,103),48,h.IVORY,h.TITLE,0.)
 	h.button("sky34",LIGHTS34[light34],Vector2(w-330,61),198.,false,62.)
 	h.button("grade34",DETAIL34[quality],Vector2(w-126,61),182.,false,62.)

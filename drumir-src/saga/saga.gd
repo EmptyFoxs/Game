@@ -371,6 +371,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if field.playing(self):return field.hint(self)
 	if not tracing and scout>0:return BOOK.SCOUT[current()][1]+" Восстанови порядок знаков."
 	match goal()[0]:
 		"room":return "Пройди через ворота и войди в здание с нужной вывеской."
@@ -682,7 +683,9 @@ func _chapter_command(action:String):
 	if action.begins_with("field_"):
 		field.act(self,action.trim_prefix("field_"))
 		return
-	if field.playing(self):return
+	if field.playing(self):
+		if action=="go" and current() in field.Briar.IDS:g.saga_route(goal()[0],goal()[1],detail())
+		return
 	if action=="trace" and decision<0:
 		tracing=not tracing
 		if tracing and _expedition_credit():trace_count=trace_needed()

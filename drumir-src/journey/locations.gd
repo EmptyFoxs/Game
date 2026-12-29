@@ -762,6 +762,9 @@ const FIELD_GOALS=["kill","gather"]
 func _saga_site(event:String,i:int,detail:String)->String:
 	if active and g.saga.current() in [1,2] and g.saga.field.playing(g.saga):
 		return g.saga.field.lait.route_key(self)
+	if g.saga.current() in g.saga.field.Briar.IDS and g.saga.field.playing(g.saga):
+		if w.active:return "forest34"
+		if active and kind!="siege":return "backdoor" if annex else "exit"
 	if g.in_city:return "quarter" if i==0 and event not in FIELD_GOALS else "gate"
 	if w.active:
 		if event in FIELD_GOALS:return event
@@ -787,6 +790,7 @@ func saga_site()->String:
 
 func saga_label()->String:
 	match saga_site():
+		"forest34":return "Идти к цели"
 		"quarter":return "Показать вход в кварталы"
 		"gate","door":return "Идти к воротам"
 		"exit","backdoor":return "Идти к выходу"
@@ -800,6 +804,7 @@ func saga_label()->String:
 func saga_hint()->String:
 	var key:=saga_site()
 	match key:
+		"forest34":return "Зелёный лес · за стенами поселения."
 		"quarter":return "Нажми «Кварталы города» справа."
 		"gate":return "У восточных ворот выбери «Открытый мир»."
 		"door":return "Войди в ворота города · "+g.saga.where()
@@ -881,6 +886,9 @@ func route(event:String,i:int,detail:String):
 			if key=="boss":_approach(key)
 			else:walk(sites[key].pos)
 	elif w.active:
+		if key=="forest34":
+			w.navigate(saga_world_point(),true)
+			return
 		scout_saga(true)
 		w.navigate(saga_world_point(),true)
 		if event=="gather" and _in_field(i):

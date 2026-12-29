@@ -28,6 +28,7 @@ def test(browser, url, offline):
             errors.append(text)
             report(text)
     p.on("console",console)
+    p.on("dialog", lambda item: (report("dialog "+item.message),item.dismiss()))
     p.on("pageerror",lambda e: errors.append(str(e)))
     p.on("worker",lambda w:workers.append(w.url))
     p.on("request",lambda r: outside.append(r.url[:80]) if r.url.startswith("http") and
@@ -44,6 +45,7 @@ def test(browser, url, offline):
         raise AssertionError((marker, errors[:3], events))
     try:
         p.goto(url,wait_until="domcontentloaded")
+        assert "0.34 DEV10" in p.title()
         shot("entry")
         p.locator("#start").tap()
         wait_for("DEV34_FRAME",160)
@@ -127,7 +129,28 @@ def test(browser, url, offline):
             assert before.startswith("DR34.")
         p.wait_for_timeout(2500)
         events.clear()
-        p.reload(wait_until="domcontentloaded")
+        if offline:
+            # Exercise the actual WebGL extension with a committed district,
+            # then use the same touch recovery button a player would see.
+            lost=p.evaluate("""() => {
+              const gl=document.getElementById('canvas').getContext('webgl2');
+              const ext=gl&&gl.getExtension('WEBGL_lose_context');
+              if(!ext) return false;
+              ext.loseContext();
+              return true;
+            }""")
+            if lost:
+                wait_for("DEV34_CONTEXT_LOST",45)
+                assert p.locator("#start").inner_text()=="Вернуться в игру"
+                assert p.evaluate("() => window.drumirFile34.readSlot(0).startsWith('DR34.')")
+                shot("recovery")
+                with p.expect_navigation(wait_until="domcontentloaded"):
+                    p.locator("#start").tap()
+            else:
+                report("GPU loss extension unavailable")
+                p.reload(wait_until="domcontentloaded")
+        else:
+            p.reload(wait_until="domcontentloaded")
         p.locator("#start").tap()
         wait_for("DEV34_FRAME",160)
         p.locator("#intro").wait_for(state="hidden")
@@ -150,7 +173,7 @@ with sync_playwright() as pw:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         b = pw.chromium.launch(executable_path=shutil.which("google-chrome"), headless=True,
                args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-dev-shm-usage","--disable-background-timer-throttling"])
-        test(b, (base/"Drumir-0.34-DEV9.html").as_uri(), True)
+        test(b, (base/"Drumir-0.34-DEV10.html").as_uri(), True)
         test(b, f"http://127.0.0.1:{server.server_port}/", False)
         b.close()
         server.shutdown()
