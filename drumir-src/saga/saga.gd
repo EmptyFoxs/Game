@@ -8,6 +8,7 @@ const NOTES=preload("res://chapters/letters.gd").NOTES
 const BOND=BOOK.STEPS
 const TOTAL=9*BOOK.STEPS
 var g
+var token=preload("res://saga/token34.gd").new()
 var reader=preload("res://saga/reader.gd").new()
 var trials=preload("res://saga/trials.gd").new()
 
@@ -71,6 +72,7 @@ func setup(game):
 	g=game
 
 func fresh():
+	token.reset()
 	answers=[]
 	paid=0
 	imported.clear()
@@ -95,6 +97,7 @@ func fresh():
 	_clear_tip()
 
 func write(cfg:ConfigFile):
+	token.write(cfg)
 	cfg.set_value("saga","edition",19)
 	cfg.set_value("saga","oath",oath)
 	cfg.set_value("saga","oath_count",oath_count)
@@ -157,6 +160,7 @@ func rewarded(i:int)->bool:
 func read_save(cfg:ConfigFile):
 	fresh()
 	if not cfg.has_section("saga"):return
+	token.read_save(cfg)
 	paid=clampi(_integer(cfg,"paid"),0,TOTAL)
 	var data=cfg.get_value("saga","answers",[])
 	if not data is Array:return
@@ -514,6 +518,7 @@ func back():
 func _locate():
 	if not active or receipt or finished() or ready() or not g.locals.active:return
 	var kind:String=g.locals.kind
+	if current()==0 and kind=="house" and g.locals.region==0 and not g.locals.sites.has(token.SITE):token.install(g.locals)
 	if kind=="city":
 		g.locals.refresh_speaker()
 		signal_event("city",g.locals.region,"")
@@ -671,8 +676,16 @@ func _chapter_command(action:String):
 		_locate()
 		return
 	if tracing:
+		if current()==0 and ready() and action.begins_with("rim34_"):
+			token.adjust(self,action.trim_prefix("rim34_"))
+			return
 		if ready() and action in ["care","watch"]:
+			if current()==0 and token.visited and (not token.compared or not token.here(self)):return
 			decision=int(action=="watch")
+			if current()==0 and token.visited and token.here(self):
+				var item=g.locals.root.get_node_or_null("Token34")
+				if item!=null:item.free()
+				token.install(g.locals)
 			tracing=false
 			g.save_game()
 			_locate()
@@ -707,7 +720,7 @@ func command(cmd:String)->bool:
 	if not cmd.begins_with("saga_"):return false
 	var action:=cmd.trim_prefix("saga_")
 	match action:
-		"close":g.panel(return_page)
+		"close","close_site34":g.panel(return_page)
 		"cast":
 			var who:String=BOOK.CHAPTERS[diary if view=="diary" else current()][1]
 			g.castbook.open(who)

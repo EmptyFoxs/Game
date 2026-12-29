@@ -155,6 +155,9 @@ func _objective(h,saga,p:Vector2):
 	h.button("saga_go",saga.route_label(),p+Vector2(329,414),476,true,69)
 
 func _trace(h,saga,i:int,p:Vector2):
+	if i==0 and saga.token.visited and (not saga.token.compared or not saga.token.here(saga)):
+		saga.token.draw(h,saga,p)
+		return
 	var entry:Array=saga.lead(i)
 	h.words("Кому помочь?",p+Vector2(329,42),36,h.HIGHLIGHT,h.TITLE)
 	var effects:="Решение влияет на финал"

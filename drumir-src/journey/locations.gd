@@ -303,6 +303,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		if place=="house":g.life.decorate()
 	nav.setup(data)
 	for site in data.sites:sites[site.key]=site
+	if place=="house" and i==0:g.saga.token.install(self)
 	if place in ["inn","castle"]:_house_sites()
 	if place=="city":
 		_visitor()
@@ -630,6 +631,9 @@ func use(key:String):
 		return
 	if not usable(key):return
 	stop()
+	if key=="runner34":
+		g.saga.token.use(self)
+		return
 	if kind=="memory":
 		g.folio.interact(key)
 		return
