@@ -2039,6 +2039,7 @@ func update_camera(dt:float):
 		camera.look_at(center)
 		return
 	if page=="district" and locals.guide in ["companion","landmark"]:
+		if locals.guide=="landmark" and saga.plaza.frame(locals):return
 		var meet:bool=locals.guide=="companion"
 		var focus:Vector3=floor_pos(locals.sites.companion.pos) if meet else Vector3.ZERO
 		if meet:
@@ -2047,6 +2048,16 @@ func update_camera(dt:float):
 			if axis.length_squared()>.5:
 				away=(axis.cross(Vector3.UP)+axis*.24).normalized()
 				focus=focus.lerp(hero.position,.5)
+		if meet and saga.accounts.nearby(locals):
+			var tilt:=.29
+			var side:=away.normalized()
+			var eye:=side*cos(tilt)+Vector3.UP*sin(tilt)
+			var up:=Vector3.UP*cos(tilt)-side*sin(tilt)
+			var span:=maxf(4.8,7.95/maxf(.75,ratio))
+			camera_target=focus+Vector3.UP*1.37-up*span*.134
+			camera.position=camera_target+eye*span
+			camera.look_at(camera_target)
+			return
 		camera_target=focus+away*(2.47 if meet else 2.45)
 		camera.position=camera_target+away*(10.8 if meet else 11.6)+Vector3.UP*(7.0 if meet else 8.6)
 		camera.look_at(camera_target)
@@ -2256,5 +2267,11 @@ func _process(delta:float):
 	elif page=="district" and locals.guide=="companion":
 		hero.pose(dt,"idle",0.)
 		castbook.tick(dt,xz(hero.position))
+		if saga.accounts.nearby(locals):
+			var actor=locals.sites.companion.node
+			var listening:bool=saga.accounts.evidence.has(saga.current())
+			if actor.head:actor.head.rotation.x+=.09*sin(actor.time*4.3) if listening else -.034
+			if not actor.arms.is_empty() and not actor.animal:
+				actor.arms[0].rotation.x-=.21+.11*sin(actor.time*2.5)
 	elif page=="":
 		update_camera(dt)

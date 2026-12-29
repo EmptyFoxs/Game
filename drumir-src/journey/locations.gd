@@ -319,6 +319,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	if place=="house" and i==0:g.saga.token.install(self)
 	if i==0 and place in ROOMS:g.saga.field.lait.install(self)
 	if i==0 and place in ["market","house","cellar"]:g.saga.field.gunar.install(self)
+	if i==0 and place in ["inn","house"]:g.saga.field.chair.install(self)
 	if i in [0,4] and place in ["forge","house","dungeon"]:g.saga.field.grym.install(self)
 	if place in ["inn","castle"]:_house_sites()
 	if place=="city":
@@ -340,6 +341,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		chamber.place(self)
 		if i==1:g.saga.field.ruata.install(self)
 	g.saga.witness.install(self)
+	if i==0:g.saga.field.older.install(self)
 	g.saga.fittings.install(self)
 	if place in ROOMS or place in ["dungeon","belfry"]:
 		indoor_view.prepare(root,Vector2.ZERO if place in ["dungeon","belfry"] else sites[place].pos)
@@ -378,6 +380,7 @@ func _visitor():
 	visitor=names[g.saga.answers.size()%names.size()] if not names.is_empty() else ""
 	if g.saga.targets("meet",region) or g.saga.targets("siege",region):visitor=g.saga.speaker()
 	if region==1 and g.saga.field.cup.expects_scout(g.saga):visitor="Клоп"
+	if region==0 and g.saga.field.older.expects(g.saga):visitor="Эрик"
 	if visitor.is_empty():return
 	# Keep the approach clear even in quarters with different street layouts.
 	for radius in [3.,4.6,2.,6.,7.5]:
@@ -397,7 +400,7 @@ func _visitor():
 func refresh_speaker():
 	if not active or kind!="city":return
 	var scout:bool=region==1 and g.saga.field.cup.expects_scout(g.saga)
-	if not scout and not (g.saga.targets("meet",region) or g.saga.targets("siege",region)):return
+	if not scout and not (region==0 and g.saga.field.older.expects(g.saga)) and not (g.saga.targets("meet",region) or g.saga.targets("siege",region)):return
 	var expected:String="Клоп" if scout else g.saga.speaker()
 	if not sites.has("companion"):
 		_visitor()
@@ -689,8 +692,12 @@ func use(key:String):
 	if key.begins_with("fit34_"):
 		g.saga.fittings.use(self,key)
 		return
+	if region==0 and (key.begins_with("older34_") or key=="companion") and g.saga.field.older.use(self,key):return
 	if key=="witness34":
 		g.saga.witness.use(self)
+		return
+	if key.begins_with("chair34_"):
+		g.saga.field.chair.use(self,key)
 		return
 	if key=="watch16_coffer":
 		g.saga.field.watch.use(self)
@@ -758,6 +765,7 @@ func use(key:String):
 				g.emit_event("talk",region,visitor)
 			else:g.emit_event("landmark",region)
 			_menu(key)
+			if key=="companion":g.saga.accounts.speak(self)
 		_:
 			if kind=="city" and key in ROOMS:
 				enter(region,key)
@@ -767,7 +775,12 @@ func use(key:String):
 				if key.begins_with(npc):action=npc
 			g.emit_event("talk",region,action)
 			g.life.greeting=sites[key].get("say","")
+			var statement:String=g.saga.accounts.testimony(self,key)
+			if statement!="":g.life.greeting=statement
 			g.life.open(action,region)
+			if statement!="":
+				g.life.speaker=sites[key].title
+				g.trail.speech.say(g.trail,statement,g.life.speaker)
 
 # Encounters use the existing roaming combat and save partial kills in the
 # pack ledger. Their makeup follows the scene, even after a den was cleared.
@@ -814,9 +827,13 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if g.saga.current()==23 and g.saga.field.playing(g.saga):return g.saga.field.chair.route(self)
+	var talk:String=g.saga.accounts.route(self)
+	if talk!="":return talk
 	var fit:String=g.saga.fittings.route(self)
 	if fit!="":return fit
 	if active and sites.has("witness34") and g.saga.witness.applies(g.saga,self):return "witness34"
+	if g.saga.current()==22 and g.saga.field.playing(g.saga):return g.saga.field.older.route(self)
 	if g.saga.current()==18 and g.saga.field.playing(g.saga):return g.saga.field.ruata.route(self)
 	if g.saga.current()==17 and g.saga.field.playing(g.saga):return g.saga.field.watch.route(self)
 	if g.saga.current()==16 and g.saga.field.playing(g.saga):return g.saga.field.cup.route(self)
@@ -951,7 +968,7 @@ func route(event:String,i:int,detail:String):
 			if key=="boss":_approach(key)
 			else:walk(sites[key].pos)
 	elif w.active:
-		if key=="forest34" or (g.saga.current() in [5,6,15,16,17,18] and g.saga.field.playing(g.saga)):
+		if key=="forest34" or (g.saga.current() in [5,6,15,16,17,18,22] and g.saga.field.playing(g.saga)):
 			w.navigate(saga_world_point(),true)
 			return
 		scout_saga(true)
@@ -1019,6 +1036,9 @@ func command(cmd:String)->bool:
 				else:return false
 		return true
 	if g.page!="district":return false
+	if cmd.begins_with("talk34_"):
+		g.saga.accounts.choose(self,cmd.trim_prefix("talk34_"))
+		return true
 	if annex and (cmd.begins_with("cache_") or cmd=="chronos_begin"):
 		chamber.command(self,cmd)
 		return true

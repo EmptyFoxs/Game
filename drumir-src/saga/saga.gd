@@ -67,6 +67,7 @@ var diary:=0
 var postscript:=0
 var message:=""
 var suggested:=-1
+var accounts=preload("res://saga/deposition34.gd").new()
 var plaza=preload("res://saga/plaza34.gd").new()
 var fittings=preload("res://saga/fittings34.gd").new()
 var witness=preload("res://saga/witness34.gd").new()
@@ -76,6 +77,7 @@ func setup(game):
 	g=game
 
 func fresh():
+	accounts.reset()
 	plaza.reset()
 	fittings.reset()
 	witness.reset()
@@ -106,6 +108,7 @@ func fresh():
 	_clear_tip()
 
 func write(cfg:ConfigFile):
+	accounts.write(cfg)
 	plaza.write(cfg)
 	fittings.write(cfg)
 	witness.write(cfg)
@@ -200,6 +203,7 @@ func read_save(cfg:ConfigFile):
 		_prepare()
 		return
 	paid=maxi(paid,answers.size())
+	accounts.read_save(self,cfg)
 	var saved=cfg.get_value("saga","traces",{})
 	if saved is Dictionary:
 		for i in saved:
@@ -338,6 +342,8 @@ func _has_help(kind:String)->bool:
 	if kind not in ["kill","gather"]:return false
 	var side:=int(kind=="kill")
 	if bond()==side:return true
+	for j in range(maxi(0,current()-2),current()):
+		if accounts.told.get(j,-1)==side:return true
 	for i in range(maxi(0,current()-SUPPORT_SPAN),current()):
 		if traces.get(i,-1)==side:return true
 	return false
@@ -346,6 +352,9 @@ func assisted()->bool:
 	return _has_help(goal()[0]) and goal().size()==4 and goal()[3]>1
 
 func assistance()->String:
+	for j in range(maxi(0,current()-2),current()):
+		if accounts.told.get(j,-1)==int(goal()[0]=="kill"):
+			return "Свидетель вызвал подкрепление." if goal()[0]=="kill" else "За молчание тебе оставили часть припасов."
 	if goal()[0]=="kill":
 		return "Ветераны берут на себя одного врага." if bond()==1 else "Дозор отвлечёт одного врага."
 	return "Мира найдёт один образец." if bond()==0 else "Жители принесут один образец."
@@ -368,6 +377,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if current()==22 and field.playing(self):return field.older.hint(self)
 	if fittings.enabled(self):return fittings.cargo(self)
 	match goal()[0]:
 		"room":return ROOMS[detail()]
@@ -384,6 +394,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if accounts.live(self):return accounts.hint(self)
+	if current()==22 and field.playing(self):return field.older.hint(self)
 	if plaza.live(self):return "Найди на площади «"+plaza.CASES[current()][1]+"». Осмотри знак и открой главу у памятника."
 	if fittings.enabled(self):return fittings.hint(self)
 	if witness.venue(self)!="":
@@ -433,6 +445,14 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==24 and field.choice.has(23):return field.chair.echo(self)
+	if i==269 and accounts.told.has(268):
+		var thread:String="Мира двумя пальцами держит нить. " if accounts.told[268]==0 else "Соседи поддерживают за Мирой дверь. "
+		return thread+BOOK.ECHO[269][1+answers[0]]
+	if i in [114,198,262,266] and accounts.told.has(i-1):
+		return ["Слова остались между нами. У ворот никто меня не окликнул.","У дозорного на столе копия показаний. На ней ещё не высохли чернила."][accounts.told[i-1]]
+	if i==23 and field.choice.has(22):
+		return "У третьего кресла Гумунгус. Ждёт, когда Лаит позовёт его к столу." if field.choice[22]==0 else "На месте Кирилла лежит свёрток с разобранным свистком."
 	if i==22 and fittings.archive.has(42):return fittings.echo(self)
 	if i==6 and field.choice.has(5):
 		return "На сгибе плаща видна восковая ладонь." if field.choice[5]==0 else "Узор на подкладке повторяет тайный знак Гильдии."
@@ -565,6 +585,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="meet" and accounts.live(self):return
 	if kind=="landmark" and plaza.live(self):return
 	if kind in ["chest","secret"] and fittings.enabled(self):return
 	if kind in ["room","city","dungeon"] and witness.venue(self)!="":
@@ -573,9 +594,11 @@ func arrive(kind:String,region:int,extra:String):
 	signal_event(kind,region,extra)
 
 func _locate():
+	if current()==23 and g.locals.active:field.chair.install(g.locals)
 	if g.locals.active:plaza.decorate(g.locals)
 	if current()>=21 and g.locals.active:fittings.install(g.locals)
 	if current()>=17 and g.locals.active:witness.install(g.locals)
+	if current()==22 and field.playing(self):field.older.install(g.locals)
 	if not active or receipt or finished() or ready() or not g.locals.active:return
 	var kind:String=g.locals.kind
 	if current()==0 and kind=="house" and g.locals.region==0 and not g.locals.sites.has(token.SITE):token.install(g.locals)
@@ -597,6 +620,7 @@ func _expedition_credit()->bool:
 
 func signal_event(kind:String,region:int,extra:String):
 	if field.playing(self):
+		if current()==22 and kind=="room" and region==0 and extra=="market":field.older.weighed(self)
 		if current()==17 and kind=="siege" and region==1 and extra=="attack":field.watch.victory(self)
 		if current()==18 and kind=="chest" and region==1 and extra=="chest":field.ruata.chest(self)
 		if current()==15 and kind=="gather" and region==4:field.clasp.harvest(self,extra)
@@ -639,6 +663,7 @@ func _complete():
 
 func _resolve(choice:=-1):
 	var i:=current()
+	accounts.sign(i)
 	fittings.sign(self)
 	witness.sign(self)
 	if decision in [0,1]:traces[i]=decision
@@ -763,7 +788,7 @@ func _chapter_command(action:String):
 		field.act(self,action.trim_prefix("field_"))
 		return
 	if field.playing(self):
-		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
+		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
 		return
 	if action=="trace" and decision<0:
 		tracing=not tracing
@@ -835,6 +860,7 @@ func command(cmd:String)->bool:
 						active=false
 						if current()>=17 and g.locals.active:
 							witness.install(g.locals)
+							if current()==22:field.older.install(g.locals)
 							plaza.decorate(g.locals)
 						if current()>=21 and g.locals.active:fittings.install(g.locals)
 						g.save_game()

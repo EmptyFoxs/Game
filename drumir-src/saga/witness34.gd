@@ -33,6 +33,7 @@ func key(s)->int:
 	return 4*s.current()+(1 if s.tracing else (2 if s.oath else (3 if s.scout else 0)))
 
 func venue(s)->String:
+	if s.current()==22 and s.field.playing(s) and s.field.older.phase>=s.field.Older.DECIDE:return ""
 	if not s.active or s.current()<17 or s.finished() or s.receipt or s.ready():return ""
 	match s.goal()[0]:
 		"room":return s.detail()
@@ -134,6 +135,7 @@ func seed_for(s)->int:return s.current()+s.goal()[1]*7+int(s.tracing)*5
 
 func act(s,cmd:String):
 	if not here(s):return
+	if s.current()==22 and s.field.playing(s) and s.field.older.phase!=s.field.Older.WEIGH:return
 	var l=s.g.locals
 	var n:=phase(s)
 	var seed:=seed_for(s)

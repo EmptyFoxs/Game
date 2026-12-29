@@ -162,7 +162,7 @@ func _floor(l,h,box:Rect2,actions:Array):
 		var position:Vector2=origin+l.sites[key].pos*scale
 		# Hatches, the hermit and repeat expedition tools can share a hall.
 		# Offset colliding numbers and keep a line to the true tile.
-		if key=="draft" or key.begins_with("grym34_") or key.begins_with("r34_") or key.begins_with("cup34_") or key.begins_with("fit34_") or key.begins_with("ruata34_") or key in ["watch16_coffer","clasp34_seam","witness34"]:
+		if key=="draft" or key.begins_with("grym34_") or key.begins_with("r34_") or key.begins_with("cup34_") or key.begins_with("fit34_") or key.begins_with("ruata34_") or key.begins_with("chair34_") or key.begins_with("older34_") or key in ["watch16_coffer","clasp34_seam","witness34"]:
 			var here:=position
 			for j in 33:
 				var probe:=here if j==0 else here+Vector2.UP.rotated(TAU*(j-1)/16.)*(44. if j<=16 else 70.)
@@ -187,6 +187,9 @@ func _floor(l,h,box:Rect2,actions:Array):
 	h.draw_circle(hero,9.,DARK)
 	h.gem(hero,8.,JADE)
 func _meeting(l,h):
+	if l.guide=="companion" and l.g.saga.accounts.nearby(l):
+		l.g.saga.accounts.draw(l,h)
+		return
 	var c:Vector2=h.size*.5
 	var g=l.g
 	var retreat:bool=l.guide=="retreat"

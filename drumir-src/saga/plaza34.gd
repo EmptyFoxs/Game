@@ -139,7 +139,7 @@ func chapter(s,l)->int:
 	if live(s) and s.goal()[1]==l.region:return s.current()
 	for n in range(s.answers.size()-1,19,-1):
 		if not CASES.has(n) or s.BOOK.CHAPTERS[n][3][1]!=l.region:continue
-		if s.BOOK.CHAPTERS[n][3][0]=="landmark" or s.traces.has(n):return n
+		if n==269 or s.BOOK.CHAPTERS[n][3][0]=="landmark" or s.traces.has(n):return n
 	return -1
 
 func decorate(l):
@@ -150,7 +150,8 @@ func decorate(l):
 	var i:=chapter(s,l)
 	var pending:bool=live(s) and i==s.current()
 	var side:int=-1 if pending else s.traces.get(i,s.answers[i] if i>=0 and i<s.answers.size() else -1)
-	var stamp:=Vector3i(i,int(pending),side)
+	var channel:int=s.answers[269] if i==269 and s.answers.size()==270 else -1
+	var stamp:=Vector3i(i,int(pending),side+4*(channel+1))
 	if site.has("stamp34") and stamp==site.stamp34:return
 	site.stamp34=stamp
 	var old=l.root.get_node_or_null("Plaza34")
@@ -161,17 +162,36 @@ func decorate(l):
 	if pending:
 		site.title=CASES[i][1]
 		site.say=CASES[i][2]
+	elif i==269 and channel>=0:
+		site.title="Окно семьи" if channel==0 else "Карта переходов"
+		site.say="Из глубины комнаты отвечают дважды. На стекле след маленькой ладони." if channel==0 else "Вчера горело всего три огонька. Сегодня дорога тянется до самой воды."
+		if s.traces.has(269):site.say+=" Жетон вернулся в семью Миры." if side==0 else " Твой жетон висит у дороги."
 	elif i==20 and side>=0:
 		site.title="Час прогулки" if side==0 else "Запись в карауле"
 		site.say="Во двор вернулись скамьи. Мальчик с десятой зарубки сидит рядом с матерью." if side==0 else "Часы теперь сверяют двое. В книге смен стоят подписи узника и часового."
 	elif side>=0:site.say=s.lead(i)[3+side] if s.traces.has(i) else s.scene(i)[1+2*side]
 	var piece:=MeshInstance3D.new()
 	piece.name="Plaza34"
-	piece.mesh=Carver.new().front(CASES[i][0],pending,side,i)
+	piece.mesh=Carver.new().window(channel,side if s.traces.has(269) else -1) if channel>=0 else Carver.new().front(CASES[i][0],pending,side,i)
 	piece.material_override=l.streets._material._material
 	piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	piece.position=Vector3(.58,.0,1.27)
 	l.root.add_child(piece)
+
+func frame(l)->bool:
+	var site:Dictionary=l.sites.get("landmark",{})
+	if not site.has("stamp34") or site.stamp34.x<0 or not l.root.has_node("Plaza34"):return false
+	var g=l.g
+	var pos:Vector3=l.root.get_node("Plaza34").global_position
+	var axis:=Vector3(.17,0.,1.)
+	var aspect:float=g.get_viewport().get_visible_rect().size.aspect()
+	if g.hero.position.x>pos.x:axis.x=-.65
+	var focus:=pos+Vector3.UP*.97
+	var scale:=maxf(1.,1.5/aspect)
+	g.camera_target=focus+Vector3.DOWN*.77*scale+axis*.46
+	g.camera.position=g.camera_target+axis*5.56*scale+Vector3.UP*2.22*scale
+	g.camera.look_at(g.camera_target)
+	return true
 
 func beats(i:int)->String:
 	if i==269:return "000100"
@@ -296,6 +316,37 @@ func draw(h,s,p:Vector2):
 	r._fit(h,problem if problem!="" else ("Веди пальцем по полосе или нажимай кнопки." if row[0]==TRACK else "Можно отложить исследование и вернуться."),m.x,m.y+422,585,Color("eaaf78"),h.BODY,21)
 
 class Carver extends "res://wild/places/atelier.gd":
+	func window(channel:int,token:int)->Mesh:
+		rng.seed=34269
+		# The ownership of the token does not determine who gets the channel.
+		for x in S:
+			box(x*.61,.77,0,.087,1.54,.094,OAK,WOOD)
+			band(x*.61,0.,.44,.076,.099,BRASS,METAL)
+		box(0,.97,.0,1.19,.91,.064,DARK,STONE)
+		for y in [.48,1.46]:box(.0,y,0.,1.44,.087,.18,BEAM,WOOD)
+		if channel==0:
+			for x in S:
+				box(x*.289,.97,.036,.54,.86,.021,Color("c17736"),GLASS)
+				for y in [.75,1.18]:
+					box(x*.29,y,.057,.49,.377,.022,Color("fabe63"),LIGHT)
+				for j in 4:
+					rod(Vector3(x*(.19+j*.038),.93,.1),Vector3(x*(.173+j*.055),1.065-absf(j-1.4)*.043,.11),.014,ROSE,CLOTH,6)
+				jewel(x*.245,.875,.105,.089,ROSE,CLOTH)
+			box(0,.97,.073,.059,.94,.064,OAK,WOOD)
+		else:
+			var old:=Vector3(-.5,.68,.064)
+			for j in 7:
+				var next:=Vector3(-.5+.16*j,.76+.068*j+.137*sin(j*2.),.083)
+				if j:rod(old,next,.012,IVORY,LIGHT,6)
+				jewel(next.x,next.y,.11,.054,WATER_BLUE if j%2 else IVORY,LIGHT)
+				old=next
+			flag(.51,1.47,.13,.3,.41,Color("278baa"))
+		if token>=0:
+			var x:=-.49 if token==0 else .49
+			rod(Vector3(x,1.48,.15),Vector3(x,1.23,.15),.014,WATER_BLUE,CLOTH)
+			jewel(x,1.23,.15,.091,BRASS,METAL)
+		return finish()
+
 	func front(mode:int,open:bool,side:int,i:int)->Mesh:
 		rng.seed=34000+i
 		if i==20 and not open and side==0:

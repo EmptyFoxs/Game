@@ -17,6 +17,7 @@ var meshes:={}
 var maker:=Sprig.new()
 const CACHE_SIZE:=12
 var recent:={}
+var cover:=preload("res://bank34/cover34.gd").new()
 var patches:=preload("res://bank34/patches34.gd").new()
 
 # Index in 4 m bins. Keep radius squared as a float (not Vector3.z)
@@ -49,16 +50,16 @@ func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->
 	# Keep a small ring of recently streamed CPU layouts. The key uses
 	# exact geometry, including quest sites and changing building footprints.
 	var key:=[seed_id,s._relief_tile,s._world,s._area,s._zone,s._hub,s._coast,s.road_bits,s.road_edges,special,blocks,bridges]
-	var groups:Dictionary
-	if recent.has(seed_id) and recent[seed_id].key==key:
-		groups=recent[seed_id].layout
-	else:
+	if not recent.has(seed_id) or recent[seed_id].key!=key:
 		patches.reset()
-		groups=_layout(s,seed_id,special,blocks,bridges)
+		var groups:=_layout(s,seed_id,special,blocks,bridges)
 		recent.erase(seed_id)
 		if recent.size()>=CACHE_SIZE:recent.erase(recent.keys()[0])
-		recent[seed_id]={"key":key.duplicate(true),"layout":groups,"fill":patches.placements(s._area,s._relief_tile,s._world)}
-	_emit(s,parent,groups,recent[seed_id].fill)
+		var fill:=patches.placements(s._area,s._relief_tile,s._world)
+		cover.prepare(s.road_bits,s.road_edges,s._hub)
+		var draw:=cover.order(groups,fill,patches,s,special,blocks,bridges)
+		recent[seed_id]={"key":key.duplicate(true),"layout":groups,"draw":draw,"fill":fill}
+	_emit(s,parent,recent[seed_id].draw,recent[seed_id].fill)
 
 func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary:
 	var rng:=RandomNumberGenerator.new()

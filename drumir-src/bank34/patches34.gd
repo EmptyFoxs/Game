@@ -2,7 +2,7 @@ extends "res://bank34/meadow34.gd"
 
 # Supplemental understory and exposed rock. A 1.6 m cell touching an
 # existing planted root is left alone. No extra random numbers in the road
-# sampler, and no second pass over the terrain or the collision map.
+# sampler. Cover34 may replant a redundant patch on a sparse road.
 const LIMIT:=178
 const FIRST:=[2,3,7,10,11,13,18,23,25,30]
 # One shared MultiMesh per affected cell. Per-model limits keep each
@@ -32,26 +32,30 @@ func consider(key:int,n:int,p:Vector2,up:Vector3,d:float,sweep:float):
 
 func placements(area:int,tile,origin:Vector2)->Array:
 	var chosen:=[]
-	var latest:=area not in FIRST
-	# The incoming sample sequence already interleaves far and near
-	# cells. Keep that order so a smaller prefix covers both shoulders.
+	# The seed sequence interleaves far and near roots. Cover34
+	# promotes unique instances before the buffer is uploaded.
 	for key in field:
 		if space[key]!=0:continue
 		var bed:Array=beds[key]
-		var n:int=bed[0]
-		var p:Vector2=bed[1]
-		var up:Vector3=bed[2]
-		var d:float=bed[3]
-		var scale:=.83+.165*sin(STEP*n+.32)
-		var rot:=Basis(Quaternion(UP,up))*Basis(UP,STEP*n)
-		# Follow the same broad world-space sweeps as the first layer.
-		# Keep taller growth out of the sightline at the path's edge.
-		if latest:scale*=lerpf(.94,1.45+.09*bed[4],smoothstep(1.9,4.7,d))
-		var height:=scale*(.72 if d<3. else 1.)
-		var point:=Vector3(p.x,tile.sample(origin+p),p.y)
-		chosen.append(Transform3D(rot.scaled_local(Vector3(scale,height,scale)),point))
+		space[key]=2
+		chosen.append(plant(bed,area,tile,origin))
 		if chosen.size()==CAP[area]:break
 	return chosen
+
+func plant(bed:Array,area:int,tile,origin:Vector2)->Transform3D:
+	var latest:=area not in FIRST
+	var n:int=bed[0]
+	var p:Vector2=bed[1]
+	var up:Vector3=bed[2]
+	var d:float=bed[3]
+	var scale:=.83+.165*sin(STEP*n+.32)
+	var rot:=Basis(Quaternion(UP,up))*Basis(UP,STEP*n)
+	# Follow the same broad world-space sweeps as the first layer.
+	# Keep taller growth out of the sightline at the path's edge.
+	if latest:scale*=lerpf(.94,1.45+.09*bed[4],smoothstep(1.9,4.7,d))
+	var height:=scale*(.72 if d<3. else 1.)
+	var point:=Vector3(p.x,tile.sample(origin+p),p.y)
+	return Transform3D(rot.scaled_local(Vector3(scale,height,scale)),point)
 
 func install(parent:MultiMeshInstance3D,items:Array,area:int):
 	if items.is_empty():return
