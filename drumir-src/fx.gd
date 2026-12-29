@@ -89,6 +89,7 @@ var shine := GradientTexture2D.new()
 var trail := PackedVector3Array()
 var echo_id := 0
 var recent_hp := {}
+var trim_in:=0.
 var clock := 0.0
 var idle:=false
 var reduced:=false
@@ -186,7 +187,10 @@ func _process(dt: float) -> void:
 		if game.state == "block":
 			stroke(game.xz(game.hero.position),game.face,1.,0,game.phase,BRASS if game.phase<=.50 else SPIRIT,true)
 		if is_instance_valid(game.ghost): echo_trail(dt)
-		if recent_hp.size()>12: recent_hp.clear()
+		trim_in-=dt
+		if trim_in<=0.:
+			trim_in=.65
+			prune_health()
 	else:
 		arcana.mesh.clear_surfaces()
 		if game != null and game.page == "title" and not recent_hp.is_empty(): recent_hp.clear()
@@ -348,7 +352,14 @@ func _draw() -> void:
 			if game.paths.arts.charged(f):
 				charge(at,game.paths.arts.charge_time/game.paths.arts.CHARGE_SECONDS)
 				labels.append(Rect2(at-Vector2(58,12),Vector2(23,24)))
-			if (game.wild.active or f.hp==f.maximum and game.grace>0.) and at.y>36.:
+			var warning:=warning_time(f)
+			if warning>=0.:
+				# Reuse the name area while the enemy commits to an attack.
+				# Leave the left charge mark and right riposte mark unobstructed.
+				var mark:=at+Vector2(0.,-22. if at.y>=36. else 26.)
+				attack_mark(mark,f.style,warning)
+				labels.append(Rect2(mark-Vector2(30.,12.),Vector2(60.,24.)))
+			elif (game.wild.active or f.hp==f.maximum and game.grace>0.) and at.y>36.:
 				if not game.floating.is_empty():labels.append(Rect2(at-Vector2(95,32),Vector2(190,22)))
 				draw_string_outline(FONT,at+Vector2(-95,-12),f.title,HORIZONTAL_ALIGNMENT_CENTER,190,16,5,INK)
 				draw_string(FONT,at+Vector2(-95,-12),f.title,HORIZONTAL_ALIGNMENT_CENTER,190,16,PEARL)
@@ -396,6 +407,41 @@ func charge(at:Vector2,remaining:float):
 	draw_arc(p,10.,-PI*.5,TAU*remaining-PI*.5,24,arcana.CYAN,2.,true)
 	draw_colored_polygon(PackedVector2Array([p+Vector2(4,-7),p+Vector2(-5,1),p+Vector2(-1,1),
 		p+Vector2(-4,7),p+Vector2(5,-1),p+Vector2(1,-1)]),arcana.CYAN)
+
+# Enemies may stay loaded behind the camera. Keep their chip damage when
+# there are more than twelve combatants and drop the previous area's IDs.
+func prune_health():
+	if recent_hp.is_empty():return
+	var live:={}
+	for f in game.foes:
+		if not f.dead and is_instance_valid(f.node):live[f.node.get_instance_id()]=true
+	for id in recent_hp.keys():
+		if not live.has(id):recent_hp.erase(id)
+
+static func warning_time(f:Dictionary)->float:
+	if f.wind<=0. or f.duration<=0. or f.stun>0. or f.style not in ["cleave","shot","smash"]:return -1.
+	var hit:float=preload("res://packs/tempo25.gd").CLEAVE_BEGIN if f.style=="cleave" else .66
+	var elapsed:float=1.-float(f.wind)/f.duration
+	return clampf(elapsed/hit,0.,1.) if elapsed<hit else -1.
+
+func attack_mark(at:Vector2,style:String,t:float):
+	var tint:=Color("ffd987").lerp(Color("ff794d"),smoothstep(.45,1.,t))
+	for side in [-1.,1.]:
+		var a:=at+Vector2(side*12.,0.)
+		var b:=at+Vector2(side*28.,0.)
+		draw_line(b,a,Color(INK,.95),6.)
+		draw_line(b,b.lerp(a,t),tint,3.)
+	draw_circle(at,11.,Color(INK,.96),true,-1.,true)
+	draw_arc(at,10.,-PI*.5,TAU*t-PI*.5,22,tint,2.,true)
+	if style=="shot":
+		draw_line(at+Vector2(-4,4),at+Vector2(4,-4),PEARL,2.,true)
+		draw_polyline(PackedVector2Array([at+Vector2(-2,-4),at+Vector2(4,-4),at+Vector2(4,2)]),PEARL,2.,true)
+	elif style=="smash":
+		draw_circle(at,5.,PEARL,false,1.6,true)
+		draw_circle(at,2.,tint,true,-1.,true)
+	else:
+		draw_colored_polygon(PackedVector2Array([at+Vector2(-4,1),at+Vector2(5,-5),at+Vector2(-1,4)]),PEARL)
+		draw_line(at+Vector2(-1,5),at+Vector2(-5,1),tint,2.,true)
 
 func health(f: Dictionary, center: Vector2) -> void:
 	var width := 62. if f.kind=="knight" else 54.

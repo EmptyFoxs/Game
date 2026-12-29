@@ -90,6 +90,7 @@ var touchpad=preload("res://input/touchpad.gd").new()
 var assist=preload("res://convenience/assist.gd").new()
 var world26=preload("res://house26/world.gd").new()
 var watch=preload("res://watch/watch.gd").new()
+var wheel34=preload("res://bank34/wheel34.gd").new()
 var bridge28=preload("res://wild/climate.gd").new()
 var legacy20=preload("res://legacy20/book.gd").new()
 var bonds20=preload("res://bonds20/bonds.gd").new()
@@ -220,7 +221,7 @@ func load_profile():
 	has_save=false
 	quest_taken=false
 	gift=-1
-	for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26]:service.fresh()
+	for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26,wheel34]:service.fresh()
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path)==OK:
 		checkpoint=clampi(cfg.get_value("story","stage",0),0,3)
@@ -243,7 +244,7 @@ func load_profile():
 			wild.read_save(cfg)
 			# Timed recipes must see the passive duration bonus during restore.
 			guild17.read_save(cfg)
-			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,watch,realm,relics,tracker,heirs,legacy20,world26]:service.read_save(cfg)
+			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,watch,realm,relics,tracker,heirs,legacy20,world26,wheel34]:service.read_save(cfg)
 			if not cfg.has_section("city"):
 				town.last_home=true
 				if quest_taken:town.data.patrol=1
@@ -486,7 +487,7 @@ func save_game():
 		paths.write(config)
 		gear.write(config)
 		wild.write(config)
-		for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26]:service.write(config)
+		for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26,wheel34]:service.write(config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
@@ -691,12 +692,14 @@ func sync_lighting22(unit):
 func start_crossing34():
 	if stage!=1 or not abbey.visible:return
 	bridge28.start_bridge(self)
+	wheel34.enter(self)
 	const Penumbra=preload("res://forge34/umbra.gd")
 	Penumbra.new().attach(hero,self)
 	for combatant in foes:
 		if combatant.kind in ["knight","archer"]:Penumbra.new().attach(combatant.node,self)
 
 func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
+	wheel34.unload()
 	bridge28.stop()
 	watch.unload()
 	hunts14.unload()
@@ -780,7 +783,7 @@ func panel(name:String):
 	motion.stop()
 	if name=="pause" and page=="":
 		play_fps=Engine.get_frames_per_second()
-		if in_city or trail.active or wild.active or locals.active:save_game()
+		if in_city or trail.active or wild.active or locals.active or wheel34.active(self):save_game()
 	if page=="create" and name!="create":hud.creator.close()
 	if page=="talents" and name!="talents":paths.close_editor()
 	hud.release_all()
@@ -806,6 +809,9 @@ func panel(name:String):
 	hud.queue_redraw()
 
 func command(cmd:String,skill_axis:=Vector2.ZERO):
+	if cmd.begins_with("wheel34_"):
+		wheel34.command(self,cmd)
+		return
 	if cmd=="finish19":
 		action19.begin(action19.shown)
 		return
@@ -922,7 +928,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			paths.fresh()
 			gear.fresh()
 			wild.fresh()
-			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26]:service.fresh()
+			for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26,wheel34]:service.fresh()
 			spawn_stage(0,true)
 			save_game()
 			panel("")
@@ -992,7 +998,9 @@ func note(msg:String,duration:=2.1):
 
 func next_stage():
 	if stage>=3:return
-	if stage==1:bridge28.stop()
+	if stage==1:
+		wheel34.unload()
+		bridge28.stop()
 	stage+=1
 	reset_combat()
 	checkpoint=stage
@@ -1174,6 +1182,7 @@ func heal_flask():
 	ring(xz(hero.position),1.6,Color("88ffbd"),.5)
 
 func action(i:int,axis:=Vector2.ZERO,pressed_serial:=-1):
+	if wheel34.active(self):return
 	if hunts14.finished():return
 	if in_city or wild.sail() or (locals.active and not locals.hostile()):return
 	if locals.active:locals.stop()
@@ -1520,6 +1529,9 @@ func update_hero(dt:float):
 					if wild.active or locals.hostile():speed*=trail.ai.footing()
 					speed*=1.+crafting.speed()
 				if hero.sneaking:speed*=.63
+				# Keep the narrow left gangway usable past the fallen span.
+				if wheel34.art and wheel34.outcome==wheel34.LOST and absf(start.y)<1.3 and start.x> -1.82:
+					speed*=.62
 				var delta:Vector2
 				if destination!=null and not wild.active and not stable.is_mounted():
 					delta=motion.route_step(travel,speed,dt,start.distance_to(destination))
@@ -1987,6 +1999,7 @@ func update_foe(f,dt:float):
 	motion.approach(f,request,dir,dt)
 
 func update_camera(dt:float):
+	if wheel34.camera(self):return
 	var title:=page=="title"
 	var ratio:float=get_viewport().get_visible_rect().size.aspect()
 	if page=="trail_map" and trail.close_up34():
@@ -2120,7 +2133,9 @@ func step(dt:float):
 	if not siege.active:politics.tick(dt)
 	if page!="":return
 	watch.tick(dt)
-	if stage==1 and abbey.visible:bridge28.update(dt)
+	if stage==1 and abbey.visible:
+		bridge28.update(dt)
+		if wheel34.update(self,dt):return
 	for service in [expedition,realm,elements,relics,retinue,events17]:
 		service.step(dt)
 		if page!="" or hp<=0:return

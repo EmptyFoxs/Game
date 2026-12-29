@@ -13,6 +13,7 @@ const LINKS=[
 	{"lift":[4,"lift"],"steps":[6,"steps"]},
 	{"steps":[5,"steps"],"arch":[7,"arch"]},
 	{"arch":[6,"arch"]}]
+var works
 var river=preload("res://belfry29/river.gd").new()
 var halls=preload("res://belfry29/halls.gd").new()
 var line:Dictionary={}
@@ -30,6 +31,8 @@ func hint(l)->String:
 	if has(l,"lost"+str(l.level)):return "Груз у входа на этот ярус"
 	if l.level==0 and has(l,"log"):return "Канат ведёт к маховику на ярусе 3"
 	if l.level==3 and river.aboard:return "Стиком к причалу · нажми высадку"
+	if l.level==5 and has(l,"braced") and not has(l,"hoisted"):return "Верни мерку к плите и выставь противовес"
+	if l.level==5 and has(l,"hoisted") and not has(l,"rescue"):return "Корзина вверху. Раскрой камеры."
 	if l.level==5 and has(l,"rescue"):return "Люди вышли · ступени к святилищу"
 	if l.level==6 and has(l,"tuned"):return "Море слышит звон · иди к арке"
 	if l.level==7 and finished(l):return "Домой на лодке у дальней стены"
@@ -41,6 +44,8 @@ func arrive(l):
 	_origin=""
 	_stage=-1
 	_crowd=null
+	works=preload("res://belfry29/works34.gd").new()
+	works.attach(l)
 	if l.level==3:river.setup(l)
 	if l.level==7 and (not finished(l) or has(l,"bypass")):
 		# Show the sleeping animal before a fight is chosen. Its tongue and
@@ -62,6 +67,7 @@ func arrive(l):
 
 func tick(l,dt:float):
 	l.data.focus_material.set_shader_parameter("focus",l._pos())
+	works.tick(l,dt)
 	if l.level==3:river.tick(l,dt)
 	if is_instance_valid(_crowd):_crowd.pose(dt,"idle",0.)
 	if l.level==5 and not has(l,"safe") and not has(l,"sprung") and l._pos().distance_squared_to(l.sites.trap.pos)<1.05:
@@ -73,6 +79,7 @@ func tick(l,dt:float):
 		l.g.save_game()
 
 func leave(l):
+	works=null
 	if l.level==3:river.leave(l)
 	if is_instance_valid(_crowd):_crowd.queue_free()
 	_crowd=null
@@ -113,7 +120,9 @@ func kill(l,enemy:Dictionary):
 	if has(l,flag):return
 	set_flag(l,flag)
 	for key in ["fight","fight2","fight6"]:set_flag(l,key,false)
-	if flag=="slain":_reward(l)
+	if flag=="slain":
+		works.refresh(l)
+		_reward(l)
 	else:
 		l.w.gain(24,16,[0,0,0,0,1,0])
 		l.g.note("Печать разбита. Вернись к тайнику.",3.)
@@ -215,10 +224,19 @@ func use(l,key:String):
 			match key:
 				"trap":
 					set_flag(l,"safe")
-					_tell(l,"Плита","Под пружиной пробит номер камеры. На обратной стороне пальцем выведено «Не режь цепь».")
+					works.refresh(l)
+					if has(l,"braced") and not has(l,"hoisted"):
+						_talk(l,"Две петли","На мерке семь зарубок. Плита качается под ногой. Левую петлю тянет вниз, на правой одна лишняя риска.",[["Надеть левую петлю","slip"],["Зацепить правую за восьмую риску","hoist"]])
+					else:_tell(l,"Плита","Под пружиной пробит номер камеры. На обратной стороне пальцем выведено «Не режь цепь».")
 				"cells":
 					if has(l,"rescue"):_tell(l,"Камеры","Тихо. На решётке оставили семь мокрых лент.")
-					else:_talk(l,"Девочка у решётки","Я последняя. Если потянешь за цепь, корзина с младшими сорвётся. Подними сначала её.",[["Поднять корзину","rescue"],["Сперва осмотреть плиту","close"]])
+					elif has(l,"hoisted"):_talk(l,"Девочка у решётки","Держит! Выше воды. Отпусти стопор, я выведу их по одному.",[["Вынуть стопор решётки","rescue"],["Проверить цепь","close"]])
+					elif has(l,"braced"):_tell(l,"Девочка у решётки","До клетки семь звеньев. Нужен ещё один ход вверх. Набрось петлю на плиту, пока я держу цепь.")
+					else:
+						var options:=[["Поднять корзину вручную","rescue"],["Сперва осмотреть плиту","close"]]
+						if has(l,"measure") and has(l,"safe"):
+							options.append(["Приложить мерку к звеньям цепи","brace"])
+						_talk(l,"Девочка у решётки","Я последняя. Если потянешь за цепь, корзина с младшими сорвётся. Подними сначала её.",options)
 				"wall":
 					set_flag(l,"warddoor")
 					_tell(l,"Скрытый караул","Снятая плита обнажила медное кольцо Смотрителя. За ним лежат вещи пропавших.")
@@ -235,8 +253,10 @@ func use(l,key:String):
 				if has(l,"tuned"):_tell(l,"Два голоса","Из глубины на звон меди пришли два ответа.")
 				else:_talk(l,"Малый колокол","«На звон меди ответит дважды». Внизу скребут по камню. Если звонить слишком сильно, язык лопнет.",[["Тихий удар","small"],["Полный удар","loud"]])
 			elif key=="seal":
+				var from:float=works.fraction()
 				set_flag(l,"sea",not has(l,"sea"))
 				_rebuild(l)
+				works.wind(from)
 				l.g.note("Поток направлен к морю" if has(l,"sea") else "Поток снова идёт к чашам",3.)
 			elif has(l,"relic"):_tell(l,"Мерник",history(l) if finished(l) else "На внутренней стенке семь имён.")
 			else:
@@ -257,6 +277,7 @@ func use(l,key:String):
 				if has(l,"tuned"):options.push_front(["Вынуть язык колокола","saved"])
 				var words:="В щели ржавеет язык колокола. На лёгкий удар краб разжимает клешни. На громкий закрывает глаза."
 				if has(l,"old_story"):words="Лодочник уже отвёз звонаря домой. Под сброшенным панцирем прятался второй краб. На лёгкий удар он разжимает клешни."
+				elif has(l,"hoisted") and has(l,"rescue"):words="Девочка опускает петлю с восьмой риской. «Он тянул вместе с нами. Когда я стучала по цепи, разжимал клешни». В щели виден язык колокола."
 				elif has(l,"rescue"):words="«Он держал решётку, пока мы поднимались». Девочка повторяет два удара. Между створками панциря застрял язык колокола."
 				_talk(l,"Соляной Колокол",words,options)
 	if l.active:l.g.save_game()
@@ -273,23 +294,37 @@ func command(l,token:String):
 		"row":river.board(l)
 		"bank":_to(l,4,"upstream")
 		"gate":
+			var from:float=works.fraction()
 			set_flag(l,"drain",not has(l,"drain"))
 			_rebuild(l)
+			works.wind(from)
 			l.g.note("Крыши показались над водой" if has(l,"drain") else "Снова слышен плеск в домах",3.)
 		"pact","pledge","pass":
 			set_flag(l,"pact" if action=="pledge" else action)
 			if action=="pledge":set_flag(l,"pledge")
 			l.g.note("Путь к клети открыт")
+		"brace":
+			set_flag(l,"braced")
+			l.g.note("До решётки семь звеньев, для подъёма нужно ещё одно. Вернись к плите.",4.)
+		"slip":
+			l.g.note("Петля соскальзывает. Нужен ещё один ход вверх.",3.)
+		"hoist":
+			set_flag(l,"hoisted")
+			_rebuild(l)
+			l.g.note("Седьмая зарубка над водой. Открой камеры.",3.)
 		"rescue":
 			set_flag(l,"rescue")
 			_rebuild(l)
 			l.g.note("Семеро детей поднялись в клети. Девочка ушла последней.",4.)
 		"small":
+			works.strike(.391)
 			set_flag(l,"quiet")
 			l.g.note("Из глубины донёсся один удар")
 		"loud":
+			works.strike(.793)
 			if has(l,"quiet"):
 				set_flag(l,"tuned")
+				works.refresh(l)
 				l.g.note("В ответ прозвучали две ноты")
 			else:l.g.note("Тишина. Начни тише.")
 		"fight","fight6","treasure":

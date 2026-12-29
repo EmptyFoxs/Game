@@ -83,6 +83,52 @@ func inspect(kit:MeshInstance3D,trade:int,level:int):
 	if level>0:check(count>counts[trade][-1],label+"increasing detail")
 	counts[trade].append(count)
 
+# Only count referenced vertices. High retains the vertex buffers of the
+# imported GLB but removes entire triangles, including the old chest.
+func extent(item:MeshInstance3D,joint:StringName)->AABB:
+	var box:=AABB()
+	if not is_instance_valid(item) or not item.is_visible_in_tree():return box
+	var skin:=item.skin
+	var mesh:=item.mesh
+	var slot:=-1
+	for i in skin.get_bind_count():
+		if skin.get_bind_name(i)==joint:slot=i
+	if slot<0:return box
+	var bind:=skin.get_bind_pose(slot)
+	var first:=true
+	for i in mesh.get_surface_count():
+		var a:=mesh.surface_get_arrays(i)
+		var bones:PackedInt32Array=a[Mesh.ARRAY_BONES]
+		var weights:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+		var vertices:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		for idx in a[Mesh.ARRAY_INDEX]:
+			if bones[4*idx]!=slot or weights[4*idx]<.99:continue
+			var p:=bind*vertices[idx]
+			if first:box.position=p
+			first=false
+			box=box.expand(p)
+	return box
+
+func weapon(enemy,guide,kit:MeshInstance3D,level:int):
+	var label:="archer/%d "%level
+	var body:MeshInstance3D=enemy._parts[0]
+	var bow:=extent(body,&"weapon")
+	check(body.get_node(body.skeleton)==enemy._rig and bow.size.x>1. and bow.end.y>.80,label+"indexed crossbow survives on live rig")
+	enemy.pose(.016,"attack",.57)
+	var socket:Transform3D=enemy._rig.get_bone_global_pose(enemy._sword)
+	check(enemy._rig.get_bone_pose_scale(enemy._sword).is_equal_approx(Vector3.ONE) and (socket.basis*Vector3.RIGHT*bow.size.x).length()>1.,label+"bow open during attack")
+	check(not guide._detail.visible and kit.is_visible_in_tree(),label+"only maps on Mel")
+	check(enemy._detail.is_visible_in_tree()==(level<2),label+"enemy regalia switches")
+	var outfit:MeshInstance3D=enemy._detail if level<2 else enemy.sculpt24.detail
+	var quiver:=extent(outfit,&"chest")
+	check(quiver.end.x>.49 and quiver.end.y>.37,label+"enemy quiver above shoulder")
+	if level>=2:
+		var back:=extent(guide.sculpt24.detail,&"chest")
+		check(back.size.x>.75 and back.end.y<.32 and back.end.x<.46,label+"guide torso without quiver")
+		check(extent(guide.sculpt24.detail,&"weapon").size.is_zero_approx(),label+"no second bow on guide")
+	else:
+		check(not is_instance_valid(guide.sculpt24.detail) and not is_instance_valid(enemy.sculpt24.detail),label+"no double outfits")
+
 func run():
 	for start in [0,3]:
 		quality(start)
@@ -118,7 +164,7 @@ func run():
 					check(n._rig.get_bone_pose_scale(n._sword).length()<.001,"crossbow stowed")
 					check(n._rig.get_bone_pose_scale(n._grip_r).is_equal_approx(Vector3.ONE),"intact chalk grip")
 				var enemy=ordinary[1]
-				check(enemy._detail.visible and not n._detail.visible and enemy._rig.get_bone_pose_scale(enemy._sword).is_equal_approx(Vector3.ONE),"enemy keeps weapons")
+				weapon(enemy,n,kit,level)
 				check(n._parts[0].mesh==enemy._parts[0].mesh,"shared harness untouched")
 		for n in party+ordinary:n.free()
 		check(get_nodes_in_group(&"sculpt24").is_empty(),"no lingering graphics listeners")

@@ -150,12 +150,10 @@ func feature(pos:Vector2,span:Vector2,kind:String,low:bool):
 			for s in S:
 				box(s*(x*.5-.052),.13,0,.13,.33,z,PATINA,METAL)
 				box(0,.13,s*(z*.5-.052),x,.33,.13,PATINA,METAL)
+			# The ten boards now share a sliding mesh, independent of the
+			# terrain. Preserve the colour stream of every subsequent prop.
 			if kind=="flow":
-				for j in 5:
-					var t:=j*1.63-3.26
-					var h:=.56 if low else 1.23
-					box(0,h*.5,t,x-.22,h,.19,vary(BEAM),WOOD)
-					box(0,h,t,x-.12,.104,.24,BRASS,METAL)
+				for j in 5:vary(BEAM)
 			else:
 				for j in 5:box(j*.57-1.1,.085,.29*sin(j*1.58),.51,.062,.18,vary(OAK),WOOD)
 		"roof":
@@ -313,9 +311,9 @@ func station(p:Vector2,key:String,marks:Dictionary):
 				band(.61*side,0,-.1,.142,1.66,BEAM,WOOD,8)
 				for h in [.2,1.33]:band(.61*side,0,h,.157,.084,BRASS,METAL)
 			for i in 5:box(0,.16+i*.287,-.17,1.08,.279,.16,PATINA,METAL)
-			_wheel(0,1.,.17,.61)
+			# The brass crank now turns independently at the same axle.
 			var open:=low if key=="gate" else marks.has("bell29/sea")
-			trim(0,1.,.27,.28,.63,JADE if open else ROSE)
+			trim(0,1.881,.045,.28,.391,JADE if open else ROSE)
 		"boat","bank":
 			band(0,0,-.12,.168,1.47,BEAM,WOOD,10)
 			for i in 4:band(0,0,.93+i*.071,.217,.064,CORD,WOOD,12)
@@ -336,9 +334,10 @@ func station(p:Vector2,key:String,marks:Dictionary):
 				box(0,.96,1.04,.51,.53,.13,BRASS,METAL)
 				trim(0,.96,1.13,.29,.44,BRONZE)
 				# The narrow hoist stands between the two children behind the bars.
-				ring(0,0,.03,.36,.6,.47,OAK,WOOD,14)
-				for j in 5:band(0,0,.068+.116*j,.392+.022*j,.046,CORD,WOOD,14)
-				for s in S:rod(Vector3(s*.42,.54,0),Vector3(0,2.,0),.022,CORD,WOOD,6)
+				var lift:=1.17 if marks.has("bell29/hoisted") else .0
+				ring(0,0,.03+lift,.36,.6+lift,.47,OAK,WOOD,14)
+				for j in 5:band(0,0,.068+.116*j+lift,.392+.022*j,.046,CORD,WOOD,14)
+				for s in S:rod(Vector3(s*.42,.54+lift,0),Vector3(0,2.,0),.022,CORD,WOOD,6)
 			else:
 				# One wet ribbon for each child the player got out.
 				for i in 7:
@@ -360,8 +359,8 @@ func station(p:Vector2,key:String,marks:Dictionary):
 			ring(0,0,.76,.64,1.13,.405,BRASS,METAL,20)
 			ring(0,0,1.13,.405,1.86,.31,BRONZE,METAL,20)
 			ring(0,0,1.86,.31,2.04,.091,BRASS,METAL,20)
-			rod(Vector3(0,1.15,0),Vector3(0,.54,0),.046,IRON,METAL,8)
-			jewel(0,.535,0,.123,BRASS)
+			# Open bell mouth and a separate clapper, including in Retro.
+			ring(0,0,.757,.646,.749,.528,BRONZE,METAL,20)
 		"relic","treasury":
 			band(0,0,0,.58,.34,STONE_GREY,STONE,12)
 			band(0,0,.31,.53,.094,BRASS,METAL,12)

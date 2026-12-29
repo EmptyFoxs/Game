@@ -66,7 +66,11 @@ func apply(g,enabled:bool):
 	if is_instance_valid(g.abbey) and g.abbey.visible:
 		for key in ["BridgeBoards","Footbridge"]:
 			_swap(g.abbey.get_node_or_null("GnollHill/"+key),key)
-		if finish:finish.set_shader_parameter("canopy",g.abbey.cloud)
+		if finish:
+			finish.set_shader_parameter("canopy",g.abbey.cloud)
+			if g.wheel34.art:
+				g.wheel34.art.upper=finish
+				finish.set_shader_parameter("breach34",g.wheel34.outcome in [g.wheel34.PEOPLE,g.wheel34.LOST])
 	for item in g.elements.props.items:
 		if item.kind in ["oil","water"]:_swap(item.node,item.kind)
 	if changed.size()>24:

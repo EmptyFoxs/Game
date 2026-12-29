@@ -174,9 +174,12 @@ func journal(c:Vector2,t,g):
 		["Один в ответ",["Поговори со стражем","Выйди за восточные ворота","Награда у глашатая","Шахтёры спасены"][t.data.patrol]],
 		["Печать на тюке",["Узнай о заказе на рынке","Кузнец ждёт печать","Посети храм на севере","Вернись к торговке","Заказ доставлен"][t.data.courier]],
 		["Тёмное братство","Поглощение изучено" if t.data.oath else ("Иди на кладбище" if t.data.souls else "Нужен Камень Душ")]]
-	for i in 3:
-		var at:=Vector2(x-223,c.y-173+i*97)
-		h.gem(at+Vector2(0,12),7,TEAL if [t.data.patrol==3,t.data.courier==4,t.data.oath>0][i] else h.GOLD)
+	if g.wheel34.stage!=g.wheel34.WAIT:
+		var id:int=g.wheel34.outcome
+		quests.append([g.wheel34.TITLE,g.wheel34.HEAD[id] if id else "Вернись на тропу шахтёров"])
+	for i in quests.size():
+		var at:=Vector2(x-223,c.y-181+i*(76 if quests.size()==4 else 97))
+		h.gem(at+Vector2(0,12),7,TEAL if [t.data.patrol==3,t.data.courier==4,t.data.oath>0,g.wheel34.outcome>0][i] else h.GOLD)
 		h.words(quests[i][0],at+Vector2(24,0),27,h.HIGHLIGHT,h.TITLE,0.)
 		h.words(quests[i][1],at+Vector2(24,32),19,h.IVORY,h.BODY,0.)
 	h.words("Ур. %d   ·   %d опыта   ·   %d серебра"%[t.level(),t.data.xp,t.data.silver],Vector2(x,c.y+115),19,TEAL)

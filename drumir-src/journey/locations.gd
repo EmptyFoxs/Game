@@ -300,6 +300,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		streets=load("res://districts/streets.gd").new()
 		if i>=21 and i<=26 and place in ["city","inn"]:streets.harbour(w.tales.voyage)
 		data=streets.city(root,i) if place=="city" else streets.interior(root,i,place)
+		if i==0 and place=="city":g.wheel34.city(g,streets)
 		streets.present(g.politics.presentation(i))
 		if place=="house":g.life.decorate()
 	nav.setup(data)

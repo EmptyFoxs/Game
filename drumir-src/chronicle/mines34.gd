@@ -1,7 +1,12 @@
 extends RefCounted
 # Outdoor encounters share ownership of a streamed site and the close camera.
 # Each chapter owns its rules, actors and save validation.
-var rooms={4:preload("res://chronicle/baskets34.gd").new(),5:preload("res://chronicle/shards34.gd").new()}
+var rooms={
+	4:preload("res://chronicle/baskets34.gd").new(),
+	5:preload("res://chronicle/shards34.gd").new(),
+	6:preload("res://chronicle/flood34.gd").new(),
+	7:preload("res://chronicle/breath34.gd").new(),
+}
 var pointer:=-20
 var chapter:=-1
 var traces:=0
@@ -46,7 +51,11 @@ func read_save(t,cfg:ConfigFile):
 	for k in room.data:
 		var v=cfg.get_value("chronicle","mines34_"+str(chapter)+"_"+k,room.data[k])
 		if v is int:room.data[k]=v
-	if t.choice(chapter)>=0:room.stage=room.END
+	if t.choice(chapter)>=0:
+		# The outcome is built solely from the decision. Discard stale
+		# controls, even when a file was interrupted during the last move.
+		room.reset()
+		room.stage=room.END
 	else:
 		if t.route==0:
 			t.reward=false
@@ -98,8 +107,11 @@ func command(t,cmd:String)->bool:
 		start(t,room.opening(t))
 	elif active(t):
 		if cmd=="mines34_finish" and ready(t):
-			t.step=t.parts()
-			t.seal(false)
+			if t.reward:
+				t.g.panel("trail_reward")
+			else:
+				t.step=t.parts()
+				t.seal(false)
 		elif room.stage!=room.END:room.press(t,cmd.trim_prefix("mines34_"))
 	else:return true
 	t.g.save_game()

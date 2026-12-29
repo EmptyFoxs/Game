@@ -78,6 +78,7 @@ func _lock(a:Vector3,b:Vector3,c:Vector3,width:float,base:Color,tip:Color):
 # The bridge pack shares the same facial skeleton and combat sockets.
 # Colours and distinct outlines live on the skinned mesh, never on the actor.
 var scout34:=false
+var guide34:=false
 var pelt:=FELL
 var bib:=STREAK
 var crest:=ROOT34
@@ -469,7 +470,9 @@ func _forge34(hunt:bool):
 		_mantle34(s)
 		_limbs34(s)
 	if hunt:
-		_quiver34()
+		# Mel's map case replaces the quiver. His hands and animated
+		# face are on this very surface and must remain visible.
+		if not guide34:_quiver34()
 	else:
 		_buckler34()
 		_fang34()

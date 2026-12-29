@@ -105,12 +105,15 @@ func actor(a,level:int):
 	# Keep variation bounded and independent of actor race or spawn order.
 	var style:int=clampi(int(a.get_meta(&"style34",0)),0,2) if a._loadout=="knight" else a._race
 	var bare:bool=a._loadout=="hero" and a.get_meta(&"bare34",false)
+	var guide:bool=a._loadout=="archer" and item.has_meta(&"guide34")
 	var key:String=a._loadout+str(style)+"/"+str(level)+("/aren" if bare else "")
+	if guide:key+="/guide"
 	if key==variant:return
 	if not meshes.has(key):
 		var cutter=Foes28 if a._loadout in ["knight","archer","boss"] else Builder
 		if a._job>=0:cutter=preload("res://tailor28/trim.gd")
 		var pattern=cutter.new()
+		if guide:pattern.guide34=true
 		if bare:
 			pattern=preload("res://forge34/guard.gd").new()
 			pattern.bare34=true

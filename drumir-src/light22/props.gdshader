@@ -4,6 +4,7 @@ uniform sampler2D board : source_color, repeat_enable, filter_linear_mipmap_anis
 uniform sampler2D fibers : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D granite : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D grit : hint_normal, repeat_enable, filter_linear_mipmap;
+uniform bool breach34=false;
 uniform int grade33=1;
 uniform int canopy_level=0;
 uniform sampler2D canopy : repeat_enable, filter_linear_mipmap;
@@ -35,6 +36,7 @@ void fragment(){
 		// between adjacent boards belong to physical gaps, not the texture.
 		vec2 wood=vec2(uv.x*.44,pos.y*.64);
 		if(role<.05){
+			if(breach34 && abs(pos.z)<1.277 && pos.y<.036) discard;
 			float z=pos.z*(42./12.72)+21.;
 			float k=floor(z);
 			wood=vec2((mod(k*7.,9.)+fract(z)*.78+.11)/9.+.055,pos.x*.309+k*.381);

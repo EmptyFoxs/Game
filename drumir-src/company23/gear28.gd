@@ -44,7 +44,10 @@ func dress(n,i:int,quality:int)->MeshInstance3D:
 			# The crossbow has its own joint under the hand. Stow it as for
 			# a rider. Never shrink the grip that carries the stick of chalk.
 			n._rig.set_bone_pose_scale(n._sword,Vector3.ONE*.0001)
-			n._detail.hide() # enemy's second quiver and trophy necklace
+			# Mark this instance, never the shared imported harness or skin.
+			# Dress can occur after an Ultra archer is already fully fitted.
+			source.set_meta(&"guide34",true)
+			n.sculpt24.actor(n,quality)
 	kit.refit(quality)
 	return kit
 

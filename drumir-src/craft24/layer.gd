@@ -79,6 +79,7 @@ func apply(g,detail:int):
 			watermill=preload("res://wild/places.gd").new()._material
 			watermill.set_shader_parameter("focus",Vector2(131,155))
 		_layer(g.abbey,"crossing",watermill,g,detail,"river")
+		g.wheel34.quality(g,detail)
 
 const Roof=preload("res://craft24/roofs.gd")
 const Market=preload("res://craft24/market.gd")

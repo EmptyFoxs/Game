@@ -208,7 +208,7 @@ func press(id:int,pos:Vector2):
 			elif cmd=="meet_marker":game.command("meet")
 			else:game.command(cmd)
 			return
-	if game.wild.harvest.active():return
+	if game.wild.harvest.active() or (game.page=="" and game.wheel34.active(game)):return
 	if game.page=="atlas" and game.wild.active:
 		game.wild.atlas.tap(pos)
 		return
@@ -1072,7 +1072,14 @@ func _draw():
 	elif game.page=="" and game.in_city:
 		town_ui.street()
 		game.locals.shortcuts(self)
-	elif game.page=="":battle()
+	elif game.page=="" and game.wheel34.active(game):
+		menu_icon("pause",Vector2(size.x-57,51))
+		menu_icon("sound",Vector2(size.x-130,51))
+		game.wheel34.draw(game,self)
+		return
+	elif game.page=="":
+		battle()
+		game.wheel34.draw(game,self)
 	else:modal(game.page)
 	if size.x>=size.y and game.page=="" and game.hp>0 and game.has_save and not game.arena14.active:
 		game.assist.draw(self)

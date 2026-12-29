@@ -93,7 +93,7 @@ static func refit28(a,level:int):
 	var item:MeshInstance3D=a._parts[0]
 	var rig:Skeleton3D=a._rig
 	var kind:String=a._loadout
-	if kind in ["knight","archer"]:a._detail.visible=level<2
+	if kind in ["knight","archer"]:a._detail.visible=level<2 and not item.has_meta(&"guide34")
 	if level<2:
 		if item.has_meta(&"harness28"):
 			item.mesh=item.get_meta(&"harness28")

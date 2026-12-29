@@ -169,12 +169,12 @@ func reputation_rank()->int:return rank(reputation[city])
 func capacity()->int:return (120 if built[1] else 30)+g.estate17.capacity_bonus()
 func home_name()->String:return w.hub_name(home) if home>=0 else "Нет усадьбы"
 func price(i:int)->int:
-	return Lore.PRICES[i]+shop.Shops.premium(city,i)+g.politics.subsidy(city)+reputation_rank()+(rank(standing[2])*2 if guild==2 else 0)
+	return Lore.PRICES[i]+g.wheel34.price(g,city,i)+shop.Shops.premium(city,i)+g.politics.subsidy(city)+reputation_rank()+(rank(standing[2])*2 if guild==2 else 0)
 func weapon(i:int)->String:
 	if i==0:return ["Клинок рассвета","Посох глубин","Шип сумерек"][g.build.job]
 	return ["","Латы дозорного","Сердце дуба"][i]
 func rest_price()->int:
-	return g.world26.rest_fee(city,maxi(1,2+g.politics.tariff(city)+floori(w.tier(city)/8.)-reputation_rank()))
+	return g.world26.rest_fee(city,maxi(1,2+g.wheel34.lodging(city)+g.politics.tariff(city)+floori(w.tier(city)/8.)-reputation_rank()))
 func period(i:int)->int:return maxi(2,6-rank(mastery[i])-(1 if guild==1 and rank(standing[1])>=1 else 0))
 func yield_count(i:int)->int:return 2 if (mastery[i]+1)%period(i)==0 else 1
 func cost(recipe:Dictionary,processed:=false)->String:
