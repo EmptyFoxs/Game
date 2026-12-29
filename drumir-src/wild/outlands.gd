@@ -696,7 +696,7 @@ func tick(dt:float):
 	places.set_focus(p)
 	sea.update(g,p,not data.land(p),dt)
 	g.stable.tick(dt)
-	if g.trail.index==9 and g.trail.mines.active(g.trail):g.trail.mines.room.walk_kin(g.trail,dt)
+	if g.trail.index in [9,33] and g.trail.mines.active(g.trail):g.trail.mines.room.walk_kin(g.trail,dt)
 	climate.update(dt)
 	wander.grotto.update(self,dt)
 	wander.village.update(self,dt)

@@ -14,7 +14,7 @@ const QUEST=Color("ffe07c")
 const PAPER=Color("f9ebce")
 const MUTED=Color("bac6c7")
 const ZOOMS=[1.,2.,4.]
-enum Focus {HUB, PIN, QUEST_SITE, DEN, SHIP}
+enum Focus {HUB, PIN, QUEST_SITE, DEN, SHIP, SHOAL}
 var w
 var g
 var _chart_box:=Rect2()
@@ -41,6 +41,27 @@ func _pin(p:Vector2,kind:int):
 	_picked=w.region(p)
 	_center=w.data.pixel(p)
 
+# A chart selection changes the view only. Like other atlas destinations,
+# walking or setting a permanent pin still needs a separate button press.
+func _shoal(i:int):
+	var s=w.sea.shoals
+	if s.signs.is_empty():return
+	_pin(s.signs[posmod(i,s.signs.size())],Focus.SHOAL)
+	_magnify=maxi(_magnify,1)
+
+func _soundings():
+	var s=w.sea.shoals
+	var v=w.tales.voyage
+	var nearest:=INF
+	var pick:=0
+	for i in s.signs.size():
+		if v.found(i) and v.islets()<s.signs.size():continue
+		var d:=_player().distance_squared_to(s.signs[i])
+		if d<nearest:
+			nearest=d
+			pick=i
+	_shoal(pick)
+
 func _city(i:int):
 	_picked=posmod(i,w.count())
 	_point=w.center(_picked)
@@ -56,6 +77,7 @@ func open():
 		if _point.distance_to(w.center(_picked))<.25:_city(_picked)
 		elif _point.distance_to(w.packs.lair(_picked))<.25:_focus=Focus.DEN
 		elif _point==g.tracker.point():_focus=Focus.QUEST_SITE
+		elif w.sea.shoals.signs.has(_point):_focus=Focus.SHOAL
 	elif w.sail():_pin(here,Focus.SHIP)
 	else:_city(w.region(here))
 
@@ -125,8 +147,11 @@ func command(cmd:String)->bool:
 	if g.page!="atlas" or not cmd.begins_with("chart_"):return false
 	if _confirm and cmd not in ["chart_back","chart_yes"]:return true
 	match cmd:
-		"chart_left":_city(_picked-1)
-		"chart_right":_city(_picked+1)
+		"chart_shoal":_soundings()
+		"chart_left","chart_right":
+			var step:=-1 if cmd=="chart_left" else 1
+			if _focus==Focus.SHOAL:_shoal(w.sea.shoals.signs.find(_point)+step)
+			else:_city(_picked+step)
 		"chart_hero":
 			var here:=_player()
 			if w.sail():_pin(here,Focus.SHIP)
@@ -377,7 +402,31 @@ func _can_pay()->bool:
 	var fee:int=w.travel_cost(_picked)
 	return fee>=0 and int(g.town.data.silver)>=fee
 
+func _logbook(h,box:Rect2):
+	var v=w.tales.voyage
+	var i:int=w.sea.shoals.signs.find(_point)
+	var x:=box.get_center().x
+	var y:=box.get_center().y-320.
+	var width:=box.size.x-40.
+	_badge(h,box)
+	_fit(h,"МАЛЫЕ ОСТРОВА    ·    %d / 10"%v.islets(),Vector2(x,y+29),width,19,BLUE)
+	_divider(h,Vector2(x,y+55),width*.46)
+	_fit(h,v.MARKS[i],Vector2(x,y+94),width,34,PAPER,true)
+	var state:="В лоции" if v.found(i) else "Не отмечен"
+	_fit(h,"%s    ·    %d м"%[state,ceili(_player().distance_to(_point))],Vector2(x,y+140),width,21,GREEN if v.found(i) else AMBER)
+	_two_lines(h,v.LOG[i],Vector2(x,y+214),width,20,PAPER)
+	_divider(h,Vector2(x,y+273),width*.46)
+	_fit(h,"Роза ветров    ·    %d / 10"%(i+1),Vector2(x,y+303),width,23,BLUE)
+	h.button("chart_mark","Метка",Vector2(x-width*.25-5,y+367),width*.5-10,false,60)
+	h.button("chart_walk","Плыть",Vector2(x+width*.25+5,y+367),width*.5-10,false,60)
+	_two_lines(h,"Найди розу ветров на берегу и подойди к ней пешком.",Vector2(x,y+468),width,20,MUTED)
+	_fit(h,"‹   ›    Выбрать остров",Vector2(x,y+536),width,20,AMBER)
+	h.button("chart_back","К игре",Vector2(x,y+602),width,false,61)
+
 func _lineup(h,box:Rect2):
+	if _focus==Focus.SHOAL and w.sea.shoals.signs.has(_point):
+		_logbook(h,box)
+		return
 	var x:=box.get_center().x
 	var y:=box.get_center().y-320.
 	var width:=box.size.x-40.
@@ -489,8 +538,9 @@ func draw(h):
 		_chart_box=Rect2()
 		return
 	var y:=map.end.y+54.
+	var logbook:bool=w.tales.voyage.started or w.tales.voyage.soundings!=0
 	var free:=width-2*74-99-5*12
-	var bw:=free/3.
+	var bw:=(free-12.)/4. if logbook else free/3.
 	var x:=x0+36.
 	h.button("chart_left","‹",Vector2(x,y),72,false,62)
 	x+=36+12+bw*.5
@@ -498,7 +548,10 @@ func draw(h):
 	x+=bw+12
 	h.button("chart_quest","К заданию",Vector2(x,y),bw,false,62)
 	x+=bw+12
-	if w.waypoint!=null:h.button("chart_unset","Снять метку",Vector2(x,y),bw,false,62)
+	if logbook:
+		h.button("chart_shoal","Лоция",Vector2(x,y),bw,false,62)
+		x+=bw+12
+	if w.waypoint!=null:h.button("chart_unset","Снять" if bw<138 else "Снять метку",Vector2(x,y),bw,false,62)
 	else:h.button("talents","Умения",Vector2(x,y),bw,false,62)
 	x+=bw*.5+12+49.
 	h.button("chart_zoom","× %d"%ZOOMS[(_magnify+1)%ZOOMS.size()],Vector2(x,y),98,false,62)
@@ -625,6 +678,15 @@ func _radar(h,at:Vector2,p:Vector2,area:int,goal,nearby:Array):
 		else:
 			h.draw_circle(point,5.,NIGHT,true,-1,true)
 			h.draw_circle(point,4.,RED,true,-1,true)
+	for i in w.sea.shoals.signs.size():
+		var dv:Vector2=(w.sea.shoals.signs[i]-p).rotated(g.YAW)*scale
+		if dv.length_squared()>pow(RADIUS-9.,2) or dv.length_squared()<11.*11.:continue
+		var at_rose:=at+dv
+		var hue:=GREEN if w.tales.voyage.found(i) else AMBER
+		h.draw_circle(at_rose,8.,NIGHT,true,-1,true)
+		for j in 4:
+			h.draw_line(at_rose,at_rose+Vector2.UP.rotated(TAU*j/4.+g.YAW)*7.,hue,2.,true)
+		h.draw_circle(at_rose,4.,hue,false,1.,true)
 	# If an optional waypoint is set, the story objective remains visible as a small pip.
 	for mark in [w.waypoint,goal]:
 		if mark==null:continue

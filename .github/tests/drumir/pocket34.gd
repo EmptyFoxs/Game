@@ -67,6 +67,8 @@ func test():
 	var file:=FileAccess.open(path,FileAccess.WRITE)
 	file.store_buffer(town)
 	file.close()
+	roster.pocket.store=null
+	roster=null
 	await restart()
 	roster=g.profiles
 	roster.pocket.hosted=true
@@ -85,10 +87,18 @@ func test():
 	disk.data[0]=disk.data[1]
 	roster.pocket.restore(roster)
 	check(FileAccess.get_sha256(path)==restored,"newer, unrelated hero cannot replace the current one")
+	# Release the emulated storage handle and decoded configs before teardown.
+	roster.pocket.store=null
+	roster=null
+	first_cfg=null
+	second_cfg=null
+	disk=null
+	file=null
 	g.queue_free()
+	await frames()
 	await frames()
 	for base in [first,path]:
 		for suffix in ["",".hero2.cfg",".profiles"]:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(base+suffix))
 	print("POCKET34 ",checks," checks, failures ",failures)
-	quit(int(failures!=0))
+	call_deferred("quit",int(failures!=0))

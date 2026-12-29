@@ -120,6 +120,41 @@ func _dress(w,i:int):
 	if g.in_city and g.trail.name27.charter>=0:_charter(g,base)
 	if g.wild.active:_motion(w,i)
 
+
+func _emblem34(g,scene,mode:int):
+	var p=preload("res://cinema23/pieces.gd").new()
+	match mode:
+		0:
+			for s in [-1.,1.]:
+				for i in 3:p.box(.314*s,1.374,.213+.013*i,.607,.72-.017*i,.034,p.WINE if not i else p.IVORY,p.CLOTH)
+				for j in 6:p.box(.307*s,1.587-j*.085,.268,.41 if j!=5 else .27,.015,.024,p.BEAM,p.WOOD)
+			p.box(0,1.365,.276,.061,.749,.033,p.BRONZE,p.METAL)
+			p.jewel(.562,1.064,.288,.071,p.WINE,p.CLOTH)
+		1:
+			for s in [-1.,1.]:
+				var metal:Color=p.BRASS if s>0 else p.CHALK
+				var x:float=s*.274
+				p._hoop(Vector3(x,1.533,.276),.173,.046,.056,metal,19)
+				p.rod(Vector3(x,1.389,.276),Vector3(x,.767,.276),.047,metal,p.METAL,11)
+				for y in [.826,.965]:p.box(x+s*.092,y,.276,.18,.054,.07,metal,p.METAL)
+		2:
+			for k in 3:
+				var x:float=(k-1)*.698
+				p.box(x,.405,.412,.639,.121,.553,p.BEAM,p.WOOD)
+				for s in [-1.,1.]:
+					p.band(x+s*.219,.461,.021,.053,.353,p.OAK,p.WOOD,9)
+					p.band(x+s*.222,.221,.433,.044,.552,p.OAK,p.WOOD,9)
+				p.box(x,.825,.233,.584,.263,.079,p.OAK,p.WOOD)
+				p.jewel(x,.824,.283,.079,p.PALE,p.GLASS)
+		3:
+			for s in [-1.,1.]:
+				for j in 4:
+					var x:float=s*(.129+.196*j)
+					p.rod(Vector3(x,1.169,.146),Vector3(x+s*.071,1.793,.318),.086,p.BRONZE if j%2 else p.IRON,p.METAL,9)
+					p.jewel(x+s*.071,1.794,.327,.084,p.FIRE,p.LIGHT)
+				p.rod(Vector3(.092*s,1.387,.266),Vector3(.842*s,1.387,.266),.046,p.BRASS,p.METAL,9)
+	g.trail.weigh.scenery.part(scene,p,["OpenBook","TwinKeys","Benches","Shutters"][mode])
+
 func _charter(g,base:Vector2):
 	var tale:Array=g.trail.name27.city(g.trail)
 	if tale.is_empty():return
@@ -132,7 +167,8 @@ func _charter(g,base:Vector2):
 	var color:=Color("80bfa3") if joined else Color("d29868")
 	_piece(scene,Vector3(0,.55,0),Vector3(1.36,1.1,.22),Color("564033"))
 	_piece(scene,Vector3(0,1.04,.15),Vector3(1.18,.35,.055),color)
-	_piece(scene,Vector3(.75,.23,.52),Vector3(1.2,.13,.33),Color("79573b"))
+	_emblem34(g,scene,g.trail.name27.charter)
+	if g.trail.name27.charter!=2:_piece(scene,Vector3(.75,.23,.52),Vector3(1.2,.13,.33),Color("79573b"))
 	var speaker=_actor(g,base+Vector2(1.85,1.57),tale[2])
 	speaker.name="CharterKeeper"
 	speaker.rotation.y=1.24

@@ -298,6 +298,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		data=hollows.build(root,i,level,Vault.ID if vault else layouts.get(i,0),annex)
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
+			if k=="secret" and g.saga.current()==14 and g.saga.field.playing(g.saga):continue
 			if k=="chest" and g.saga.current()==12 and g.saga.field.playing(g.saga) and g.saga.field.taali.string_taken:continue
 			if not vault and not annex and at!="draft" and g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
 	else:
@@ -309,6 +310,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		if place=="house":g.life.decorate()
 	nav.setup(data)
 	for site in data.sites:sites[site.key]=site
+	if i==4 and place in ["inn","dungeon"]:g.saga.field.roar.install(self)
 	if place=="house" and i==0:g.saga.token.install(self)
 	if i==0 and place in ROOMS:g.saga.field.lait.install(self)
 	if i==0 and place in ["market","house","cellar"]:g.saga.field.gunar.install(self)
@@ -504,7 +506,7 @@ func _approach(key:String):
 	if key=="relic" and not done("secret"):
 		g.note("Сначала найди рычаг")
 		return
-	if kind=="dungeon" and key in ["chest","chest2","secret","relic"] and near(key):
+	if kind=="dungeon" and key in ["chest","chest2","secret","relic","roar34_echo"] and near(key):
 		use(key)
 		return
 	if annex or (kind=="dungeon" and (key=="draft" or key.begins_with("r34_"))):
@@ -667,6 +669,7 @@ func use(key:String):
 	if hostile() and danger():
 		g.note("Рядом враги. Сначала закончи бой")
 		return
+	if region==4 and g.saga.field.roar.use(self,key):return
 	if key.begins_with("grym34_"):
 		g.saga.field.grym.use(self,key)
 		return
@@ -778,12 +781,13 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if g.saga.current()==14 and g.saga.field.playing(g.saga):return g.saga.field.roar.route(self)
 	if g.saga.current()==9 and g.saga.field.playing(g.saga):return g.saga.field.gunar.route(self)
 	if g.saga.current() in [5,6] and g.saga.field.playing(g.saga):
 		return g.saga.field.grym.route(self)
 	if active and g.saga.current() in [1,2] and g.saga.field.playing(g.saga):
 		return g.saga.field.lait.route_key(self)
-	if (g.saga.current() in [8,10,11] or (g.saga.current()==12 and g.saga.field.taali.string_taken) or g.saga.current() in g.saga.field.Briar.IDS) and g.saga.field.playing(g.saga):
+	if (g.saga.current() in [8,10,11,13] or (g.saga.current()==12 and g.saga.field.taali.string_taken) or g.saga.current() in g.saga.field.Briar.IDS) and g.saga.field.playing(g.saga):
 		if w.active:return "forest34"
 		if active and kind!="siege":return "backdoor" if annex else "exit"
 	if g.in_city:return "quarter" if i==0 and event not in FIELD_GOALS else "gate"

@@ -16,10 +16,14 @@ const Gunar=preload("res://saga/gunar34.gd")
 var gunar:=Gunar.new()
 const Taali=preload("res://saga/taali34.gd")
 var taali:=Taali.new()
-const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4}
-const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали"}
-const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS}
-const WORDS:={12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
+const Beaters=preload("res://saga/beaters34.gd")
+var beaters:=Beaters.new()
+const Roar=preload("res://saga/roar34.gd")
+var roar:=Roar.new()
+const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4}
+const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья"}
+const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS}
+const WORDS:={14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
 var bits:=0
 var order:=0
@@ -34,6 +38,8 @@ func reset():
 	tuzik.reset()
 	gunar.reset()
 	taali.reset()
+	beaters.reset()
+	roar.reset()
 	step=0
 	bits=0
 	order=0
@@ -47,6 +53,8 @@ func write(cfg):
 	tuzik.write(cfg)
 	gunar.write(cfg)
 	taali.write(cfg)
+	beaters.write(cfg)
+	roar.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
 func read_save(s,cfg):
@@ -55,7 +63,7 @@ func read_save(s,cfg):
 	for i in PLACES:
 		if i<s.answers.size() and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
 	if s.receipt or not PLACES.has(s.current()):return
-	if a[0] is int and a[0] in [1,2,3] and (not s.oath or s.current()==5) and s.scout==0:step=a[0]
+	if a[0] is int and a[0] in [1,2,3] and (not s.oath or s.current() in [5,14]) and s.scout==0:step=a[0]
 	if a[1] is int and a[1] in range(4 if s.current()==7 else 8):bits=a[1]
 	if a[2] is int and a[2] in [0,1,2]:order=a[2]
 	erik.load_path(s,cfg)
@@ -65,13 +73,19 @@ func read_save(s,cfg):
 	tuzik.read_save(s,cfg)
 	gunar.read_save(s,cfg)
 	taali.read_save(s,cfg)
+	beaters.read_save(s,cfg)
+	roar.read_save(s,cfg)
 
 func playing(s)->bool:
 	return step>0 and s.active and not s.receipt and not s.tracing and PLACES.has(s.current())
 
 func begin(s):
-	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or (s.oath and s.current()!=5) or s.scout!=0:return
+	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or (s.oath and s.current() not in [5,14]) or s.scout!=0:return
 	step=1
+	if s.current()==14:
+		roar.install(s.g.locals)
+		s.g.note(roar.hint(s),3.)
+	if s.current()==13:s.g.note(beaters.hint(),3.)
 	if s.current()==12:s.g.note(taali.hint(),3.)
 	if s.current()==9:
 		gunar.install(s.g.locals)
@@ -102,7 +116,7 @@ func install(w,k:Vector2i,region:int):
 			var best:=Vector2.INF
 			for n in 97:
 				var candidate:=origin+Vector2.from_angle(n*2.39996)*sqrt(float(n))*.44
-				if i==8 and j!=0 and (w.cell(candidate)!=k or candidate.distance_to(w.center(1))<26.):continue
+				if i in [8,13] and j!=0 and (w.cell(candidate)!=k or candidate.distance_to(w.center(region))<26.):continue
 				if not w.valid(candidate,.58) or not w.data.land(candidate):continue
 				var spare:=true
 				for existing in w.objs.values():
@@ -133,6 +147,8 @@ func visible(s,item:Dictionary)->bool:
 	var done:=choice.has(i)
 	if not done and (not playing(s) or s.current()!=i):return false
 	var resolved:int=choice.get(i,-1)
+	if i==14:return roar.visible(s,item,resolved)
+	if i==13:return beaters.visible(s,item,resolved)
 	if i==12:
 		if resolved<0 and not taali.string_taken:return false
 		taali.visible(s,item,resolved)
@@ -179,6 +195,8 @@ func visible(s,item:Dictionary)->bool:
 	return true
 
 func result(i:int)->Array:
+	if i==14:return [Roar.TITLES[choice[i]],Roar.LORE[choice[i]]]
+	if i==13:return [Beaters.TITLES[choice[i]],Beaters.LORE[choice[i]]]
 	if i==12:return [Taali.TITLES[choice[i]],Taali.LORE[choice[i]]]
 	if i==9:return [Gunar.TITLES[choice[i]],Gunar.LORE[choice[i]]]
 	if i==8:return [Tuzik.TITLES[choice[i]],Tuzik.LORE[choice[i]]]
@@ -207,6 +225,7 @@ func nearby(s)->int:
 
 func next(s)->int:
 	var i:int=s.current()
+	if i==13:return beaters.goal()
 	if i==12:return taali.goal()
 	if i==8:return tuzik.goal()
 	if i in Briar.IDS:return briar.goal(i)
@@ -218,6 +237,7 @@ func next(s)->int:
 
 func target(s)->Vector2:
 	var i:int=s.current()
+	if i==14:return roar.target(s)
 	if i==12 and not taali.string_taken:return s.g.wild.center(4)+s.g.locals.DEPTH
 	if i in Grym.IDS:return grym.target(s)
 	if i==9 or i in Lait.IDS:return s.g.wild.center(0)+s.g.locals.DOOR
@@ -230,6 +250,8 @@ func target(s)->Vector2:
 	return w.center(PLACES[i])+MARKS[i][j]
 
 func hint(s)->String:
+	if s.current()==14:return roar.hint(s)
+	if s.current()==13:return beaters.hint()
 	if s.current()==12:return taali.hint()
 	if s.current()==9:return gunar.hint()
 	if s.current()==8:return tuzik.hint()
@@ -267,15 +289,20 @@ func act(s,a:String):
 		s.g.panel("")
 		return
 	if a=="battle":
-		if (s.current()==8 and tuzik.started) or (s.current()==12 and taali.string_taken):return
+		if s.current()==14 and (roar.witness or roar.opened):return
+		if (s.current()==8 and tuzik.started) or (s.current()==13 and beaters.started) or (s.current()==12 and taali.string_taken):return
 		reset()
+		if s.current()==14:roar.install(s.g.locals)
 		if s.current()==9:gunar.install(s.g.locals)
 		if s.current() in Lait.IDS:lait.install(s.g.locals)
 		if s.current() in Grym.IDS:grym.install(s.g.locals)
 		s.g.save_game()
 		return
-	if (s.current() in [8,9,12] or s.current() in Briar.IDS or s.current() in Grym.IDS) and a=="map":
+	if (s.current() in [8,9,12,13,14] or s.current() in Briar.IDS or s.current() in Grym.IDS) and a=="map":
 		briar.preview(s)
+		return
+	if s.current()==14:
+		roar.act(s,a)
 		return
 	if s.current()==9:
 		gunar.act(s,a)
@@ -289,6 +316,9 @@ func act(s,a:String):
 	var j:=nearby(s)
 	if j<0:return
 	var i:int=s.current()
+	if i==13:
+		beaters.act(s,j,a)
+		return
 	if i==12:
 		taali.act(s,j,a)
 		return
@@ -326,6 +356,9 @@ func act(s,a:String):
 
 func draw(h,s,p:Vector2):
 	var i:int=s.current()
+	if i==14:
+		roar.draw(h,s,p)
+		return
 	if i==9:
 		gunar.draw(h,s,p)
 		return
@@ -336,6 +369,9 @@ func draw(h,s,p:Vector2):
 		lait.draw(h,s,p)
 		return
 	var j:=nearby(s)
+	if i==13:
+		beaters.draw(h,s,p,j)
+		return
 	if i==12:
 		taali.draw(h,s,p,j)
 		return

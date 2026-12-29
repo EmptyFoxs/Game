@@ -424,6 +424,10 @@ func echo(i:int)->String:
 		return "На кружке вырезано имя с ошейника Тузика." if field.choice[8]==0 else "Такая же петля была на ошейнике Тузика."
 	if i==10 and field.choice.has(9):
 		return "Дочь ученика вырезала на рукояти маленькую лапу." if field.choice[9]==0 else "На колесе телеги виден след второго клейма."
+	if i==15 and field.choice.has(14):
+		return "Гумунгус греет лапой оправу." if field.choice[14]==0 else "У оправы лежит лук, брошенный ловчим."
+	if i==14 and field.choice.has(13):
+		return "С другого берега Кирилл подаёт знак жердью." if field.choice[13]==0 else "На седле остался красный лоскут попоны."
 	if i==13 and field.choice.has(12):
 		return "У ручья целый лук держит молодой следопыт." if traces.get(12)==0 else "В смоле застыл знак загонщика у ручья."
 	if i==12 and field.choice.has(11):
@@ -540,6 +544,7 @@ func _locate():
 	if not active or receipt or finished() or ready() or not g.locals.active:return
 	var kind:String=g.locals.kind
 	if current()==0 and kind=="house" and g.locals.region==0 and not g.locals.sites.has(token.SITE):token.install(g.locals)
+	if current()==14 and field.playing(self):field.roar.install(g.locals)
 	if kind=="city":
 		g.locals.refresh_speaker()
 		signal_event("city",g.locals.region,"")
@@ -553,6 +558,8 @@ func _expedition_credit()->bool:
 
 func signal_event(kind:String,region:int,extra:String):
 	if field.playing(self):
+		if current()==14 and kind=="secret" and region==4:field.roar.install(g.locals)
+		if current()==13 and kind=="kill" and region==4:field.beaters.killed(self)
 		if current()==8 and kind=="kill" and region==1:field.tuzik.killed(self)
 		if current()==12 and kind=="chest" and extra=="chest" and region==4:field.taali.chest(self)
 		return
@@ -697,7 +704,7 @@ func _chapter_command(action:String):
 		field.act(self,action.trim_prefix("field_"))
 		return
 	if field.playing(self):
-		if action=="go" and (current() in [8,9,12] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
+		if action=="go" and (current() in [8,9,12,13,14] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
 		return
 	if action=="trace" and decision<0:
 		tracing=not tracing

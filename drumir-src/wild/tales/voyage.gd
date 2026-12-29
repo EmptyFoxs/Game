@@ -19,6 +19,18 @@ const STATIONS=[
 const RACE_TIME=18.
 # A log of landfalls, independent of accepting the lighthouse quest.
 const MARKS=["Обшивка шхуны","Медные раструбы","Осколки линзы","Старый якорь","Чёрный очаг","Рваный невод","Коралловые ветви","Соляные иглы","Кости кита","Бухта каната"]
+const LOG=[
+	"У шхуны уцелела доска с выемкой под ставню.",
+	"Раструбы у берега отвечают друг другу в тумане.",
+	"В трещинах стекла виден луч Белого дозора.",
+	"Каменные лапы якоря держат дно у южного берега.",
+	"Угли пекаря до сих пор пахнут ржаным хлебом.",
+	"Поплавки невода выстроились вдоль старой косы.",
+	"В кораллах прячутся мальки цвета рябины.",
+	"Вода уходит, оставляя на скалах иглы соли.",
+	"В рёбрах кита поёт южный ветер.",
+	"Мокрый канат тянется к затопленной причальной свае."
+]
 var soundings:=0
 var recent:=-1
 func found(i:int)->bool:return i>=0 and i<MARKS.size() and bool(soundings&(1<<i))
@@ -30,6 +42,12 @@ func islets()->int:
 	var total:=0
 	for j in MARKS.size():total+=int(found(j))
 	return total
+
+# The three items on the northern shoals form a pilot signal. A defeated
+# White Maw is a separate, permanent combat receipt (never granted here).
+var echo:=0
+const CHIMES=["horn_echo","lens_echo","board_echo"]
+func pilot()->bool:return found(0) and found(1) and found(2)
 
 var selected:=false
 var started:=false
@@ -74,6 +92,7 @@ func unlocked(i:int)->bool:
 func read_save(cfg):
 	var r=cfg.get_value("beacons","voyage",{})
 	if not r is Dictionary:return
+	echo=0
 	soundings=clampi(int(r.get("islets",0)),0,(1<<MARKS.size())-1)
 	recent=int(r.get("recent",-1))
 	if not found(recent):recent=-1
@@ -84,6 +103,9 @@ func read_save(cfg):
 	if not lit(START):lit_mask=0
 	if lit_mask==31:outcome=clampi(int(r.get("outcome",0)),0,3)
 	if outcome!=0:lit_mask|=32
+	if pilot() and lit(21):
+		if lit(25):echo=4 if int(r.get("echo",0))==4 else 0
+		else:echo=clampi(int(r.get("echo",0)),0,3)
 	route=clampi(int(r.get("route",START)),START,LAST)
 	if not unlocked(route):_next()
 	rescue=r.get("rescue","") if r.get("rescue","") in ["skiff","cargo"] else ""
@@ -96,7 +118,7 @@ func read_save(cfg):
 	expiry=maxf(0.,float(r.get("expiry",0.)))
 func write(cfg):
 	cfg.set_value("beacons","voyage",{"selected":selected,"started":started,"route":route,
-		"islets":soundings,"recent":recent,"lit":lit_mask,"rescue":rescue,"wheels":wheels,"turns":turns,
+		"islets":soundings,"echo":echo,"recent":recent,"lit":lit_mask,"rescue":rescue,"wheels":wheels,"turns":turns,
 		"prisms":prisms,"garden":garden,"expiry":expiry,"hunt":hunt,"outcome":outcome})
 
 func active(key:String)->bool:
@@ -129,7 +151,7 @@ func _key()->String:
 
 func target(t)->Variant:
 	if outcome!=0:return null
-	if (route==25 or (route==26 and hunt)) and not t.w.packs.guardian_defeated(route):
+	if ((route==25 and not pilot()) or (route==26 and hunt)) and not t.w.packs.guardian_defeated(route):
 		return t.w.packs.lair(route)
 	return t.point(_key())
 
@@ -149,7 +171,8 @@ func brief(t)->String:
 		24:
 			if garden==1:return "Сорви лунную лилию"
 			if garden==2:return "К ключу  ·  %d с"%maxi(0,ceili(expiry-t.w.travel_time))
-		25:if not t.w.packs.guardian_defeated(25):return "Победи Белую пасть"
+		25:
+			if not t.w.packs.guardian_defeated(25):return "Дай сигнал у маяка" if pilot() else "Белая пасть или три отмели"
 		26:return "Добудь Сердце кальдеры" if hunt else "Выбери путь каравана"
 	return "Зажги маяк  ·  %d/6"%count()
 
@@ -166,7 +189,10 @@ func detail(t)->String:
 			if prisms==3:return "Сложи обе призмы в фонаре. Вспомни цвета на солнце."
 			return "Сними призмы на западе и востоке. Порядок любой."
 		24:return ["Спроси садовника, почему в башне вместо фитиля корни.","Лилия растёт к югу от башни. Сорви её, когда будешь готов.","За 18 секунд донеси цветок до солёного ключа на востоке.","Вернись к маяку с распустившейся лилией."][garden]
-		25:return "Сломай цепь на маяке клыком хранителя." if t.w.packs.guardian_defeated(25) else "Найди логово Белой пасти. Только её клык сломает цепь маяка."
+		25:
+			if t.w.packs.guardian_defeated(25):return "Сломай цепь на маяке клыком хранителя."
+			if pilot():return "Смотритель Белого дозора узнает по твоей лоции старый сигнал. Подай его у маяка."
+			return "Добудь клык в логове или открой на карте лоцию и найди розы 1, 2 и 3 у северных островков."
 		_:return "Победи хранителя Чёрного мыса и отнеси Эльсу второй огонь." if hunt else "Подними линзу у Чёрного мыса. Пятый огонь указал два пути."
 
 func tick(t):
@@ -247,7 +273,25 @@ func choose(t,id:String):
 			t._stamp()
 			t.g.note(brief(t))
 		"flower":_light(t,24)
-		"fang":_light(t,25)
+		"fang":
+			echo=0
+			_light(t,25)
+		"echo":
+			echo=1
+			t._stamp()
+		"horn_echo","lens_echo","board_echo":
+			if id!=CHIMES[echo-1]:
+				echo=1
+				t.hint="Караул не ответил. Начни со звука над водой."
+				t.g.sound.play("heavy")
+			else:
+				echo+=1
+				if echo==4:
+					_light(t,25)
+					return
+				t.hint="На льду проступил след. Теперь укажи путь." if echo==2 else "Зверь повернул к морю. Закрепи ставню."
+				t.g.sound.play("signal")
+			t._stamp()
 		"hunt":
 			hunt=true
 			t.back()
@@ -304,6 +348,7 @@ func text(t)->String:
 		"bloom":return "Как только стебель оторвётся от корня, начнётся отсчёт. У тебя 18 секунд до ключа на востоке. Не успеешь — здесь вырастет новая лилия."
 		"dew":return "Капля солёной воды попадает на лепесток. Под кожицей стебля бежит серебряная искра. Теперь цветок не погаснет."
 	var i:int=t.zones[t.here]
+	if i==25 and echo==4:return "Белая пасть обошла бухту стороной. На месте звеньев ветер перебирает медные трубки. Смотритель научил детей встречать корабли тем же напевом."
 	if lit(i):return "На стене башни высечено число спасённых кораблей. Рядом появилась новая зарубка.\n\n"+(ending() if outcome else detail(t))
 	if not started:return "На двери записка для штурмана Наи. Найди её в Ясном городе у арки и узнай, почему погасли маяки."
 	if not unlocked(i):return "Фонарь холодный. "+("Для последнего огня нужны все пять остальных." if lit(21) else "Сигнал должен прийти с Пенного причала.")+"\n\n"+detail(t)
@@ -320,7 +365,10 @@ func text(t)->String:
 			return ["","Сорви лилию к югу от площади.","Беги к солёному ключу на востоке.","Ты ставишь цветок в чашу. Всё вокруг заливает жемчужный свет."][garden]
 		25:
 			if t.w.packs.guardian_defeated(25):return "Ты вставляешь клык Белой пасти между звеньями. Мороз пробегает по цепи, железо хрустит. Ещё один нажим, и пламя вырвется наружу."
-			return "«Когда в тумане завыла Белая пасть, мы сами заковали фонарь. Зверь шёл на свет. Принеси его клык и разбей цепь». Логово отмечено на карте."
+			if echo>0:
+				return "«Их было трое. Слепой звал из тумана, немой показывал путь лучом, плотник подпирал ставню. В этом порядке».\n\n"+["","Смотритель ждёт первого знака.","Вдали прозвучал ответ. Рядом с лодкой блестят глаза.","Зверь идёт вслед за бликом. Створка ползёт вниз!"][echo]
+			if pilot():return "«Вот стёртые знаки из лоции отца! Он умел увести зверя за рифы. Помоги мне повторить сигнал, и я сниму цепи с огня».\n\nСмотритель протягивает медную трубу, линзу и доску."
+			return "«Цепь накинули мы. Белая пасть идёт на свет. Если знаешь старый сигнал, я сам открою ставни».\n\nДобудь клык в логове или открой на карте лоцию и найди розы 1, 2 и 3."
 		_:
 			var note:="Боцман мог бы открыть второй фонарь, но шлюпка ушла под воду."
 			if rescue=="skiff":note="Эльс уже в башне. Для второго фонаря добудь Сердце кальдеры в логове на мысе." if not t.w.packs.guardian_defeated(26) else "Эльс вставил Сердце кальдеры во второй фонарь. Теперь можно спасти всех."
@@ -356,6 +404,8 @@ func choices(t)->Array:
 			if garden==3:return [["flower","Посадить лилию","Зажечь маяк"]]
 		25:
 			if t.w.packs.guardian_defeated(25):return [["fang","Разбить цепь","Зажечь маяк"]]
+			if echo>0:return [["lens_echo","Поймать блик","Поднять линзу"],["board_echo","Вставить упор","Подложить доску"],["horn_echo","Дать гудок","Подуть в раструб"]]
+			if pilot():return [["echo","Сигнал лоцманов","Отвести зверя за рифы"],["resume","Вернуться позже","Можно добыть клык в логове"]]
 		26:
 			var choices_list:=[["fleet","Провести суда","За хранителя  ·  24 серебра"],["boats","Вывести лодки","За хранителя  ·  жемчужина"]]
 			if rescue=="skiff":

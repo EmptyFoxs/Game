@@ -18,6 +18,7 @@ static func mark(v,id:int)->int:
 		22:return flag+v.wheels.x+v.wheels.y*6
 		23:return flag+v.prisms
 		24:return flag+v.garden
+		25:return flag+v.echo
 		26:return flag+v.outcome
 	return flag
 
@@ -46,7 +47,9 @@ func make(id:int,v,tier:int)->ArrayMesh:
 			22:_clock(v.wheels[0 if s<0 else 1],s<0)
 			23:_glass(s,(v.prisms&(1 if s<0 else 2))!=0)
 			24:_flower(v.garden)
-			25:_fang(s)
+			25:
+				if v.echo==4:_pipes(s)
+				else:_fang(s)
 			26:_signal(s,v.outcome)
 		frame=anchor
 	return finish()
@@ -129,6 +132,29 @@ func _flower(stage:int):
 			var side:=(tip-mid).cross(Z).normalized()*.112
 			face([mid,mid.lerp(tip,.6)+side,tip,mid.lerp(tip,.6)-side],CREAM if raised else CORAL,CLOTH)
 		jewel(0,-.711,.285,.123,BRASS)
+
+func _pipes(side:float):
+	# Wooden shutter held open, a sleeping lens and the rescued brass
+	# horns. Only the hunt's outcome carries a fang over the arch.
+	rod(Vector3(-.1,.08,.026),Vector3(.61*side,.08,.15),.078,OAK,WOOD,7)
+	for i in 3:
+		var x:float=(.06+.22*i)*side
+		var drop:=.63+.38*i
+		rod(Vector3(x,.06,.11),Vector3(x,-.16,.11),.027,IRON,METAL)
+		band(x,.11,-drop,.073,drop-.16,COPPER,METAL,sides)
+		ring(x,.11,-drop,.071,-drop-.125,.14,BRASS,METAL,sides)
+		ring(x,.11,-drop-.124,.14,-drop-.136,.109,CREAM,METAL,sides)
+		band(x,.11,-drop-.134,.107,.014,DARK,STONE,sides)
+		jewel(x,-drop-.226,.11,.078,LENS,GLASS)
+	for i in 4:
+		var a:=i*PI*.5
+		var b:=a+PI*.5
+		var core:=Vector3(.12*side,.09,.198)
+		var p:=core+Vector3(.235*cos(a),.27*sin(a),0)
+		var q:=core+Vector3(.235*cos(b),.27*sin(b),0)
+		rod(p,q,.023,BRASS,METAL)
+		face([p,q,core+Z*.16],JADE if i%2 else LENS,GLASS)
+	jewel(.12*side,.09,.377,.046,CREAM)
 
 func _fang(s:float):
 	var root:=Vector3(s*.27,.08,.016)

@@ -139,10 +139,13 @@ func get_stamp(id:int,found:bool)->Mesh:
 		jewel(p.x,p.y,p.z,.068,pigment if j<=id else DARK,GLASS if j<=id else METAL)
 	band(0,0,.09,.31,.024,BRASS,METAL,14)
 	band(0,0,.114,.272,.023,pigment,GLASS,14)
+	# Keep the silhouette etched in the rose itself, including Retro when
+	# the entire fringe is absent. The old white pointer still faces water.
+	_cameo(id,found)
 	var towards:=axis(id)
 	var north:=Vector3(towards.x,0,towards.y)
 	var side:=north.cross(U)*.113
-	var mid:=U*.148
+	var mid:=U*.163+north*.471
 	face([mid-side,mid+north*.255,mid+side],IVORY,CLOTH)
 	if found:
 		ring(0,0,.041,1.128,.047,1.079,SLIP,GLASS,36)
@@ -150,6 +153,62 @@ func get_stamp(id:int,found:bool)->Mesh:
 			var p:=polar(0,.064,0,1.178,TAU*i/3.)
 			jewel(p.x,p.y,p.z,.099,SLIP,GLASS)
 	return finish()
+
+func _cameo(id:int,found:bool):
+	var hue:=IVORY if found else SAND
+	var center:=U*.161
+	match id:
+		0:
+			for j in 3:
+				var p:=center+Z*(j-1)*.09
+				rod(p-X*.169,p+X*.17,.037,hue,WOOD,5)
+			for v in S:rod(center+X*v*.11-Z*.136+U*.032,center+X*v*.11+Z*.136+U*.032,.028,BRONZE,METAL)
+		1:
+			rod(center-X*.163,center+X*.151,.032,hue,METAL,8,.123)
+			band(-.132,0,.15,.045,.037,BRASS,METAL,8)
+			rod(center+X*.151,center+X*.17,.126,IVORY,METAL,10)
+		2:
+			for v in S:
+				var tip:Vector3=center+Z*v*.205
+				for u in S:
+					var edge:Vector3=center+X*u*.133
+					face([tip,edge,center+U*.094] if u*v>0 else [edge,tip,center+U*.094],hue if u>0 else SLIP,GLASS)
+					rod(tip,edge,.017,BRASS,METAL)
+		3:
+			rod(center-Z*.117,center+Z*.179,.026,hue,METAL)
+			ring(0,-.14,.173,.058,.194,.026,hue,METAL,9)
+			rod(center-X*.09-Z*.057,center+X*.09-Z*.057,.019,hue,METAL)
+			for v in S:rod(center+Z*.179,center+X*.15*v+Z*.027,.022,hue,METAL)
+		4:
+			for j in 7:
+				var p:=polar(0,.16,0,.165,TAU*j/7.)
+				jewel(p.x,p.y,p.z,.05,hue,STONE)
+			jewel(0,.177,0,.082,FIRE,GLASS)
+		5:
+			for v in [-.13,-.044,.044,.13]:
+				var n:=.126 if absf(v)>.09 else .176
+				rod(center+X*v-Z*n,center+X*v+Z*n,.013,hue,CLOTH)
+				rod(center+Z*v-X*n,center+Z*v+X*n,.013,hue,CLOTH)
+		6:
+			rod(center+Z*.171,center-Z*.184,.034,CORAL,STONE,5,.018)
+			for v in S:
+				var p:Vector3=center+X*v*.119+Z*.055*v
+				rod(center+Z*.117,p,.031,hue,STONE,5,.021)
+				rod(p,p-Z*.139,.021,CORAL,STONE,5,.009)
+		7:
+			for j in 5:
+				var tip:=polar(0,.227,0,.201,TAU*j/5.)
+				rod(center,tip,.058,hue,GLASS,6,.012)
+		8:
+			rod(center-Z*.193,center+Z*.193,.029,hue,STONE)
+			for v in S:
+				for j in 4:
+					var p:=center+Z*(j-1.5)*.081
+					rod(p,p+X*(.106+.041*sin(j))*v+Z*.047,.024,hue,STONE,5,.011)
+		9:
+			for j in 3:
+				var r:=.198-.053*j
+				ring(0,0,.154,r,.197,r-.037,hue,CLOTH,14)
 
 func _fringe(w,i:int,q:int)->Mesh:
 	_reset_mesh()

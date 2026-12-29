@@ -28,6 +28,10 @@ var rooms={
 	29:preload("res://chronicle/oath34.gd").new(),
 	30:preload("res://chronicle/invite34.gd").new(),
 	31:preload("res://chronicle/lee34.gd").new(),
+	32:preload("res://chronicle/spoon34.gd").new(),
+	33:preload("res://chronicle/twins34.gd").new(),
+	34:preload("res://chronicle/writ34.gd").new(),
+	35:preload("res://chronicle/name34.gd").new(),
 }
 var forest_near:=-1.
 var pointer:=-20
@@ -48,7 +52,7 @@ func active(t)->bool:
 	return chapter>=0 and t.index==chapter and t.road.agreed and not t.active and not t.resume_trail
 
 func eligible(t,i:int)->bool:
-	return t.living.new_path(i) or (i>=12 and i<32 and rooms.has(i) and t.living.legacy!=i)
+	return t.living.new_path(i) or (i>=12 and i<36 and rooms.has(i) and t.living.legacy!=i)
 
 func offered(t)->bool:
 	return rooms.has(t.index) and chapter<0 and t.road.agreed and t.step==0 and not t.active and not t.resume_trail and eligible(t,t.index) and t.choice(t.index)<0 and t.parent_page!="title" and t.road.near()

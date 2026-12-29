@@ -1,5 +1,5 @@
 extends RefCounted
-# One pair of contour landmarks per species, in trunk space. The tubes
+# One pair of contour landmarks per species, in trunk space. The profiles
 # grow out of the existing shell / mane. UV stores the signed opening
 # vector for each vertex, including a stationary root at the attachment.
 const PAIR:=[-1.,1.]
@@ -16,17 +16,103 @@ const INK:=Color("313351")
 const LILAC:=Color("ac80d9")
 const UMBER:=Color("79402b")
 
-# The second layer is narrower so the silhouette remains easy to read
-# over snow, water and the grey walls of the mines, even without sound.
+# Painted cross sections at the root, throat, shoulder, waist, lip and tip.
+# Breadth and keel depth are independent. A crab plate, a feather and a lock
+# of fur can now move on the same attack clock without sharing a silhouette.
+enum Form { ARMOUR, FUR, FEATHER, LEAF, PETAL, CRYSTAL, FIN, VEIL }
+const SECTION:=[
+	[.63,1.11,1.31,1.22,.82,.24],
+	[.91,1.32,1.12,.71,.49,.06],
+	[.31,1.09,1.39,1.15,.71,.07],
+	[.19,.83,1.41,1.23,.64,.06],
+	[.23,.69,1.23,1.52,1.34,.28],
+	[.72,.98,.92,.84,.79,.09],
+	[.46,1.15,1.68,1.23,.69,.13],
+	[.58,1.21,1.45,.82,1.04,.06]
+]
+const DEPTH:=[.68,.66,.22,.23,.35,.78,.27,.37]
+const TWIST:=[.25,.78,.39,.63,-.47,.04,-.35,1.37]
+const FORMS:={
+	"frost":Form.FUR,"bison":Form.FUR,"lynx":Form.FUR,
+	"owl":Form.FEATHER,"moth":Form.FEATHER,"treant":Form.LEAF,"mantis":Form.LEAF,
+	"prism":Form.CRYSTAL,"ember":Form.CRYSTAL,"drummer":Form.CRYSTAL,
+	"blossom":Form.PETAL,"lantern":Form.PETAL,"ray":Form.FIN,"jelly":Form.FIN,
+	"cobra":Form.FIN,"drake":Form.FIN,"shade":Form.VEIL,"weaver":Form.VEIL,
+	"tortoise":Form.ARMOUR,"marsh":Form.ARMOUR,"toad":Form.ARMOUR
+}
+
 static func frond(m,s:float,p:Vector3,q:Vector3,r:Vector3,width:float,base:Color,edge:Color,spread:Vector2):
-	p.x*=s
-	q.x*=s
-	r.x*=s
-	spread.x*=s
-	m.splay28=spread
-	m.curl24(p,q,r,width,.003,base)
-	var ridge:=Vector3(0,.49,-.64)*width
-	m.curl24(p+ridge,q+ridge,r+ridge*.1,width*.39,.002,edge,.13)
+	var kind:String=m.species24
+	var form:int=FORMS[kind]
+	var fine:bool=m._tier24==3
+	var n:=12 if fine else 8
+	var rows:=8 if fine else 5
+	var axis:=p.direction_to(q)
+	var broad:=Vector3.UP if form in [Form.FIN,Form.VEIL] else Vector3.RIGHT
+	if absf(axis.dot(broad))>.91:broad=Vector3.FORWARD
+	broad=broad.slide(axis).normalized()
+	var mirror:=Vector3(s,1,1)
+	var start:=base.srgb_to_linear()
+	var trim:=edge.srgb_to_linear()
+	var offset:=Vector2(s*spread.x,spread.y)
+	var seed:=r.dot(Vector3(31.,7.,15.))
+	for i in rows+1:
+		var t:=float(i)/rows
+		axis=(q-p).lerp(r-q,t).normalized()
+		broad=broad.slide(axis).normalized()
+		var x:=broad.rotated(axis,TWIST[form]*t+.19*sin(seed))
+		var z:=x.cross(axis)
+		var u:=t*5.
+		var idx:=mini(4,floori(u))
+		var breadth:=lerpf(SECTION[form][idx],SECTION[form][idx+1],u-idx)
+		var depth:=lerpf(1.,.21,t)*float(DEPTH[form])+.08
+		var pos:=p.lerp(q,t).lerp(q.lerp(r,t),t)
+		if form==Form.VEIL:pos+=x*width*.43*sin(TAU*t+seed)*sin(PI*t)
+		if form==Form.PETAL:pos-=z*width*sin(PI*t)*.62
+		if form==Form.FUR:pos+=x*width*sin(seed)*.49*t*t
+		m._tool.set_uv(offset*t*t)
+		for j in n:
+			var angle:=TAU*j/n
+			var a:=cos(angle)
+			var b:=sin(angle)
+			var flank:=absf(a)
+			var w:=breadth*(1.+.13*a*sin(seed))
+			var h:=depth
+			var mark:=smoothstep(.75,1.,flank)*.31+smoothstep(.72,1.,t)*.62
+			match form:
+				Form.FEATHER,Form.LEAF:
+					# Trailing barbs gather towards the dark central quill.
+					w*=1.-.21*flank*float(i%2)*sin(PI*t)
+					h+=.24*(1.-flank)
+					mark+=.62*(1.-smoothstep(.04,.38,flank))
+				Form.ARMOUR,Form.CRYSTAL:
+					if j%2:h*=.77
+					mark+=.42 if i==rows-2 else .09*float(j%2)
+				Form.FUR:
+					w*=1.+.19*sin(i*.72+seed+j*3.)
+					mark+=.19*cos(3.*angle+seed)
+				Form.PETAL,Form.FIN,Form.VEIL:
+					mark+=.32*pow(1.-flank,3.)+.22*float(i==rows-1)
+			var v:=pos+width*(x*a*w+z*b*h)
+			var norm:Vector3=(x*a*h+z*b*w+axis*t*t*.11).normalized()
+			var paint:=start.lerp(trim,clampf(mark,0.,.98)).darkened(.45*pow(1.-t,2.))
+			paint.a=1.-.13*clampf(mark,0.,1.)
+			m._vertex(v*mirror,norm*mirror,paint)
+			if i:
+				var at:int=m._count24-n
+				var l:=at+j
+				var k:=at+(j+1)%n
+				if s<0.:
+					var swap:=l
+					l=k
+					k=swap
+				m._tool.add_index(l)
+				m._tool.add_index(k+n)
+				m._tool.add_index(l+n)
+				m._tool.add_index(l)
+				m._tool.add_index(k)
+				m._tool.add_index(k+n)
+		m._count24+=n
 
 static func add(m,kind:String):
 	for s:float in PAIR:
