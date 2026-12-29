@@ -368,6 +368,7 @@ func ready()->bool:
 	return scout>=2 if scout>0 else count>=needed()
 
 func where()->String:
+	if current()==33 and field.playing(self) and not field.drop.marked:return g.wild.hub_name(4)
 	return g.wild.hub_name(goal()[1])
 
 func targets(event:String,region:int)->bool:
@@ -377,6 +378,9 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if current() in [33,34] and field.playing(self):return field.drop.hint(self)
+	if current()==31 and field.playing(self):return field.dome.hint(self)
+	if current()==30 and field.playing(self):return field.cats.hint(self)
 	if current()==27 and field.playing(self):return field.draw27.hint(self)
 	if witness.Cordon.live(self):return witness.Cordon.title(witness,self)
 	if current()==25 and field.playing(self):return field.lilim.hint(self)
@@ -399,6 +403,12 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if current() in [33,34] and field.playing(self):return field.drop.hint(self)
+	if current()==31 and field.playing(self):return field.dome.hint(self)
+	if witness.Night.applies(self) and not ready():
+		if current()==32:return "Изначальный город. В храме подойди к пластине Дома Ночи. Ключница на площади помнит одну из печатей."
+		return "На рынке найди резец менялы. Сведи медные риски с изнанкой монеты." if tracing else "В замке найди доли разведчиков. Меняла на рынке может разменять часть денег до выдачи."
+	if current()==30 and field.playing(self):return field.cats.hint(self)
 	if witness.Cordon.live(self):return witness.Cordon.instructions(witness)
 	if current()==26 and not tracing and not oath:return "Подойди к осколку Алтаря в храме Ясного города. Акилум покажет, как снять слепок или натянуть нить."
 	if current()==28 and field.playing(self):return field.ribbon.hint(self)
@@ -453,6 +463,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==35 and field.choice.has(34):
+		return ["С подъёмника сняли носилки. Отнеси серебро к раненым.","За пустой клетью ушёл весь резерв. Обоз разведчиков ждать не будет."][field.choice[34]]
+	if i==36 and witness.history.has(140):
+		var found:String="Фельдшер узнал рукавицу." if witness.history[140][2]==0 else "В обозе нашли рукавицу."
+		return found+(" Меняла указал на второй тайник." if traces.get(35)==1 else " Парной в ведомости нет.")
 	if i==29 and field.choice.has(28):return witness.Cordon.story(self)
 	if i==30 and witness.history.has(116):
 		return ["Гонец на свободе. В таверне Котов тебя ждёт проводник.","Список уже у судьи. Покажи капитану копию в замке."][answers[29]]
@@ -460,6 +475,8 @@ func echo(i:int)->String:
 		return ["На табличке виден оттиск ладони. Сверь его с пропуском.","Над песком дрожит нить. Под ней отпечатались чужие шаги."][witness.history[104][2]]
 	if i==26 and field.choice.has(25):return field.lilim.echo(self)
 	if i==28 and field.choice.has(27):return field.ribbon.echo(self)
+	if i==31 and field.choice.has(30):return field.Cats.ECHO[field.choice[30]]
+	if i==32 and field.choice.has(31):return field.dome.echo(self)
 	if i==25 and field.choice.has(24):return field.pack.echo(self)
 	if i==24 and field.choice.has(23):return field.chair.echo(self)
 	if i==269 and accounts.told.has(268):
@@ -613,6 +630,9 @@ func _locate():
 	if current()==23 and g.locals.active:field.chair.install(g.locals)
 	if current()==25 and g.locals.active:field.lilim.install(g.locals)
 	if current()==28 and g.locals.active:field.ribbon.install(g.locals)
+	if current()==30 and g.locals.active:field.cats.install(g.locals)
+	if current() in [33,34] and g.locals.active:field.drop.install(g.locals)
+	if current()==31 and g.locals.active:field.dome.install(g.locals)
 	if g.locals.active:plaza.decorate(g.locals)
 	if current()>=21 and g.locals.active:fittings.install(g.locals)
 	if current()>=17 and g.locals.active:witness.install(g.locals)
@@ -642,6 +662,8 @@ func signal_event(kind:String,region:int,extra:String):
 	if field.playing(self):
 		if current()==22 and kind=="room" and region==0 and extra=="market":field.older.weighed(self)
 		if current()==25 and kind=="boss" and region==0 and extra=="dungeon":field.lilim.install(g.locals)
+		if current()==34 and kind=="siege" and region==28 and extra=="attack":field.drop.victory(self)
+		if current()==33 and kind=="secret" and region==28:field.drop.install(g.locals)
 		if current()==17 and kind=="siege" and region==1 and extra=="attack":field.watch.victory(self)
 		if current()==18 and kind=="chest" and region==1 and extra=="chest":field.ruata.chest(self)
 		if current()==15 and kind=="gather" and region==4:field.clasp.harvest(self,extra)
@@ -669,6 +691,9 @@ func signal_event(kind:String,region:int,extra:String):
 		scout=2
 		state=trials.initial(encounter())
 	else:count+=1
+	if current()==35 and not tracing and not oath and ready() and witness.history.has(140):
+		_complete()
+		return
 	if current()==26 and not tracing and ready() and witness.history.has(104):
 		_complete()
 		return
@@ -811,8 +836,8 @@ func _chapter_command(action:String):
 	if action.begins_with("field_"):
 		field.act(self,action.trim_prefix("field_"))
 		return
-	if field.playing(self):
-		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22,24,25,27,28] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
+	if field.playing(self) and not (current() in [30,31,33,34] and action=="trace"):
+		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22,24,25,27,28,30,31,33,34] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
 		return
 	if action=="trace" and decision<0:
 		tracing=not tracing
@@ -887,6 +912,9 @@ func command(cmd:String)->bool:
 							if current()==22:field.older.install(g.locals)
 							if current()==25:field.lilim.install(g.locals)
 							if current()==28:field.ribbon.install(g.locals)
+							if current()==30:field.cats.install(g.locals)
+							if current() in [33,34]:field.drop.install(g.locals)
+							if current()==31:field.dome.install(g.locals)
 							plaza.decorate(g.locals)
 						if current()>=21 and g.locals.active:fittings.install(g.locals)
 						g.save_game()

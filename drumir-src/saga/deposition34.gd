@@ -135,6 +135,8 @@ func testimony(l,key:String)->String:
 
 func line(s)->String:
 	var i:int=s.current()
+	if i==32 and s.decision>=0:
+		return ["Сестра осталась, хотя ты стёр её долг. Сама, понимаешь? А если я прикажу, как узнаю, пришла ли она ради меня?","Портос не оставил имени. Если сломаешь знак, маг пойдёт один. Что мне сказать детям, когда они спросят, куда он ушёл?"][s.decision]
 	if evidence.has(i):return TEXT[i][1]+"\n«"+TEXT[i][2]+"»"
 	return TEXT[i][1]
 

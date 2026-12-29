@@ -128,7 +128,7 @@ func limit(i:int)->int:
 func write(cfg):cfg.set_value("saga","rubbing34",stages.duplicate())
 
 func live(s)->bool:
-	if s.current()==27 and s.field.playing(s):return false
+	if s.current() in [27,31] and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 
 func here(s)->bool:
@@ -152,6 +152,7 @@ func decorate(l):
 	var pending:bool=live(s) and i==s.current()
 	var side:int=-1 if pending else s.traces.get(i,s.answers[i] if i>=0 and i<s.answers.size() else -1)
 	if i==27 and s.field.choice.has(27):side=s.field.choice[27]
+	if i==31 and s.field.choice.has(31):side=s.field.choice[31]
 	var channel:int=s.answers[269] if i==269 and s.answers.size()==270 else -1
 	var stamp:=Vector3i(i,int(pending),side+4*(channel+1))
 	if site.has("stamp34") and stamp==site.stamp34:return
@@ -171,6 +172,9 @@ func decorate(l):
 	elif i==27 and s.field.choice.has(27):
 		site.title=s.field.Draw27.TITLES[side]
 		site.say=s.field.Draw27.LORE[side]
+	elif i==31 and s.field.choice.has(31):
+		site.title=s.field.dome.TITLES[side]
+		site.say=s.field.dome.LORE[side]
 	elif i==20 and side>=0:
 		site.title="Час прогулки" if side==0 else "Запись в карауле"
 		site.say="Во двор вернулись скамьи. Мальчик с десятой зарубки сидит рядом с матерью." if side==0 else "Часы теперь сверяют двое. В книге смен стоят подписи узника и часового."
@@ -299,7 +303,10 @@ func draw(h,s,p:Vector2):
 			for j in options.size():
 				var spacing:=596./options.size()
 				button(h,m,str(j),options[j],(j-(options.size()-1)*.5)*spacing,276,spacing-9)
-			button(h,m,"reset","Сначала",0,354,317.)
+			if i==31:
+				button(h,m,"reset","Сначала",-150,354,268.)
+				h.button("saga_field_begin",s.field.OFFER[i],m+Vector2(150,354),274,true,67)
+			else:button(h,m,"reset","Сначала",0,354,317.)
 		PRINT,MIRROR:
 			for j in 8:
 				var angle:=TAU*j/8.

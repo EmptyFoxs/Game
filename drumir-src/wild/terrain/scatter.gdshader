@@ -24,10 +24,30 @@ varying float cutout;
 varying float above_ground;
 void vertex(){
     vec3 anchor = MODEL_MATRIX[3].xyz;
+    float shade = sin(dot(anchor.xz,vec2(23.161,4.117)));
+    // Per-colony variation, fixed to world coordinates through every LOD.
+    // UV2.x 8..11 marks a complete jointed piece, never individual faces.
+    bool colony=craft24>0 && UV2.x>7.5 && UV2.x<11.5;
+    bool rigid=colony && UV2.y>.5;
+    float patina=1.;
+    if(colony){
+        float seed=fract(shade*2.643+UV2.x*.618034+anchor.z*.082);
+        float spread=smoothstep(.11,.82,seed);
+        if(UV2.y>1.5){
+            // Broken remains protrude in occasional drifts. Let the
+            // surrounding rubble and lichen stay above the ash elsewhere.
+            float scour=sin(dot(anchor.xz,vec2(.59,.93))+.42*shade);
+            spread*=smoothstep(-.28,.78,scour+.24*seed);
+        }
+        float rise=mix(rigid?.021:.56,1.,spread);
+        VERTEX.xz*=mix(rigid?.41:.79,1.,spread);
+        VERTEX.y=min(VERTEX.y,.0)+max(VERTEX.y,.0)*rise;
+        patina=mix(rigid?.47:.8,1.09,spread);
+    }
     vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     above_ground = p.y-anchor.y;
     float breeze = sin(dot(p.xz,vec2(.62,.96))+TIME*1.78);
-    if((UV.x>9.5 && UV.x<12.5) || (UV.x>2.5 && UV.x<4.5)){
+    if(!rigid && ((UV.x>9.5 && UV.x<12.5) || (UV.x>2.5 && UV.x<4.5))){
         // World space gusts travel through beds of differently rotated stems.
         float gust=sin(dot(anchor.xz,vec2(.43,.23))-TIME*1.41);
         float flutter=sin(dot(p.xz,vec2(2.2,-1.47))+TIME*3.47);
@@ -50,7 +70,7 @@ void vertex(){
             float flex=reach*(.15+.09*wet28)*(.45+sway);
             vec2 offset=vec2(1.,.33)*flex;
             VERTEX.xz+=vec2(dot(MODEL_MATRIX[0].xz,offset),dot(MODEL_MATRIX[2].xz,offset));
-        } else if((UV.x>9.5 && UV.x<12.5) || (UV.x>3.5 && UV.x<4.5)) {
+        } else if(!rigid && ((UV.x>9.5 && UV.x<12.5) || (UV.x>3.5 && UV.x<4.5))) {
             // Compress around both feet and let the stems recover behind a
             // moving walker. The tail is smoothed in world space, even at 30 Hz.
             vec2 dir=walker28.zw-walker28.xy;
@@ -64,8 +84,7 @@ void vertex(){
             VERTEX.y-=max(.0,VERTEX.y)*force*.79;
         }
     }
-    float shade = sin(dot(anchor.xz,vec2(23.161,4.117)));
-    tint = (OUTPUT_IS_SRGB?COLOR.rgb*.87:COLOR.rgb*COLOR.rgb) * vec3(1.+shade*.11,1.+shade*.066,1.-shade*.07);
+    tint = patina*(OUTPUT_IS_SRGB?COLOR.rgb*.87:COLOR.rgb*COLOR.rgb) * vec3(1.+shade*.11,1.+shade*.066,1.-shade*.07);
     world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     axis = normalize(mat3(MODEL_MATRIX)*NORMAL);
     // Project the camera's focus to the actor's chest. Only foreground

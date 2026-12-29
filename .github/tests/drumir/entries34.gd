@@ -141,6 +141,12 @@ func _town(index:int):
 	var start_steps:=local_steps
 	var start_walk:=length_m
 	print("ENTRIES34 leg #",index," from ",origin," to ",stop," ",key)
+	# Saltmarsh. Take the boardwalk between the two posts, then
+	# approach along the wall. A diagonal across the two large rocks
+	# makes the local steering reverse near the western shoulder.
+	if id==9:
+		await _leg(w.center(9)+Vector2(0.,15.),.88)
+		await _leg(w.center(9)+Vector2(0.,4.),.78)
 	# Take the open southern road around the mining camp before turning
 	# north-east to Copper Bay. The north side is a cul-de-sac.
 	if id==22:

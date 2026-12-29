@@ -321,7 +321,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		for k in ["chest","secret","boss"]:
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current()==25 and g.saga.field.step>0:continue
-			if k=="secret" and g.saga.current()==14 and g.saga.field.playing(g.saga):continue
+			if k=="secret" and g.saga.current() in [14,33] and g.saga.field.playing(g.saga):continue
 			if k=="chest" and g.saga.current()==18 and g.saga.field.step>0:continue
 			if k=="chest" and g.saga.current()==12 and g.saga.field.playing(g.saga) and g.saga.field.taali.string_taken:continue
 			if not vault and not annex and at!="draft" and g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
@@ -366,6 +366,10 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	if i==0:g.saga.field.older.install(self)
 	if i==0 and place in ["dungeon","temple"]:g.saga.field.lilim.install(self)
 	if i==31:g.saga.field.ribbon.install(self)
+	if i==28:
+		g.saga.field.cats.install(self)
+		g.saga.field.dome.install(self)
+		g.saga.field.drop.install(self)
 	g.saga.fittings.install(self)
 	if place in ROOMS or place in ["dungeon","belfry"]:
 		indoor_view.prepare(root,Vector2.ZERO if place in ["dungeon","belfry"] else sites[place].pos)
@@ -443,7 +447,7 @@ func refresh_speaker():
 	post.node=g.castbook.spawn(root,visitor,post.pos)
 
 func siege_briefing()->bool:
-	return active and kind=="city" and guide=="companion" and near("companion") and g.saga.targets("siege",region) and visitor==g.saga.speaker() and not g.saga.field.watch.captured
+	return active and kind=="city" and guide=="companion" and near("companion") and g.saga.targets("siege",region) and visitor==g.saga.speaker() and not g.saga.field.watch.captured and not g.saga.field.drop.captured
 
 func _leave():
 	if kind=="belfry":return
@@ -555,7 +559,7 @@ func _approach(key:String):
 	if key=="relic" and not done("secret"):
 		g.note("Сначала найди рычаг")
 		return
-	if kind=="dungeon" and key.begins_with("lilim34_") and near(key):
+	if kind=="dungeon" and (key.begins_with("lilim34_") or key.begins_with("drop34_")) and near(key):
 		use(key)
 		return
 	if kind=="dungeon" and key in ["chest","chest2","secret","relic","roar34_echo","cup34_cell","cup34_hook","ruata34_bottom","ruata34_door"] and near(key):
@@ -743,6 +747,9 @@ func use(key:String):
 		g.saga.witness.use(self)
 		return
 	if region==31 and g.saga.field.ribbon.use(self,key):return
+	if region==28 and g.saga.field.cats.use(self,key):return
+	if region==28 and g.saga.field.drop.use(self,key):return
+	if region==28 and g.saga.field.dome.use(self,key):return
 	if key.begins_with("lilim34_"):
 		g.saga.field.lilim.use(self,key)
 		return
@@ -877,6 +884,9 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if g.saga.current() in [33,34] and g.saga.field.playing(g.saga):return g.saga.field.drop.route(self)
+	if g.saga.current()==30 and g.saga.field.playing(g.saga):return g.saga.field.cats.route(self)
+	if g.saga.current()==31 and g.saga.field.playing(g.saga):return g.saga.field.dome.route(self)
 	if g.saga.current()==28 and g.saga.field.playing(g.saga):return g.saga.field.ribbon.route(self)
 	if g.saga.current()==25 and g.saga.field.playing(g.saga):return g.saga.field.lilim.route(self)
 	if g.saga.current()==23 and g.saga.field.playing(g.saga):return g.saga.field.chair.route(self)

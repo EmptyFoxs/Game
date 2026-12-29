@@ -2,6 +2,7 @@ extends RefCounted
 
 # Entering a venue and handling its evidence are different game events.
 # Each book keeps a distinct workspace for the lead, promise and reconnaissance.
+const Night=preload("res://saga/night34.gd")
 const Circle=preload("res://saga/circle34.gd")
 const Cordon=preload("res://saga/cordon34.gd")
 const SITE="witness34"
@@ -35,6 +36,7 @@ func key(s)->int:
 	return 4*s.current()+(1 if s.tracing else (2 if s.oath else (3 if s.scout else 0)))
 
 func venue(s)->String:
+	if s.current()==30 and s.field.playing(s):return ""
 	if s.current()==22 and s.field.playing(s) and s.field.older.phase>=s.field.Older.DECIDE:return ""
 	if not s.active or s.current()<17 or s.finished() or s.receipt or s.ready():return ""
 	match s.goal()[0]:
@@ -96,7 +98,8 @@ func install(l):
 	var at:=spot(l)
 	var prop:=MeshInstance3D.new()
 	prop.name="Evidence34"
-	if id==Cordon.CASE:prop.mesh=Cordon.Post.new().build(l.kind,result)
+	if id in Night.TITLE:prop.mesh=Night.Exhibit.new().build(id,result)
+	elif id==Cordon.CASE:prop.mesh=Cordon.Post.new().build(l.kind,result)
 	else:prop.mesh=Circle.Altar.new().build(result) if id==Circle.CASE else Bench.new().build(l.kind,result,id)
 	prop.material_override=l.hollows._material if l.kind=="dungeon" else l.streets._material._material
 	prop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -104,6 +107,7 @@ func install(l):
 	l.root.add_child(prop)
 	var title:String=LABEL[l.kind] if doing else ("Укрытие свидетеля" if result==0 else "Выписка дозора")
 	if id==Cordon.CASE:title=Cordon.PLACES[l.kind] if doing else Cordon.NAMES[result]
+	if id in Night.TITLE:title=Night.TITLE[id] if doing else Night.AFTER[id][result]
 	if id==Circle.CASE:title=Circle.NAME if doing else Circle.NAME_END[result]
 	l.sites[SITE]={"key":SITE,"title":title,"node":prop,"pos":at,"case_id":id,"result":result}
 
@@ -114,7 +118,8 @@ func use(l):
 	if d.result>=0:
 		var n:=floori(d.case_id/4.)
 		var text:String=s.BOOK.CHAPTERS[n][0]
-		if d.case_id==Cordon.CASE:text=Cordon.LINE[d.result]
+		if d.case_id in Night.TITLE:text=Night.RETURN[d.case_id][d.result]
+		elif d.case_id==Cordon.CASE:text=Cordon.LINE[d.result]
 		elif n==26 and d.case_id==Circle.CASE:text=Circle.RESULT[d.result]
 		elif n==19 and l.kind=="inn":
 			text="Стол заслонили ширмой. Слуга теперь ночует дома." if d.result==0 else "На двери список караульных. Тех двоих больше не впускают."
@@ -134,7 +139,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE]:history[id][2]=s.decision
+		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES]:history[id][2]=s.decision
 	notice=""
 
 func phase(s)->int:
@@ -150,6 +155,9 @@ func seed_for(s)->int:return s.current()+s.goal()[1]*7+int(s.tracing)*5
 
 func act(s,cmd:String):
 	if not here(s):return
+	if Night.applies(s):
+		Night.act(self,s,cmd)
+		return
 	if Cordon.live(s):
 		Cordon.act(self,s,cmd)
 		return
@@ -246,6 +254,9 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 	h.button("saga_sign_"+key_name,label,m+Vector2(x,y),w,active,66)
 
 func draw(h,s,p:Vector2):
+	if Night.applies(s):
+		Night.draw(self,h,s,p)
+		return
 	if Cordon.live(s):
 		Cordon.draw(self,h,s,p)
 		return

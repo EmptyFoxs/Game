@@ -14,7 +14,8 @@ const FORMS:=[
 	["green","fern","shard"],["shard","dry","shard"],["shard","dry","shard"]]
 const RATES:=[.87,.54,.41,.46,.92,.87,.78,.32,.94,.66,.31,.35]
 var meshes:={}
-var maker:=Sprig.new()
+const Scree=preload("res://bank34/scree34.gd")
+var maker:=Scree.new()
 const CACHE_SIZE:=12
 var recent:={}
 var cover:=preload("res://bank34/cover34.gd").new()
@@ -38,8 +39,9 @@ func detail(batch:MultiMeshInstance3D,q:int):
 	batch.material_override.set_shader_parameter("ultra_foliage",q>0)
 	if not batch.visible:return
 	var kind:=Sprig.motif(int(batch.get_meta("area34",-1)),String(batch.name).trim_prefix("Road34_"))
-	var key:=kind+str(q)
-	if not meshes.has(key):meshes[key]=maker.make(kind,q)
+	var local:=Scree.local_name(int(batch.get_meta("area34",-1)),kind)
+	var key:=local+str(q)
+	if not meshes.has(key):meshes[key]=maker.make(kind,q) if kind==local else maker.create(local,q)
 	batch.multimesh.mesh=meshes[key]
 	batch.multimesh.visible_instance_count=ceili(batch.multimesh.instance_count*[0.,.34,.73,1.][q])
 	batch.visibility_range_end=[0.,37.,48.,57.][q]

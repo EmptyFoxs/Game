@@ -8,6 +8,11 @@ const PAPER=Color("141717")
 const JADE=Color("76c8b3")
 const GOLDEN=Color("ebcc8e")
 
+# 40..290 is the Books button. Links starts at 784.5. A centred
+# heading on the original 1280 canvas ran beneath Links on small screens.
+const HEADING_X=537
+const HEADING_WIDTH=460
+
 func _accent(b:int)->Color:
 	return Color(BOOK.COLORS[b])
 
@@ -49,8 +54,8 @@ func _shelf(h,saga,p:Vector2):
 	var id:int=saga.book(saga.current())
 	var current:=id==b
 	var done:int=saga.completed(b)
-	h.words("К Н И Ж Н А Я   К А М П А Н И Я",p+Vector2(640,28),16,h.GOLD)
-	h.words("Играть, чтобы жить",p+Vector2(640,73),52,h.IVORY,h.TITLE)
+	_fit(h,"К Н И Ж Н А Я   К А М П А Н И Я",p.x+HEADING_X,p.y+28,HEADING_WIDTH,h.GOLD,h.BODY,16)
+	_fit(h,"Играть, чтобы жить",p.x+HEADING_X,p.y+73,HEADING_WIDTH,h.IVORY,h.TITLE,46)
 	if not current:h.button("saga_shelf","К текущей книге",p+Vector2(165,60),250)
 	elif saga.active:h.button("saga_pause","Отложить",p+Vector2(165,60),250)
 	_cover(h,saga,b,p+Vector2(38,122))
@@ -181,14 +186,20 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	if i==35 and saga.witness.history.has(140):
+		var dest:int=saga.witness.history[140][2]
+		head=saga.witness.Night.AFTER[140][dest]
+		body=saga.witness.Night.RETURN[140][dest]
 	if i==26 and saga.witness.history.has(104):
 		var way:int=saga.witness.history[104][2]
 		head=saga.witness.Circle.NAME_END[way]
 		body=saga.witness.Circle.RESULT[way]
 	if saga.field.choice.has(i):
 		var result:=saga.field.result(i) as Array
-		head=result[0]
-		body=result[1]
+		if i in [30,33,34]:body=result[1]+" "+body
+		else:
+			head=result[0]
+			body=result[1]
 	if saga.deeds.has(i):
 		var decision:Array=saga.DEEDS[i]
 		var side:int=saga.deeds[i]
@@ -308,6 +319,10 @@ func _encounter(h,saga,p:Vector2):
 		for n in 2:
 			var at:=p+Vector2(329,137+166*n)
 			var line:="Забота   ·   2 льна" if n==0 else "Дозор   ·   1 кристалл"
+			if saga.current()==32:
+				line=["Пойдут те, кто вызовется сам","Знак сломан. Придёт один маг"][n]
+				if saga.decision==0 and n==0:line="Младшая вольна. Решение за ней."
+				if saga.decision==1 and n==1:line="Вызов уйдёт без имени проводника."
 			if saga.current()==saga.BOND:line+="   ·   "+("Помощь при сборе" if n==0 else "Помощь в бою")
 			h.words(line,at,21,JADE if n==0 else GOLDEN)
 			_tile(h,saga,n,e[1+2*n],at+Vector2(0,59),455,73)
@@ -342,8 +357,8 @@ func _chapter(h,saga,p:Vector2):
 	var b:int=saga.book(i)
 	h.button("saga_shelf" if not history else "saga_back","Мои книги",p+Vector2(165,60),250)
 	var head:="%s. %s    ·    Глава %d из %d"%[BOOK.ROMAN[b],BOOK.TITLES[b],i%BOOK.STEPS+1,BOOK.STEPS]
-	_fit(h,head,p.x+640,p.y+29,660,_accent(b),h.BODY,20)
-	_fit(h,BOOK.CHAPTERS[i][0],p.x+640,p.y+78,665,h.IVORY,h.TITLE,44)
+	_fit(h,head,p.x+HEADING_X,p.y+29,HEADING_WIDTH,_accent(b),h.BODY,20)
+	_fit(h,BOOK.CHAPTERS[i][0],p.x+HEADING_X,p.y+78,HEADING_WIDTH,h.IVORY,h.TITLE,44)
 	_left(h,saga,i,p+Vector2(38,122))
 	var right:=p+Vector2(584,122)
 	_plate(h,Rect2(right,Vector2(658,468)),_accent(b))
@@ -357,7 +372,7 @@ func _chapter(h,saga,p:Vector2):
 	else:_encounter(h,saga,right)
 	_footer(h,saga,p)
 	if history:h.words("Записи разведчика",p+Vector2(1045,654),24,h.GOLD)
-	elif saga.field.playing(saga):_fit(h,"Полевой путь · "+saga.where(),p.x+1019,p.y+654,422,JADE,h.BODY,20)
+	elif saga.field.playing(saga) and (i not in [30,31,33,34] or saga.decision>=0):_fit(h,"Полевой путь · "+saga.where(),p.x+1019,p.y+654,422,JADE,h.BODY,20)
 	elif not saga.receipt and saga.decision<0:
 		var caption:String="К основной главе" if saga.tracing else "По следу  ·  "+saga.lead(i)[1]
 		h.button("saga_trace",caption,p+Vector2(1019,654),421,not saga.tracing,67)
@@ -372,7 +387,7 @@ func _chapter(h,saga,p:Vector2):
 func _ending(h,saga,p:Vector2):
 	var check:bool=saga.view=="confirm"
 	h.button("saga_shelf","Мои книги",p+Vector2(165,60),250)
-	h.words("Эпилог",p+Vector2(640,60),51,h.IVORY,h.TITLE)
+	h.words("Эпилог",p+Vector2(HEADING_X,60),51,h.IVORY,h.TITLE)
 	_plate(h,Rect2(p+Vector2(130,124),Vector2(1020,455)),_accent(8))
 	for n in 9:
 		h.medallion(p+Vector2(288+88*n,192),28,ICON[n],_accent(n))

@@ -32,6 +32,7 @@ float path34(vec2 pos) {
 uniform bool geological;
 uniform vec2 wash_center;
 uniform int craft24=0;
+uniform bool drift34=true;
 uniform float road_cover = 1.;
 uniform float rainfall = 0.;
 varying float beach;
@@ -83,8 +84,10 @@ void fragment(){
     float settlement = town ? 1.-smoothstep(15.,22.8,radius+wear*3.) : 0.;
     float road = 0.;
     float tread34 = 0.;
+    float field34 = 1.;
     if(craft24>0 && (town || links34!=0)) {
         float d=path34(local);
+        field34=smoothstep(1.54,2.56,d);
         float fray=.78*wear+.23*(grit-.5);
         float lane=1.-smoothstep(.83,1.49,d+fray);
         float verge=smoothstep(.99,1.52,d+fray)*(1.-smoothstep(1.6,3.44,d+fray));
@@ -358,6 +361,55 @@ void fragment(){
         glow = mix(glow,vec3(.011,.102,.136),wash) + vec3(.32,.54,.51)*surf;
         rough = mix(rough,.31,wash);
         n = mix(n, n*.28, wash);
+    }
+    // Break the open flats into wind-combed drifts. Reuse material and
+    // noise samples already present above. Leave wheel ruts, water and
+    // streamed boundaries alone, even when two provinces share a cell edge.
+    if(drift34 && craft24>0 && field34>0.){
+        float inland34=1.-smoothstep(19.7,23.86,max(abs(local.x),abs(local.y)));
+        float strength34=field34*inland34*(1.-wet)*(1.-.87*darkwood);
+        float veins34=mid*.42+broad*.37+grit*.21+.15*n.y;
+        float pool34=smoothstep(.317,.643,veins34);
+        float fleck34=smoothstep(.56,.79,grit+.21*n.x);
+        float chalk34=1.-smoothstep(.012,.071,abs(veins34-.512));
+        if(province34==19 || province34==2 || province34==27){
+            // Exposed bone, charcoal and iron. Pale crumbs collect in
+            // the cracks between long, wind-scoured bands of cinders.
+            vec3 oxides34=province34==19?vec3(.79,.64,.61):
+                (province34==2?vec3(.94,.84,.62):vec3(.64,.68,.72));
+            vec3 wash34=mix(soil*oxides34,slate*vec3(.47,.51,.59),pool34);
+            wash34*=.67+.33*mid+.21*grit;
+            float ridge34=abs(fract(dot(p,vec2(.22,-.714))+.49*mid+.28*grit)-.5);
+            float seam34=1.-smoothstep(.017,.081,ridge34);
+            vec3 grit34=vec3(.178,.152,.107)*(fleck34*chalk34);
+            wash34=wash34*(1.-.28*seam34)+grit34;
+            bed=mix(bed,wash34,(.34+.44*pool34)*strength34);
+            n+=vec2(-.036,.118)*seam34*strength34;
+        } else if(province34==26 || province34==30){
+            // A cooler shelf of basalt reaches the cape. Rust coloured
+            // clinker around the Citadel leaves more of the hot vein open.
+            vec3 crust34=province34==26?vec3(.63,.73,.81):vec3(.91,.58,.47);
+            float island34=smoothstep(.307,.683,mid+.25*wear+.076*grit)*strength34;
+            bed=mix(bed,slate*crust34*(.61+.64*grit),island34*.72);
+            glow*=1.-island34*(province34==26?.71:.49);
+            n+=vec2(fleck34,-chalk34)*.12*island34;
+        } else if(province34==0 || province34==4 || province34==14 || province34==31 || province34==33){
+            vec3 leaf34=province34==31?vec3(1.01,.83,.51):
+                (province34==4 || province34==33?vec3(.57,.94,.61):vec3(.74,.87,.52));
+            vec3 mat34=mix(leaves*vec3(.93,.78,.51),grass*leaf34,.19+.77*pool34);
+            mat34*=.82+.47*mid-.16*chalk34+.14*fleck34;
+            bed=mix(bed,mat34,(.21+.53*pool34)*strength34);
+        } else if(province34==11 || province34==25){
+            vec3 blue34=province34==11?vec3(.47,.62,.78):vec3(.34,.59,.75);
+            float ice34=(.37*chalk34+.17*pool34)*strength34*snow;
+            bed=mix(bed,blue34*(.78+.33*grit),ice34);
+            n+=vec2(-.1,.056)*ice34;
+        } else if(province34==3 || province34==12 || province34==13 || province34==16 || province34==23 || province34==35){
+            vec3 flint34=province34==12 || province34==3?vec3(1.06,.73,.43):
+                (province34==16?vec3(.72,.53,.88):vec3(.79,.88,.92));
+            vec3 alluvium34=slate*flint34*(.66+.61*mid+.19*fleck34);
+            bed=mix(bed,alluvium34,(.42*pool34+.28*chalk34)*strength34);
+        }
     }
     // A wet road remains darker after the shower passes. Reuse the grain
     // taps so pooled rain adds no additional texture lookups.
