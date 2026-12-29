@@ -157,7 +157,7 @@ func _objective(h,saga,p:Vector2):
 	_fit(h,saga.next_step(),p.x+329,p.y+329,590,GOLDEN,h.BODY,20)
 	if saga.assisted():
 		h.words(saga.assistance(),p+Vector2(329,355),19,JADE)
-	if saga.field.PLACES.has(saga.current()) and not saga.tracing and (not saga.oath or saga.current() in [5,14]) and saga.scout==0:
+	if saga.current()!=36 and saga.field.PLACES.has(saga.current()) and not saga.tracing and (not saga.oath or saga.current() in [5,14]) and saga.scout==0:
 		h.button("saga_go",saga.route_label(),p+Vector2(165,414),277,false,69)
 		h.button("saga_field_begin",saga.field.OFFER[saga.current()],p+Vector2(482,414),310,true,69)
 	else:h.button("saga_go",saga.route_label(),p+Vector2(329,414),476,true,69)
@@ -196,7 +196,7 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 		body=saga.witness.Circle.RESULT[way]
 	if saga.field.choice.has(i):
 		var result:=saga.field.result(i) as Array
-		if i in [30,33,34]:body=result[1]+" "+body
+		if i in [30,33,34,36,38,39,40,41]:body=result[1]+" "+body
 		else:
 			head=result[0]
 			body=result[1]
@@ -326,10 +326,11 @@ func _encounter(h,saga,p:Vector2):
 			if saga.current()==saga.BOND:line+="   ·   "+("Помощь при сборе" if n==0 else "Помощь в бою")
 			h.words(line,at,21,JADE if n==0 else GOLDEN)
 			_tile(h,saga,n,e[1+2*n],at+Vector2(0,59),455,73)
+		if saga.field.wardrobe.offer(saga):h.button("saga_field_begin",saga.field.OFFER[36],p+Vector2(329,439),448,true,62)
 		return
 	if kind=="read":
 		h.medallion(p+Vector2(329,196),72,ICON[saga.book(saga.current())])
-		h.button("saga_pick0",e[1],p+Vector2(329,351),508,true,70)
+		h.button("saga_pick0","Передать Вжик" if saga.current()==43 and saga.field.choice.has(43) else e[1],p+Vector2(329,351),508,true,70)
 		return
 	var allowed:={"mind":115,"lights":68,"runes":110,"bridge":93}
 	_paragraph(h,e[1],p+Vector2(30,65),598,allowed[kind])
@@ -372,7 +373,7 @@ func _chapter(h,saga,p:Vector2):
 	else:_encounter(h,saga,right)
 	_footer(h,saga,p)
 	if history:h.words("Записи разведчика",p+Vector2(1045,654),24,h.GOLD)
-	elif saga.field.playing(saga) and (i not in [30,31,33,34] or saga.decision>=0):_fit(h,"Полевой путь · "+saga.where(),p.x+1019,p.y+654,422,JADE,h.BODY,20)
+	elif saga.field.playing(saga) and (i not in [30,31,33,34,36,37,38,39,40,41,42,43,44,45] or saga.decision>=0):_fit(h,"Полевой путь · "+saga.where(),p.x+1019,p.y+654,422,JADE,h.BODY,20)
 	elif not saga.receipt and saga.decision<0:
 		var caption:String="К основной главе" if saga.tracing else "По следу  ·  "+saga.lead(i)[1]
 		h.button("saga_trace",caption,p+Vector2(1019,654),421,not saga.tracing,67)

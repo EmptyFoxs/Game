@@ -3,6 +3,7 @@ extends "cordon34.gd"
 # Only 000–028 are prepared. The runner / sealed register is earned in 029.
 # 030 reverses the final oath relative to the two wall solutions on purpose.
 const CATS=preload("res://saga/cats34.gd")
+var grille30:=OS.get_environment("CATS34_GRILLE")=="1"
 var pictures30:=0
 var gate30:=[]
 var seats30:=[]
@@ -147,6 +148,36 @@ func bargain30():
 	await photo30("stamp",1)
 	await hit("pay")
 
+func side_trip30(side:int):
+	# Leave the moving prisoner only once he's clear of both patrols.
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	await road(w.center(28)+l.DEPTH,"cells","depth28")
+	if not ok(l.active and l.region==28 and l.saga_site()=="secret","real grate below Cats"):return
+	await crossing_inside("secret")
+	if not failed.is_empty():return
+	await inside_walk("fit34_work")
+	await press("saga_fit_stop")
+	if not ok(not g.saga.ready() and g.saga.fittings.notice!="","loose spring rejected"):return
+	var teeth:int=g.saga.fittings.aim(g.saga)
+	for n in (teeth+1)/2:await press("saga_fit_draw")
+	if teeth%2:await press("saga_fit_slip")
+	await photo30("grate",side)
+	await press("saga_fit_stop")
+	if not ok(g.saga.tracing and g.saga.ready() and l.done("secret"),"side trail grate"):return
+	await press("saga_close")
+	await reload_local()
+	if not ok(l.done("secret") and g.saga.ready(),"grate stayed up"):return
+	await menu_action("guide_saga")
+	await press("saga_care" if not side else "saga_watch")
+	await press("saga_close")
+	await crossing_inside("exit")
+	if not failed.is_empty():return
+	await load30()
+	await photo30("return",side)
+	ok(g.saga.decision==side and work30().through and g.saga.paid==30,"wall before oath")
+
 func route30(side:int):
 	await first30(side)
 	if not failed.is_empty():return
@@ -155,6 +186,8 @@ func route30(side:int):
 	if not failed.is_empty():return
 	if not ok(work30().through and l.saga_site()=="door" and g.saga.paid==30,"stairs unlocked"):return
 	await load30()
+	if not failed.is_empty():return
+	if grille30:await side_trip30(side)
 	if not failed.is_empty():return
 	await road(w.center(28)+l.DOOR,"north","door28")
 	if not failed.is_empty():return
@@ -173,7 +206,7 @@ func route30(side:int):
 	var silver:int=g.town.data.silver
 	var here:Vector2=l._pos()
 	await hit("mira" if side else "vets")
-	if not ok(g.saga.receipt and g.saga.paid==31 and g.saga.answers[30]==1-side and g.saga.bond()==1-side and g.saga.field.choice[30]==side and g.saga.traces[29]==1-side and not g.saga.traces.has(30),"independent choice, bond and trail"):return
+	if not ok(g.saga.receipt and g.saga.paid==31 and g.saga.answers[30]==1-side and g.saga.bond()==1-side and g.saga.field.choice[30]==side and g.saga.traces[29]==1-side and (g.saga.traces.get(30)==side if grille30 else not g.saga.traces.has(30)),"independent choice, bond and trail"):return
 	if not ok(g.town.data.silver==silver+g.saga.silver(30) and l._pos()==here,"payment in place"):return
 	await photo30("receipt",side)
 	await press("saga_next")
@@ -195,7 +228,7 @@ func go():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save))
 		if not failed.is_empty():break
 	if failed.is_empty():
-		ok(gate30[0]!=gate30[1] and seats30[0]!=seats30[1] and exposure30>0 and restored==5 and pictures30==18 and length_m>300.,"two approaches")
-		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==18,"eighteen frames")
+		ok(gate30[0]!=gate30[1] and seats30[0]!=seats30[1] and exposure30>0 and restored==(7 if grille30 else 5) and pictures30==(22 if grille30 else 18) and length_m>300.,"two approaches")
+		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==pictures30,"all frames")
 	print("CATS34 ",count," checks ",restored," restarts ",indoor_loads," indoors ",length_m," m ",taps," taps ",exposure30," detection frames ",snapshots," shots ",failed.slice(0,4))
 	quit(int(not failed.is_empty()))

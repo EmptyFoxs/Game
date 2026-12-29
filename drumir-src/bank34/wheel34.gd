@@ -16,6 +16,7 @@ const RESULT=["","Мост цел. У заставы нашли лоскут с 
 const JOB=["Упереть щит","Сковать водой","Затянуть петлю"]
 enum {WAIT,INTRO,PLAN,RESCUE,DONE}
 enum {NONE,BREAD,PEOPLE,BOTH,LOST}
+var order=preload("res://bank34/millorder34.gd").new()
 var stage:=WAIT
 var outcome:=NONE
 var paid:=false
@@ -43,6 +44,7 @@ func checkpoint(g):
 	if pos.is_finite() and LIMITS.grow(.001).has_point(pos):station=pos
 
 func fresh():
+	order.decision=order.OPEN
 	unload()
 	station=START
 	stage=WAIT
@@ -74,6 +76,7 @@ func read_save(cfg:ConfigFile):
 		fresh()
 		return
 	paid=stage==DONE
+	order.read_save(cfg,self)
 	if prep<0 or prep>2:prep=0
 	if helper<0 or helper>4:helper=-1
 	if prep==2 and helper==-1:prep=0
@@ -84,6 +87,7 @@ func read_save(cfg:ConfigFile):
 
 func write(cfg:ConfigFile):
 	if stage==WAIT:return
+	order.write(cfg)
 	if underway():
 		# Millimetres keep this section numeric for older DR34 readers.
 		cfg.set_value("story",EVENT+"x",roundi(station.x*1000.))
@@ -122,15 +126,17 @@ func guard(g)->bool:
 
 func price(g,id:int,item:int)->int:
 	if id!=0:return 0
-	if outcome==BOTH and item==1:return 6 if guard(g) else 4
-	if outcome==PEOPLE and item==0:return 3
-	return 0
+	var extra:int=order.premium(outcome,item)
+	if outcome==BOTH and item==1:return extra+(6 if guard(g) else 4)
+	if outcome==PEOPLE and item==0:return extra+3
+	return extra
 
 func lodging(id:int)->int:
 	if id!=0:return 0
-	return [0,-1,1,-1,2][outcome]
+	return [0,-1,1,-1,2][outcome]-int(order.decision==order.SHELTER)
 
 func testimony(g)->String:
+	if order.decision!=order.OPEN:return order.memory(outcome)
 	match outcome:
 		BREAD:return "Возчики отдали хлеб заставе. Дозор укрыл семью до темноты." if guard(g) else "У заставы нашли детский шарф. Пахнет мукой. За платой явились все возчики, а за шарфом никто."
 		PEOPLE:return "Лодочник берёт за переправу доску. Артель платит на три серебра больше за слиток. К ночи положат ещё одну балку."

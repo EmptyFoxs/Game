@@ -86,12 +86,15 @@ func make(l)->Dictionary:
 					["Продают   × %d     ·     Покупают   × %d"%[market._left(l.city,i,true),market._left(l.city,i,false)],
 					"Новая партия через   "+_clock(market.CYCLE-fmod(l.w.travel_time,market.CYCLE))+" пути"],
 					[["buy","Купить за %d"%bid],["sell","Продать за %d"%ask]])
+			if g.wheel34.order.available(l):g.wheel34.order.offer(l,v)
 		"exports":
 			for n in 3:
-				var extra:int=l.shop.Shops.premium(l.city,n)
+				var extra:int=l.shop.Shops.premium(l.city,n)+g.wheel34.price(g,l.city,n)
 				_row(v,Lore.GOODS[n],"В сумке   × %d"%l.goods[n]+("   ·   Заказ +%d"%extra if extra else ""),WORK_ICON[n])
 			var copy:String="Предложи скупщику готовую работу из мастерской. Городская репутация и звание в Союзе купцов повышают цену."
 			if l.shop.Shops.premium(l.city,i)>0:copy="«"+l.shop.Shops.WORK[l.city][2]+"»"
+			var mill:int=g.wheel34.price(g,l.city,i)
+			if mill>0:copy="Заказ с переправы   ·   +%d серебра. "%mill+copy
 			_body(v,Lore.GOODS[i],copy,
 				["Ставка   %d    ·    Поправка   %+d"%[Lore.PRICES[i],l.price(i)-Lore.PRICES[i]],"В сумке   × %d"%l.goods[i]],
 				[["export","Продать за %d серебра"%l.price(i)]])
@@ -120,7 +123,7 @@ func _people(v,l,i:int,town:Array):
 		"citizen":
 			# Paired local stories need more room than the single-line footer.
 			var exchange:bool=false
-			for key in ["citizen2","citizen_tale"]:
+			for key in ["citizen2","citizen_tale","citizen34"]:
 				if not l.greeting.is_empty() and g.locals.sites.get(key,{}).get("say","")==l.greeting:
 					exchange=true
 					break

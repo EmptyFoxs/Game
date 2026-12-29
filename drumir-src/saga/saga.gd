@@ -84,6 +84,7 @@ func fresh():
 	token.reset()
 	field.reset()
 	field.choice.clear()
+	field.silver.packed=false
 	answers=[]
 	paid=0
 	imported.clear()
@@ -378,6 +379,10 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if current() in [42,43] and field.playing(self):return field.claw.hint(self)
+	if current() in [40,41] and field.playing(self):return field.valley.hint(self)
+	if current() in [38,39] and field.playing(self):return field.silver.hint(self)
+	if current() in [36,37,44,45] and field.playing(self):return field.hint(self)
 	if current() in [33,34] and field.playing(self):return field.drop.hint(self)
 	if current()==31 and field.playing(self):return field.dome.hint(self)
 	if current()==30 and field.playing(self):return field.cats.hint(self)
@@ -403,6 +408,10 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if current() in [42,43] and field.playing(self):return field.claw.hint(self)
+	if current() in [40,41] and field.playing(self):return field.valley.hint(self)
+	if current() in [38,39] and field.playing(self):return field.silver.hint(self)
+	if current() in [36,37,44,45] and field.playing(self):return field.hint(self)
 	if current() in [33,34] and field.playing(self):return field.drop.hint(self)
 	if current()==31 and field.playing(self):return field.dome.hint(self)
 	if witness.Night.applies(self) and not ready():
@@ -463,8 +472,16 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==42 and field.choice.has(41):return field.valley.last(self)
+	if i==43 and field.choice.has(42):return field.claw.echo43(self)
+	if i in [44,45,46] and field.choice.has(i-1):return field.fang.echo(self,i)
+	if i==41 and field.choice.has(40):return "Пуха оставила Вжик кружку воды. Зарубка на восточной стороне." if field.choice[40]==0 else "Носилки прошли прямо по настилу. Зарубка к югу от тропы."
+	if i==37 and field.choice.has(36):return field.wardrobe.echo(self)
+	if i==38 and field.choice.has(37):return field.nest.echo(self)
 	if i==35 and field.choice.has(34):
 		return ["С подъёмника сняли носилки. Отнеси серебро к раненым.","За пустой клетью ушёл весь резерв. Обоз разведчиков ждать не будет."][field.choice[34]]
+	if i==39 and field.choice.has(38):return field.silver.echo39(self)
+	if i==40 and field.choice.has(39):return field.silver.echo40(self)
 	if i==36 and witness.history.has(140):
 		var found:String="Фельдшер узнал рукавицу." if witness.history[140][2]==0 else "В обозе нашли рукавицу."
 		return found+(" Меняла указал на второй тайник." if traces.get(35)==1 else " Парной в ведомости нет.")
@@ -632,6 +649,9 @@ func _locate():
 	if current()==28 and g.locals.active:field.ribbon.install(g.locals)
 	if current()==30 and g.locals.active:field.cats.install(g.locals)
 	if current() in [33,34] and g.locals.active:field.drop.install(g.locals)
+	if current() in [42,43] and g.locals.active:field.claw.install(g.locals)
+	if current()==36 and g.locals.active:field.wardrobe.install(g.locals)
+	if current() in [37,44,45] and field.step>0 and g.wild.active:g.wild.refresh()
 	if current()==31 and g.locals.active:field.dome.install(g.locals)
 	if g.locals.active:plaza.decorate(g.locals)
 	if current()>=21 and g.locals.active:fittings.install(g.locals)
@@ -662,6 +682,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if field.playing(self):
 		if current()==22 and kind=="room" and region==0 and extra=="market":field.older.weighed(self)
 		if current()==25 and kind=="boss" and region==0 and extra=="dungeon":field.lilim.install(g.locals)
+		if current() in [42,43] and region==6 and kind in ["boss","secret"]:field.claw.install(g.locals)
 		if current()==34 and kind=="siege" and region==28 and extra=="attack":field.drop.victory(self)
 		if current()==33 and kind=="secret" and region==28:field.drop.install(g.locals)
 		if current()==17 and kind=="siege" and region==1 and extra=="attack":field.watch.victory(self)
@@ -836,8 +857,8 @@ func _chapter_command(action:String):
 	if action.begins_with("field_"):
 		field.act(self,action.trim_prefix("field_"))
 		return
-	if field.playing(self) and not (current() in [30,31,33,34] and action=="trace"):
-		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22,24,25,27,28,30,31,33,34] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
+	if field.playing(self) and not (current() in [30,31,33,34,36,37,38,39,40,41,42,43,44,45] and action=="trace"):
+		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22,24,25,27,28,30,31,33,34,36,37,38,39,40,41,42,43,44,45] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
 		return
 	if action=="trace" and decision<0:
 		tracing=not tracing
@@ -907,6 +928,7 @@ func command(cmd:String)->bool:
 					elif action=="play" and selected==book(current()):_show_page()
 					elif action=="pause" and active:
 						active=false
+						if current() in [37,44,45] and field.step>0 and g.wild.active:g.wild.refresh()
 						if current()>=17 and g.locals.active:
 							witness.install(g.locals)
 							if current()==22:field.older.install(g.locals)
@@ -914,6 +936,8 @@ func command(cmd:String)->bool:
 							if current()==28:field.ribbon.install(g.locals)
 							if current()==30:field.cats.install(g.locals)
 							if current() in [33,34]:field.drop.install(g.locals)
+							if current() in [42,43]:field.claw.install(g.locals)
+							if current()==36:field.wardrobe.install(g.locals)
 							if current()==31:field.dome.install(g.locals)
 							plaza.decorate(g.locals)
 						if current()>=21 and g.locals.active:fittings.install(g.locals)

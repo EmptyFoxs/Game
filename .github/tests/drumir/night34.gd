@@ -1,4 +1,4 @@
-extends "dome34.gd"
+extends "drop34.gd"
 
 # Earlier answers are fixtures. Every gate from the initial spawn, street,
 # building, worker and object in the two districts uses normal touch input.
@@ -181,6 +181,9 @@ func market(side:int):
 
 func part35(side:int):
 	await new_book(35,side,28)
+	await cashier35(side)
+
+func cashier35(side:int):
 	if not failed.is_empty():return
 	if not side:await market(side)
 	await find_item("castle",140)

@@ -35,11 +35,32 @@ func shot(label:String):
 	var levels:=light()
 	verify(levels.is_finite() and levels.x>0. and levels.y>0. and levels.z>0.,label+" light")
 	verify(g.sun.shadow_enabled and g.detail_quality()==3,label+" full detail")
+	await photograph(label)
+	if not label.begins_with("area-") and label not in ["04-cistern","07-keeper","08-locks"]:return
+	var pose:Transform3D=g.camera.global_transform
+	var feet:Vector2=l._pos()
+	var room=l.root
+	var source:bool=g.sun.shadow_enabled
+	for q in 4:
+		if q in [0,1]:
+			await button("pause")
+			await button("settings16")
+		await button("quality")
+		if not failures.is_empty():return
+		verify(g.detail_quality()==q and g.sun.shadow_enabled==source,label+" independent shadows")
+		if q in [0,3]:
+			await button("settings16_back")
+			await button("resume")
+			verify(room==l.root and feet==l._pos() and g.camera.global_transform==pose,label+" stable room, position and camera")
+			if q==0:await photograph(label+"-q0")
+
+func photograph(label:String):
 	if shots.is_empty() or DisplayServer.get_name()=="headless":return
 	root.disable_3d=false
 	g.hud.queue_redraw()
-	await process_frame
-	await RenderingServer.frame_post_draw
+	for view in 2:
+		await process_frame
+		await RenderingServer.frame_post_draw
 	var img:=root.get_texture().get_image()
 	verify(img.save_webp(shots+"/"+label+".webp",false,.94)==OK,"capture "+label)
 	root.disable_3d=true

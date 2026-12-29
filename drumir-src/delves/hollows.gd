@@ -35,6 +35,9 @@ var _travel:=Vector3.ZERO
 var _mount:=Transform3D.IDENTITY
 var _water_plan
 var _water_root:Node3D
+const Bays=preload("res://delves/bays34.gd")
+var bays34
+var _bays:MeshInstance3D
 var _fixed:MeshInstance3D
 var _drive:MeshInstance3D
 var _retro_spikes:ArrayMesh
@@ -64,6 +67,7 @@ func sluice_detail(detail:int):
 	_profile=detail
 	if school!=null:_material.set_shader_parameter("terrace_art",detail>0 and _terrace_at!=Transform3D.IDENTITY)
 	if detail<=0:
+		if is_instance_valid(_bays):_bays.hide()
 		if is_instance_valid(_fixed):_fixed.hide()
 		if is_instance_valid(_drive):_drive.hide()
 		return
@@ -80,6 +84,15 @@ func sluice_detail(detail:int):
 		_fixed=_mesh(_water_root,surface,"Inlay34")
 	else:_fixed.mesh=surface
 	_fixed.show()
+	if not bays34:
+		bays34=Bays.new()
+		var pins:Array=[art.anchor,art.second] if wells else [art.backing,art.entrance]
+		bays34.select(_water_plan,pins,_lamps)
+	var relief:ArrayMesh=bays34.mesh_for(_water_plan,detail)
+	if relief:
+		if not is_instance_valid(_bays):_bays=_mesh(_water_root,relief,"Bays34")
+		else:_bays.mesh=relief
+		_bays.show()
 	if (art.anchor if wells else art.backing)==Transform3D.IDENTITY:return
 	var shaft:ArrayMesh=art.rotor() if wells else art.moving()
 	if not is_instance_valid(_drive):
@@ -125,6 +138,8 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	_released=false
 	_stroke=0.
 	_profile=0
+	bays34=null
+	_bays=null
 	_fixed=null
 	_drive=null
 	var map=Plan.new(region,clampi(level,0,floors(region)-1),layout)

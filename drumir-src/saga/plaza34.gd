@@ -128,7 +128,7 @@ func limit(i:int)->int:
 func write(cfg):cfg.set_value("saga","rubbing34",stages.duplicate())
 
 func live(s)->bool:
-	if s.current() in [27,31] and s.field.playing(s):return false
+	if s.current() in [27,31,37,44] and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 
 func here(s)->bool:
@@ -152,7 +152,7 @@ func decorate(l):
 	var pending:bool=live(s) and i==s.current()
 	var side:int=-1 if pending else s.traces.get(i,s.answers[i] if i>=0 and i<s.answers.size() else -1)
 	if i==27 and s.field.choice.has(27):side=s.field.choice[27]
-	if i==31 and s.field.choice.has(31):side=s.field.choice[31]
+	if i in [31,37,44] and s.field.choice.has(i):side=s.field.choice[i]
 	var channel:int=s.answers[269] if i==269 and s.answers.size()==270 else -1
 	var stamp:=Vector3i(i,int(pending),side+4*(channel+1))
 	if site.has("stamp34") and stamp==site.stamp34:return
@@ -172,6 +172,12 @@ func decorate(l):
 	elif i==27 and s.field.choice.has(27):
 		site.title=s.field.Draw27.TITLES[side]
 		site.say=s.field.Draw27.LORE[side]
+	elif i==44 and s.field.choice.has(44):
+		site.title=s.field.Fang.TITLES[44][side]
+		site.say=s.field.Fang.LORE[44][side]
+	elif i==37 and s.field.choice.has(37):
+		site.title=s.field.Nest.TITLES[side]
+		site.say=s.field.Nest.LORE[side]
 	elif i==31 and s.field.choice.has(31):
 		site.title=s.field.dome.TITLES[side]
 		site.say=s.field.dome.LORE[side]

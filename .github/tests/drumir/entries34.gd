@@ -133,6 +133,36 @@ func _building(id:int,k:String,photo:bool):
 	if not ok(not services.has(key),"unique service "+key):return
 	services[key]=true
 
+func _street(id:int):
+	# Change only the preset, with an actual tap sequence, at the very
+	# same place on the street after talking to the resident.
+	var at:Vector2=l._pos()
+	var point:Transform3D=g.camera.global_transform
+	var steps_before:=local_steps
+	await take("street-%02d-q3"%id)
+	point=g.camera.global_transform
+	for q in 4:
+		if q in [0,1]:
+			await press("pause")
+			await press("settings16")
+		await press("quality")
+		if not ok(g.detail_quality()==q and g.sun.shadow_enabled,"street shadows"):return
+		if q in [0,3]:
+			await press("settings16_back")
+			await press("resume")
+			if not ok(g.camera.global_transform==point and l._pos()==at and steps_before==local_steps,"street did not move"):return
+			if q==0:
+				if capture_dir.is_empty() or DisplayServer.get_name()=="headless":continue
+				root.disable_3d=false
+				g.hud.queue_redraw()
+				for frame in 2:
+					await process_frame
+					await RenderingServer.frame_post_draw
+				var img:=root.get_texture().get_image()
+				ok(img.save_webp(capture_dir.path_join("street-%02d-q0.webp"%id),false,.93)==OK,"street retro")
+				root.disable_3d=true
+				snapshots+=1
+
 func _town(index:int):
 	var id:int=PATH[index]
 	var key:="door"+str(id)
@@ -157,7 +187,7 @@ func _town(index:int):
 	if not ok(w.active and w.focus==key and w.objs.has(key) and not w.sail(),"walk to "+key):return
 	var door:Dictionary=w.objs[key]
 	if not ok(door.node.is_visible_in_tree() and door.area==id and w.pos().distance_to(door.pos)<w.DIST,"visible "+key):return
-	await _front(id,door,index%6==0)
+	await _front(id,door,true)
 	if not failed.is_empty():return
 	await press("world_use")
 	if not ok(l.active and not w.active and l.region==id and l.kind=="city" and l.origin=="world","external door "+key):return
@@ -171,9 +201,9 @@ func _town(index:int):
 	if not ok(g.page=="life" and g.life.page=="citizen" and g.life.city==id and g.life.greeting==l.sites.citizen2.say and not g.life.greeting.is_empty(),"street conversation "+key):return
 	await press("life_back")
 	streets+=1
-	if index%6==2:await take("street-%02d"%id)
+	await _street(id)
 	for k in ROOMS:
-		await _building(id,k,index%6==5)
+		await _building(id,k,true)
 		if not failed.is_empty():return
 	await venue("exit")
 	if not ok(w.active and not l.active and w.region(w.pos())==id and w.visited(id) and w.pos().distance_to(stop)<w.DIST,"back to "+key):return
@@ -203,8 +233,7 @@ func _journey():
 	ok(arrivals==towns and departures==towns and streets==towns and reloads==towns and services.size()==towns*7,"all gates and thresholds")
 	ok(shapes.size()==towns*2,"individual gate meshes")
 	if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":
-		var expected:=0
-		for i in range(first,last):expected+=[2,0,1,0,0,1][i%6]
+		var expected:=5*towns
 		ok(snapshots==expected,"capture count")
 	if last==36:
 		for i in 36:ok(w.visited(i),"map retained "+str(i))

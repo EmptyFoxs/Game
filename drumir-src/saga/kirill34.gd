@@ -27,6 +27,14 @@ var cup:=Cup.new()
 const Watch=preload("res://saga/watch16.gd")
 const Chair=preload("res://saga/chair34.gd")
 var chair:=Chair.new()
+const Silver=preload("res://saga/silver34.gd")
+var silver:=Silver.new()
+const Fang=preload("res://saga/fang34.gd")
+var fang:=Fang.new()
+const Valley=preload("res://saga/valley34.gd")
+var valley:=Valley.new()
+const Claw=preload("res://saga/claw34.gd")
+var claw:=Claw.new()
 const Drop=preload("res://saga/drop34.gd")
 var drop:=Drop.new()
 const Cats=preload("res://saga/cats34.gd")
@@ -43,11 +51,15 @@ var older:=Older.new()
 const Lilim=preload("res://saga/lilim34.gd")
 var lilim:=Lilim.new()
 var ribbon=preload("res://saga/ribbon34.gd").new()
+const Wardrobe=preload("res://saga/wardrobe34.gd")
+var wardrobe:=Wardrobe.new()
+const Nest=preload("res://saga/nest34.gd")
+var nest:=Nest.new()
 var dome=preload("res://saga/dome34.gd").new()
-const PLACES:={33:28,34:28,30:28,27:31,1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1,22:0,23:0,24:8,25:0,28:31,31:28}
-const OFFER:={33:"Промер берега",34:"Подъёмник",30:"У стены Котов",27:"Седьмая башня",1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки",22:"Слабый свист",23:"Третье кресло",24:"У костра",25:"Ожог Лилим",28:"Изнанка портрета",31:"Семь вдохов"}
-const MARKS:={33:[Vector2.ZERO],30:Cats.STOPS,27:Draw27.STOPS,24:Pack.STOPS,7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
-const WORDS:={30:Cats.LABELS,27:Draw27.LABELS,24:Pack.LABELS,15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
+const PLACES:={44:2,45:11,42:6,43:6,40:6,41:6,38:16,39:14,36:28,37:19,33:28,34:28,30:28,27:31,1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1,22:0,23:0,24:8,25:0,28:31,31:28}
+const OFFER:={44:"Драконьи врата",45:"Полевой огонь",42:"Клеть Пухи",43:"Вместе с Бомбой",40:"Снять засечки",41:"Освободить тропу",38:"Защитить осколок",39:"Походный строй",36:"Найти владельцев",37:"Голос матери",33:"Промер берега",34:"Подъёмник",30:"У стены Котов",27:"Седьмая башня",1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки",22:"Слабый свист",23:"Третье кресло",24:"У костра",25:"Ожог Лилим",28:"Изнанка портрета",31:"Семь вдохов"}
+const MARKS:={44:Fang.TEETH,45:Fang.LODE,40:Valley.SIGHTS,41:Valley.POSTS,38:Silver.TABLE,39:Silver.STOPS,37:Nest.STOPS,33:[Vector2.ZERO],30:Cats.STOPS,27:Draw27.STOPS,24:Pack.STOPS,7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
+const WORDS:={44:Fang.PASS,45:Fang.MILL,40:["Западная труба","Южная труба","Полевой лист Зены"],41:["Вжик у завала","Столб с зарубкой","Ворот с тремя скобами"],38:["Станок ювелира"],39:["Укладка Строптивых","Перевязочный пункт","Страховочный крюк"],37:Nest.LABELS,30:Cats.LABELS,27:Draw27.LABELS,24:Pack.LABELS,15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
 var bits:=0
 var order:=0
@@ -69,6 +81,10 @@ func reset():
 	watch.reset()
 	ruata.reset()
 	chair.reset()
+	silver.reset()
+	fang.reset()
+	valley.reset()
+	claw.reset()
 	drop.reset()
 	cats.reset()
 	draw27.reset()
@@ -76,6 +92,8 @@ func reset():
 	older.reset()
 	lilim.reset()
 	ribbon.reset()
+	wardrobe.reset()
+	nest.reset()
 	dome.reset()
 	step=0
 	bits=0
@@ -97,6 +115,10 @@ func write(cfg):
 	watch.write(cfg)
 	ruata.write(cfg)
 	chair.write(cfg)
+	silver.write(cfg)
+	fang.write(cfg)
+	valley.write(cfg)
+	claw.write(cfg)
 	drop.write(cfg)
 	cats.write(cfg)
 	draw27.write(cfg)
@@ -104,6 +126,8 @@ func write(cfg):
 	older.write(cfg)
 	lilim.write(cfg)
 	ribbon.write(cfg)
+	wardrobe.write(cfg)
+	nest.write(cfg)
 	dome.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
@@ -111,10 +135,11 @@ func read_save(s,cfg):
 	var a=cfg.get_value("saga","kirill34",[])
 	if not a is Array or a.size()!=4 or not a[3] is Dictionary:return
 	for i in PLACES:
-		if (i<s.answers.size() or (i in [33,34] and i==s.current() and s.main_count>0)) and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
+		if (i<s.answers.size() or (i in [33,34,36,38,39,43,44,45] and i==s.current() and s.main_count>0)) and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
+	silver.restore_camp(s,cfg)
 	if s.receipt or not PLACES.has(s.current()):return
 	if a[0] is int and a[0] in [1,2,3] and (not s.oath or s.current() in [5,14]) and s.scout==0:step=a[0]
-	if a[1] is int and a[1] in range(4 if s.current()==7 else 8):bits=a[1]
+	if a[1] is int and a[1] in range(4 if s.current()==7 else 16 if s.current()==37 else 8):bits=a[1]
 	if a[2] is int and a[2] in [0,1,2]:order=a[2]
 	erik.load_path(s,cfg)
 	lait.read_save(s,cfg)
@@ -130,6 +155,10 @@ func read_save(s,cfg):
 	watch.read_save(s,cfg)
 	ruata.read_save(s,cfg)
 	chair.read_save(s,cfg)
+	silver.read_save(s,cfg)
+	fang.read_save(s,cfg)
+	valley.read_save(s,cfg)
+	claw.read_save(s,cfg)
 	drop.read_save(s,cfg)
 	cats.read_save(s,cfg)
 	draw27.read_save(s,cfg)
@@ -137,12 +166,17 @@ func read_save(s,cfg):
 	older.read_save(s,cfg)
 	lilim.read_save(s,cfg)
 	ribbon.read_save(s,cfg)
+	wardrobe.read_save(s,cfg)
+	nest.read_save(s,cfg)
 	dome.read_save(s,cfg)
 
 func playing(s)->bool:
 	return step>0 and s.active and not s.receipt and not s.tracing and PLACES.has(s.current())
 
 func begin(s):
+	if s.current()==36:
+		wardrobe.begin(s)
+		return
 	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or (s.oath and s.current() not in [5,14]) or s.scout!=0:return
 	step=1
 	if s.current()==23:chair.begin(s)
@@ -150,7 +184,12 @@ func begin(s):
 		lilim.install(s.g.locals)
 		s.g.note(lilim.hint(s),3.)
 	if s.current()==28:ribbon.start(s)
+	if s.current()==37:nest.begin(s)
 	if s.current()==31:dome.start(s)
+	if s.current() in [38,39]:silver.begin(s)
+	if s.current() in [44,45]:fang.begin(s)
+	if s.current() in [40,41]:valley.begin(s)
+	if s.current() in [42,43]:claw.begin(s)
 	if s.current() in [33,34]:drop.begin(s)
 	if s.current()==30:cats.begin(s)
 	if s.current()==27:draw27.begin(s)
@@ -191,6 +230,9 @@ func install(w,k:Vector2i,region:int):
 	for i in PLACES:
 		if i==33:continue # A true shoreline in the Green Forest, not the castle hub.
 		if PLACES[i]!=region or not MARKS.has(i):continue
+		if i in [44,45]:
+			fang.install(self,w,k,i)
+			continue
 		if i==24:
 			pack.install(self,w,k)
 			continue
@@ -230,12 +272,17 @@ func _beam(root:Node3D,a:Vector3,b:Vector3,width:float,tone:Color):
 	n.look_at(root.to_global(b),Vector3.FORWARD if absf((b-a).normalized().y)>.96 else Vector3.UP)
 
 func visible(s,item:Dictionary)->bool:
+	if item.get("key")==Silver.CAMP:return silver.visible(s,item,-1)
 	var i:int=item.chapter
 	var j:int=item.mark
 	var done:=choice.has(i)
 	if not done and (not playing(s) or s.current()!=i):return false
 	var resolved:int=choice.get(i,-1)
+	if i in [38,39]:return silver.visible(s,item,resolved)
+	if i in [44,45]:return fang.visible(s,item,resolved)
+	if i in [40,41]:return valley.visible(s,item,resolved)
 	if i==33:return drop.visible(s,item,resolved)
+	if i==37:return nest.visible(s,item,resolved)
 	if i==30:return cats.visible(s,item,resolved)
 	if i==27:return draw27.visible(s,item,resolved)
 	if i==24:return pack.visible(s,item,resolved)
@@ -293,10 +340,16 @@ func visible(s,item:Dictionary)->bool:
 
 func result(i:int)->Array:
 	if i==28:return [ribbon.TITLES[choice[i]],ribbon.LORE[choice[i]]]
+	if i==36:return [Wardrobe.TITLES[choice[i]],Wardrobe.LORE[choice[i]]]
+	if i==37:return [Nest.TITLES[choice[i]],Nest.LORE[choice[i]]]
 	if i==31:return [dome.TITLES[choice[i]],dome.LORE[choice[i]]]
 	if i==25:return [Lilim.TITLES[choice[i]],Lilim.LORE[choice[i]]]
 	if i==22:return [Older.TITLES[choice[i]],Older.LORE[choice[i]]]
 	if i==23:return [Chair.TITLES[choice[i]],Chair.LORE[choice[i]]]
+	if i in [38,39]:return [Silver.TITLES[i][choice[i]],Silver.LORE[i][choice[i]]]
+	if i in [44,45]:return [Fang.TITLES[i][choice[i]],Fang.LORE[i][choice[i]]]
+	if i in [40,41]:return [Valley.TITLES[i][choice[i]],Valley.LORE[i][choice[i]]]
+	if i in [42,43]:return [Claw.TITLES[i][choice[i]],Claw.LORE[i][choice[i]]]
 	if i in [33,34]:return [Drop.TITLES[i][choice[i]],Drop.LORE[i][choice[i]]]
 	if i==30:return [Cats.TITLES[choice[i]],Cats.LORE[choice[i]]]
 	if i==27:return [Draw27.TITLES[choice[i]],Draw27.LORE[choice[i]]]
@@ -335,6 +388,8 @@ func nearby(s)->int:
 
 func next(s)->int:
 	var i:int=s.current()
+	if i in [44,45]:return fang.goal(s)
+	if i==37:return nest.goal()
 	if i==30:return cats.goal()
 	if i==27:return draw27.goal()
 	if i==24:return pack.goal()
@@ -349,9 +404,13 @@ func next(s)->int:
 	return 2
 
 func target(s)->Vector2:
+	if s.current()==45 and fang.finished:return s.g.wild.center(11)+s.g.locals.DOOR
+	if s.current() in [38,39]:return silver.target(s)
+	if s.current() in [40,41]:return valley.target(s)
+	if s.current() in [42,43]:return claw.target(s)
 	if s.current() in [33,34]:return drop.target(s)
 	if s.current()==30:return cats.target(s)
-	if s.current()==31:return s.g.wild.center(28)+s.g.locals.DOOR
+	if s.current() in [31,36]:return s.g.wild.center(28)+s.g.locals.DOOR
 	if s.current()==28:return s.g.wild.center(31)+s.g.locals.DOOR
 	if s.current()==25:return lilim.target(s)
 	if s.current()==22:return s.g.wild.center(0)+s.g.locals.DOOR
@@ -376,10 +435,16 @@ func target(s)->Vector2:
 
 func hint(s)->String:
 	if s.current()==28:return ribbon.hint(s)
+	if s.current()==36:return wardrobe.hint(s)
+	if s.current()==37:return nest.hint(s)
 	if s.current()==31:return dome.hint(s)
 	if s.current()==25:return lilim.hint(s)
 	if s.current()==22:return older.hint(s)
 	if s.current()==23:return chair.hint(s)
+	if s.current() in [38,39]:return silver.hint(s)
+	if s.current() in [44,45]:return fang.hint(s)
+	if s.current() in [40,41]:return valley.hint(s)
+	if s.current() in [42,43]:return claw.hint(s)
 	if s.current() in [33,34]:return drop.hint(s)
 	if s.current()==30:return cats.hint(s)
 	if s.current()==27:return draw27.hint(s)
@@ -407,16 +472,22 @@ func hint(s)->String:
 	return "Холм Гнолов · следы %d/3"%((bits&1)+((bits>>1)&1)+((bits>>2)&1))
 
 func use(s,item:Dictionary):
+	if item.get("key")==Silver.CAMP:
+		silver.collect(s,item)
+		return
 	if choice.has(item.chapter):
 		s.g.note(result(item.chapter)[1],5.)
 		return
 	if item.chapter!=s.current() or nearby(s)!=item.mark:return
 	var i:int=s.current()
+	if i==37 and item.mark!=nest.goal():return
 	if bits==0:order=item.mark
 	bits|=1<<int(item.mark)
 	note=""
 	s.g.save_game()
 	s.open()
+	if i in [44,45]:s.g.trail.speech.say(s.g.trail,fang.say(s),s.speaker())
+	if i==37:s.g.trail.speech.say(s.g.trail,nest.say(s),"Лаит")
 
 func act(s,a:String):
 	if a=="begin":
@@ -429,6 +500,12 @@ func act(s,a:String):
 	if s.current()==28:
 		ribbon.act(s,a)
 		return
+	if s.current()==36:
+		wardrobe.act(s,a)
+		return
+	if s.current()==37:
+		nest.act(s,a)
+		return
 	if s.current()==31:
 		dome.act(s,a)
 		return
@@ -437,6 +514,18 @@ func act(s,a:String):
 		return
 	if s.current()==23:
 		chair.act(s,a)
+		return
+	if s.current() in [38,39]:
+		silver.act(s,a)
+		return
+	if s.current() in [44,45]:
+		fang.act(s,a)
+		return
+	if s.current() in [40,41]:
+		valley.act(s,a)
+		return
+	if s.current() in [42,43]:
+		claw.act(s,a)
 		return
 	if s.current() in [33,34]:
 		drop.act(s,a)
@@ -542,6 +631,12 @@ func draw(h,s,p:Vector2):
 	if i==28:
 		ribbon.draw(h,s,p)
 		return
+	if i==36:
+		wardrobe.draw(h,s,p)
+		return
+	if i==37:
+		nest.draw(h,s,p)
+		return
 	if i==31:
 		dome.draw(h,s,p)
 		return
@@ -553,6 +648,18 @@ func draw(h,s,p:Vector2):
 		return
 	if i==23:
 		chair.draw(h,s,p)
+		return
+	if i in [38,39]:
+		silver.draw(h,s,p)
+		return
+	if i in [44,45]:
+		fang.draw(h,s,p)
+		return
+	if i in [40,41]:
+		valley.draw(h,s,p)
+		return
+	if i in [42,43]:
+		claw.draw(h,s,p)
 		return
 	if i in [33,34]:
 		drop.draw(h,s,p)

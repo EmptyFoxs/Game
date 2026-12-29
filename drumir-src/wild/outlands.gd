@@ -360,7 +360,10 @@ func build_chunk(k:Vector2i):
 	wander.village.plant(self,k,section,empty)
 	wander.pier.plant(self,k,section,empty)
 	scenery.plant34(section,seed_id,spec,empty)
-	if hub and i in [1,4,8,31,28]:g.saga.field.install(self,k,i)
+	if hub and i in [1,4,8,31,28,19,16,14,2,11]:g.saga.field.install(self,k,i)
+	if hub and i==6:
+		g.saga.field.silver.camp(self,k)
+		g.saga.field.install(self,k,i)
 	if k==Vector2i(-5,0):g.saga.field.drop.bank(self,k)
 func spawn_site(k:Vector2i,item:Dictionary):
 	var key:String=item.key
@@ -698,6 +701,8 @@ func tick(dt:float):
 	var p:=pos()
 	travel_time+=dt
 	if g.saga.current()==30 and g.saga.field.playing(g.saga):g.saga.field.cats.tick(g.saga,dt)
+	if g.saga.current()==44 and g.saga.field.playing(g.saga):g.saga.field.fang.tick(g.saga)
+	if g.saga.current() in [40,41] and g.saga.field.playing(g.saga):g.saga.field.valley.tick(g.saga,dt)
 	if g.saga.current()==27 and g.saga.field.playing(g.saga):g.saga.field.draw27.tick(g.saga,dt)
 	harvest.tick(dt)
 	save_age+=dt

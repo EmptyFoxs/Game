@@ -320,9 +320,9 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
-			if k=="boss" and g.saga.current()==25 and g.saga.field.step>0:continue
+			if k=="boss" and g.saga.current() in [25,43] and g.saga.field.step>0:continue
 			if k=="secret" and g.saga.current() in [14,33] and g.saga.field.playing(g.saga):continue
-			if k=="chest" and g.saga.current()==18 and g.saga.field.step>0:continue
+			if k=="chest" and g.saga.current() in [18,36] and g.saga.field.step>0:continue
 			if k=="chest" and g.saga.current()==12 and g.saga.field.playing(g.saga) and g.saga.field.taali.string_taken:continue
 			if not vault and not annex and at!="draft" and g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
 	else:
@@ -330,6 +330,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		if i>=21 and i<=26 and place in ["city","inn"]:streets.harbour(w.tales.voyage)
 		data=streets.city(root,i) if place=="city" else streets.interior(root,i,place)
 		if i==0 and place=="city":g.wheel34.city(g,streets)
+		if i==0 and place=="market":g.wheel34.order.place(self)
 		streets.present(g.politics.presentation(i))
 		if place=="house":g.life.decorate()
 	nav.setup(data)
@@ -362,12 +363,16 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	if place=="dungeon":
 		chamber.place(self)
 		if i==1:g.saga.field.ruata.install(self)
+		if i==6:g.saga.field.claw.install(self)
 	g.saga.witness.install(self)
 	if i==0:g.saga.field.older.install(self)
 	if i==0 and place in ["dungeon","temple"]:g.saga.field.lilim.install(self)
 	if i==31:g.saga.field.ribbon.install(self)
+	if i==6 and place=="city" and sites.has("landmark") and g.saga.field.choice.has(41):
+		sites.landmark.title=g.saga.field.result(41)[0]
 	if i==28:
 		g.saga.field.cats.install(self)
+		g.saga.field.wardrobe.install(self)
 		g.saga.field.dome.install(self)
 		g.saga.field.drop.install(self)
 	g.saga.fittings.install(self)
@@ -478,6 +483,8 @@ func _enemy(key:String,p:Vector2,role:String):
 	for event in ["secret","chest","boss"]:
 		if g.saga.targets(event,region):
 			f.level=g.town.Growth.scene_level(f.level,g.town.level(),g.saga.current(),boss)
+	if region==6 and not vault and not annex and g.saga.current()==42 and g.saga.field.playing(g.saga):
+		f.level=g.town.Growth.scene_level(f.level,g.town.level(),42,boss)
 	f.veteran=data.mode==1 and key=="mob0"
 	Bestiary.outfit(g,w.packs.art,f,role,region,w.biome(region),f.veteran,false)
 	f.active=false
@@ -496,7 +503,9 @@ func engage(f:Dictionary,dt:float)->bool:
 	if f.kind=="boss":
 		if f.hp<=f.maximum*.5:f.angry=true
 		if not f.angry:g.boss_enraged=false
-		if kind=="dungeon":hollows.guardian.engage(self,f,dt)
+		if kind=="dungeon":
+			if region==6 and g.saga.current()==43:g.saga.field.claw.engage(self,f)
+			hollows.guardian.engage(self,f,dt)
 	return true
 func danger()->bool:
 	for f in g.foes:
@@ -559,7 +568,7 @@ func _approach(key:String):
 	if key=="relic" and not done("secret"):
 		g.note("Сначала найди рычаг")
 		return
-	if kind=="dungeon" and (key.begins_with("lilim34_") or key.begins_with("drop34_")) and near(key):
+	if kind=="dungeon" and (key.begins_with("lilim34_") or key.begins_with("drop34_") or key.begins_with("claw34_")) and near(key):
 		use(key)
 		return
 	if kind=="dungeon" and key in ["chest","chest2","secret","relic","roar34_echo","cup34_cell","cup34_hook","ruata34_bottom","ruata34_door"] and near(key):
@@ -658,7 +667,7 @@ func tick(dt:float):
 	elif kind=="belfry":bell.tick(self,dt)
 	elif kind=="dungeon":
 		hollows.tick(dt,p)
-		if sites.has("grym34_master") or sites.has("cup34_cell") or root.has_node("Lilim34_actor"):g.castbook.tick(dt,p)
+		if sites.has("grym34_master") or sites.has("cup34_cell") or root.has_node("Lilim34_actor") or root.has_node("Claw34_cast"):g.castbook.tick(dt,p)
 		chamber.tick(self,dt,p)
 		for i in data.traps.size():
 			var key:="trap"+str(i)
@@ -749,6 +758,8 @@ func use(key:String):
 	if region==31 and g.saga.field.ribbon.use(self,key):return
 	if region==28 and g.saga.field.cats.use(self,key):return
 	if region==28 and g.saga.field.drop.use(self,key):return
+	if region==6 and g.saga.field.claw.use(self,key):return
+	if region==28 and g.saga.field.wardrobe.use(self,key):return
 	if region==28 and g.saga.field.dome.use(self,key):return
 	if key.begins_with("lilim34_"):
 		g.saga.field.lilim.use(self,key)
@@ -884,8 +895,12 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if g.saga.current() in [44,45] and g.saga.field.playing(g.saga):return g.saga.field.fang.route(self)
+	if g.saga.current() in [38,39] and g.saga.field.playing(g.saga):return g.saga.field.silver.route(self)
+	if g.saga.current() in [42,43] and g.saga.field.playing(g.saga):return g.saga.field.claw.route(self)
 	if g.saga.current() in [33,34] and g.saga.field.playing(g.saga):return g.saga.field.drop.route(self)
 	if g.saga.current()==30 and g.saga.field.playing(g.saga):return g.saga.field.cats.route(self)
+	if g.saga.current()==36 and g.saga.field.playing(g.saga):return g.saga.field.wardrobe.route(self)
 	if g.saga.current()==31 and g.saga.field.playing(g.saga):return g.saga.field.dome.route(self)
 	if g.saga.current()==28 and g.saga.field.playing(g.saga):return g.saga.field.ribbon.route(self)
 	if g.saga.current()==25 and g.saga.field.playing(g.saga):return g.saga.field.lilim.route(self)
@@ -910,7 +925,7 @@ func _saga_site(event:String,i:int,detail:String)->String:
 		return g.saga.field.grym.route(self)
 	if active and g.saga.current() in [1,2] and g.saga.field.playing(g.saga):
 		return g.saga.field.lait.route_key(self)
-	if (g.saga.current() in [8,10,11,13,24,27] or (g.saga.current()==12 and g.saga.field.taali.string_taken) or g.saga.current() in g.saga.field.Briar.IDS) and g.saga.field.playing(g.saga):
+	if (g.saga.current() in [8,10,11,13,24,27,37,40,41] or (g.saga.current()==12 and g.saga.field.taali.string_taken) or g.saga.current() in g.saga.field.Briar.IDS) and g.saga.field.playing(g.saga):
 		if w.active:return "forest34"
 		if active and kind!="siege":return "backdoor" if annex else "exit"
 	if g.in_city:return "quarter" if i==0 and event not in FIELD_GOALS else "gate"

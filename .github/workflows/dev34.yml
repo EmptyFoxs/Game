@@ -291,12 +291,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {test: leads34, count: 12}
+          - {test: millorder34, count: 8}
+          - {test: bays34, count: 12}
+          - {test: wardrobe34, count: 10}
+          - {test: nest34, count: 8}
+          - {test: silver34, count: 20}
+          - {test: manticore34, count: 24}
+          - {test: claw34, count: 16}
+          - {test: fang34, count: 16}
+          - {test: convoy34, count: 8}
           - {test: yoke34, count: 12}
           - {test: night34, count: 18}
           - {test: drop34, count: 18}
           - {test: scree34, count: 20}
           - {test: dome34, count: 14}
-          - {test: cats34, count: 18}
+          - {test: cats34, count: 22}
           - {test: cordon34, count: 54}
           - {test: counters34, count: 12}
           - {test: woodline34, count: 21}
@@ -308,7 +318,7 @@ jobs:
           - {test: older34, count: 20}
           - {test: chair34, count: 16}
           - {test: watch16, count: 24}
-          - {test: entries34, count: 24}
+          - {test: entries34, count: 180}
           - {test: clock34, count: 12}
           - {test: chain34, count: 16}
           - {test: witness34, count: 14}
@@ -370,26 +380,26 @@ jobs:
           - {test: ports34, count: 24}
           - {test: crowns34, count: 24}
           - {test: sanctums34, count: 21}
-          - {test: crypts34, count: 21}
+          - {test: crypts34, count: 42}
           - {test: tides34, count: 18}
-          - {test: anchors34, count: 18}
+          - {test: anchors34, count: 36}
           - {test: spires34, count: 20}
-          - {test: embers34, count: 20}
+          - {test: embers34, count: 40}
           - {test: chapter534, count: 5}
           - {test: chapter634, count: 5}
           - {test: kirill34, count: 8}
           - {test: passes34, count: 24}
           - {test: terraces34, count: 25}
-          - {test: descent34, count: 25}
+          - {test: descent34, count: 50}
           - {test: halls34, count: 24}
           - {test: token34, count: 3}
           - {test: chapter434, count: 6}
           - {test: chapter334, count: 5}
-          - {test: below34, count: 14}
-          - {test: undercroft34, count: 20}
+          - {test: below34, count: 28}
+          - {test: undercroft34, count: 40}
           - {test: streets34, count: 15}
           - {test: depths34, count: 15}
-          - {test: wells34, count: 10}
+          - {test: wells34, count: 13}
           - {test: fromgate34, count: 17}
           - {test: chapter234, count: 6}
           - {test: rescue34, count: 4}
@@ -424,11 +434,14 @@ jobs:
           CAVES34_TO: "12"
           CORDON34_LONG: ${{ matrix.test == 'cordon34' && '1' || '0' }}
           NIGHT34_LONG: "1"
+          CATS34_GRILLE: ${{ matrix.test == 'cats34' && '1' || '0' }}
+          VALLEY34_TRACES: ${{ matrix.test == 'manticore34' && '1' || '0' }}
           PACK34_LONG: "1"
         run: |
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
           export TALES34_SHOTS="$RUNNER_TEMP/frames"
+          export LEADS34_SHOTS="$TALES34_SHOTS" SILVER34_SHOTS="$TALES34_SHOTS" VALLEY34_SHOTS="$TALES34_SHOTS" CLAW34_SHOTS="$TALES34_SHOTS" FANG34_SHOTS="$TALES34_SHOTS" MILL34_SHOTS="$TALES34_SHOTS"
           export DROP34_SHOTS="$TALES34_SHOTS"
           export SHRINES34_SHOTS="$TALES34_SHOTS" PORTS34_SHOTS="$TALES34_SHOTS" CROWNS34_SHOTS="$TALES34_SHOTS"
           export WATCH16_SHOTS="$TALES34_SHOTS" CLASP34_SHOTS="$TALES34_SHOTS" ROAR34_SHOTS="$TALES34_SHOTS"

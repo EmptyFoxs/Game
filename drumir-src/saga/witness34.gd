@@ -2,6 +2,8 @@ extends RefCounted
 
 # Entering a venue and handling its evidence are different game events.
 # Each book keeps a distinct workspace for the lead, promise and reconnaissance.
+const Shadows=preload("res://saga/shadows34.gd")
+const Dust=preload("res://saga/dust34.gd")
 const Night=preload("res://saga/night34.gd")
 const Circle=preload("res://saga/circle34.gd")
 const Cordon=preload("res://saga/cordon34.gd")
@@ -36,6 +38,8 @@ func key(s)->int:
 	return 4*s.current()+(1 if s.tracing else (2 if s.oath else (3 if s.scout else 0)))
 
 func venue(s)->String:
+	if s.current()==42 and s.field.playing(s):return ""
+	if s.current()==45 and s.field.playing(s) and not s.field.fang.finished:return ""
 	if s.current()==30 and s.field.playing(s):return ""
 	if s.current()==22 and s.field.playing(s) and s.field.older.phase>=s.field.Older.DECIDE:return ""
 	if not s.active or s.current()<17 or s.finished() or s.receipt or s.ready():return ""
@@ -98,7 +102,11 @@ func install(l):
 	var at:=spot(l)
 	var prop:=MeshInstance3D.new()
 	prop.name="Evidence34"
-	if id in Night.TITLE:prop.mesh=Night.Exhibit.new().build(id,result)
+	if id==145:prop.mesh=s.field.Wardrobe.Art.new().build("mitten",result,0)
+	elif id==169:prop.mesh=s.field.Claw.Art.new().pin(result)
+	elif id in Shadows.TITLE:prop.mesh=Shadows.Art.new().bench(id,result)
+	elif id in Dust.TITLE:prop.mesh=Dust.Exhibit.new().build(id,result)
+	elif id in Night.TITLE:prop.mesh=Night.Exhibit.new().build(id,result)
 	elif id==Cordon.CASE:prop.mesh=Cordon.Post.new().build(l.kind,result)
 	else:prop.mesh=Circle.Altar.new().build(result) if id==Circle.CASE else Bench.new().build(l.kind,result,id)
 	prop.material_override=l.hollows._material if l.kind=="dungeon" else l.streets._material._material
@@ -107,6 +115,11 @@ func install(l):
 	l.root.add_child(prop)
 	var title:String=LABEL[l.kind] if doing else ("Укрытие свидетеля" if result==0 else "Выписка дозора")
 	if id==Cordon.CASE:title=Cordon.PLACES[l.kind] if doing else Cordon.NAMES[result]
+	if id==145:title="Детская рукавица" if doing else "Отложено для сестры"
+	if id==169:title="Треснувшая ось" if doing else s.field.Claw.PIN[result]
+	if id==180 and result>=0 and s.field.choice.has(45):title=s.field.Fang.TITLES[45][s.field.choice[45]]
+	if id in Shadows.TITLE:title=Shadows.TITLE[id] if doing else Shadows.AFTER[id][result]
+	if id in Dust.TITLE:title=Dust.TITLE[id] if doing else Dust.AFTER[id][result]
 	if id in Night.TITLE:title=Night.TITLE[id] if doing else Night.AFTER[id][result]
 	if id==Circle.CASE:title=Circle.NAME if doing else Circle.NAME_END[result]
 	l.sites[SITE]={"key":SITE,"title":title,"node":prop,"pos":at,"case_id":id,"result":result}
@@ -118,7 +131,12 @@ func use(l):
 	if d.result>=0:
 		var n:=floori(d.case_id/4.)
 		var text:String=s.BOOK.CHAPTERS[n][0]
-		if d.case_id in Night.TITLE:text=Night.RETURN[d.case_id][d.result]
+		if d.case_id==145:text=s.field.Wardrobe.CUFF[d.result]
+		elif d.case_id==169:text=s.field.Claw.PIN[d.result]
+		elif d.case_id==180 and s.field.choice.has(45):text=s.field.Fang.LORE[45][s.field.choice[45]]
+		elif d.case_id in Shadows.TITLE:text=Shadows.RETURN[d.case_id][d.result]
+		elif d.case_id in Dust.TITLE:text=Dust.RETURN[d.case_id][d.result]
+		elif d.case_id in Night.TITLE:text=Night.RETURN[d.case_id][d.result]
 		elif d.case_id==Cordon.CASE:text=Cordon.LINE[d.result]
 		elif n==26 and d.case_id==Circle.CASE:text=Circle.RESULT[d.result]
 		elif n==19 and l.kind=="inn":
@@ -151,10 +169,24 @@ func phase(s)->int:
 		"dungeon":return n if n in [0,1,3] else 0
 	return 0
 
-func seed_for(s)->int:return s.current()+s.goal()[1]*7+int(s.tracing)*5
+func seed_for(s)->int:
+	if key(s)==180 and s.field.playing(s):return 1+s.field.fang.mode+int(s.decision==1)
+	return s.current()+s.goal()[1]*7+int(s.tracing)*5
 
 func act(s,cmd:String):
 	if not here(s):return
+	if key(s)==145:
+		s.field.wardrobe.stitch(self,s,cmd)
+		return
+	if key(s)==169:
+		s.field.claw.pin_act(self,s,cmd)
+		return
+	if key(s) in Shadows.TITLE and s.tracing:
+		Shadows.act(self,s,cmd)
+		return
+	if Dust.applies(s):
+		Dust.act(self,s,cmd)
+		return
 	if Night.applies(s):
 		Night.act(self,s,cmd)
 		return
@@ -238,6 +270,11 @@ func act(s,cmd:String):
 				done=n==3 and side==seed%2
 				if not done:notice="Разберись, какую улицу перекрыли. Спроси и сверь с картой."
 	if done:
+		if key(s)==180 and s.field.playing(s):
+			if not s.field.fang.finished:return
+			side=s.field.fang.mode
+			s.field.choice[45]=side
+			s.field.reset()
 		history[key(s)]=[l.region,l.kind,side]
 		progress.erase(key(s))
 		s.signal_event(s.goal()[0],l.region,"0" if l.kind=="dungeon" else s.detail())
@@ -254,6 +291,18 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 	h.button("saga_sign_"+key_name,label,m+Vector2(x,y),w,active,66)
 
 func draw(h,s,p:Vector2):
+	if key(s)==145:
+		s.field.wardrobe.seam(self,h,s,p)
+		return
+	if key(s)==169:
+		s.field.claw.pin_draw(self,h,s,p)
+		return
+	if key(s) in Shadows.TITLE and s.tracing:
+		Shadows.draw(self,h,s,p)
+		return
+	if Dust.applies(s):
+		Dust.draw(self,h,s,p)
+		return
 	if Night.applies(s):
 		Night.draw(self,h,s,p)
 		return

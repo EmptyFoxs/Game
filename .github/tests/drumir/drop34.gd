@@ -1,4 +1,7 @@
-extends "watch16.gd"
+extends "dome34.gd"
+
+var travelled:=0.
+var attacked:=0
 
 # Only the preceding book history is prepared. Two fresh mages travel the
 # same coastline, operate the actual grate, take the fortress and return.
@@ -25,6 +28,9 @@ func start33(side:int):
 	await press("world_open")
 	await menu_action("guide_saga")
 	await press("saga_play")
+	await coast33(side)
+
+func coast33(side:int):
 	await hit("begin")
 	if not ok(l.saga_world_point()==Vector2(-245,10) and l.saga_site()=="forest34","guide to western bank"):return
 	var origin:Vector2=w.pos()
@@ -98,7 +104,7 @@ func floor33(side:int):
 	await reload_local()
 	if not ok(g.saga.field.drop.dot==Vector2i.RIGHT and g.saga.decision==side,"saved stone"):return
 	await inside_walk(key)
-	if side==0:
+	if g.saga.answers[32]==0:
 		await hit("east")
 		await hit("east")
 	for n in (1 if side==0 else 3):await hit("south")

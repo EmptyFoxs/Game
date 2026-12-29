@@ -171,7 +171,7 @@ func expedition(tag:String,selector:String,areas:Array):
 		await route_w2(id)
 		if not failures.is_empty():break
 	if 20 in ids:verify(heart_done and interrupted==1 and warnings==1,"clock heart solved")
-	if not shots.is_empty() and DisplayServer.get_name()!="headless":verify(captured==expected+ids.size(),"capture count")
+	if not shots.is_empty() and DisplayServer.get_name()!="headless":verify(captured==2*(expected+ids.size()),"capture count")
 	verify(progress==ids.size() and walked.size()==expected and caches==expected and special.size()==ids.size(),"all districts")
 	verify(saves==4*ids.size()+extra_saves and opened.size()==expected+ids.size() and opened.size()==albums.size(),"all doors")
 	print(tag," training ",preparation)

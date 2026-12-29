@@ -295,6 +295,7 @@ func command(cmd:String)->bool:
 
 func _act(action:String,i:int):
 	match action:
+		"mill_supply","mill_sleep":g.wheel34.order.trade(self,action)
 		"guard26","repair26","deliver26":
 			var message:String=g.world26.supply(city,action.trim_suffix("26"))
 			if not message.is_empty():_notice(message)
