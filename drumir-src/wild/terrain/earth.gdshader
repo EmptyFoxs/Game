@@ -12,6 +12,22 @@ uniform sampler2D blades : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D contact : repeat_disable, filter_linear;
 uniform bool town;
+uniform int links34=0;
+uniform highp vec4 edges34;
+float bend34(float u, float edge) {
+    float v=smoothstep(town ? 13. : 2.,24.,abs(u));
+    return edge*v+sin(v*6.2831853)*(town ? .33 : .81);
+}
+float path34(vec2 pos) {
+    float d=99.;
+    if ((links34 & (pos.x>=0. ? 1 : 2))!=0)
+        d=abs(pos.y-bend34(pos.x,pos.x>=0. ? edges34.x : edges34.y));
+    if ((links34 & (pos.y>=0. ? 4 : 8))!=0)
+        d=min(d,abs(pos.x-bend34(pos.y,pos.y>=0. ? edges34.z : edges34.w)));
+    if (links34!=0) d=min(d,length(pos));
+    if (town) d=min(d,min(min(abs(pos.x),abs(pos.y))+6.*smoothstep(12.,20.,length(pos)),length(pos)-5.8));
+    return d;
+}
 uniform bool geological;
 uniform vec2 wash_center;
 uniform int craft24=0;
@@ -65,7 +81,22 @@ void fragment(){
     float radius = length(local);
     float settlement = town ? 1.-smoothstep(15.,22.8,radius+wear*3.) : 0.;
     float road = 0.;
-    if (town) {
+    if(craft24>0 && (town || links34!=0)) {
+        float d=path34(local);
+        float fray=.78*wear+.23*(grit-.5);
+        float lane=1.-smoothstep(.83,1.49,d+fray);
+        float verge=smoothstep(.99,1.52,d+fray)*(1.-smoothstep(1.6,3.44,d+fray));
+        float rut=1.-smoothstep(.032,.155,abs(d-.61+.14*wear));
+        float yard=town ? 1.-smoothstep(7.,15.,radius) : 0.;
+        float crush=smoothstep(.34,.71,mid+.17*wear);
+        vec3 dust=mix(soil*vec3(1.37,1.12,.86),slate*.92,stone*.33+crush*.13);
+        dust=mix(dust,tile*1.04,yard*.71);
+        dust*=1.-rut*.31*(1.-yard);
+        bed*=1.-.14*verge*(1.-arid);
+        road=lane*mix(1.,road_cover,yard);
+        bed=mix(bed,dust,road);
+        n*=1.-road*.41;
+    } else if (town) {
         float axis = min(abs(local.x),abs(local.y));
         float fray = wear*2.7 + .25*(grit-.5);
         float lane = 1.-smoothstep(1.46,2.77,axis+fray);
@@ -255,7 +286,7 @@ void fragment(){
         vec2 corner=max(abs(t)-vec2(.38,.33),vec2(0.));
         float groove=length(corner*vec2(1.45,1.));
         float ramp=smoothstep(.065,.166,groove);
-        float tiles=road*smoothstep(.22,.59,mid*.68+broad*.34+.11)*(1.-snow*.75);
+        float tiles=(town ? 1.-smoothstep(9.,16.,radius) : 0.)*road*smoothstep(.22,.59,mid*.68+broad*.34+.11)*(1.-snow*.75);
         bed*=1.+tiles*(.19*hue+.032-.57*ramp);
         n+=tiles*corner*sign(t)*ramp*2.17;
         float speck=smoothstep(.58,.71,grit)*smoothstep(.49,.73,mid);

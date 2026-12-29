@@ -41,6 +41,11 @@ const FLOWERS := [
 const SMALL := ["Field_yucca","Field_scree","Field_briar","Clump","Fern","Fallen","Rubble","Petals","Mycelium","Rails","Cinder","Lily","Bridge","Sedge","Blossoms","Brush","Meadow","Bedrock"]
 const TREES := ["Birch","Gnarled","Spruce"]
 
+const Roads=preload("res://bank34/roads.gd")
+var roads:=Roads.new()
+var pasture:=preload("res://bank34/pasture.gd").new()
+var road_bits:=0
+var road_edges:=Vector4.ZERO
 var quality:=1
 var surf:ShaderMaterial
 var biome_at: Callable
@@ -91,6 +96,9 @@ func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array, area:in
 	_zone = clampi(id,0,11)
 	_hub = hub
 	_area = area
+	var cell:=Vector2i((_world/48.).round())
+	road_bits=roads.cells.get(cell,0) if _area>=0 else 0
+	road_edges=roads.edges(cell) if _area>=0 else Vector4.ZERO
 	_specials = specials
 	_blocked = []
 	_rng.seed = seed_id*65537+_zone*17737+1601
@@ -115,6 +123,7 @@ func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array, area:in
 	# Keep the original scatter sequence, terrain mask and movement paths.
 	if _area==0 and _world.distance_squared_to(Workshop.HOME)<24.*24.:
 		preload("res://wander28/log_stump.gd").fell(self,Workshop.HOME)
+	deck34=_instances.get("Bridge",[]).duplicate()
 	_surface(parent)
 	_commit(parent)
 	_specks(parent)
@@ -320,6 +329,8 @@ func _surface(parent:Node3D) -> void:
 	var surface := _base.duplicate() as ShaderMaterial
 	surface.set_shader_parameter("contact",ImageTexture.create_from_image(_mask))
 	surface.set_shader_parameter("town",_hub)
+	surface.set_shader_parameter("links34",road_bits)
+	surface.set_shader_parameter("edges34",road_edges)
 	surface.set_shader_parameter("craft24",quality)
 	surface.set_shader_parameter("geological",_relief_tile!=null)
 	if _hub and Outcrops.SOIL.has(_area):
@@ -396,11 +407,21 @@ func _detail(node:MultiMeshInstance3D,key:String):
 		node.visibility_range_end=[37.,50.,65.,74.][quality]
 		node.multimesh.visible_instance_count=roundi(node.multimesh.instance_count*[.35,.74,.92,1.][quality])
 
+# Run after buildings, entrances and docks have supplied real footprints.
+func plant34(parent:Node3D,seed_id:int,special:Array,solids:Array):
+	var local:=[]
+	for ob:Vector3 in solids:local.append(ob-Vector3(_world.x,_world.y,0.))
+	pasture.sow(self,parent,seed_id,special,local,deck34)
+	deck34.clear()
+
+var deck34:=[]
 func update_detail(chunks:Dictionary):
 	for k in chunks:
 		if not is_instance_valid(chunks[k].root):continue
 		for node in chunks[k].root.get_children():
-			if node is MultiMeshInstance3D:_detail(node,str(node.name))
+			if node is MultiMeshInstance3D:
+				if str(node.name).begins_with("Road34_"):pasture.detail(node,quality)
+				else:_detail(node,str(node.name))
 			elif node.name=="Soil":node.material_override.set_shader_parameter("craft24",quality)
 
 func _commit(parent:Node3D) -> void:
@@ -477,6 +498,7 @@ func _on_land(p:Vector2) -> bool:
 
 func _open(p:Vector2, radius:float) -> bool:
 	if maxf(absf(p.x),absf(p.y))+radius>HALF-1.10: return false
+	if road_bits and not _hub and Roads.distance(p,road_bits,road_edges,false)<1.29+radius:return false
 	if _area==10:
 		var rel:Vector2=_world+p-relief.geo.anchors[10]
 		if absf(rel.y-relief.channel(rel.x))<radius+2.68:return false
@@ -686,6 +708,7 @@ func _groundcover() -> void:
 			_place(detail,p,_rand(.47,1.14),.49 if detail=="Rush" else 1.)
 
 func _plant(key:String,p:Vector2,s:float):
+	if road_bits and Roads.distance(p,road_bits,road_edges,_hub)<1.2+s*.42:return
 	if not _on_land(p) or absf(p.x)>23.8 or absf(p.y)>23.8:return
 	for bridge:Transform3D in _instances.get("Bridge",[]):
 		var rel:=bridge.affine_inverse()*Vector3(p.x,0.,p.y)

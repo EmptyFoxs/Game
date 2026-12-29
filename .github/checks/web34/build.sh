@@ -4,7 +4,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../../.." && pwd)
 out=$(mktemp -d)
-echo "DEV4 web output $out"
+echo "DEV5 web output $out"
 mkdir "$out/output"
 cd "$out"
 cp "$here"/{README.txt,serve.py} output/
@@ -15,5 +15,5 @@ godot --headless --path "$repo/drumir-src" --import > import.log 2>&1
 godot --headless --path "$repo/drumir-src" --export-pack Web "$out/output/index.pck" > export.log 2>&1
 if grep -E '^ERROR:|SCRIPT ERROR:|SHADER ERROR:' import.log export.log; then exit 1; fi
 python3 "$here/make.py" single zip
-unzip -tq Drumir-0.34-DEV4-Web.zip
-sha256sum Drumir-0.34-DEV4*
+unzip -tq Drumir-0.34-DEV5-Web.zip
+sha256sum Drumir-0.34-DEV5*

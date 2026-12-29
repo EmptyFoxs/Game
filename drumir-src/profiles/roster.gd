@@ -181,7 +181,7 @@ func rename(value:String,id:int):
 func import_hero(code:String)->bool:
 	var cfg=transfer.decode(code)
 	if cfg==null:
-		message="В 0.28 нужен код нового героя" if code.strip_edges().begins_with("DR09.") else "Проверь код героя и версию игры"
+		message="В 0.34 нужен код нового героя" if code.strip_edges().get_slice(".",0) in ["DR09","DR28"] else "Проверь код героя и версию игры"
 		return false
 	var slot:=_vacant()
 	if slot<0:

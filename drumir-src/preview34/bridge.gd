@@ -1,7 +1,8 @@
 extends "res://world.gd"
 
 # A self-contained encounter. The full campaign keeps its own main scene.
-const CROSSING_LABEL:="Переправа    ·    DEV4"
+const CROSSING_LABEL:="Переправа    ·    DEV5"
+var leaving34:=false
 var walking34:=false
 var guided34:=false
 var light34:=0
@@ -190,8 +191,45 @@ func _process(dt:float):
 		for f in foes:f.node.pose(dt,"idle",0.)
 		bridge28.update(minf(dt,.05))
 
+# Keep the old controller out of the campaign. The callback belongs to
+# the script rather than the disposed preview instance.
+static func campaign_ready34(tree:SceneTree):
+	var game=tree.current_scene
+	if game==null or game.scene_file_path!="res://world.tscn":return
+	await tree.process_frame
+	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+	if is_instance_valid(game) and game.page in ["create","title"] and game.hud.is_visible_in_tree():
+		print("DEV34_CAMPAIGN ",game.page," ",game.hud.size)
+
+func report_menu34():
+	# A command can run before this frame's layout. Wait for the HUD to own
+	# the new touch zones before the next browser input.
+	if OS.has_feature("web"):
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+	if page=="bridge34" and not leaving34:print("DEV34_MENU")
+
+func enter_campaign34():
+	var tree:=get_tree()
+	var ready34:=campaign_ready34.bind(tree)
+	tree.scene_changed.connect(ready34,CONNECT_ONE_SHOT)
+	var err:=tree.change_scene_to_file("res://world.tscn")
+	if err!=OK:
+		tree.scene_changed.disconnect(ready34)
+		leaving34=false
+		result34="Повтори вход"
+		hud.queue_redraw()
+		push_error("DEV34 campaign load "+error_string(err))
+
 func command(cmd:String,skill_axis:=Vector2.ZERO):
+	if leaving34:return
 	match cmd:
+		"campaign34":
+			if page!="bridge34" or analysis34:return
+			leaving34=true
+			hud.release_all()
+			hud.queue_redraw()
+			enter_campaign34.call_deferred()
 		"helm34":
 			if page!="bridge34" or detail_quality()<2:return
 			bare34=not bare34
@@ -262,6 +300,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 		"title","quit","restart","retry","new","profiles","home","pause":
 			result34=""
 			reset34()
+			report_menu34()
 		_:
 			if page!="bridge34":super(cmd,skill_axis)
 
@@ -269,11 +308,13 @@ func draw_bridge34(h):
 	var w:float=h.size.x
 	var y:float=h.size.y
 	h.grad(Rect2(0,0,w,168),Color("041117ed"),Color("04111700"),true)
-	h.words("Д Р У М И Р    /    0.34   DEV4",Vector2(44,43),18,h.GOLD,h.BODY,0.)
+	h.words("Д Р У М И Р    /    0.34   DEV5",Vector2(44,43),18,h.GOLD,h.BODY,0.)
 	h.words((view_title34() if view34 else "Переправа") if result34=="" or view34!=0 else result34,Vector2(42,103),48,h.IVORY,h.TITLE,0.)
 	h.button("sky34",LIGHTS34[light34],Vector2(w-330,61),198.,false,62.)
 	h.button("grade34",DETAIL34[quality],Vector2(w-126,61),182.,false,62.)
 	h.button("more34","Закрыть" if analysis34 else "Настройки",Vector2(w-545,61),198.,false,62.)
+	if not analysis34:
+		h.button("campaign34","Открываем…" if leaving34 else "Кампания",Vector2(w-162,152),254.,true,78.)
 	if not analysis34 and detail_quality()>=2 and view34 in [1,5]:
 		h.button("helm34","Надеть шлем" if bare34 else "Снять шлем",Vector2(147,170),213.,false,75.)
 	if analysis34:

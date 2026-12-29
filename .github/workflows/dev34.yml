@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV4 · Оба берега
+name: Эхо Друмира · 0.34 DEV5 · Дороги и первые развилки
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -10,6 +10,9 @@ on:
       - '.github/tests/drumir/*34.gd'
       - '.github/checks/lighting/lens34.gd'
       - '.github/checks/lighting/verge34.gd'
+      - '.github/checks/lighting/roads34.gd'
+      - '.github/checks/saga34.gd'
+      - 'docs/drumir-0.34/Saga34.md'
       - '.github/checks/atlas34.gd'
       - 'docs/drumir-0.34/Atlas34.json'
       - '.github/tests/drumir/bridge28.gd'
@@ -165,7 +168,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: ebf17818e387bf762789522f31ed10b754e6d060
+          ref: 6b82b9158cf5aefa61ad7aae3436f13d6df844d0
           path: previous
           sparse-checkout: drumir-src
       - name: Godot 4.8
@@ -178,7 +181,7 @@ jobs:
           unzip -q godot.zip
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: У ворот и на переправе в DEV3 и DEV4
+      - name: Ворота, переправа и дороги в DEV4 и DEV5
         shell: bash
         run: |
           set -euo pipefail
@@ -199,6 +202,11 @@ jobs:
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOTS33/route.txt"; then exit 1; fi
             grep '^VERGE34 frame ' "$SHOTS33/route.txt" > "$SHOTS33/route-camera"
             test "$(wc -l < "$SHOTS33/route-camera")" = 9
+            xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/roads34.gd" 2>&1 | tee "$SHOTS33/roads.txt"
+            grep -F 'ROADS34 finish true' "$SHOTS33/roads.txt"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOTS33/roads.txt"; then exit 1; fi
+            grep '^ROADS34 frame ' "$SHOTS33/roads.txt" > "$SHOTS33/road-camera"
+            test "$(wc -l < "$SHOTS33/road-camera")" = 4
           done
           export LENS34="$RUNNER_TEMP/gates33/lens"
           mkdir -p "$LENS34"
@@ -212,6 +220,7 @@ jobs:
           test "$(wc -l < previous/fixed)" = 12
           diff -u previous/fixed current/fixed
           diff -u previous/route-camera current/route-camera
+          diff -u previous/road-camera current/road-camera
           test -s current/pipe.webp
           test -s current/close.webp
       - uses: actions/upload-artifact@v7
@@ -254,7 +263,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/proof"
           godot --headless --path drumir-src --script "$PWD/.github/checks/atlas34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/atlas34.log"
           grep -q '^ATLAS34 verified' "$RUNNER_TEMP/proof/atlas34.log"
-          for test in preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
+          godot --headless --path drumir-src --script "$PWD/.github/checks/saga34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/saga34.log"
+          grep -q '^SAGA34 verified' "$RUNNER_TEMP/proof/saga34.log"
+          for test in roads34 rescue34 wells34 smoke34 profiles story preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
             log="$RUNNER_TEMP/proof/$test.log"
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi

@@ -77,7 +77,7 @@ func run():
 	var transfer=g.profiles.transfer
 	var code:String=transfer.encode(cfg)
 	var dec=transfer.decode(code)
-	check(code.begins_with("DR28.") and dec!=null,"DR28 transfer")
+	check(code.begins_with("DR34.") and dec!=null,"DR34 transfer")
 	s.fresh()
 	check(mem.origin==[0,0,0] and mem.calls==[0,0,0] and not mem.opened,"Profile reset")
 	if dec!=null:

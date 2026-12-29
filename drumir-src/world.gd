@@ -7,8 +7,8 @@ const Hud = preload("res://hud.gd")
 const Abbey = preload("res://abbey/abbey.gd")
 const FORWARD := Vector2(0,-1)
 const YAW := 0.56
-# 0.28 starts a new roster. Earlier releases keep their own files.
-const SAVE := "user://trail28.cfg"
+# 0.34 starts a new roster. Earlier releases keep their own files.
+const SAVE := "user://trail34.cfg"
 var save_path := "user://smoke.cfg" if OS.get_environment("ECHO_QA")=="1" else SAVE
 const Character = preload("res://character.gd")
 const SPELL_COST := 8.0

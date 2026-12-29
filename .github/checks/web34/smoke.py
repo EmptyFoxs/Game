@@ -85,6 +85,14 @@ def test(browser, url, offline):
         wait_for("DEV34_FIGHT")
         wait_for("DEV34_ACTIVE",130)
         shot("fight")
+        # Pause from the actual fight and open the campaign from the same
+        # bridge menu a player sees. Both contexts start with empty storage.
+        events.clear()
+        p.touchscreen.tap(612,25)
+        wait_for("DEV34_MENU")
+        p.touchscreen.tap(559,76)
+        wait_for("DEV34_CAMPAIGN create",180)
+        shot("campaign")
         report(f"workers {len(workers)}, external HTTP {len(outside)}, errors {len(errors)}")
         assert not outside and not errors, (outside[:2],errors[:3])
     except Exception:
@@ -98,7 +106,7 @@ with sync_playwright() as pw:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         b = pw.chromium.launch(executable_path=shutil.which("google-chrome"), headless=True,
                args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-dev-shm-usage","--disable-background-timer-throttling"])
-        test(b, (base/"Drumir-0.34-DEV4.html").as_uri(), True)
+        test(b, (base/"Drumir-0.34-DEV5.html").as_uri(), True)
         test(b, f"http://127.0.0.1:{server.server_port}/", False)
         b.close()
         server.shutdown()

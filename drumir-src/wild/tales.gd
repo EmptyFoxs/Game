@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Город без имени. Каждый узел живёт в мире, шаги ветвей независимы.
+const Smoke = preload("res://wild/tales/smoke34.gd")
 const Voyage = preload("res://wild/tales/voyage.gd")
 const Pages = preload("res://wild/tales/pages.gd")
 const TalePanel = preload("res://wild/tales/panel.gd")
@@ -220,6 +221,7 @@ func land_brief()->String:
 		"guard":return "Разоблачи десятника" if not facts.has("riot") else "Отбей нападение  ·  %d/2"%mini(2,facts.riot)
 		"judge":return "Приведи свидетеля к судье" if facts.has("boy") else "Узнай правду у судьи"
 		"threads":
+			if path==0 and Smoke.watching(self):return ["Найди сигнальщика","Разыщи отклик у сосны","Повтори сигнал у ясеня","Направь дозор у дуба"][steps[0]]
 			if path==0:return ["Найди сигнальщика","Подожги сосновый огонь","Подожги ясеневый огонь","Подожги дубовый огонь"][steps[0]]
 			if path==1:
 				if steps[1]==0:return "Найди звонаря Гонта"
@@ -248,6 +250,7 @@ func land_detail()->String:
 		"guard":return "Здесь солдатам выдали деньги мёртвых. Найди поддельную печать."
 		"judge":return "Судья Ильва хранит список тех, кто ещё помнит город."
 		"threads":
+			if path==0 and Smoke.watching(self):return ["Найди Дыма.","Поймай три вспышки среди окон у сосны.","Передай отклик детей ясеневым фонарём.","У дуба дождись ответа дозора."][steps[0]]
 			if path==0:return "Узнай порядок огней у Дыма." if steps[0]==0 else "Зажигай по порядку. Сосна, ясень, дуб."
 			if path==1:return "Послушай звонаря, он бережёт последнюю ноту." if steps[1]==0 else ("Отдай песню смотрительнице." if steps[1]==4 else "Замри у камня на две секунды. Не бей и не перекатывайся.")
 			if path==3:return ["Расспроси Ждана о погибшем судне.","Вспомни цифры на борту шхуны. Восемь, три, один.","Ждан попросил выковать табличку с именем корабля."][steps[3]]
@@ -355,6 +358,7 @@ func _open(key:String):
 func use(key:String):
 	if not active(key) or g.page!="":return
 	var id:=key.substr(2)
+	if _thread(id)==0 and not Smoke.near(self,id):return
 	if voyage.owns(id):
 		_open(id)
 		return
@@ -367,7 +371,10 @@ func use(key:String):
 	if id in ["note0","note1","note2"]:
 		g.note("Замри в круге на две секунды",2.)
 		return
-	if id in ["pine","ash","oak"]:
+	if id in Smoke.FIRES:
+		if Smoke.watching(self):
+			Smoke.use(self,id)
+			return
 		if id==_key():
 			g.ring(point(id),3.,Color("ffc266"),.7)
 			var award_key:="lit_"+id
@@ -491,6 +498,13 @@ func command(cmd:String)->bool:
 	for entry in book.options(self):
 		if entry[0]==id:allowed=true
 	if not allowed:return true
+	if _thread(here)==0:
+		if not Smoke.near(self,here):
+			back()
+			return true
+		if here in Smoke.FIRES:
+			Smoke.choose(self,id)
+			return true
 	if voyage.ocean_page(self):
 		voyage.choose(self,id)
 		return true
@@ -549,7 +563,9 @@ func command(cmd:String)->bool:
 			if id=="keep":facts["kept"]=true
 			path=0
 			_advance("threads",520,12 if id=="keep" else 85,[0,0,0,0,2,0],"Четыре следа. Выбери в дневнике")
-		"fire":_part(0,1,140,[0,0,0,2,0,0],"Сосна, ясень, дуб")
+		"fire":
+			if id=="watch34":facts["smoke_watch"]=true
+			_part(0,1,140,[0,0,0,2,0,0],"Ищи три вспышки у сосны" if Smoke.watching(self) else "Сосна, ясень, дуб")
 		"wind":_part(1,1,200,[0,0,3,0,0,0],"Три голоса. Замри у первого")
 		"bark":
 			if id=="root":facts["roots"]=true
@@ -609,4 +625,5 @@ func command(cmd:String)->bool:
 
 func draw(h):
 	panel.draw(h,self)
+	if here in ["pine","ash"] and Smoke.watching(self):Smoke.draw(h,self)
 	if here=="metal":h.queue_redraw()

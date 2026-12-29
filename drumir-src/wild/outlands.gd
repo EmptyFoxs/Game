@@ -357,6 +357,7 @@ func build_chunk(k:Vector2i):
 	for item in things:spawn_site(k,item)
 	wander.village.plant(self,k,section,empty)
 	wander.pier.plant(self,k,section,empty)
+	scenery.plant34(section,seed_id,spec,empty)
 func spawn_site(k:Vector2i,item:Dictionary):
 	var key:String=item.key
 	var holder:=Node3D.new()

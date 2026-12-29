@@ -31,6 +31,7 @@ func overall()->int:
 func route_name(i:int)->String:
 	return "Цена имени" if i==0 else Story.REGIONS[i+8]
 
+var rescue=preload("res://chronicle/rescue34.gd").new()
 var voyage=preload("res://journeys23/voyage.gd").new()
 var name27=preload("res://name27/story.gd").new()
 var links27=preload("res://name27/atlas.gd").new()
@@ -116,6 +117,7 @@ var light_clock:=0.
 var protection:=false
 
 func fresh():
+	rescue.fresh()
 	living.fresh()
 	imprint.fresh()
 	ford.fresh()
@@ -192,6 +194,7 @@ func read_save(cfg:ConfigFile):
 	voyage.read_save(cfg)
 	cinema.read_save(cfg)
 	restore(clampi(cfg.get_value("chronicle","route",0),0,3))
+	rescue.read_save(self,cfg)
 	company.read_save(cfg)
 	letters.read_save(cfg)
 	marsh32.read_save(cfg)
@@ -201,6 +204,7 @@ func read_save(cfg:ConfigFile):
 	if result is int and result>=0 and result<Story.ENDINGS.size() and progress(0)==36:verdict=result
 
 func write(cfg:ConfigFile):
+	rescue.write(cfg)
 	living.write(cfg)
 	imprint.write(cfg)
 	ford.write(cfg)
@@ -298,6 +302,7 @@ func meeting():
 		g.panel("trail_case")
 
 func command(cmd:String)->bool:
+	if rescue.command(self,cmd):return true
 	if name27.command(self,cmd) or links27.command(self,cmd):return true
 	if house.command(self,cmd):return true
 	if ford.command(self,cmd):return true
@@ -388,6 +393,7 @@ func command(cmd:String)->bool:
 			if g.wild.active:g.wild.stop_walk()
 			if g.in_city:g.town.stop()
 			g.panel("trail_final" if index>=limit() else "trail_map")
+			rescue.greet(self)
 		"trail_gift":
 			if g.page=="trail_map":
 				gift=(gift+1)%3
@@ -401,6 +407,8 @@ func command(cmd:String)->bool:
 					council_return="trail_reward"
 					g.panel("trail_council")
 					return true
+				var field:bool=rescue.active(self)
+				if field and (rescue.stage!=5 or not road.near()):return true
 				marsh32.complete(self)
 				forge32.complete(self)
 				frost32.complete(self)
@@ -414,7 +422,13 @@ func command(cmd:String)->bool:
 				skipped=false
 				reward=false
 				road.agreed=false
-				road.leave()
+				if field:
+					rescue.fresh()
+					road.ingress=Vector2.INF
+					g.panel("")
+					g.wild.refresh()
+					g.save_game()
+				else:road.leave()
 				if index>=limit():
 					g.sound.play("win")
 					g.panel("trail_final")

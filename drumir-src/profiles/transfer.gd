@@ -2,7 +2,7 @@ extends RefCounted
 
 # A transport format for a single save. No script paths, Resources, constructed
 # objects, executable text or serialized ConfigFile input cross this boundary.
-const PREFIX="DR28"
+const PREFIX="DR34"
 const LIMIT=262144
 const MAX_CODE=360000
 const Hero=preload("res://character.gd")
@@ -258,7 +258,7 @@ func draw(h):
 	h.rim(panel,15,h.GOLD,h.BRASS)
 	h.words("Перенос героя" if importing else "Код героя",c+Vector2(0,-184),46,h.IVORY,h.TITLE)
 	h.linework(c+Vector2(0,-145),285)
-	h.words("Вставь код героя из версии 0.28 с другого устройства." if importing else "Скопируй код и перенеси его на другое устройство.",c+Vector2(0,-96),24,h.IVORY)
+	h.words("Вставь код героя из версии 0.34 с другого устройства." if importing else "Скопируй код и перенеси его на другое устройство.",c+Vector2(0,-96),24,h.IVORY)
 	h.words("Герой займёт новое место. Остальные сохранения останутся." if importing else "В меню «Герои» выбери «Вставить код».",c+Vector2(0,-57),23,h.BLUE)
 	input.position=c+Vector2(-431,-15)
 	input.size=Vector2(862,65)

@@ -39,13 +39,28 @@ func anchors(i:int,c:Vector2,spec:Array,things:Array):
 				"title":("Весть · "+Journal.NPC[role]) if brief else "Вход · "+Story.JOURNEYS[n].name,
 				"model":role,"pos":c+off})
 
+func marker()->String:
+	return t.rescue.KEYS[t.rescue.stage] if t.rescue.active(t) else key(t.index,not agreed)
+
 func visible(item)->bool:
+	var tracking:bool=t.rescue.active(t)
+	if tracking and item.key==marker():
+		if not item.has("original34"):
+			item.original34=item.title
+			t.rescue.decorate(item,t)
+		item.title=t.rescue.title()
+		return true
+	if item.has("original34"):t.rescue.restore(item)
+	if tracking:return false
 	return t.index<t.limit() and item.idx==t.index and item.brief!=agreed
 
 func point():
 	if t.index>=t.limit():return null
 	var c:Vector2=t.g.wild.center(t.index/4)
 	if guard():return c
+	if t.rescue.active(t):
+		var i:int=t.rescue.stage
+		return c+([Vector2.ZERO,ENTRY[1],CONTACT[2],ENTRY[0],CONTACT[1],ENTRY[0]][i])
 	return c+(ENTRY if agreed else CONTACT)[t.index%4]
 
 func near()->bool:
@@ -53,7 +68,7 @@ func near()->bool:
 	if t.index>=t.limit() or g.hp<=0:return false
 	if guard():return g.in_city and g.xz(g.hero.position).distance_to(g.town.SPOTS.guard)<=1.92
 	var w=g.wild
-	var id:=key(t.index,not agreed)
+	var id:=marker()
 	return w.active and w.objs.has(id) and visible(w.objs[id]) and w.pos().distance_to(point())<=w.DIST
 
 func goal()->String:
@@ -63,12 +78,14 @@ func goal()->String:
 	if g.locals.active:return "Доберись до выхода"
 	if guard():return "Страж · Восточные ворота" if g.in_city else "Войди в Ясный город"
 	if g.in_city:return "За Восточные ворота"
+	if t.rescue.active(t):return t.rescue.title()
 	if near():return label()
 	return ("Вход" if agreed else Journal.NPC[Story.JOURNEYS[t.index].npc])+" · "+g.wild.hub_name(t.index/4)
 
 func label()->String:
 	if t.parent_page=="title":return "К герою"
 	if near():
+		if t.rescue.active(t):return t.rescue.title()
 		if not agreed:return "Принять поручение"
 		return "Продолжить путь" if t.step>0 else "Войти в проход"
 	if t.g.in_city:return "Идти к стражу" if guard() else "Идти к воротам"
@@ -79,6 +96,7 @@ func hint()->String:
 	var g=t.g
 	if t.index>=t.limit():return "История завершена. Остальные вести хранятся в летописи."
 	if guard():return "Страж у восточных ворот Ясного города ищет того, кто спустится за завал. Поговори с ним лично."
+	if t.rescue.active(t):return t.rescue.hint()
 	var area:String=g.wild.hub_name(t.index/4)
 	var who:String=Journal.NPC[Story.JOURNEYS[t.index].npc]
 	if agreed:return "Найди золотой фонарь и подтверди вход. После вылазки ты вернёшься к нему. Область — "+area+"."
@@ -98,6 +116,7 @@ func depart():
 		return
 	g.tracker.pin=g.tracker.Pin.TRAIL
 	if near():
+		if t.rescue.active(t):return
 		if agreed:
 			ingress=w.pos()
 			t.begin()
@@ -120,7 +139,7 @@ func depart():
 		w.navigate(point(),true)
 		# Walking up to the landmark opens the dialogue. Crossing it always
 		# requires a separate confirmation, even after a saved checkpoint.
-		if not guard():w.auto_interact=key(t.index,not agreed)
+		if not guard():w.auto_interact=marker()
 		else:g.note("У ворот выбери «Ясный город»")
 
 func leave():
