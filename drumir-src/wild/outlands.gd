@@ -702,6 +702,7 @@ func tick(dt:float):
 	travel_time+=dt
 	if g.saga.current()==30 and g.saga.field.playing(g.saga):g.saga.field.cats.tick(g.saga,dt)
 	if g.saga.current()==48 and g.saga.field.playing(g.saga):g.saga.field.keep.tick(g.saga,dt)
+	if g.saga.current()==64 and g.saga.field.playing(g.saga):g.saga.field.bridle.tick(g.saga,dt)
 	if g.saga.current()==51 and g.saga.field.playing(g.saga):g.saga.field.assay.tick(g.saga,dt)
 	if g.saga.current()==44 and g.saga.field.playing(g.saga):g.saga.field.fang.tick(g.saga)
 	if g.saga.current() in [40,41] and g.saga.field.playing(g.saga):g.saga.field.valley.tick(g.saga,dt)

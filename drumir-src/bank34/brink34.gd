@@ -42,53 +42,68 @@ func refit_sculpt24():
 	for batch in get_children():
 		batch.visible=q>0 if batch.name=="Wayside" else q==1
 
+# The high meadow has a separate mesh. Give the phone its own irregular
+# staggered sward. One arched blade and three broad side shoots share six
+# triangles, leaving room for low rosettes between the taller seed heads.
 func _blades(bank:int):
 	var w:=8.92 if bank>0 else 10.92
 	var depth:=13.21 if bank>0 else 17.15
-	var n:=ceili(w*2./.61)
-	var m:=ceili(depth/.61)
+	var cols:=ceili(w*2./.52)
+	var rows:=ceili(depth/.46)
+	var moss:=Color("475f2d") if bank>0 else Color("474f26")
+	var ripe:=Color("91a746") if bank>0 else Color("b18742")
+	var hue:=Color("d69044") if bank<0 else Color("cf88a7")
+	var hearth:=Vector2(PIT.x,PIT.z)
 	rng.seed=342791+bank
-	for j in m:
-		for i in n:
-			var z:=bank*(6.63+(j+_f(.09,.91))*depth/m)
-			var x:=-w+(i+_f(.09,.91))*2.*w/n
+	for j in rows:
+		# Slip the rows by half a stride. Small local bands of stronger
+		# growth and a shared lean keep the surface from looking combed.
+		var offset:=.27 if j%2 else .73
+		for i in cols:
+			var z:=bank*(6.63+(j+_f(.29,.71))*depth/rows)
+			var x:=-w+(i+offset+_f(-.21,.21))*2.*w/cols
 			var p:=Vector2(x,z)
 			var d:=Track.distance_m(p)
-			if d<1.12 or p.distance_squared_to(Vector2(PIT.x,PIT.z))<PIT_GAP_SQ:continue
-			var root:=Vector3(x,-.017,z)
-			var sway:=cos(1.8*z+.81*x)*.26+sin(x*.58-z*1.97)*.22
-			var h:=lerpf(.105,.26+sway*.17,smoothstep(1.12,1.84,d))
-			var gold:=.47+sway
-			var dye:=Color("769740") if bank>0 else Color("66762c")
-			dye=dye.lerp(Color("cca358"),gold*(.57 if bank>0 else .87))
+			var fire:=p.distance_to(hearth)
+			if d<1.12 or fire*fire<PIT_GAP_SQ:continue
+			var root:=Vector3(x,-.016,z)
 			feet.append(p)
-			# Spend the second bend from occasional distant clumps
-			# on a curled leaf at every path edge, where it reads better.
-			var bends:=1 if d>2.45 and (i+2*j)%4==0 else 2
-			for k in 6:
-				var dir:=_rad(k*2.4+x*3.)
-				var across:=dir.cross(UP)
-				var base:=root+dir*_f(.027,.168)
-				var w2:=across*_f(.026,.053)
-				var edge:=base+(UP*_f(.64,1.22)+dir*_f(.37,1.01))*h
-				var start:=point.size()
-				var normal2:=(UP-dir*.56).normalized()
-				_v(base-w2,normal2,dye.darkened(.56))
-				_v(base+w2,normal2,dye.darkened(.48))
-				if k<bends:
-					var mid:=base.lerp(edge,.48)+UP*(.19*h)
-					_v(mid+w2*.76,normal2,dye)
-					_v(mid-w2*.76,normal2,dye.darkened(.09))
-					_face(start,start+1,start+2)
-					_face(start+2,start+3,start)
-					start+=2
-				_v(edge,normal2,dye.lightened(.12),Vector2(0.,h))
-				_face(start,start+1,start+2)
-			if d<1.7 or (i*17+j*13)%18!=0:continue
-			for k in 4:_leaf(root+UP*.04,_rad(k*1.57+z),.36,dye,.3,.65)
+			var sway:=cos(1.8*z+.81*x)*.21+sin(x*.58-z*1.97)*.17
+			var mass:=clampf(.48+sway+_f(-.18,.18),0.,1.)
+			var dye:=moss.lerp(ripe,mass)
+			var h:=lerpf(.15,.235+mass*.12,smoothstep(1.12,1.96,d))
+			var span:=minf(.32+.12*mass,minf(d-.90,fire-.83))
+			var head:=_f(-PI,PI)
+			var dir:=_rad(head+sway)
+			var across:=dir.cross(UP)
+			var width:=across*(.037+.028*mass)
+			var top:=root+UP*h+dir*span*.42
+			var tip:=root+dir*span+UP*h*(.43+.31*mass)
+			var face:=(UP-dir*.6).normalized()
+			var first:=point.size()
+			_v(root-width,face,dye.darkened(.64))
+			_v(root+width,face,dye.darkened(.53))
+			_v(top-width*.62,UP,dye.darkened(.11),Vector2(0.,h*.53))
+			_v(top+width*.62,UP,dye,Vector2(0.,h*.53))
+			_v(tip,(UP+dir*.45).normalized(),dye.lightened(.21),Vector2(0.,h))
+			_face(first,first+2,first+1)
+			_face(first+1,first+2,first+3)
+			_face(first+2,first+4,first+3)
+			for k in 3:
+				var axis:=_rad(head+(k+1)*1.57+_f(-.48,.48))
+				var foot:=root+axis*.059
+				width=axis.cross(UP)*_f(.038,.069)
+				var edge:=root+axis*span*_f(.71,.98)+UP*h*_f(.5,1.24)
+				var normal2:=(UP-axis*.79).normalized()
+				first=point.size()
+				_v(foot-width,normal2,dye.darkened(.62))
+				_v(foot+width,normal2,dye.darkened(.44))
+				_v(edge,normal2,dye.lightened(.15),Vector2(0.,h))
+				_face(first,first+1,first+2)
+			if d<1.7 or fire<1.32 or rng.randf()>.031:continue
+			for k in 3:_leaf(root+UP*.04,_rad(k*2.1+z),.36,dye,.3,.65)
 			var ear:=root+UP*h*1.48+_disk(.1)
 			_limb(PackedVector3Array([root,ear]),.011,.007,3,dye)
-			var hue:=Color("eaab5a") if bank<0 else Color("d999b3")
 			for k in 4:_leaf(ear,_rad(k*1.57+x),.081,hue,.0,.47)
 
 func _pole(a:Vector3,b:Vector3,r:float,col:Color):

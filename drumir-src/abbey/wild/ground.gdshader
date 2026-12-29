@@ -46,6 +46,19 @@ void fragment(){
 	float canopy = mix(.72,1.11,smoothstep(-.15,.16,macro-.49+(mid-.5)*.37));
 	float smoothing=0.;
 	vec3 earth = mix(mix(grass,dust,trail),litter,fall);
+	if(craft24==1){
+		// A continuous moss and humus bed beneath the light phone mesh.
+		// Reuse the three noise scales and ground samples already fetched.
+		float turf=smoothstep(6.40,6.89,abs(p.y))*(1.-wet)*(1.-edge);
+		float cover=turf*(1.-trail);
+		float opening=smoothstep(.35,.69,.46*mid+.28*grit+.26*macro);
+		float moss=smoothstep(.22,.68,.43*grit+.26*mid+.31*macro+.05*step(0.,p.y));
+		vec3 loam=mix(litter*vec3(.62,.74,.54),grass*vec3(.96,.88,.72),.24+.62*moss);
+		vec3 shade=mix(vec3(.45,.49,.56),vec3(.79,.79,.7),opening);
+		if(!OUTPUT_IS_SRGB)shade*=shade;
+		earth=mix(earth,loam*shade*(1.-.16*roots),cover);
+		fall=mix(fall,1.-moss,cover);
+	}
 	if(craft24>1){
 		float rut=1.-smoothstep(.043,.219,abs(UV2.x-.64+noise*.16));
 		earth*=1.-.26*trail*rut;

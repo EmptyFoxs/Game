@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV23 · От рудников до паутины
+name: Эхо Друмира · 0.34 DEV24 · Каменный лес и вьюк Грыма
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -318,6 +318,12 @@ jobs:
           - {test: loom34, count: 12}
           - {test: silk34, count: 12}
           - {test: needle34, count: 16}
+          - {test: blade34, count: 16}
+          - {test: satchel34, count: 12}
+          - {test: bridle34, count: 12}
+          - {test: sap34, count: 16}
+          - {test: agate34, count: 14}
+          - {test: hinter34, count: 18}
           - {test: night34, count: 18}
           - {test: drop34, count: 18}
           - {test: scree34, count: 20}
@@ -326,8 +332,8 @@ jobs:
           - {test: cordon34, count: 54}
           - {test: counters34, count: 12}
           - {test: woodline34, count: 21}
-          - {test: circle34, count: 14}
-          - {test: pack34, count: 16}
+          - {test: circle34, count: 18}
+          - {test: pack34, count: 20}
           - {test: lilim34, count: 20}
           - {test: oaths34, count: 16}
           - {test: caves34, count: 14}
@@ -453,6 +459,8 @@ jobs:
           CATS34_GRILLE: ${{ matrix.test == 'cats34' && '1' || '0' }}
           VALLEY34_TRACES: ${{ matrix.test == 'manticore34' && '1' || '0' }}
           PACK34_LONG: "1"
+          DEN34: ${{ matrix.test == 'pack34' && '1' || '0' }}
+          FIBRE34: ${{ matrix.test == 'circle34' && '1' || '0' }}
         run: |
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
@@ -475,6 +483,11 @@ jobs:
           export LOOM34_SHOTS="$TALES34_SHOTS"
           export SILK34_SHOTS="$TALES34_SHOTS"
           export NEEDLE34_SHOTS="$TALES34_SHOTS"
+          export BLADE34_SHOTS="$TALES34_SHOTS"
+          export SATCHEL34_SHOTS="$TALES34_SHOTS"
+          export BRIDLE34_SHOTS="$TALES34_SHOTS"
+          export SAP34_SHOTS="$TALES34_SHOTS"
+          export AGATE34_SHOTS="$TALES34_SHOTS"
           export SHRINES34_SHOTS="$TALES34_SHOTS" PORTS34_SHOTS="$TALES34_SHOTS" CROWNS34_SHOTS="$TALES34_SHOTS"
           export WATCH16_SHOTS="$TALES34_SHOTS" CLASP34_SHOTS="$TALES34_SHOTS" ROAR34_SHOTS="$TALES34_SHOTS"
           export TAALI34_SHOTS="$TALES34_SHOTS" TUZIK34_SHOTS="$TALES34_SHOTS" GUNAR34_SHOTS="$TALES34_SHOTS"

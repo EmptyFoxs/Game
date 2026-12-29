@@ -33,12 +33,65 @@ func shoulders(simple,detail):
 	verify(gap<.28,"no bare strip on the northern approach")
 	print("WOODLINE34 runners ",counts," maximum north interval ",gap)
 
+# Sample the walkable terraces at 19 x 20 cm intervals. A thick tuft
+# can hide a sparse mesh from one view; test distance to actual roots
+# as well as total upward-facing blade area, including overlapping tips.
+func bed_cover(simple):
+	var vertices:=0
+	for name in ["June","October","Wayside"]:
+		var batch=simple.get_node(name)
+		vertices+=batch.mesh.surface_get_array_len(0)
+		if name=="Wayside":continue
+		var bank:=1 if name=="June" else -1
+		var values:Array=batch.mesh.surface_get_arrays(0)
+		var points:PackedVector3Array=values[Mesh.ARRAY_VERTEX]
+		var freedom:PackedVector2Array=values[Mesh.ARRAY_TEX_UV]
+		var faces:PackedInt32Array=values[Mesh.ARRAY_INDEX]
+		var area:=0.
+		var lane:=2.
+		for i in range(0,faces.size(),3):
+			var base:=points[faces[i]]
+			var normal:=(points[faces[i+1]]-base).cross(points[faces[i+2]]-base)
+			area+=.5*absf(normal.y)
+		for j in points.size():
+			var v:=points[j]
+			if v.y<=.01:continue
+			# Worst horizontal movement in abbey/grove/grove.gdshader.
+			lane=minf(lane,Trail.distance_m(Vector2(v.x,v.z))-.06*freedom[j].y)
+		verify(lane>.86 and area>(60. if bank>0 else 96.),"leaf projection and usable trail "+name)
+		# Paint each root's local disc once instead of scanning the
+		# entire mesh for every probe on the ground.
+		var rows:=65 if bank>0 else 85
+		var mask:=PackedByteArray()
+		mask.resize(91*rows)
+		for p:Vector2 in simple.feet:
+			if p.y*bank<0.:continue
+			var col:=roundi(p.x/.19)+45
+			var row:=roundi((p.y*bank-6.83)/.2)
+			for z in range(maxi(0,row-2),mini(rows,row+3)):
+				for x in range(maxi(0,col-2),mini(91,col+3)):
+					var probe:=Vector2((x-45)*.19,(6.83+z*.2)*bank)
+					if probe.distance_squared_to(p)<=.37*.37:mask[z*91+x]=1
+		var open:=0
+		var probes:=0
+		for z in rows:
+			for x in 91:
+				var p:=Vector2((x-45)*.19,(6.83+z*.2)*bank)
+				if Trail.distance_m(p)<1.26 or p.distance_squared_to(Vector2(simple.PIT.x,simple.PIT.z))<1.45:continue
+				probes+=1
+				if not mask[z*91+x]:open+=1
+		verify(probes>4700 and open*200<probes,"sparse patch outside crossing "+name)
+		print("WOODLINE34 ",name," gaps at 37 cm ",open," / ",probes," raised surface ",area," m2 lane half width ",lane)
+	verify(vertices<40400,"same mobile vertex budget")
+	print("WOODLINE34 medium vertices ",vertices)
+
 func edges():
 	var detail=g.abbey.get_node("Riverbank34")
 	var simple=g.abbey.get_node("Brink34")
 	grade(3)
 	grade(1)
 	shoulders(simple,detail)
+	bed_cover(simple)
 	verify(simple.woodline==detail.woodline and simple.woodline.size()==46,"same fringe across all profiles")
 	var n:=0
 	for p in simple.woodline:
@@ -46,6 +99,9 @@ func edges():
 		for fire in g.abbey.BRAZIERS:verify(p.distance_to(fire)>.52,"no torch overlap "+str(p))
 	for tier in [1,2,3]:
 		grade(tier)
+		for hill in ["Meadow","HuntingGrounds"]:
+			var surface:ShaderMaterial=g.abbey.get_node("GnollHill/"+hill).material_override
+			verify(surface.get_shader_parameter("craft24")==tier,"soil profile "+hill)
 		var layer=simple if tier==1 else detail
 		var roots:PackedVector2Array=simple.feet if tier==1 else detail.verge_points
 		var mesh_names:=["June","October","Wayside"] if tier==1 else ["MeadowSouth","MeadowNorth"]

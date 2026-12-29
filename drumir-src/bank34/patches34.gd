@@ -97,15 +97,15 @@ func _bed(id:int,q:int)->ArrayMesh:
 			for i in q+1:_leaf(i,false)
 			_poppy(0)
 		7:
-			var a:=BED+UP*.237+Vector3.RIGHT*.036
-			_pad(BED,a,.094,Color("678752"))
-			_pad(a-UP*.08,a+UP*.12-Vector3.RIGHT*.114,.068,Color("85a455"))
-			if q>=2:_pad(a-UP*.11,a+UP*.09+Vector3.RIGHT*.15,.056,Color("89a960"))
+			var a:=BED+UP*.318+Vector3.RIGHT*.074
+			_pad(BED,a,.129,Color("678752"))
+			_pad(a-UP*.128,a+UP*.145-Vector3.RIGHT*.306+Vector3.BACK*.127,.092,Color("85a455"))
+			if q>=2:_pad(a-UP*.186,a+UP*.05+Vector3.RIGHT*.229-Vector3.BACK*.198,.079,Color("89a960"))
 			if q==3:
 				_thorn(0)
 		10:
 			for i in q:_flake(i,true)
-			for i in q+1:_spear(i,.71)
+			for i in q+1:_spear(i,1.18)
 		11:
 			for i in mini(q,2):_wood(i,"dwarf_pine")
 			if q==3:_flake(0)
@@ -150,3 +150,108 @@ func _pad(base:Vector3,tip:Vector3,r:float,tone:Color):
 	var bud:=tip+rise*.17
 	_tri(tip-wide*.27,tip+wide*.24,bud,Color("b74337"),12)
 	_tri(tip-face*.46,tip+face*.39,bud,Color("d9503f"),12)
+
+# Most of these dry or wet flats have no access roads. Keep one root per
+# 3.2 m square in the first prefix when the existing budget permits it.
+# A primary root can only trade places with one of its own species.
+const OPEN:=[1,6,7,9,10,21,28]
+const Roads=preload("res://bank34/roads.gd")
+
+# Two overlapping grids, one offset by half a square. The second catches
+# holes at corners of the first. A 16th row and column preserve the edges.
+func _cell(at:Vector3,offset:float)->int:
+	return floori((at.z+offset)/3.2)*16+floori((at.x+offset)/3.2)
+
+func _reserved(p:Vector3,cover,s)->bool:
+	if not cover.bits:return false
+	if maxf(absf(p.x),absf(p.z))<8.:return true
+	if s._hub and Roads.distance(Vector2(p.x,p.z),cover.bits,s.road_edges,true)<7.5:return true
+	var x:=0 if p.x>=0. else 1
+	var z:=2 if p.z>=0. else 3
+	return (absf(p.x)>=8. and cover.bits&(1<<x) and cover._slot(p.x,p.z,x)>=0) or \
+		(absf(p.z)>=8. and cover.bits&(1<<z) and cover._slot(p.z,p.x,z)>=0)
+
+func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridges:Array)->Dictionary:
+	if s._area not in OPEN:return draw
+	var grid:=PackedInt32Array()
+	var seams:=PackedInt32Array()
+	grid.resize(256)
+	seams.resize(256)
+	var groups:=draw.keys()
+	groups.append("")
+	for kind in groups:
+		var list:Array=fill if kind=="" else draw[kind]
+		var cut:=ceili(list.size()*(.5 if kind=="" else .34))
+		for i in cut:
+			grid[_cell(list[i].origin,24.)]+=1
+			seams[_cell(list[i].origin,25.6)]+=1
+	# Leave the road planner's eight bands, including leaders promoted from
+	# a higher tier, untouched. Also avoid the urban plaza and banks.
+	var visible:=draw.duplicate()
+	# Ignore the partial squares at the edge and any close to paths.
+	# Zero must remain reserved for real gaps throughout both passes.
+	for second in [false,true]:
+		var offset:=25.6 if second else 24.
+		var other:=24. if second else 25.6
+		var alive:PackedInt32Array=seams if second else grid
+		var locked:PackedInt32Array=grid if second else seams
+		for key in 256:
+			var x:=key%16
+			var y:=key/16
+			if x==15 or y==15 or (second and (x==0 or y==0)):
+				alive[key]=-256
+			elif not alive[key] and cover.bits:
+				var p:=Vector2(x,y)*3.2-Vector2.ONE*(offset-1.6)
+				if Roads.distance(p,cover.bits,s.road_edges,s._hub)<9.:alive[key]=-256
+		var cursor:=-1
+		for kind in groups:
+			var list:Array=fill if kind=="" else visible[kind]
+			var cut:=ceili(list.size()*(.5 if kind=="" else .34))
+			cursor=cut-1
+			for i in range(cut,list.size()):
+				var target:=_cell(list[i].origin,offset)
+				if alive[target]:continue
+				while cursor>=0:
+					var at:Vector3=list[cursor].origin
+					if alive[_cell(at,offset)]>1 and locked[_cell(at,other)]>1 and not _reserved(at,cover,s):break
+					cursor-=1
+				if cursor<0:break
+				if kind!="" and is_same(list,draw[kind]):
+					list=list.duplicate()
+					visible[kind]=list
+				var old:Transform3D=list[cursor]
+				alive[target]=1
+				alive[_cell(old.origin,offset)]-=1
+				locked[_cell(list[i].origin,other)]+=1
+				locked[_cell(old.origin,other)]-=1
+				list[cursor]=list[i]
+				list[i]=old
+				cursor-=1
+		if s._area not in [7,10]:continue
+		# On dunes and the canyon floor, even the full layout can miss
+		# every seed in a bare square. Replant one redundant secondary tuft
+		# in an unused bed. Never claim an occupied 1.6 m slot or an edge.
+		for key in 256:
+			if cursor<0:break
+			if alive[key]:continue
+			var p:=Vector2(key%16,key/16)*3.2-Vector2.ONE*(offset-1.6)
+			var dist:float=cover._ground(s,p,special,blocks,bridges)
+			if dist<9.:continue
+			var corner:=(key/16)*60+(key%16)*2-(31 if second else 0)
+			if space[corner] or space[corner+1] or space[corner+30] or space[corner+31]:continue
+			var up:Vector3=s._relief_tile.normal((roundi(p.y*.5)+13)*27+roundi(p.x*.5)+13)
+			if up.y<.81:continue
+			while cursor>=0:
+				var at:Vector3=fill[cursor].origin
+				var cell:=_cell(at,offset)
+				if alive[cell]>1 and locked[_cell(at,other)]>1 and not _reserved(at,cover,s):
+					fill[cursor]=plant([key,p,up,dist,0.],s._area,s._relief_tile,s._world)
+					space[floori((p.y+24.)/1.6)*30+floori((p.x+24.)/1.6)]=2
+					alive[cell]-=1
+					alive[key]=1
+					locked[_cell(fill[cursor].origin,other)]+=1
+					locked[_cell(at,other)]-=1
+					cursor-=1
+					break
+				cursor-=1
+	return visible

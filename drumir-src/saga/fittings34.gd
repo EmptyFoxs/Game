@@ -127,7 +127,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	var obj:MeshInstance3D=Hound.new() if kind==HOUND else MeshInstance3D.new()
 	obj.name=label
 	obj.position=Vector3(at.x,0.,at.y)
-	if id==103 and label!=PASS and (l.g.saga.field.step>0 and l.g.saga.current()==51 or l.g.saga.field.choice.has(51)):
+	if id==133 and label!=PASS and ((l.g.saga.field.step>0 and l.g.saga.current()==66) or l.g.saga.field.choice.has(66)):
+		obj.mesh=l.g.saga.field.Agate.Art.new().shaft(result/2 if label==MARK else -1)
+	elif id==103 and label!=PASS and (l.g.saga.field.step>0 and l.g.saga.current()==51 or l.g.saga.field.choice.has(51)):
 		obj.mesh=l.g.saga.field.Assay.Art.new().core(result if label==MARK else -1)
 	else:obj.mesh=Art.new().build(kind,result)
 	obj.material_override=l.hollows._material
@@ -213,6 +215,9 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if n==66 and entry.ticket==133 and s.field.choice.has(66) and s.traces.has(66):
+			l.g.note(s.field.Agate.BELOW[s.traces[66]],5.)
+			return
 		if n==21 and archive.has(42):text=echo(s)
 		elif entry.ticket%2 and s.traces.has(n):text=s.lead(n)[1]+" · "+s.lead(n)[3+s.traces[n]]
 		else:text+=" · "+("Распорка держит. Лаз оставили открытым." if entry.result%2 else "Прямой ход отмечен мелом.")
@@ -250,6 +255,9 @@ func act(s,cmd:String):
 	var n:int=a[1]
 	var success:=false
 	notice=""
+	if key(s)==133 and (s.field.step>0 or s.field.choice.has(66)) and where==PLACE and access(s,l):
+		s.field.agate.catch_coin(self,s,a,cmd)
+		return
 	if key(s)==103 and s.field.step>0 and where==PLACE and access(s,l):
 		s.field.assay.split(self,s,a,cmd)
 		return
@@ -360,6 +368,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 	h.button("saga_fit_"+id,text,m+Vector2((i-(count-1)*.5)*step,y),minf(484.,step-13),false,65)
 
 func draw(h,s,p:Vector2):
+	if key(s)==133 and (s.field.step>0 or s.field.choice.has(66)) and where==PLACE and access(s,s.g.locals):
+		s.field.agate.draw_coin(self,h,s,p)
+		return
 	if key(s)==103 and s.field.step>0 and where==PLACE and access(s,s.g.locals):
 		s.field.assay.draw_core(self,h,s,p)
 		return

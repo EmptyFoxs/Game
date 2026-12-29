@@ -60,6 +60,7 @@ func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->
 		var fill:=patches.placements(s._area,s._relief_tile,s._world)
 		cover.prepare(s.road_bits,s.road_edges,s._hub)
 		var draw:=cover.order(groups,fill,patches,s,special,blocks,bridges)
+		draw=patches.advance(draw,fill,s,cover,special,blocks,bridges)
 		recent[seed_id]={"key":key.duplicate(true),"layout":groups,"draw":draw,"fill":fill}
 	_emit(s,parent,recent[seed_id].draw,recent[seed_id].fill)
 

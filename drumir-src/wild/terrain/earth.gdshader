@@ -33,6 +33,7 @@ uniform bool geological;
 uniform vec2 wash_center;
 uniform int craft24=0;
 uniform bool drift34=true;
+uniform bool hinter34=true;
 uniform float road_cover = 1.;
 uniform float rainfall = 0.;
 varying float beach;
@@ -399,6 +400,38 @@ void fragment(){
             vec3 mat34=mix(leaves*vec3(.93,.78,.51),grass*leaf34,.19+.77*pool34);
             mat34*=.82+.47*mid-.16*chalk34+.14*fleck34;
             bed=mix(bed,mat34,(.21+.53*pool34)*strength34);
+        } else if(hinter34 && (province34==1 || province34==7 || province34==10 || province34==28)){
+            // Broken windrows, parallel to the parched leaf fans. Dye only
+            // dry ground. The canyon banks and the cart ruts stay visible.
+            float dry34=strength34*(1.-smoothstep(.0,.12,beach))*(1.-settlement);
+            float wave34=abs(fract(dot(p,vec2(.29,-.83))+.68*mid+.31*grit)-.5);
+            float lip34=(1.-smoothstep(.03,.129,wave34))*smoothstep(.2,.65,broad+.23*grit);
+            if(province34==1 || province34==28){
+                vec3 thatch34=mix(leaves*vec3(1.22,.87,.53),grass*vec3(.87,.97,.56),pool34);
+                float runner34=smoothstep(.17,.79,mid+.29*fleck34+.25*lip34);
+                if(province34==28)thatch34*=vec3(.74,.96,.93);
+                bed=mix(bed,thatch34*(.87+.32*grit),(.19+.49*runner34)*dry34);
+            }else{
+                float scour34=(.51*chalk34+.36*pool34)*(1.-exposure);
+                vec3 wash34=mix(soil*vec3(1.11,.77,.51),slate*vec3(.96,.73,.58),fleck34);
+                if(province34==10)wash34*=vec3(1.16,.78,.61);
+                bed=mix(bed,wash34,scour34*dry34*.62);
+            }
+            bed*=1.-.16*dry34*lip34;
+            n+=vec2(-.034,.067)*dry34*lip34;
+        } else if(hinter34 && (province34==6 || province34==9 || province34==21)){
+            // Sea wrack and peat islands accumulate in sheltered hollows.
+            // Their bleached rims fade into the original channel and tide.
+            float marsh34=strength34*(1.-smoothstep(.0,.054,beach))*(1.-settlement);
+            float edge34=1.-smoothstep(.013,.08,abs(veins34-.428-.058*grit));
+            float seep34=(1.-pool34)*marsh34;
+            vec3 mat34=mix(leaves*vec3(.58,.71,.54),grass*vec3(.71,.89,.56),pool34);
+            if(province34==21)mat34*=vec3(1.38,1.1,.94);
+            bed=mix(bed,mat34,marsh34*(.26+.28*pool34));
+            vec3 rake34=province34==6?vec3(.133,.161,.082):vec3(.42,.394,.285);
+            bed=mix(bed,rake34,marsh34*edge34*(.044+.33*fleck34));
+            n+=vec2(grit-.52,mid-.49)*.22*marsh34*edge34;
+            rough=mix(rough,.48,seep34*.72);
         } else if(province34==11 || province34==25){
             vec3 blue34=province34==11?vec3(.47,.62,.78):vec3(.34,.59,.75);
             float ice34=(.37*chalk34+.17*pool34)*strength34*snow;

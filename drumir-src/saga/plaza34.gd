@@ -82,9 +82,27 @@ func cancel():
 	arrow=Vector2.ZERO
 
 func grab(s,id:int,pos:Vector2)->bool:
+	if s.current()==62 and s.view=="chapter" and s.field.blade.grab(s,pos):
+		if pointer==-20:
+			working=62
+			start=pos
+			pointer=id
+		return true
 	if s.current()==57 and s.view=="chapter" and s.field.doc.grab(s,pos):
 		if pointer==-20:
 			working=57
+			start=pos
+			pointer=id
+		return true
+	if s.current()==66 and s.view=="chapter" and s.field.agate.grab(s,pos):
+		if pointer==-20:
+			working=66
+			start=pos
+			pointer=id
+		return true
+	if s.current()==63 and s.view=="chapter" and s.field.satchel.grab(s,pos):
+		if pointer==-20:
+			working=63
 			start=pos
 			pointer=id
 		return true
@@ -117,8 +135,17 @@ func drop(s,id:int,canceled:bool)->bool:
 	var delta:=arrow
 	var i:=working
 	cancel()
+	if i==62:
+		if not canceled and s.current()==62 and s.view=="chapter":s.field.blade.release(s,start,delta)
+		return true
 	if i==57:
 		if not canceled and s.current()==57 and s.view=="chapter":s.field.doc.release(s,start,delta)
+		return true
+	if i==66:
+		if not canceled and s.current()==66 and s.view=="chapter":s.field.agate.release(s,start,delta)
+		return true
+	if i==63:
+		if not canceled and s.current()==63 and s.view=="chapter":s.field.satchel.release(s,start,delta)
 		return true
 	if i==51:
 		if not canceled and s.current()==51 and s.view=="chapter":s.field.assay.release(s,start,delta)
@@ -155,7 +182,7 @@ func limit(i:int)->int:
 func write(cfg):cfg.set_value("saga","rubbing34",stages.duplicate())
 
 func live(s)->bool:
-	if s.current() in [27,31,37,44,46,47] and s.field.playing(s):return false
+	if s.current() in [27,31,37,44,46,47,66] and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 
 func here(s)->bool:
@@ -179,7 +206,7 @@ func decorate(l):
 	var pending:bool=live(s) and i==s.current()
 	var side:int=-1 if pending else s.traces.get(i,s.answers[i] if i>=0 and i<s.answers.size() else -1)
 	if i==27 and s.field.choice.has(27):side=s.field.choice[27]
-	if i in [31,37,44,46,47,48] and s.field.choice.has(i):side=s.field.choice[i]
+	if i in [31,37,44,46,47,48,66] and s.field.choice.has(i):side=s.field.choice[i]
 	var channel:int=s.answers[269] if i==269 and s.answers.size()==270 else -1
 	var stamp:=Vector3i(i,int(pending),side+4*(channel+1))
 	if site.has("stamp34") and stamp==site.stamp34:return
@@ -214,6 +241,9 @@ func decorate(l):
 	elif i==37 and s.field.choice.has(37):
 		site.title=s.field.Nest.TITLES[side]
 		site.say=s.field.Nest.LORE[side]
+	elif i==66 and s.field.choice.has(66):
+		site.title=s.field.Agate.TITLES[side]
+		site.say=s.field.Agate.LORE[side]
 	elif i==46 and s.field.choice.has(46):
 		site.title=s.field.Lun.TITLES[side]
 		site.say=s.field.Lun.LORE[side]
@@ -227,6 +257,7 @@ func decorate(l):
 	var piece:=MeshInstance3D.new()
 	piece.name="Plaza34"
 	if i==48:piece.mesh=s.field.keep.seal(s,pending)
+	elif i==66 and s.field.choice.has(66):piece.mesh=s.field.Agate.Art.new().trophy(side,s.traces.get(66,-1))
 	elif i==58:piece.mesh=s.witness.Throne.Art.new().stone(pending,side)
 	elif channel>=0:piece.mesh=Carver.new().window(channel,side if s.traces.has(269) else -1)
 	else:piece.mesh=Carver.new().front(CASES[i][0],pending,side,i)

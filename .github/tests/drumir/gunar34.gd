@@ -42,6 +42,8 @@ func back_to_market():
 	if not ok(g.page=="atlas" and w.atlas._point==gate and w.travel_target==null and w.pos()==p,"map only"):return
 	await press("chart_back")
 	await road(Vector2(145,-9),"home-east")
+	# Approach along the east road. The last diagonal skirts the mill post after a full hunt.
+	if full:await road(gate+Vector2(9.,0.),"market-road")
 	await road(gate,"back-home","door0")
 
 func table(side:int):

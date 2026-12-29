@@ -44,7 +44,9 @@ func key(s)->int:
 func venue(s)->String:
 	if s.current()==57 and s.field.playing(s):return ""
 	if s.current()==60 and s.field.playing(s):return ""
+	if s.current()==65 and s.field.playing(s):return ""
 	if s.current()==61 and s.field.playing(s):return ""
+	if s.current()==63 and s.field.playing(s):return ""
 	if s.current()==50 and s.field.playing(s):return ""
 	if s.current()==42 and s.field.playing(s):return ""
 	if s.current()==45 and s.field.playing(s) and not s.field.fang.finished:return ""
@@ -124,6 +126,9 @@ func install(l):
 	elif id==145:prop.mesh=s.field.Wardrobe.Art.new().build("mitten",result,0)
 	elif id==189:prop.mesh=s.field.Promise47.Art.new().duct(result)
 	elif id==Durin.ID:prop.mesh=Durin.Stand.new().build(result)
+	elif id==261:prop.mesh=s.field.Sap.Art.new().saw(s.field.sap.mask(self,s),result)
+	elif id==249:prop.mesh=s.field.Blade.Art.new().vice(s.field.blade.bench(self,s),result)
+	elif id==253:prop.mesh=s.field.Satchel.Art.new().writ(result)
 	elif id==217:prop.mesh=s.field.Lena.Art.new().tray(result)
 	elif id==229:prop.mesh=s.field.Doc.Art.new().tower(result,s.field.doc.setup(self))
 	elif id==169:prop.mesh=s.field.Claw.Art.new().pin(result)
@@ -131,7 +136,7 @@ func install(l):
 	elif id in Dust.TITLE:prop.mesh=Dust.Exhibit.new().build(id,result)
 	elif id in Night.TITLE:prop.mesh=Night.Exhibit.new().build(id,result)
 	elif id==Cordon.CASE:prop.mesh=Cordon.Post.new().build(l.kind,result)
-	else:prop.mesh=Circle.Altar.new().build(result) if id==Circle.CASE else Bench.new().build(l.kind,result,id)
+	else:prop.mesh=Circle.Altar.new().build(result,s.traces.get(26,-1) if result>=0 else -1) if id==Circle.CASE else Bench.new().build(l.kind,result,id)
 	prop.material_override=l.hollows._material if l.kind=="dungeon" else l.streets._material._material
 	prop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	prop.position=Vector3(at.x,0.,at.y)
@@ -147,6 +152,9 @@ func install(l):
 	if id==145:title="Детская рукавица" if doing else "Отложено для сестры"
 	if id==189:title="Полая кладка" if doing else s.field.Promise47.TRACE[result]
 	if id==Durin.ID:title=Durin.NAME if doing else Durin.AFTER[result]
+	if id==261:title="Сломанная пила" if doing else s.field.Sap.TOOLS[result]
+	if id==249:title="Серебряная жилка" if doing else s.field.Blade.TRACE[result]
+	if id==253:title="За голову Грыма" if doing else s.field.Satchel.TRACE[result]
 	if id==217:title="Три чаши" if doing else s.field.Lena.TRACE[result]
 	if id==229:title="Башня Доминошки" if doing else s.field.Doc.AFTER[result]
 	if id==169:title="Треснувшая ось" if doing else s.field.Claw.PIN[result]
@@ -168,6 +176,9 @@ func use(l):
 		elif d.case_id==Throne.CASE:text=Throne.AFTER[s.answers[58]]
 		elif d.case_id==145:text=s.field.Wardrobe.CUFF[d.result]
 		elif d.case_id==Durin.ID:text=Durin.STORY[d.result]
+		elif d.case_id==261:text=s.field.Sap.RETOLD[d.result]
+		elif d.case_id==249:text=s.field.Blade.RETOLD[d.result]
+		elif d.case_id==253:text=s.field.Satchel.LATER[d.result]
 		elif d.case_id==217:text=s.field.Lena.ECHO[d.result]
 		elif d.case_id==229:text=s.field.Doc.RETURN[d.result]
 		elif d.case_id==169:text=s.field.Claw.PIN[d.result]
@@ -176,7 +187,9 @@ func use(l):
 		elif d.case_id in Dust.TITLE:text=Dust.RETURN[d.case_id][d.result]
 		elif d.case_id in Night.TITLE:text=Night.RETURN[d.case_id][d.result]
 		elif d.case_id==Cordon.CASE:text=Cordon.LINE[d.result]
-		elif n==26 and d.case_id==Circle.CASE:text=Circle.RESULT[d.result]
+		elif n==26 and d.case_id==Circle.CASE:
+			text=Circle.RESULT[d.result]
+			if s.traces.has(26):text+=" "+["У лестницы теперь дежурит каменщик.","Меловая пыль выдала второй след."][s.traces[26]]
 		elif n==19 and l.kind=="inn":
 			text="Стол заслонили ширмой. Слуга теперь ночует дома." if d.result==0 else "На двери список караульных. Тех двоих больше не впускают."
 		elif s.traces.has(n):text+="  ·  "+s.lead(n)[3+s.traces[n]]
@@ -227,6 +240,15 @@ func act(s,cmd:String):
 		return
 	if key(s)==145:
 		s.field.wardrobe.stitch(self,s,cmd)
+		return
+	if key(s)==261:
+		s.field.sap.saw(self,s,cmd)
+		return
+	if key(s)==249:
+		s.field.blade.jaw(self,s,cmd)
+		return
+	if key(s)==253:
+		s.field.satchel.inspect_act(self,s,cmd)
 		return
 	if key(s)==217:
 		s.field.lena.inspect_act(self,s,cmd)
@@ -361,6 +383,15 @@ func draw(h,s,p:Vector2):
 		return
 	if key(s)==145:
 		s.field.wardrobe.seam(self,h,s,p)
+		return
+	if key(s)==261:
+		s.field.sap.forge(self,h,s,p)
+		return
+	if key(s)==249:
+		s.field.blade.forge(self,h,s,p)
+		return
+	if key(s)==253:
+		s.field.satchel.inspect_draw(self,h,s,p)
 		return
 	if key(s)==217:
 		s.field.lena.inspect_draw(self,h,s,p)

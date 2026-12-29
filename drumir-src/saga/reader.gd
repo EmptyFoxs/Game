@@ -157,7 +157,7 @@ func _objective(h,saga,p:Vector2):
 	_fit(h,saga.next_step(),p.x+329,p.y+329,590,GOLDEN,h.BODY,20)
 	if saga.assisted():
 		h.words(saga.assistance(),p+Vector2(329,355),19,JADE)
-	if saga.current()!=36 and saga.field.PLACES.has(saga.current()) and not saga.tracing and (not saga.oath or saga.current() in [5,14,61]) and saga.scout==0:
+	if saga.current()!=36 and saga.field.PLACES.has(saga.current()) and not saga.tracing and (not saga.oath or saga.current() in [5,14,61,65]) and saga.scout==0:
 		h.button("saga_go",saga.route_label(),p+Vector2(165,414),277,false,69)
 		h.button("saga_field_begin",saga.field.OFFER[saga.current()],p+Vector2(482,414),310,true,69)
 	else:h.button("saga_go",saga.route_label(),p+Vector2(329,414),476,true,69)
@@ -208,7 +208,7 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 		body=saga.witness.Circle.RESULT[way]
 	if saga.field.choice.has(i):
 		var result:=saga.field.result(i) as Array
-		if i in [30,33,34,36,38,39,40,41]:body=result[1]+" "+body
+		if i in [30,33,34,36,38,39,40,41,62]:body=result[1]+" "+body
 		else:
 			head=result[0]
 			body=result[1]
@@ -387,7 +387,7 @@ func _chapter(h,saga,p:Vector2):
 	else:_encounter(h,saga,right)
 	_footer(h,saga,p)
 	if history:h.words("Записи разведчика",p+Vector2(1045,654),24,h.GOLD)
-	elif saga.field.playing(saga) and (i not in [30,31,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,54,55,56,57,59,60,61] or saga.decision>=0):_fit(h,"Полевой путь · "+saga.where(),p.x+1019,p.y+654,422,JADE,h.BODY,20)
+	elif saga.field.playing(saga) and (i not in [24,30,31,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,54,55,56,57,59,60,61,62,63,64,65,66] or saga.decision>=0):_fit(h,"Полевой путь · "+saga.where(),p.x+1019,p.y+654,422,JADE,h.BODY,20)
 	elif not saga.receipt and saga.decision<0:
 		var caption:String="К основной главе" if saga.tracing else "По следу  ·  "+saga.lead(i)[1]
 		h.button("saga_trace",caption,p+Vector2(1019,654),421,not saga.tracing,67)

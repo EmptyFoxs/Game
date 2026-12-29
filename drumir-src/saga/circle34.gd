@@ -88,12 +88,23 @@ static func draw(w,h,s,p:Vector2):
 	r._fit(h,w.notice if w.notice!="" else "Можно отложить работу и вернуться.",m.x,m.y+432,595,h.GOLD,h.BODY,20)
 
 class Altar extends "res://wild/places/atelier.gd":
-	func build(side:int)->Mesh:
+	func build(side:int,wick:=-1)->Mesh:
 		rng.seed=1826
 		band(0,0,0,.59,.18,SOOT,STONE,16)
 		ring(0,0,.18,.51,.77,.32,STONE_GREY,STONE,16)
 		band(0,0,.77,.48,.08,BRASS,METAL,16)
 		band(0,0,.85,.43,.07,IRON,METAL,16)
+		if wick==0:
+			# The flame stays with the injured mason by the lower stairs.
+			rod(Vector3(-.49,.21,-.27),Vector3(-.49,.94,-.27),.055,BRASS,METAL,8)
+			band(-.49,-.27,.88,.15,.12,IRON,METAL,12)
+			jewel(-.49,1.072,-.27,.105,FIRE,GLASS)
+		elif wick==1:
+			# Fine powder reveals a forked track on the other side of the plinth.
+			for j in 4:
+				for sign in [-1.,1.]:
+					var p:=Vector3(.49-.21*j,.199,.38+.058*sign-.048*(j%2))
+					rod(p,p+Vector3(-.1,.014,-.032*sign),.032,WATER_BLUE,CLOTH,6)
 		if side==0:
 			rod(Vector3(0,.93,0),Vector3(0,1.22,0),.13,IVORY,STONE,10,.22)
 			for i in 5:

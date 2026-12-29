@@ -68,6 +68,8 @@ var makaria:=Makaria.new()
 const Lena=preload("res://saga/lena34.gd")
 var lena:=Lena.new()
 const Loom=preload("res://saga/loom34.gd")
+const Blade=preload("res://saga/blade34.gd")
+var blade:=Blade.new()
 const Needle=preload("res://saga/needle34.gd")
 var needle:=Needle.new()
 const Heart=preload("res://saga/heart34.gd")
@@ -79,11 +81,19 @@ const Doc=preload("res://saga/doc34.gd")
 var doc:=Doc.new()
 const Silk=preload("res://saga/silk34.gd")
 var silk:=Silk.new()
+const Satchel=preload("res://saga/satchel34.gd")
+var satchel:=Satchel.new()
+const Agate=preload("res://saga/agate34.gd")
+var agate:=Agate.new()
 var dome=preload("res://saga/dome34.gd").new()
-const PLACES:={61:15,60:15,59:15,57:17,51:12,56:19,55:19,54:17,49:18,50:18,48:17,46:18,44:2,45:11,42:6,43:6,47:27,40:6,41:6,38:16,39:14,36:28,37:19,33:28,34:28,30:28,27:31,1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1,22:0,23:0,24:8,25:0,28:31,31:28}
-const OFFER:={61:"Освободить Лаита",60:"Хрупкий шёлк",59:"Спасти семью",57:"Накормить голема",51:"Пробы Эрика",56:"Проводник в небе",55:"Погасить зверинец",54:"След за стеклом",49:"Порог присяги",50:"Две колыбели",48:"Голос крепости",46:"Третья строка",44:"Драконьи врата",45:"Полевой огонь",42:"Клеть Пухи",43:"Вместе с Бомбой",47:"Доверие Гончей",40:"Снять засечки",41:"Освободить тропу",38:"Защитить осколок",39:"Походный строй",36:"Найти владельцев",37:"Голос матери",33:"Промер берега",34:"Подъёмник",30:"У стены Котов",27:"Седьмая башня",1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки",22:"Слабый свист",23:"Третье кресло",24:"У костра",25:"Ожог Лилим",28:"Изнанка портрета",31:"Семь вдохов"}
-const MARKS:={51:Assay.STOPS,48:Keep.SITES,44:Fang.TEETH,45:Fang.LODE,40:Valley.SIGHTS,41:Valley.POSTS,38:Silver.TABLE,39:Silver.STOPS,37:Nest.STOPS,33:[Vector2.ZERO],30:Cats.STOPS,27:Draw27.STOPS,24:Pack.STOPS,7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
-const WORDS:={51:Assay.LABELS,48:Keep.LABELS,44:Fang.PASS,45:Fang.MILL,40:["Западная труба","Южная труба","Полевой лист Зены"],41:["Вжик у завала","Столб с зарубкой","Ворот с тремя скобами"],38:["Станок ювелира"],39:["Укладка Строптивых","Перевязочный пункт","Страховочный крюк"],37:Nest.LABELS,30:Cats.LABELS,27:Draw27.LABELS,24:Pack.LABELS,15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
+const Sap=preload("res://saga/sap34.gd")
+var sap:=Sap.new()
+const Bridle=preload("res://saga/bridle34.gd")
+var bridle:=Bridle.new()
+const PLACES:={66:29,65:29,64:4,63:0,62:16,61:15,60:15,59:15,57:17,51:12,56:19,55:19,54:17,49:18,50:18,48:17,46:18,44:2,45:11,42:6,43:6,47:27,40:6,41:6,38:16,39:14,36:28,37:19,33:28,34:28,30:28,27:31,1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1,22:0,23:0,24:8,25:0,28:31,31:28}
+const OFFER:={66:"По зову Зены",65:"Заказ Оксаны",64:"Вернуть вьюк",63:"Найти Грыма",62:"Под оплёткой",61:"Освободить Лаита",60:"Хрупкий шёлк",59:"Спасти семью",57:"Накормить голема",51:"Пробы Эрика",56:"Проводник в небе",55:"Погасить зверинец",54:"След за стеклом",49:"Порог присяги",50:"Две колыбели",48:"Голос крепости",46:"Третья строка",44:"Драконьи врата",45:"Полевой огонь",42:"Клеть Пухи",43:"Вместе с Бомбой",47:"Доверие Гончей",40:"Снять засечки",41:"Освободить тропу",38:"Защитить осколок",39:"Походный строй",36:"Найти владельцев",37:"Голос матери",33:"Промер берега",34:"Подъёмник",30:"У стены Котов",27:"Седьмая башня",1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки",22:"Слабый свист",23:"Третье кресло",24:"У костра",25:"Ожог Лилим",28:"Изнанка портрета",31:"Семь вдохов"}
+const MARKS:={64:Bridle.STOPS,51:Assay.STOPS,48:Keep.SITES,44:Fang.TEETH,45:Fang.LODE,40:Valley.SIGHTS,41:Valley.POSTS,38:Silver.TABLE,39:Silver.STOPS,37:Nest.STOPS,33:[Vector2.ZERO],30:Cats.STOPS,27:Draw27.STOPS,24:Pack.STOPS,7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
+const WORDS:={64:Bridle.LABELS,51:Assay.LABELS,48:Keep.LABELS,44:Fang.PASS,45:Fang.MILL,40:["Западная труба","Южная труба","Полевой лист Зены"],41:["Вжик у завала","Столб с зарубкой","Ворот с тремя скобами"],38:["Станок ювелира"],39:["Укладка Строптивых","Перевязочный пункт","Страховочный крюк"],37:Nest.LABELS,30:Cats.LABELS,27:Draw27.LABELS,24:Pack.LABELS,15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
 var bits:=0
 var order:=0
@@ -107,6 +117,7 @@ func reset():
 	chair.reset()
 	silver.reset()
 	keep.reset()
+	bridle.reset()
 	assay.reset()
 	fang.reset()
 	valley.reset()
@@ -129,6 +140,8 @@ func reset():
 	wing.reset()
 	doc.reset()
 	silk.reset()
+	satchel.reset()
+	agate.reset()
 	dome.reset()
 	step=0
 	bits=0
@@ -152,6 +165,7 @@ func write(cfg):
 	chair.write(cfg)
 	silver.write(cfg)
 	keep.write(cfg)
+	bridle.write(cfg)
 	assay.write(cfg)
 	fang.write(cfg)
 	valley.write(cfg)
@@ -174,6 +188,8 @@ func write(cfg):
 	wing.write(cfg)
 	doc.write(cfg)
 	silk.write(cfg)
+	satchel.write(cfg)
+	agate.write(cfg)
 	dome.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
@@ -181,11 +197,11 @@ func read_save(s,cfg):
 	var a=cfg.get_value("saga","kirill34",[])
 	if not a is Array or a.size()!=4 or not a[3] is Dictionary:return
 	for i in PLACES:
-		if (i<s.answers.size() or (i==61 and i==s.current() and (s.main_count>0 or s.oath_count>0)) or (i in [33,34,36,38,39,43,44,45,48,55] and i==s.current() and s.main_count>0)) and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
+		if (i<s.answers.size() or (i==62 and i==s.current() and s.main_count>0) or (i==61 and i==s.current() and (s.main_count>0 or s.oath_count>0)) or (i in [33,34,36,38,39,43,44,45,48,55,63,66] and i==s.current() and s.main_count>0)) and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
 	silver.restore_camp(s,cfg)
 	if s.receipt or not PLACES.has(s.current()):return
-	if a[0] is int and a[0] in [1,2,3] and (not s.oath or s.current() in [5,14,61]) and s.scout==0:step=a[0]
-	if a[1] is int and a[1] in range(4 if s.current()==7 else 16 if s.current()==37 else 8):bits=a[1]
+	if a[0] is int and a[0] in [1,2,3] and (not s.oath or s.current() in [5,14,61,65]) and s.scout==0:step=a[0]
+	if a[1] is int and a[1] in range(24 if s.current()==65 else 4 if s.current()==7 else 16 if s.current()==37 else 8):bits=a[1]
 	if a[2] is int and a[2] in [0,1,2]:order=a[2]
 	erik.load_path(s,cfg)
 	lait.read_save(s,cfg)
@@ -203,6 +219,7 @@ func read_save(s,cfg):
 	chair.read_save(s,cfg)
 	silver.read_save(s,cfg)
 	keep.read_save(s,cfg)
+	bridle.read_save(s,cfg)
 	assay.read_save(s,cfg)
 	fang.read_save(s,cfg)
 	valley.read_save(s,cfg)
@@ -225,7 +242,10 @@ func read_save(s,cfg):
 	wing.read_save(s,cfg)
 	doc.read_save(s,cfg)
 	silk.read_save(s,cfg)
+	satchel.read_save(s,cfg)
+	agate.read_save(s,cfg)
 	dome.read_save(s,cfg)
+	sap.restore(s)
 
 func playing(s)->bool:
 	return step>0 and s.active and not s.receipt and not s.tracing and PLACES.has(s.current())
@@ -234,7 +254,7 @@ func begin(s):
 	if s.current()==36:
 		wardrobe.begin(s)
 		return
-	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or (s.oath and s.current() not in [5,14,61]) or s.scout!=0:return
+	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or (s.oath and s.current() not in [5,14,61,65]) or s.scout!=0:return
 	step=1
 	if s.current()==23:chair.begin(s)
 	if s.current()==25:
@@ -248,12 +268,17 @@ func begin(s):
 	if s.current()==59:loom.begin(s)
 	if s.current()==55:heart.begin(s)
 	if s.current()==61:needle.begin(s)
+	if s.current()==62:blade.begin(s)
 	if s.current()==56:wing.begin(s)
 	if s.current()==57:doc.begin(s)
 	if s.current()==60:silk.begin(s)
+	if s.current()==63:satchel.begin(s)
+	if s.current()==66:agate.begin(s)
 	if s.current()==31:dome.start(s)
 	if s.current() in [38,39]:silver.begin(s)
 	if s.current()==48:keep.begin(s)
+	if s.current()==64:bridle.begin(s)
+	if s.current()==65:sap.begin(s)
 	if s.current()==51:assay.begin(s)
 	if s.current() in [44,45]:fang.begin(s)
 	if s.current() in [40,41]:valley.begin(s)
@@ -352,6 +377,7 @@ func visible(s,item:Dictionary)->bool:
 	var resolved:int=choice.get(i,-1)
 	if i in [38,39]:return silver.visible(s,item,resolved)
 	if i==48:return keep.visible(s,item,resolved)
+	if i==64:return bridle.visible(s,item,resolved)
 	if i==51:return assay.visible(s,item,resolved)
 	if i in [44,45]:return fang.visible(s,item,resolved)
 	if i in [40,41]:return valley.visible(s,item,resolved)
@@ -413,6 +439,8 @@ func visible(s,item:Dictionary)->bool:
 	return true
 
 func result(i:int)->Array:
+	if i==65:return [Sap.TITLES[choice[i]],Sap.LORE[choice[i]]]
+	if i==64:return [Bridle.TITLES[choice[i]],Bridle.LORE[choice[i]]]
 	if i==51:return [Assay.TITLES[choice[i]],Assay.LORE[choice[i]]]
 	if i==28:return [ribbon.TITLES[choice[i]],ribbon.LORE[choice[i]]]
 	if i==36:return [Wardrobe.TITLES[choice[i]],Wardrobe.LORE[choice[i]]]
@@ -421,11 +449,14 @@ func result(i:int)->Array:
 	if i in Makaria.IDS:return [Makaria.TITLES[i][choice[i]],Makaria.LORE[i][choice[i]]]
 	if i==54:return [Lena.TITLES[choice[i]],Lena.LORE[choice[i]]]
 	if i==59:return [Loom.TITLES[choice[i]],Loom.LORE[choice[i]]]
+	if i==62:return [Blade.TITLES[choice[i]],Blade.LORE[choice[i]]]
 	if i==61:return [Needle.TITLES[choice[i]],Needle.LORE[choice[i]]]
 	if i==55:return [Heart.TITLES[choice[i]],Heart.LORE[choice[i]]]
 	if i==56:return [Wing.TITLES[choice[i]],Wing.LORE[choice[i]]]
 	if i==57:return [Doc.TITLES[choice[i]],Doc.LORE[choice[i]]]
 	if i==60:return [Silk.TITLES[choice[i]],Silk.LORE[choice[i]]]
+	if i==63:return [Satchel.TITLES[choice[i]],Satchel.LORE[choice[i]]]
+	if i==66:return [Agate.TITLES[choice[i]],Agate.LORE[choice[i]]]
 	if i==31:return [dome.TITLES[choice[i]],dome.LORE[choice[i]]]
 	if i==25:return [Lilim.TITLES[choice[i]],Lilim.LORE[choice[i]]]
 	if i==22:return [Older.TITLES[choice[i]],Older.LORE[choice[i]]]
@@ -475,6 +506,7 @@ func nearby(s)->int:
 func next(s)->int:
 	var i:int=s.current()
 	if i==48:return keep.goal(s)
+	if i==64:return bridle.goal()
 	if i==51:return 0
 	if i in [44,45]:return fang.goal(s)
 	if i==37:return nest.goal()
@@ -493,6 +525,8 @@ func next(s)->int:
 
 func target(s)->Vector2:
 	if s.current()==48:return keep.target(s)
+	if s.current()==65:return sap.target(s)
+	if s.current()==64:return bridle.target(s)
 	if s.current()==51:return assay.target(s)
 	if s.current()==45 and fang.finished:return s.g.wild.center(11)+s.g.locals.DOOR
 	if s.current() in [38,39]:return silver.target(s)
@@ -504,10 +538,13 @@ func target(s)->Vector2:
 	if s.current() in [46,49,50]:return s.g.wild.center(18)+s.g.locals.DOOR
 	if s.current() in [54,57]:return s.g.wild.center(17)+s.g.locals.DOOR
 	if s.current()==59:return s.g.wild.center(15)+s.g.locals.DEPTH
+	if s.current()==62:return s.g.wild.center(16)+s.g.locals.DOOR
 	if s.current()==61:return needle.target(s)
 	if s.current()==55:return s.g.wild.center(19)+s.g.locals.DEPTH
 	if s.current()==56:return s.g.wild.center(19)+s.g.locals.DOOR
 	if s.current()==60:return s.g.wild.center(15)+s.g.locals.DOOR
+	if s.current()==63:return s.g.wild.center(0)+s.g.locals.DEPTH
+	if s.current()==66:return s.g.wild.center(29)+s.g.locals.DOOR
 	if s.current() in [31,36]:return s.g.wild.center(28)+s.g.locals.DOOR
 	if s.current()==28:return s.g.wild.center(31)+s.g.locals.DOOR
 	if s.current()==25:return lilim.target(s)
@@ -539,17 +576,22 @@ func hint(s)->String:
 	if s.current() in Makaria.IDS:return makaria.hint(s)
 	if s.current()==54:return lena.hint(s)
 	if s.current()==59:return loom.hint(s)
+	if s.current()==62:return blade.hint(s)
 	if s.current()==61:return needle.hint(s)
 	if s.current()==55:return heart.hint(s)
 	if s.current()==56:return wing.hint(s)
 	if s.current()==57:return doc.hint(s)
 	if s.current()==60:return silk.hint(s)
+	if s.current()==63:return satchel.hint(s)
+	if s.current()==66:return agate.hint(s)
 	if s.current()==31:return dome.hint(s)
 	if s.current()==25:return lilim.hint(s)
 	if s.current()==22:return older.hint(s)
 	if s.current()==23:return chair.hint(s)
 	if s.current() in [38,39]:return silver.hint(s)
 	if s.current()==48:return keep.hint(s)
+	if s.current()==65:return sap.hint(s)
+	if s.current()==64:return bridle.hint(s)
 	if s.current()==51:return assay.hint()
 	if s.current() in [44,45]:return fang.hint(s)
 	if s.current() in [40,41]:return valley.hint(s)
@@ -609,6 +651,12 @@ func act(s,a:String):
 	if a=="resume":
 		s.g.panel("")
 		return
+	if s.current()==65:
+		sap.act(s,a)
+		return
+	if s.current()==64:
+		bridle.act(s,a)
+		return
 	if s.current()==28:
 		ribbon.act(s,a)
 		return
@@ -630,6 +678,9 @@ func act(s,a:String):
 	if s.current()==59:
 		loom.act(s,a)
 		return
+	if s.current()==62:
+		blade.act(s,a)
+		return
 	if s.current()==61:
 		needle.act(s,a)
 		return
@@ -644,6 +695,12 @@ func act(s,a:String):
 		return
 	if s.current()==60:
 		silk.act(s,a)
+		return
+	if s.current()==63:
+		satchel.act(s,a)
+		return
+	if s.current()==66:
+		agate.act(s,a)
 		return
 	if s.current()==31:
 		dome.act(s,a)
@@ -776,6 +833,12 @@ func act(s,a:String):
 
 func draw(h,s,p:Vector2):
 	var i:int=s.current()
+	if i==65:
+		sap.draw(h,s,p)
+		return
+	if i==64:
+		bridle.draw(h,s,p)
+		return
 	if i==28:
 		ribbon.draw(h,s,p)
 		return
@@ -797,6 +860,9 @@ func draw(h,s,p:Vector2):
 	if i==59:
 		loom.draw(h,s,p)
 		return
+	if i==62:
+		blade.draw(h,s,p)
+		return
 	if i==61:
 		needle.draw(h,s,p)
 		return
@@ -811,6 +877,12 @@ func draw(h,s,p:Vector2):
 		return
 	if i==60:
 		silk.draw(h,s,p)
+		return
+	if i==63:
+		satchel.draw(h,s,p)
+		return
+	if i==66:
+		agate.draw(h,s,p)
 		return
 	if i==31:
 		dome.draw(h,s,p)

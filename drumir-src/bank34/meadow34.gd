@@ -9,7 +9,7 @@ func _understory(id:int,q:int):
 			for i in q+1:_oat(i,false)
 			_flower(1)
 		1: # silver wormwood between the feather grasses
-			for i in q+1:_spray(i,Color("9eac83"),.44,.16)
+			for i in q+1:_wormwood(i)
 			if q>=2:_plume(0)
 		4: # wood fern over lime litter
 			for i in q:_frond(i,3)
@@ -20,13 +20,13 @@ func _understory(id:int,q:int):
 			_nut(1)
 		6: # the wet sedge is broken by a pair of club rushes
 			for i in mini(q,2):_cattail(i,false)
-			for i in q+1:_rush(i)
+			for i in q+1:_arc(i,false)
 		8: # fallen branches on a bilberry mound
 			_log(false)
 			for i in q:_berry(i,false)
 		9: # salt crust and jointed fleshy shoots
-			for i in q:_joint(i)
-			for i in mini(q,2):_crust(i,Color("ded5b9"))
+			for i in q:_glass(i)
+			for i in mini(q,2):_brine(i)
 		12: # dark ore debris and strawflower with dry pods
 			_flake(0)
 			_spire(2,"strawflower")
@@ -51,7 +51,7 @@ func _understory(id:int,q:int):
 			for i in q:_crust(i,Color("a19881"))
 			for i in mini(q,2):_pillow(i,"lichen")
 		21: # loose wrack at the feet of dune rye
-			for i in q:_reed(i,"kelp")
+			for i in q:_arc(i,true)
 			for i in mini(q,2):_reed(i+1,"rye")
 		22: # heather with copper-stained chips
 			for i in mini(q,2):_spire(i,"heather")
@@ -66,7 +66,7 @@ func _understory(id:int,q:int):
 			for i in q:_disk(i,"burdock")
 			for i in q:_dry_pod(i)
 		28: # flowers and lower mint leaves outside the planted beds
-			for i in q+1:_disk(i,"mint")
+			for i in q+1:_mint(i)
 			for i in mini(q,2):_flower(i)
 		29: # stone spurs shelter a low mat of moss
 			_flake(0)
@@ -191,3 +191,84 @@ func _dry_pod(i:int):
 		var base:=head+d*.068+UP*.066
 		_tri(head,head+d*.064,base,Color("b07241"),12)
 		_tri(head,base,head+UP*.11,Color("e5ba68"),12)
+
+# Project enough of the leaf fans into the overhead camera that a flooded
+# meadow, a dried salt pan and an orchard do not reduce to the same stalk.
+# Each fork and joint is retained as the detail slider rises.
+func _wormwood(i:int):
+	var a:=_d(STEP*i+.72)
+	var w:=a.cross(UP)
+	var p:=BED+a*.026
+	var end:=p+a*(.31+.052*sin(i*4.))+UP*(.44-.054*i)
+	var bend:=p.lerp(end,.39)+UP*.099
+	var tint:=Color("71854b").lerp(Color("b0c38e"),.22*i)
+	_blade(p,bend,end,w*.027,w*.042,tint)
+	for j in 3:
+		var from:=p.lerp(bend,.62) if j==0 else bend.lerp(end,.31*j)
+		var side:=w*(1. if j%2==0 else -1.)
+		var ridge:=from+a*.114+side*(.177-.024*j)+UP*.082
+		var tip:=ridge+side*.1-a*.15+UP*(.074-.029*j)
+		_tri(from-a*.043,from+side*.016+a*.059,ridge,tint,12)
+		_tri(ridge,from-a*.043,tip,Color("c5cc9a"),12)
+
+func _arc(i:int,sea:bool):
+	var a:=_d(STEP*i+.46)
+	var w:=a.cross(UP)
+	var base:=BED+a*.049
+	var rise:=.5+.5*sin(5.04*i)
+	var mid:=base+a*.157+UP*(.18+.24*rise)
+	var end:=base+a*(.431-.109*rise)+UP*(.096+.19*rise)
+	if sea:
+		mid.y*=.51
+		end.y*=.42
+	var tone:=Color("718b36").lerp(Color("39947b"),rise)
+	if sea:tone=Color("996034").lerp(Color("a49132"),rise)
+	_blade(base,mid,end,w*.044,w*(.119 if sea else .057),tone)
+	if sea:
+		for j:float in [-1.,1.]:
+			var stem:=mid.lerp(end,.32+j*.127)
+			var side:=stem+w*.189*j+UP*.07-a*.043
+			_tri(stem-a*.091,stem+a*.026,side,tone.darkened(.23))
+			_tri(side,side+a*.094-UP*.036,stem,tone.lightened(.12))
+
+func _brine(i:int):
+	# Salt stars with undercut edges on the shore side of the clump.
+	var a:=_d(STEP*i+2.4)
+	var w:=a.cross(UP)
+	var p:=BED+a*.251
+	var crest:=p+UP*(.17-.05*i)+w*.063-a*.077
+	var lip:=p+UP*.096+a*.098
+	var left:=p-w*.238
+	var right:=p+w*.167
+	var back:=p-a*.27
+	_tri(left,right,lip,Color("978372"),1)
+	_tri(lip,crest,left,Color("c9bea0"),1)
+	_tri(right,crest,lip,Color("e7d9b9"),1)
+	_tri(crest,right,back,Color("a69885"),1)
+	_tri(left,back,crest,Color("bcb49e"),1)
+
+func _glass(i:int):
+	var a:=_d(STEP*i+.31)
+	var w:=a.cross(UP)
+	var base:=BED+a*.032
+	var joint:=base+UP*(.183+.04*cos(3.7*i))+a*.105
+	var end:=joint+a*.146+UP*(.193-.047*i)
+	_blade(base,joint,end,w*.041,w*.047,Color("5d9977"))
+	for j:float in [-1.,1.]:
+		var side:=joint+w*.17*j+a*.094+UP*(.046+.041*j)
+		_tri(joint,side-a*.052,side+a*.038,Color("91ae54"),12)
+		_tri(side-a*.052,side+a*.038,side+UP*.12+w*j*.046,Color("c66e43"),12)
+	_tri(end-w*.039,end+w*.039,end+UP*.08+a*.05,Color("c35035"),12)
+
+func _mint(i:int):
+	var a:=_d(i*STEP+.76)
+	var w:=a.cross(UP)
+	var base:=BED+UP*.008
+	var leaf:=base+a*.221+UP*(.209-.021*i)
+	var tip:=leaf+a*.202-UP*(.076-.037*i)
+	var tint:=Color("33846a").lerp(Color("80aa42"),.26*i)
+	_tri(BED-w*.026,BED+w*.026,leaf+UP*.022,tint.lightened(.2))
+	for sign34:float in [-1.,1.]:
+		var edge:=leaf+w*.114*sign34-UP*.06
+		_tri(base,leaf,edge,tint.darkened(.27))
+		_tri(edge,leaf,tip,tint.lightened(sign34*.115+.15))

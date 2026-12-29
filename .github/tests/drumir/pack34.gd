@@ -3,6 +3,7 @@ extends "roar34.gd"
 # The short mode prepares book history and the arrival in the forest.
 # PACK34_LONG=1 starts on foot from the campaign gate, using the same hero.
 var full24:=OS.get_environment("PACK34_LONG")=="1"
+var den24:=OS.get_environment("DEN34")=="1"
 var pictures24:=0
 var actions24:=[]
 var aftermath24:=[]
@@ -55,6 +56,56 @@ func start24(side:int):
 	await hit("cub" if side else "fire")
 	if not ok(g.saga.field.pack.side==side and not g.saga.ready() and g.page=="","chose tactic"):return
 	await view24("healer",side)
+
+func visit24(site:String):
+	if not failed.is_empty():return
+	for run in 12:
+		fight_inside()
+		if not failed.is_empty():return
+		await menu_action("guide_walk:"+site)
+		for frame in 1800:
+			if l.danger() or g.page!="" or not failed.is_empty() or (l.target=="" and l.trail.is_empty()):break
+			frame_inside()
+		if g.page=="saga":break
+	ok(l.near(site) and g.page=="saga" and g.saga.fittings.here(g.saga),"attended den "+site)
+
+func buried24(side:int):
+	if not failed.is_empty():return
+	var c:Vector2=w.center(8)
+	var pos:Vector2=w.pos()
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	if not ok(g.saga.tracing and w.pos().distance_to(pos)<.45 and g.saga.field.pack.side==side,"choice survives leaving"):return
+	await road(c+l.DEPTH,"wolves","depth8")
+	if not failed.is_empty():return
+	if not ok(l.kind=="dungeon" and l.region==8 and l.sites.has("fit34_work"),"real mouth"):return
+	if side:
+		await visit24("fit34_pass")
+		await press("saga_fit_left")
+		await press("saga_fit_wedge")
+		if not ok(not l.done("secret") and not l.sites.has("fit34_pass"),"grille still down"):return
+	else:
+		await crossing_inside("secret")
+		if not ok(l.done("secret"),"live lever"):return
+	await visit24("fit34_work")
+	await press("saga_fit_2")
+	if not ok(not g.saga.ready() and g.saga.fittings.notice!="","bad rhythm"):return
+	for n in 4:
+		if n==2:
+			await view24("reply",side)
+			await reload_local()
+			if not ok(g.saga.field.pack.side==side and g.saga.fittings.bundle(g.saga)[1]==2,"two beats"):return
+			await visit24("fit34_work")
+		await press("saga_fit_"+str([0,0,2,0][n]))
+	if not ok(g.saga.ready() and g.saga.fittings.archive.get(49)==side,"different entrances"):return
+	await press("saga_watch" if not side else "saga_care")
+	await press("saga_close")
+	await reload_local()
+	if not ok(g.saga.decision==1-side and g.saga.field.pack.side==side and not g.saga.ready(),"den alone does not finish the pack"):return
+	await crossing_inside("exit")
+	if not ok(w.active and w.pos().distance_to(c+l.DEPTH)<2.6,"back by the mouth"):return
+	await view24("return",side)
 
 func reload24():
 	if not failed.is_empty():return
@@ -161,7 +212,7 @@ func finish24(side:int):
 	var prior:int=g.town.data.silver
 	var here:Vector2=w.pos()
 	await hit("letter")
-	if not ok(g.saga.receipt and g.saga.paid==25 and g.saga.answers[24]==-1 and g.saga.field.choice[24]==side and not g.saga.traces.has(24) and g.town.data.silver==prior+g.saga.silver(24) and here==w.pos(),"one reward without invented secret"):return
+	if not ok(g.saga.receipt and g.saga.paid==25 and g.saga.answers[24]==-1 and g.saga.field.choice[24]==side and (g.saga.traces.get(24)==1-side if den24 else not g.saga.traces.has(24)) and g.town.data.silver==prior+g.saga.silver(24) and here==w.pos(),"one reward, only earned evidence"):return
 	await view24("receipt",side)
 	await press("saga_next")
 	if not ok(g.saga.current()==25 and g.saga.echo(25)!="" and not g.saga.receipt,"letter for 025"):return
@@ -185,6 +236,7 @@ func go():
 	for side in 2:
 		if not failed.is_empty():break
 		await start24(side)
+		if den24:await buried24(side)
 		if side:await cub24()
 		else:await stand24()
 		await finish24(side)
@@ -192,7 +244,7 @@ func go():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save))
 	if failed.is_empty():
 		ok(actions24[0]>0 and actions24[0]==actions24[1] and text24[0]!=text24[1] and aftermath24[0]!=aftermath24[1],"different paths and consequences")
-		ok(pictures24==16 and restored==8 and length_m>62.,"two routes")
-		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==16,"sixteen frames")
+		ok(pictures24==(20 if den24 else 16) and restored==8 and length_m>62.,"two routes")
+		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==pictures24,"sixteen frames")
 	print("PACK34 ",count," checks ",restored," restarts ",length_m," m ",taps," taps ",strikes," attacks ",snapshots," frames, failures ",failed.slice(0,4))
 	quit(int(not failed.is_empty()))

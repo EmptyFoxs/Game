@@ -1,4 +1,4 @@
-extends "freight34.gd"
+extends "doc34.gd"
 
 # The history fixture stops at 057. No room, step, outcome, item or
 # position is prepared for the prince's ring or the two temple routes.
