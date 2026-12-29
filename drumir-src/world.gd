@@ -2017,6 +2017,9 @@ func update_foe(f,dt:float):
 
 func update_camera(dt:float):
 	if wheel34.camera(self):return
+	if town.charter.shown(self):
+		town.charter.frame(self)
+		return
 	var title:=page=="title"
 	var ratio:float=get_viewport().get_visible_rect().size.aspect()
 	if page=="trail_map" and trail.close_up34():

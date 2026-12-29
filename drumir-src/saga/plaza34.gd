@@ -1,0 +1,321 @@
+extends RefCounted
+
+# The plaque at the monument works in both orders. Only one matching
+# clue is active. Previously signed stories still change the district.
+const HOURS=0
+const BEAT=1
+const PRINT=2
+const ORDER=3
+const TRACK=4
+const MIRROR=5
+const HAND=6
+const COURT=7
+const CASES={
+	20:[HOURS,"Часы во дворе","Миска уже пуста. Тень колышка смотрит на XII. Тюремщик подпёр стрелку ужина медной проволокой."],
+	27:[ORDER,"Сетка Ветеранов","Сначала отбор на песке. Победитель выходит против хозяина Седьмой башни. Потом открывается гостевой турнир."],
+	29:[TRACK,"Синий узелок Миры","На гладкой стороне шнурка выступила соль. Подними нить с камня и найди натяжение в сторону кордона."],
+	31:[BEAT,"Купол Котов","Пока щит пополняется, сквозь плиту отдаёт в ладонь. Зафиксируй паузу между двумя волнами."],
+	37:[TRACK,"Пепел у оков","Проведи по краю звена в сторону, куда волочили цепь. На потёртой стали осела костяная пыль."],
+	41:[TRACK,"Заслон Отцов","Щепки всегда отлетают от лезвия. Проверь, с какой стороны ждали Строптивых."],
+	44:[PRINT,"Пасть над воротами","Оттиск помещается только между двумя обломанными клыками. Примерь его, не надавливая на целые."],
+	46:[PRINT,"Вкладка Трора","Сверь посадочные места до установки. Лун намеренно оставил на одной из пластин вырез."],
+	47:[BEAT,"Стук из Камня Душ","Гончая скребётся, как у решётки в Бастионе. Ответь в паузах, когда цепь свободна."],
+	48:[PRINT,"Аура у Супер-Новы","На замке северной башни осталось место для крылатой печати. Отметины смотрят внутрь."],
+	49:[HAND,"Свободное место","У кладки осталась одна чистая впадина. Коснись её так, как делали жрецы."],
+	58:[TRACK,"Сорванная плита","Княжеский перстень зацепился за скол. Выводи его вдоль борозды, чтобы не погнуть оправу."],
+	66:[TRACK,"Крошки под корой","Наёмник шёл налегке до первой ветки. Дальше сапог вдавился глубже. Здесь он забрал плату."],
+	68:[COURT,"Карта Младкора","Ищи землю под одиночным знаком. Чем уже проход возле портала, тем меньше места для вылазки."],
+	80:[HAND,"Знак паладина","Нагрелась только половина мраморной руки. Повтори хват, чтобы забрать обломок знака."],
+	81:[MIRROR,"Строй в зеркале","В отражении дворцовая стража подняла копья с другой стороны. Отдели живого от отражения."],
+	86:[PRINT,"Иероглиф Юй-ди","У молчаливых спутников Седого по пластине. Край герба укажет, кто у них старший."],
+	87:[COURT,"Сломанный портик","Прах трёх армий лежит у широких ворот. Выбери узкий проход у Заброшенного Храма."],
+	89:[TRACK,"Белый лоскут","Не распускай край ткани в каменной руке. Достань нить со старым знаком первой делегации."],
+	93:[ORDER,"Подношения","У входа оставляют кошель. Горшок относят к воде. Лишь после этого можно высадить росток."],
+	100:[MIRROR,"Лишняя дуга","На Радужном мосту видны чужие шаги. По отражению найди идущего последним."],
+	102:[BEAT,"Пустые ворота","Источник Асмодея отпирает ворота волнами. Прислушайся к паузе за вторым всплеском."],
+	103:[TRACK,"Карта Андрея","На карте между двумя владениями белая полоса. Сними с плиты линию межи."],
+	114:[TRACK,"Зола после Пробоя","Под пеплом сохранилась полоса тепла. Проследи, откуда к площади пришёл огонь."],
+	127:[MIRROR,"Тень Тавора","Тавор уже убрал ногу. Тень сделает тот же шаг через миг. Заметь, где она отстала."],
+	132:[BEAT,"Уголёк Очага","Каждому всполоху отвечает медное сердце. Узнай, кто из големов ждёт хозяина."],
+	136:[PRINT,"Герб у шахты","Кремень положил клинок на постамент. Сними оттиск с плоской стороны меча."],
+	144:[PRINT,"Две даты","Вторую дату поставили поверх старого воска. Найди границу между оттисками стражи."],
+	150:[TRACK,"Ступени Склепа","Свежим следам навстречу идут собственные старые. Найди последнюю ступень до разворота."],
+	152:[COURT,"Стена василисков","Поставь Короля Королей там, где меньше всего врагов ударят одновременно."],
+	155:[PRINT,"Петля ловчих","Багира шипит, когда края герба сходятся. Совмести петлю со знаком на портике."],
+	166:[BEAT,"Голос из-под обвала","Подхвати ритм Эйлистри. Перерыв между голосами указывает, куда направить трофейную команду."],
+	170:[TRACK,"Соль на песке","Волна принесла доски с буквами. Иди от мокрого следа вверх, пока море снова не поднялось."],
+	174:[COURT,"Красная звезда","Обе лодки видели вспышку. Отметь на карте пролив, где две полосы сходятся ближе всего."],
+	179:[TRACK,"Царапины на свае","Мира оставила жетон в глубокой царапине. Веди против течения, чтобы не обронить его."],
+	183:[HAND,"Крытый воз","Эрик показывает, как поднять полог. Не берись за расписной край."],
+	185:[MIRROR,"Шестое убежище","Отражение в камне изменилось. Сравни его с засечками тех, кто здесь прошёл."],
+	192:[TRACK,"Тринадцатая статуя","Сапоги Стаса чисты. Проследи единственную царапину, которую оставил наконечник."],
+	198:[ORDER,"Очередь на погрузку","Кравченко займёт середину палубы первым. Следом носилки, у сходней останется охрана."],
+	203:[TRACK,"Маленький шаг","Шаг Черепа шире детского. Найди короткий след у камня, иначе младшие отстанут."],
+	207:[BEAT,"Седьмое Небо","Повтори частоту вспышек. Серафим увидит сигнал над шпилем."],
+	210:[MIRROR,"Сорок свечей","Оркус отступил в сторону. Найди точку, с которой тень не закроет свечу."],
+	212:[MIRROR,"Чаша судеб","Один образ в чаше всё ещё не решил, кем станет. Он двигается не в такт остальным."],
+	217:[BEAT,"Авось","Второе эхо вернулось голосом рудокопа. Отстучи ему слабую долю."],
+	224:[ORDER,"Два приказа","Сначала зарегистрировали Лану. Потом господин скрепил приказ. Награду объявили уже после бегства."],
+	225:[PRINT,"Прошение Джу","Сверь край пропуска с нажимом пера. Между отказами приняли ещё одно прошение."],
+	231:[ORDER,"Сырная десятина","Первую корзину получают дети подземья. Потом кладовщик пересчитывает остаток. Королю достаётся последняя."],
+	233:[HOURS,"Мерная арка","Пока дозор снаружи, Сиреневый держит дугу открытой. Сверь последнее безопасное деление с тенью."],
+	244:[PRINT,"Резец мастера","Квазимодо показывает выемку без следов зубила. Найди пластину, которой реставраторы закрыли скол."],
+	245:[MIRROR,"Буква Дурина","За косицей не видно буквы. Её отражение начинается там, где заканчивается строка."],
+	253:[HOURS,"Маятник Хроноса","Тень арки ещё движется, хотя часы стоят. Отметь положение стрелки перед последним ударом."],
+	256:[TRACK,"Жёлтый налёт","Грибок на карте Эрлоста поддаётся вдоль линии прохода. Очисти узкую полоску у развилки."],
+	261:[HAND,"Мгновение Тани","Таня неторопливо повернула ладонь. У края стекла изменилась одна деталь."],
+	262:[HAND,"Ответ за стеклом","Лаит просит повторить жест. Тот, кто видит тебя сейчас, отзовётся на движение."],
+	269:[BEAT,"Первый жетон","Три удара. Пауза. Ещё два. Мира ждёт у окна. Ответь так, как в день первой встречи."]
+}
+const LISTS={27:["Отбор","Башня","Турнир"],93:["Кошель","Вода","Росток"],198:["Кравченко","Носилки","Стража"],224:["Запись","Приказ","Награда"],231:["Дети","Остаток","Король"]}
+var stages:={}
+var problem:=""
+var track_area:=Rect2()
+var pointer:=-20
+var start:=Vector2.ZERO
+var arrow:=Vector2.ZERO
+var working:=-1
+
+func cancel():
+	pointer=-20
+	working=-1
+	arrow=Vector2.ZERO
+
+func grab(s,id:int,pos:Vector2)->bool:
+	if s.view!="chapter" or not track_area.has_point(pos) or not here(s) or CASES[s.current()][0]!=TRACK:return false
+	if pointer==-20:
+		working=s.current()
+		start=pos
+		pointer=id
+	return true
+
+func drag(id:int,pos:Vector2)->bool:
+	if id!=pointer:return false
+	arrow=pos-start
+	return true
+
+func drop(s,id:int,canceled:bool)->bool:
+	if id!=pointer:return false
+	var delta:=arrow
+	var i:=working
+	cancel()
+	if not canceled and s.view=="chapter" and i==s.current() and delta.length()>34. and here(s):
+		var pick:=(1 if delta.x>0 else 3) if absf(delta.x)>absf(delta.y) else (2 if delta.y>0 else 0)
+		step(s,str(pick))
+	return true
+
+
+func reset():
+	cancel()
+	stages.clear()
+	problem=""
+
+func read_save(cfg):
+	reset()
+	var a=cfg.get_value("saga","rubbing34",{})
+	if not a is Dictionary:return
+	for k in a:
+		if k is int and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
+
+func limit(i:int)->int:
+	match CASES[i][0]:
+		HOURS:return 12
+		BEAT:return beats(i).length()
+		PRINT,MIRROR:return 8
+		ORDER,HAND,TRACK:return 3
+	return 4
+
+func write(cfg):cfg.set_value("saga","rubbing34",stages.duplicate())
+
+func live(s)->bool:
+	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
+
+func here(s)->bool:
+	if not live(s):return false
+	var l=s.g.locals
+	return l.active and l.kind=="city" and l.region==s.goal()[1] and l.near("landmark")
+
+func chapter(s,l)->int:
+	if live(s) and s.goal()[1]==l.region:return s.current()
+	for n in range(s.answers.size()-1,19,-1):
+		if not CASES.has(n) or s.BOOK.CHAPTERS[n][3][1]!=l.region:continue
+		if s.BOOK.CHAPTERS[n][3][0]=="landmark" or s.traces.has(n):return n
+	return -1
+
+func decorate(l):
+	if not l.active or l.kind!="city" or not l.sites.has("landmark"):return
+	var s=l.g.saga
+	var site:Dictionary=l.sites.landmark
+	if not site.has("old34"):site.old34=[site.title,site.say]
+	var i:=chapter(s,l)
+	var pending:bool=live(s) and i==s.current()
+	var side:int=-1 if pending else s.traces.get(i,s.answers[i] if i>=0 and i<s.answers.size() else -1)
+	var stamp:=Vector3i(i,int(pending),side)
+	if site.has("stamp34") and stamp==site.stamp34:return
+	site.stamp34=stamp
+	var old=l.root.get_node_or_null("Plaza34")
+	if old:old.free()
+	site.title=site.old34[0]
+	site.say=site.old34[1]
+	if i<0:return
+	if pending:
+		site.title=CASES[i][1]
+		site.say=CASES[i][2]
+	elif i==20 and side>=0:
+		site.title="Час прогулки" if side==0 else "Запись в карауле"
+		site.say="Во двор вернулись скамьи. Мальчик с десятой зарубки сидит рядом с матерью." if side==0 else "Часы теперь сверяют двое. В книге смен стоят подписи узника и часового."
+	elif side>=0:site.say=s.lead(i)[3+side] if s.traces.has(i) else s.scene(i)[1+2*side]
+	var piece:=MeshInstance3D.new()
+	piece.name="Plaza34"
+	piece.mesh=Carver.new().front(CASES[i][0],pending,side,i)
+	piece.material_override=l.streets._material._material
+	piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	piece.position=Vector3(.58,.0,1.27)
+	l.root.add_child(piece)
+
+func beats(i:int)->String:
+	if i==269:return "000100"
+	return ["00101","01001","01100","10010","11001"][i%5]
+
+func direction(i:int,n:int)->int:return (i+floori(i/4.)+n*(1+2*(i%2))+int(n==2 and i%3==1))%4
+
+func step(s,cmd:String):
+	if not here(s):return
+	var i:int=s.current()
+	var n:int=stages.get(i,0)
+	var finish:=false
+	problem=""
+	var mode:int=CASES[i][0]
+	match mode:
+		HOURS:
+			if cmd=="sun":n=(n+3)%12
+			elif cmd=="hand":n=posmod(n-1,12)
+			elif cmd=="mark":
+				finish=n==hour(i)
+				if not finish:problem="Тень ещё не попала в выемку."
+		BEAT,HAND,ORDER,TRACK:
+			var length:=limit(i)
+			var pick:=direction(i,n)
+			if mode==ORDER:pick=(n+i%2+1)%3
+			if mode==BEAT:pick=int(beats(i)[n])
+			if mode==HAND:pick=(i+n+1)%3
+			if str(pick)==cmd:
+				n+=1
+				finish=n==length
+			elif cmd=="reset" or cmd in ["0","1","2","3"]:
+				n=0
+				problem="Начни сначала. След можно рассмотреть ещё раз."
+		PRINT,MIRROR:
+			if cmd=="turn":n=(n+1)%8
+			elif cmd=="reflect":n=7-n
+			elif cmd=="set":
+				finish=n==offset(i)
+				if not finish:problem="Края не совпали. Поверни ещё раз."
+		COURT:
+			if cmd=="rank":n=1
+			elif cmd in ["0","1","2"]:
+				finish=n>0 and int(cmd)==i%3
+				if not finish:problem="Нужен замер самого узкого прохода."
+	if finish:
+		stages.erase(i)
+		s.signal_event("landmark",s.goal()[1],"")
+		decorate(s.g.locals)
+	else:
+		stages[i]=n
+		s.g.save_game()
+	s.g.hud.queue_redraw()
+
+func offset(i:int)->int:return 1+(3*i+floori(i/4.))%7
+func hour(i:int)->int:return 6 if i==20 else 1+i%10
+
+func button(h,m:Vector2,k:String,label:String,x:float,y:float,w:=183.,on:=false):
+	h.button("saga_plaza_"+k,label,m+Vector2(x,y),w,on,67)
+
+func draw(h,s,p:Vector2):
+	var i:int=s.current()
+	var row:Array=CASES[i]
+	var n:int=stages.get(i,0)
+	var m:=p+Vector2(329,0)
+	var r=s.reader
+	r._fit(h,row[1],m.x,m.y+40,590,h.GOLD,h.TITLE,33)
+	r._paragraph(h,row[2],p+Vector2(41,75),576,90)
+	match row[0]:
+		HOURS:
+			for a in 12:
+				var point:=m+Vector2((a-5.5)*45.,194)
+				h.gem(point,12 if n==a else 5,Color("f5d27c") if a==n else h.IVORY)
+				if a==hour(i):h.draw_circle(point,17.,Color("70d4df"),false,3.,true)
+			button(h,m,"sun","Четверть круга",-146,274,278.)
+			button(h,m,"hand","На час назад",146,274,278.)
+			button(h,m,"mark","Сверить с выемкой",0,355,426.,true)
+		BEAT,HAND,ORDER,TRACK:
+			var options:=["Вверх","Вправо","Вниз","Влево"]
+			if row[0]==TRACK:
+				track_area=Rect2(m+Vector2(-295,151),Vector2(590,86))
+				h.draw_rect(track_area,Color("244539"))
+				if pointer!=-20:h.draw_line(start,start+arrow.limit_length(92.),h.GOLD,4.,true)
+			var line:=""
+			var size:=limit(i)
+			for j in size:
+				var word:String=options[direction(i,j)] if row[0]==TRACK else ""
+				if row[0]==BEAT:
+					word=["Удар","Пауза"][int(beats(i)[j])]
+					options=["Удар","Пауза"]
+				elif row[0]==HAND:
+					options=["Сжать","Коснуться","Раскрыть"]
+					word=options[(i+j+1)%3]
+				elif row[0]==ORDER:
+					options=LISTS[i].duplicate()
+					for z in 1+i%2:options.push_front(options.pop_back())
+					word="?"
+				if row[0]!=ORDER:r._fit(h,word,m.x+(j-(size-1)*.5)*(554./size),m.y+197,550./size,h.GOLD if n==j else Color("78bfb4"),h.BODY,23)
+				elif j<n:line+=LISTS[i][j]+"   "
+			if row[0]==ORDER:r._fit(h,line if n else "Расставь по очереди",m.x,m.y+195,580,h.GOLD,h.BODY,21)
+			for j in options.size():
+				var spacing:=596./options.size()
+				button(h,m,str(j),options[j],(j-(options.size()-1)*.5)*spacing,276,spacing-9)
+			button(h,m,"reset","Сначала",0,354,317.)
+		PRINT,MIRROR:
+			for j in 8:
+				var angle:=TAU*j/8.
+				var q:=Vector2(sin(angle),-cos(angle))
+				var base:=m+Vector2(0,221)
+				h.gem(base+q*53.,8 if j==offset(i) else 4,Color("79d0eb") if j==offset(i) else h.IVORY)
+				if j==n:h.draw_line(base,base+q*41.,h.GOLD,5.,true)
+			button(h,m,"turn","Поворот",-203,215,187.)
+			button(h,m,"reflect","Зеркально",203,215,187.)
+			button(h,m,"set","Совместить",0,342,410.,true)
+		COURT:
+			for j in 3:
+				var width:=3+posmod(j-i,3)*2
+				var base:=m+Vector2(181*(j-1),205)
+				for side in [-1,1]:h.draw_rect(Rect2(base+Vector2(side*7*width-8,-26),Vector2(16,52)),h.GOLD)
+				if n:h.words(str(width),base,21,h.IVORY)
+				button(h,m,str(j),["Запад","Центр","Восток"][j],181*(j-1),284,172.)
+			button(h,m,"rank","Измерить проходы",0,357,440.)
+	r._fit(h,problem if problem!="" else ("Веди пальцем по полосе или нажимай кнопки." if row[0]==TRACK else "Можно отложить исследование и вернуться."),m.x,m.y+422,585,Color("eaaf78"),h.BODY,21)
+
+class Carver extends "res://wild/places/atelier.gd":
+	func front(mode:int,open:bool,side:int,i:int)->Mesh:
+		rng.seed=34000+i
+		if i==20 and not open and side==0:
+			for z in [-.21,.0,.21]:box(0,.45,z,1.52,.082,.186,OAK,WOOD)
+			for x in [-.53,.53]:
+				box(x,.24,0,.094,.44,.53,IRON,METAL)
+				box(x,.72,-.23,.102,.86,.12,IRON,METAL)
+			box(0,1.,-.22,1.45,.25,.083,BEAM,WOOD)
+		else:
+			box(.0,.53,.0,.114,1.06,.138,BEAM,WOOD)
+			box(.0,.93,.0,1.26,.91,.10,BRONZE,METAL)
+			box(.0,.93,.07,1.14,.79,.056,DARK,STONE)
+			if mode in [HOURS,BEAT,PRINT,MIRROR] and open:
+				for j in 12:
+					var a:=TAU*j/12.
+					box(.32*sin(a),.93+.32*cos(a),.116,.053,.065,.032,IVORY,STONE)
+				rod(Vector3(0,.93,.12),Vector3(.22,1.10,.19),.035,BRASS,METAL)
+				jewel(0,.93,.17,.069,WATER_BLUE,LIGHT)
+			else:
+				for j in 5:
+					box(.0,1.23-.144*j,.122,.75 if j%2 else .91,.062,.03,IVORY if open else (WATER_BLUE if side==0 else BRASS),CLOTH)
+				jewel(.43,.67,.15,.097,ROSE,METAL)
+		return finish()

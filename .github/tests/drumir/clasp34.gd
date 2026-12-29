@@ -336,10 +336,14 @@ func check_approaches():
 	const Cup=preload("res://saga/cup34.gd")
 	const Reprise=preload("res://delves/reprise34.gd")
 	for layout in Floor.LAYOUTS+1:
-		var data:Dictionary=Floor.new(1,0,layout).result
+		var model=Floor.new(1,0,layout)
+		preload("res://delves/landmarks.gd").new().draw(model)
+		var data:Dictionary=model.result
 		nav.setup(data)
 		nav.walls.append(data.gate)
 		var cell:=Cup.cell_pos(data)
+		var width:=.68 if Cup.recess(data,-1) else 1.
+		ok(nav.clear(cell+Vector2(-width,-.32),cell+Vector2(width,-.32),.135) and nav.valid(cell+Vector2(0,-.77),.33),"prisoner clear of pillars "+str(layout))
 		var hook:=Vector2.INF
 		for site in data.sites:
 			if site.key=="chest":hook=Cup.hook_pos(site.pos)

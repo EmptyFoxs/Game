@@ -141,7 +141,18 @@ func woods():
 	advance(12)
 	var scene=game.watch.streets.root
 	if not require(scene.has_node("NewCharter/TwinKeys" if b else "NewCharter/Shutters") and scene.has_node("CharterWitness")==b,"street props"):return
+	await tap("charter34_read")
+	advance(210)
+	if not require(game.town.charter.shown(game) and game.xz(game.hero.position).distance_to(game.town.charter.STAND)<.48,"approach charter"):return
 	await snap36("charter")
+	await tap("charter34_1")
+	if not require(game.town.charter.lines(game)[1]==towns.back(),"read contract"):return
+	await tap("charter34_2")
+	if not require(("Вдова" in game.town.charter.lines(game)[1])==b,"true roll"):return
+	await snap36("signatures")
+	await tap("resume")
+	advance(12)
+	require(game.in_city and game.page=="","street after charter")
 
 func start():
 	root.disable_3d=true
@@ -194,4 +205,4 @@ func start():
 		if failed:break
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(profile))
 	print("CHAPTER3634 ","FAIL" if failed else "PASS"," exports=",exports," touches=",buttons," walked=",snappedf(walked,.1)," road=",m5," arrived=",arrived," outcomes=",resolved12," records=",cases," banks=",banks," families=",families," valley=",valley," guests=",front," city=",towns," frames=",moments36)
-	quit(int(failed or moments36!=12 or towns.size()!=2 or towns[0]==towns[1] or cases.size()!=2 or arrived!=2 or resolved12!=[0,2,1] or banks.size()!=8 or outcomes20!=[[1,1],[3,2],[2,1]] or families.size()!=8 or deeds!=[[2,1],[1,0],[3,1]] or valley.size()!=8 or front.size()!=8))
+	quit(int(failed or moments36!=14 or towns.size()!=2 or towns[0]==towns[1] or cases.size()!=2 or arrived!=2 or resolved12!=[0,2,1] or banks.size()!=8 or outcomes20!=[[1,1],[3,2],[2,1]] or families.size()!=8 or deeds!=[[2,1],[1,0],[3,1]] or valley.size()!=8 or front.size()!=8))

@@ -298,7 +298,9 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		data=hollows.build(root,i,level,Vault.ID if vault else layouts.get(i,0),annex)
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
+			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="secret" and g.saga.current()==14 and g.saga.field.playing(g.saga):continue
+			if k=="chest" and g.saga.current()==18 and g.saga.field.step>0:continue
 			if k=="chest" and g.saga.current()==12 and g.saga.field.playing(g.saga) and g.saga.field.taali.string_taken:continue
 			if not vault and not annex and at!="draft" and g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
 	else:
@@ -310,6 +312,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		if place=="house":g.life.decorate()
 	nav.setup(data)
 	for site in data.sites:sites[site.key]=site
+	if i==1 and place=="castle":g.saga.field.watch.install(self)
 	if i==4 and place=="forge":g.saga.field.clasp.install(self)
 	if i==1 and place in ["dungeon","temple","house"]:g.saga.field.cup.install(self)
 	if i==4 and place in ["inn","dungeon"]:g.saga.field.roar.install(self)
@@ -321,6 +324,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	if place=="city":
 		_visitor()
 		g.residents.populate(self)
+		g.saga.plaza.decorate(self)
 	if place=="dungeon" and not annex:
 		if done("secret"):hollows.unlock()
 		else:nav.walls.append(data.gate)
@@ -332,8 +336,11 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 			var roles:PackedStringArray=Bestiary.DENS[i][5+(level+n+data.layout)%3].split(" ")
 			_enemy("mob"+str(n),data.enemies[n],Ranges.dungeon(i,level,n,roles[(n+data.layout)%roles.size()],data.layout))
 		if sites.has("boss"):_enemy("boss",sites.boss.pos,"warden")
-	if place=="dungeon":chamber.place(self)
+	if place=="dungeon":
+		chamber.place(self)
+		if i==1:g.saga.field.ruata.install(self)
 	g.saga.witness.install(self)
+	g.saga.fittings.install(self)
 	if place in ROOMS or place in ["dungeon","belfry"]:
 		indoor_view.prepare(root,Vector2.ZERO if place in ["dungeon","belfry"] else sites[place].pos)
 	var p:Vector2=data.start
@@ -404,7 +411,7 @@ func refresh_speaker():
 	post.node=g.castbook.spawn(root,visitor,post.pos)
 
 func siege_briefing()->bool:
-	return active and kind=="city" and guide=="companion" and near("companion") and g.saga.targets("siege",region) and visitor==g.saga.speaker()
+	return active and kind=="city" and guide=="companion" and near("companion") and g.saga.targets("siege",region) and visitor==g.saga.speaker() and not g.saga.field.watch.captured
 
 func _leave():
 	if kind=="belfry":return
@@ -514,7 +521,7 @@ func _approach(key:String):
 	if key=="relic" and not done("secret"):
 		g.note("Сначала найди рычаг")
 		return
-	if kind=="dungeon" and key in ["chest","chest2","secret","relic","roar34_echo","cup34_cell","cup34_hook"] and near(key):
+	if kind=="dungeon" and key in ["chest","chest2","secret","relic","roar34_echo","cup34_cell","cup34_hook","ruata34_bottom","ruata34_door"] and near(key):
 		use(key)
 		return
 	if annex or (kind=="dungeon" and (key=="draft" or key.begins_with("r34_"))):
@@ -679,9 +686,16 @@ func use(key:String):
 	if hostile() and danger():
 		g.note("Рядом враги. Сначала закончи бой")
 		return
+	if key.begins_with("fit34_"):
+		g.saga.fittings.use(self,key)
+		return
 	if key=="witness34":
 		g.saga.witness.use(self)
 		return
+	if key=="watch16_coffer":
+		g.saga.field.watch.use(self)
+		return
+	if region==1 and kind=="dungeon" and g.saga.field.ruata.use(self,key):return
 	if key=="clasp34_seam":
 		g.saga.field.clasp.use(self)
 		return
@@ -800,7 +814,11 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	var fit:String=g.saga.fittings.route(self)
+	if fit!="":return fit
 	if active and sites.has("witness34") and g.saga.witness.applies(g.saga,self):return "witness34"
+	if g.saga.current()==18 and g.saga.field.playing(g.saga):return g.saga.field.ruata.route(self)
+	if g.saga.current()==17 and g.saga.field.playing(g.saga):return g.saga.field.watch.route(self)
 	if g.saga.current()==16 and g.saga.field.playing(g.saga):return g.saga.field.cup.route(self)
 	if g.saga.current()==15 and g.saga.field.playing(g.saga):return g.saga.field.clasp.route(self)
 	if g.saga.current()==14 and g.saga.field.playing(g.saga):return g.saga.field.roar.route(self)
@@ -933,7 +951,7 @@ func route(event:String,i:int,detail:String):
 			if key=="boss":_approach(key)
 			else:walk(sites[key].pos)
 	elif w.active:
-		if key=="forest34" or (g.saga.current() in [5,6,15,16] and g.saga.field.playing(g.saga)):
+		if key=="forest34" or (g.saga.current() in [5,6,15,16,17,18] and g.saga.field.playing(g.saga)):
 			w.navigate(saga_world_point(),true)
 			return
 		scout_saga(true)

@@ -1,0 +1,183 @@
+extends SceneTree
+
+# A preflight of props and actions. Unlike chain34 this intentionally
+# supplies the local position and old floor receipts to exercise all books.
+const Saga=preload("res://saga/saga.gd")
+const Loc=preload("res://journey/locations.gd")
+const Fit=preload("res://saga/fittings34.gd")
+const Plan=preload("res://delves/strata.gd")
+const Halls=preload("res://delves/hollows.gd")
+const Chamber=preload("res://delves/chamber.gd")
+
+class Game:
+	var saga=Saga.new()
+	var page:="saga"
+	var locals=Loc.new()
+	var hero:={"position":Vector3.ZERO}
+	var foes:=[]
+	var hud:=Control.new()
+	var wild:
+		get:return self
+	func xz(p:Vector3)->Vector2:return Vector2(p.x,p.z)
+	func panel(menu:String):page=menu
+	func save_game():pass
+	func note(_text:String,_duration:float):pass
+
+var failed:=[]
+var g=Game.new()
+var s=g.saga
+var l=g.locals
+var f=s.fittings
+var profiles:={}
+var tried:=0
+var plans:=0
+var nearest:=INF
+var farthest:=0
+var finished:=0
+var styles:={}
+var markers:=0
+func verify(condition:bool,note:String):
+	if not condition:failed.append([s.current(),s.tracing,note])
+
+func actions()->Array:
+	var keys:=[]
+	match f.family(s):
+		Fit.HOUND:keys=["offer","breathe","breathe","pull"]
+		Fit.FANG:keys=["turn","dust","turn","turn","bite"]
+		Fit.TENSION:
+			for n in ceili(f.aim(s)/2.):keys.append("draw")
+			if f.aim(s)%2:keys.append("slip")
+			keys.append("stop")
+		Fit.CURRENT:
+			for q in 8:
+				var value:=0
+				for j in 3:
+					if q&(1<<j):value^=[3,6,4][j]
+				if value==f.aim(s)+1:
+					for j in 3:
+						if q&(1<<j):keys.append(str(j))
+			keys.append("flush")
+		Fit.TAPS:
+			for j in 4:keys.append(str(f.stripe(s,j)))
+		Fit.THREAD:
+			for j in 3:keys.append(str(posmod(f.starts(s)-j,3)))
+		Fit.PRISM:
+			for j in f.aim(s):keys.append("rotate")
+			keys.append("focus")
+		Fit.PAPER:keys=["lamp","soot",["a","b","c"][f.starts(s)]]
+		Fit.CUSHION:keys=["pad","tie","lift"]
+		Fit.KEY:
+			for j in f.starts(s)+1:keys.append("wind")
+			keys.append("try")
+	return keys
+
+func at(label:String):
+	var p:Vector2=l.sites[label].pos
+	g.hero.position=Vector3(p.x,0.,p.y)
+	f.where=label
+	f.visiting=f.key(s)
+
+func exercise(detour:bool):
+	g.page="saga"
+	var event:String=s.goal()[0]
+	l.marks.clear()
+	f.reset()
+	s.state=0
+	s.count=0
+	f.install(l)
+	var k:int=f.key(s)
+	at(Fit.PLACE)
+	s.command("saga_fit_pull")
+	verify(f.archive.is_empty() and not s.ready(),"closed")
+	s.arrive(event,l.region,event)
+	verify(not s.ready(),"passive event ignored")
+	if detour:
+		at(Fit.PASS)
+		s.command("saga_fit_left")
+		s.command("saga_fit_wedge")
+		verify(not l.done(event) and f.route(l)==Fit.PLACE,"detour")
+		g.page="saga"
+	else:
+		l._mark(event)
+		verify(f.route(l)==Fit.PLACE,"old receipt")
+	at(Fit.PLACE)
+	var sequence:=actions()
+	for cmd in sequence:
+		s.command("saga_fit_"+cmd)
+		var cfg=ConfigFile.new()
+		f.write(cfg)
+		var before=f.work.duplicate(true)
+		f.read_save(cfg)
+		verify(before==f.work,"restore "+cmd)
+		f.where=Fit.PLACE
+		f.visiting=k
+	verify(s.ready() and f.archive.get(k)==int(detour) and not l.sites.has(Fit.PASS),"resolution "+str(sequence))
+	verify(l.sites.has(Fit.PLACE)==(k==42) and s.paid==0 and not s.receipt,"no duplicate award")
+	for node in [Fit.PLACE,Fit.PASS,Fit.MARK]:f.drop(l,node)
+	finished+=1
+
+func run_plan(layout:int):
+	var id:int=s.goal()[1]
+	# Project each replay plan. At layout zero also build the actual
+	# gallery for each region, including physical props and the hatch.
+	l.root=Node3D.new()
+	l.region=id
+	l.sites.clear()
+	l.marks.clear()
+	var code:=id*13+layout
+	if not profiles.has(code):
+		var data:Dictionary=l.hollows.build(l.root,id,0,0) if layout==0 else Plan.new(id,0,layout).result
+		profiles[code]=data
+		plans+=1
+	l.data=profiles[code]
+	l.nav.setup(l.data)
+	l.nav.walls.append(l.data.gate)
+	for k in l.data.sites:l.sites[k.key]=k
+	l.sites.draft={"pos":Chamber.new()._threshold(l)}
+	f.reset()
+	s.count=0
+	f.install(l)
+	for label in [Fit.PASS,Fit.PLACE]:
+		if not l.sites.has(label):
+			verify(false,"missing "+label)
+			continue
+		var p:Vector2=l.sites[label].pos
+		var obj:MeshInstance3D=l.sites[label].node
+		verify(not obj.cast_shadow and obj.mesh.get_surface_count()==1 and obj.mesh.get_aabb().is_finite(),"model")
+		farthest=maxi(farthest,obj.mesh.surface_get_array_index_len(0)/3)
+		for other in l.sites:
+			if other==label:continue
+			var d:=p.distance_to(l.sites[other].pos)
+			nearest=minf(nearest,d)
+			verify(d>.95,"overlap "+other+" "+str(layout))
+		verify(l.valid(p,.345) and not l.nav.plan(l.data.start,p).is_empty(),"reach "+label)
+		for x in l.data.traps:verify(p.distance_to(x)>1.23,"trap "+str(layout))
+		markers+=1
+	verify(l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"grille")
+	if not layout:
+		for choice in [false,true]:exercise(choice)
+	l.root.free()
+
+func _initialize():
+	s.setup(g)
+	l.setup(g)
+	l.kind="dungeon"
+	l.active=true
+	l.hollows=Halls.new()
+	s.active=true
+	s.view="chapter"
+	for i in 270:
+		s._prepare()
+		for t in [false,true]:
+			s.tracing=t
+			if not f.enabled(s):continue
+			verify(not f.cargo(s).is_empty() and (t or Fit.ITEM.has(i)),"catalog")
+			var style:int=f.family(s)
+			styles[style]=styles.get(style,0)+1
+			for j in 13:run_plan(j)
+			tried+=1
+		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
+	g.hud.free()
+	verify(styles.size()==10 and tried==101 and finished==202 and markers==2626,"coverage")
+	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
+	quit(int(not failed.is_empty()))

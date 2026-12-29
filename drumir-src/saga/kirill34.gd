@@ -24,8 +24,12 @@ const Clasp=preload("res://saga/clasp34.gd")
 const Cup=preload("res://saga/cup34.gd")
 var clasp:=Clasp.new()
 var cup:=Cup.new()
-const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1}
-const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная"}
+const Watch=preload("res://saga/watch16.gd")
+const Ruata=preload("res://saga/ruata34.gd")
+var watch:=Watch.new()
+var ruata:=Ruata.new()
+const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1}
+const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки"}
 const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
 const WORDS:={15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
@@ -46,6 +50,8 @@ func reset():
 	roar.reset()
 	clasp.reset()
 	cup.reset()
+	watch.reset()
+	ruata.reset()
 	step=0
 	bits=0
 	order=0
@@ -63,6 +69,8 @@ func write(cfg):
 	roar.write(cfg)
 	clasp.write(cfg)
 	cup.write(cfg)
+	watch.write(cfg)
+	ruata.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
 func read_save(s,cfg):
@@ -85,6 +93,8 @@ func read_save(s,cfg):
 	roar.read_save(s,cfg)
 	clasp.read_save(s,cfg)
 	cup.read_save(s,cfg)
+	watch.read_save(s,cfg)
+	ruata.read_save(s,cfg)
 
 func playing(s)->bool:
 	return step>0 and s.active and not s.receipt and not s.tracing and PLACES.has(s.current())
@@ -92,6 +102,10 @@ func playing(s)->bool:
 func begin(s):
 	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or (s.oath and s.current() not in [5,14]) or s.scout!=0:return
 	step=1
+	if s.current() in [17,18]:
+		if s.current()==17:s.g.locals.refresh_speaker()
+		else:ruata.install(s.g.locals)
+		s.g.note(hint(s),3.)
 	if s.current() in [15,16]:
 		if s.current()==16:cup.install(s.g.locals)
 		if s.g.wild.active:s.g.wild.refresh()
@@ -214,6 +228,8 @@ func visible(s,item:Dictionary)->bool:
 	return true
 
 func result(i:int)->Array:
+	if i==18:return [Ruata.TITLES[choice[i]],Ruata.LORE[choice[i]]]
+	if i==17:return [Watch.TITLES[choice[i]],Watch.LORE[choice[i]]]
 	if i==16:return [Cup.TITLES[choice[i]],Cup.LORE[choice[i]]]
 	if i==15:return [Clasp.TITLES[choice[i]],Clasp.LORE[choice[i]]]
 	if i==14:return [Roar.TITLES[choice[i]],Roar.LORE[choice[i]]]
@@ -257,6 +273,8 @@ func next(s)->int:
 	return 2
 
 func target(s)->Vector2:
+	if s.current()==18:return ruata.target(s)
+	if s.current()==17:return watch.target(s)
 	var i:int=s.current()
 	if i==16:return cup.target(s)
 	if i==15:return clasp.target(s)
@@ -273,6 +291,8 @@ func target(s)->Vector2:
 	return w.center(PLACES[i])+MARKS[i][j]
 
 func hint(s)->String:
+	if s.current()==18:return ruata.hint(s)
+	if s.current()==17:return watch.hint(s)
 	if s.current()==16:return cup.hint(s)
 	if s.current()==15:return clasp.hint(s)
 	if s.current()==14:return roar.hint(s)
@@ -314,10 +334,12 @@ func act(s,a:String):
 		s.g.panel("")
 		return
 	if a=="battle":
+		if (s.current()==17 and watch.captured) or (s.current()==18 and (ruata.ring or ruata.cloak>=0)):return
 		if (s.current()==15 and clasp.lifted) or (s.current()==16 and cup.spoken):return
 		if s.current()==14 and (roar.witness or roar.opened):return
 		if (s.current()==8 and tuzik.started) or (s.current()==13 and beaters.started) or (s.current()==12 and taali.string_taken):return
 		reset()
+		if s.current()==18:ruata.install(s.g.locals)
 		if s.current()==16:cup.install(s.g.locals)
 		if s.current()==15 and s.g.wild.active:s.g.wild.refresh()
 		if s.current()==14:roar.install(s.g.locals)
@@ -326,8 +348,14 @@ func act(s,a:String):
 		if s.current() in Grym.IDS:grym.install(s.g.locals)
 		s.g.save_game()
 		return
-	if (s.current() in [8,9,12,13,14,15,16] or s.current() in Briar.IDS or s.current() in Grym.IDS) and a=="map":
+	if (s.current() in [8,9,12,13,14,15,16,17,18] or s.current() in Briar.IDS or s.current() in Grym.IDS) and a=="map":
 		briar.preview(s)
+		return
+	if s.current()==18:
+		ruata.act(s,a)
+		return
+	if s.current()==17:
+		watch.act(s,a)
 		return
 	if s.current()==16:
 		cup.act(s,a)
@@ -390,6 +418,12 @@ func act(s,a:String):
 
 func draw(h,s,p:Vector2):
 	var i:int=s.current()
+	if i==18:
+		ruata.draw(h,s,p)
+		return
+	if i==17:
+		watch.draw(h,s,p)
+		return
 	if i==16:
 		cup.draw(h,s,p)
 		return

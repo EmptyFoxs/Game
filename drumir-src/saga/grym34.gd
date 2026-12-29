@@ -119,6 +119,13 @@ func _mesh(root:Node3D,at:Vector2,mat:Material,label:String,model:Mesh):
 func _put(l,k:String,label:String,at:Vector2):
 	l.sites[k]={"key":k,"title":label,"pos":at}
 
+# Mason places both pedestals at (±2, -2) in the stair room. On
+# repeated expeditions, keep the oath and knife inside the centre lane,
+# beyond the landing and clear of the optional expedition stand.
+static func station(data:Dictionary,side:int)->Vector2:
+	if data.mode==0:return data.start+(Vector2(-2.56,-.97) if side<0 else Vector2(2.45,-.94))
+	return data.start+Vector2(.93*side,-2.48)
+
 func install(l):
 	if not l.active or l.annex or l.vault or l.level!=0:return
 	var s=l.g.saga
@@ -135,8 +142,8 @@ func install(l):
 		return
 	var mat:Material=l.w.places._material
 	if i==5 and l.kind=="dungeon":
-		var p:Vector2=l.data.start+Vector2(-2.56,-.97) if l.data.mode==0 else l.data.start+Vector2(-1.75,-2.25)
-		var q:Vector2=l.data.start+Vector2(2.45,-.94) if l.data.mode==0 else l.data.start+Vector2(1.75,-2.25)
+		var p:=station(l.data,-1)
+		var q:=station(l.data,1)
 		_put(l,MASTER,"Грым · вторая клятва" if not done else TITLES[5][s.field.choice[5]],p)
 		_put(l,BLADE,"Кинжал в песке" if not done else "Записка Миры",q)
 		if not l.root.has_node(MASTER):

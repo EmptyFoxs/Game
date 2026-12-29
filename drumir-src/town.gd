@@ -14,6 +14,7 @@ const START = Vector2(17,0)
 const SCALE = 2.
 const BASE = Vector2(-24,-21)
 const Herbs=preload("res://city/herbs34.gd")
+var charter=preload("res://name27/charter34.gd").new()
 var hand34:=""
 const DEFAULTS = {"die34":1,"braid34":0,"witness34":0,"silver":12,"weapon":0,"armor":0,"bag":0,"courier":0,"patrol":0,
 	"gate33":0,"prayer":0,"souls":0,"oath":0,"xp":0,"legacy_xp":0,"legacy_part":0,"runs":0,"wins":0}
@@ -274,6 +275,7 @@ func mission()->String:
 	return "Выйти на охоту" if data.patrol==3 else "К старой ели"
 
 func stop():
+	charter.coming=false
 	route.clear()
 	target=""
 
@@ -338,6 +340,7 @@ func tick(dt:float):
 		g.note("Путь перекрыт")
 	g.hero.pose(dt,g.state,0)
 	if g.hero.stepped and g.state=="run":g.sound.play("step")
+	charter.update(g)
 	root.set_focus(end)
 	CityReturns.observe(root,g,end)
 	tick_citizens(dt,end)
@@ -562,6 +565,12 @@ func go_home():
 	g.note("Ясный город   ·   Восточные ворота")
 
 func command(cmd:String)->bool:
+	if cmd=="charter34_read":
+		charter.request(g)
+		return true
+	if cmd in ["charter34_0","charter34_1","charter34_2"]:
+		charter.read(g,int(cmd.right(1)))
+		return true
 	if cmd.begins_with("hear33_"):
 		hearing.ask(g,cmd)
 		return true

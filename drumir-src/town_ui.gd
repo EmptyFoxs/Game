@@ -84,6 +84,7 @@ func street():
 	if focus=="gate":btn="К воротам" if in_range=="" else "Выйти"
 	h.words(label,Vector2(s.x-171,s.y-145),19,h.IVORY)
 	h.button("quarter_hud" if focus=="" else "approach_"+focus,btn,Vector2(s.x-171,s.y-88),256,true,71)
+	t.charter.label(h)
 	if t.target!="":
 		h.words("Путь к цели   ·   Стик прервёт движение",Vector2(c.x,s.y-46),18,h.IVORY)
 	elif t.data.patrol==0:
@@ -94,6 +95,9 @@ func overlay():
 	var t=g.town
 	var s:Vector2=h.size
 	var c:=s*.5
+	if t.charter.shown(g):
+		t.charter.draw(h)
+		return
 	if g.page=="talk" and t.hearing.active:
 		t.hearing.draw(g,h)
 		return
@@ -122,7 +126,7 @@ func overlay():
 		h.words("%d серебра"%t.data.silver,base+Vector2(447,-141),18,TEAL,h.BODY,1.0)
 		h.words(t.PLACES[t.speaker].to_upper(),base+Vector2(-447,-141),15,h.GOLD,h.BODY,0.)
 		h.linework(base+Vector2(0,-106),202)
-		for i in info.text.size():h.words(info.text[i],base+Vector2(0,-64+39*i),23,h.IVORY)
+		for i in info.text.size():g.trail.journal.fit(h,info.text[i],base+Vector2(0,-64+39*i),23,894,h.IVORY,h.BODY)
 		var msg:String=t.reply if not t.reply.is_empty() else info.hint
 		if msg=="":msg="Камни Душ    %d     ·     Опыт    %d     ·     Уровень    %d"%[t.data.souls,t.data.xp,t.level()]
 		g.trail.journal.fit(h,msg,base+Vector2(0,49),20,910.,TEAL,h.BODY)

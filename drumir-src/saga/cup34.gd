@@ -105,8 +105,23 @@ func _clear(l,key:String):
 	var old=l.root.get_node_or_null(key)
 	if old:old.free()
 
+# Stair fixtures occupy the two rear corners after Landmarks.draw. On a
+# repeat descent, a third prop alternates sides. Recess the door on that side.
+static func recess(data:Dictionary,side:int)->bool:
+	return data.mode!=0 and (1 if data.layout%2 else -1)==side
+
+static func door_pos(data:Dictionary,side:int)->Vector2:
+	return data.start+(Vector2(.67*side,-2.25) if recess(data,side) else Vector2(2.22*side,-.19))
+
 static func cell_pos(data:Dictionary)->Vector2:
-	return data.start+(Vector2(-2.46,-.87) if data.mode==0 else Vector2(-1.75,-2.25))
+	return door_pos(data,-1)
+
+func put_bars(l,title:String,released:bool):
+	var p:=cell_pos(l.data)
+	_prop(l,CELL,title,p,Vector2(0,-.32),Art.new().bars(released))
+	l.root.get_node(CELL).scale.x=.66 if recess(l.data,-1) else 1.
+	if not released and not l.root.has_node("Cast_Инерион"):l.g.castbook.spawn(l.root,"Инерион",p+Vector2(0,-.77))
+	if released and l.root.has_node("Cast_Инерион"):l.root.get_node("Cast_Инерион").free()
 
 static func hook_pos(chest:Vector2)->Vector2:
 	return chest+Vector2(2.,0.)
@@ -136,10 +151,7 @@ func install(l):
 		for key in [CELL,HOOK,"Cast_Инерион"]:_clear(l,key)
 		return
 	var released:bool=s.answers.size()>18
-	var p:=cell_pos(l.data)
-	_prop(l,CELL,"Пустая клетка" if released else "Инерион · у решётки",p,Vector2(0,-.37),Art.new().bars(released))
-	if not released and not l.root.has_node("Cast_Инерион"):l.g.castbook.spawn(l.root,"Инерион",p+Vector2(0,-.91))
-	if released and l.root.has_node("Cast_Инерион"):l.root.get_node("Cast_Инерион").free()
+	put_bars(l,"Пустая клетка" if released else "Инерион · у решётки",released)
 	if spoken or done>=0:
 		var q:=hook_pos(l.sites.chest.pos)
 		_prop(l,HOOK,"Проход к алтарю" if unlocked or done>=0 else "Караульная · две связки",q,Vector2(.33,-.38),Art.new().rack(unlocked or done>=0,ash_key(s)))
