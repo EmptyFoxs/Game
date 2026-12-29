@@ -17,6 +17,20 @@ const STATIONS=[
 	["dew",24,18,0,"rune","Солёный ключ",""]
 ]
 const RACE_TIME=18.
+# A log of landfalls, independent of accepting the lighthouse quest.
+const MARKS=["Обшивка шхуны","Медные раструбы","Осколки линзы","Старый якорь","Чёрный очаг","Рваный невод","Коралловые ветви","Соляные иглы","Кости кита","Бухта каната"]
+var soundings:=0
+var recent:=-1
+func found(i:int)->bool:return i>=0 and i<MARKS.size() and bool(soundings&(1<<i))
+func record(i:int):
+	if i<0 or i>=MARKS.size() or found(i):return
+	soundings|=1<<i
+	recent=i
+func islets()->int:
+	var total:=0
+	for j in MARKS.size():total+=int(found(j))
+	return total
+
 var selected:=false
 var started:=false
 var route:=START
@@ -60,6 +74,9 @@ func unlocked(i:int)->bool:
 func read_save(cfg):
 	var r=cfg.get_value("beacons","voyage",{})
 	if not r is Dictionary:return
+	soundings=clampi(int(r.get("islets",0)),0,(1<<MARKS.size())-1)
+	recent=int(r.get("recent",-1))
+	if not found(recent):recent=-1
 	selected=r.get("selected",false)==true
 	started=r.get("started",false)==true
 	if not started:return
@@ -79,7 +96,7 @@ func read_save(cfg):
 	expiry=maxf(0.,float(r.get("expiry",0.)))
 func write(cfg):
 	cfg.set_value("beacons","voyage",{"selected":selected,"started":started,"route":route,
-		"lit":lit_mask,"rescue":rescue,"wheels":wheels,"turns":turns,
+		"islets":soundings,"recent":recent,"lit":lit_mask,"rescue":rescue,"wheels":wheels,"turns":turns,
 		"prisms":prisms,"garden":garden,"expiry":expiry,"hunt":hunt,"outcome":outcome})
 
 func active(key:String)->bool:
@@ -245,7 +262,7 @@ func ocean_page(t)->bool:
 	return selected if t.here=="log" else owns(t.here)
 
 func subtitle(t)->String:
-	if t.here=="log":return "ОГНИ    /    %d ИЗ 6"%count()
+	if t.here=="log":return "ОГНИ   %d / 6      ·      МАЛЫЕ ОСТРОВА   %d / 10"%[count(),islets()]
 	if t.here=="naya":return "ЯСНЫЙ ГОРОД    /    ШТУРМАН НАЯ" if not outcome else "ПОСЛЕСЛОВИЕ    /    ПИСЬМО НАИ"
 	return t.land(t.here).to_upper()+"    /    ШЕСТЬ МАЯКОВ"
 
@@ -270,11 +287,12 @@ func ending()->String:
 func text(t)->String:
 	match t.here:
 		"log":
-			if outcome:return ending()
+			var survey:String="\n\nПоследняя отметка  ·  "+MARKS[recent] if recent>=0 else "\n\nНа малых островах ищи розу ветров у кромки воды."
+			if outcome:return ending()+survey
 			var desc:String=label()+"\n"+detail(t)+"\n\nМесто   ·   "+t.w.hub_name(route if started else 0)
 			if unlocked(22) or unlocked(23) or unlocked(24) or unlocked(25):
 				desc+="\nВыбирай любой из оставшихся огней."
-			return desc
+			return desc+survey
 		"naya":
 			if outcome:return ending()
 			if started:return "«Из тумана уже видно %d из шести огней. Я держу сигнальную ракету наготове».\n\n"%count()+detail(t)

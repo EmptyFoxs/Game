@@ -50,6 +50,7 @@ func rescue():
 		await hit("cut")
 		verify(not event.nicked,"duelist cut")
 	verify(event.paid and event.outcome==Wheel.BOTH and event.fire and event.boat,"both rescued")
+	await picture("rescued"+str(ally))
 	verify(g.town.data.silver==initial+29 and g.trail.choice(0)==ally,"one reward and original witness")
 	await hit_if_forbidden()
 	code_check()

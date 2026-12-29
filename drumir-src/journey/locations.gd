@@ -306,6 +306,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	nav.setup(data)
 	for site in data.sites:sites[site.key]=site
 	if place=="house" and i==0:g.saga.token.install(self)
+	if i==0 and place in ROOMS:g.saga.field.lait.install(self)
 	if place in ["inn","castle"]:_house_sites()
 	if place=="city":
 		_visitor()
@@ -634,6 +635,7 @@ func use(key:String):
 		return
 	if not usable(key):return
 	stop()
+	if (key=="companion" or key.begins_with("lait34_")) and g.saga.field.lait.meet(self,key):return
 	if key=="runner34":
 		g.saga.token.use(self)
 		return
@@ -758,6 +760,8 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and g.saga.current() in [1,2] and g.saga.field.playing(g.saga):
+		return g.saga.field.lait.route_key(self)
 	if g.in_city:return "quarter" if i==0 and event not in FIELD_GOALS else "gate"
 	if w.active:
 		if event in FIELD_GOALS:return event

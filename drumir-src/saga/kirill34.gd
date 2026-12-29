@@ -4,8 +4,10 @@ extends RefCounted
 # arbitrary kill nor changing the tracked job moves the rope or a footprint.
 const Erik=preload("res://saga/erik34.gd")
 var erik:=Erik.new()
-const PLACES:={7:4,10:1,11:1}
-const OFFER:={7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину"}
+const Lait=preload("res://saga/lait34.gd")
+var lait:=Lait.new()
+const PLACES:={1:0,2:0,7:4,10:1,11:1}
+const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину"}
 const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END]}
 const WORDS:={7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
@@ -16,6 +18,7 @@ var note:=""
 
 func reset():
 	erik.reset()
+	lait.reset()
 	step=0
 	bits=0
 	order=0
@@ -23,6 +26,7 @@ func reset():
 
 func write(cfg):
 	erik.write(cfg)
+	lait.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
 func read_save(s,cfg):
@@ -35,6 +39,7 @@ func read_save(s,cfg):
 	if a[1] is int and a[1] in range(4 if s.current()==7 else 8):bits=a[1]
 	if a[2] is int and a[2] in [0,1,2]:order=a[2]
 	erik.load_path(s,cfg)
+	lait.read_save(s,cfg)
 
 func playing(s)->bool:
 	return step>0 and s.active and not s.receipt and not s.tracing and PLACES.has(s.current())
@@ -42,6 +47,10 @@ func playing(s)->bool:
 func begin(s):
 	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or s.oath or s.scout!=0:return
 	step=1
+	if s.current() in Lait.IDS:
+		lait.install(s.g.locals)
+		s.g.locals.refresh_speaker()
+		s.g.note(lait.hint(s.current()),3.)
 	s.g.save_game()
 	s.g.panel("")
 
@@ -50,7 +59,7 @@ func id(i:int,j:int)->String:
 
 func install(w,k:Vector2i,region:int):
 	for i in PLACES:
-		if PLACES[i]!=region:continue
+		if PLACES[i]!=region or i in Lait.IDS:continue
 		if i==Erik.INDEX:
 			erik.install(self,w,k)
 			continue
@@ -124,6 +133,7 @@ func visible(s,item:Dictionary)->bool:
 	return true
 
 func result(i:int)->Array:
+	if i in Lait.IDS:return [Lait.TITLES[i][choice[i]],Lait.WORDS[i][choice[i]]]
 	if i==Erik.INDEX:return [Erik.TITLES[choice[i]],Erik.LORE[choice[i]]]
 	if i==7:
 		return ["Верёвка на откосе","Кирилл спустил верёвку следующему беглецу. У лагеря её теперь держат двое."] if choice[i]==0 else ["Растяжка","Дозорные перехватили стаю у просеки. Соскользнувшая петля оставила на руке Кирилла белый шрам."]
@@ -153,6 +163,7 @@ func next(s)->int:
 
 func target(s)->Vector2:
 	var i:int=s.current()
+	if i in Lait.IDS:return s.g.wild.center(0)+s.g.locals.DOOR
 	var j:=next(s)
 	var w=s.g.wild
 	var key:=id(i,j)
@@ -162,6 +173,7 @@ func target(s)->Vector2:
 	return w.center(PLACES[i])+MARKS[i][j]
 
 func hint(s)->String:
+	if s.current() in Lait.IDS:return lait.hint(s.current())
 	if s.current()==Erik.INDEX:return erik.hint()
 	var i:int=s.current()
 	if i==7:
@@ -194,7 +206,11 @@ func act(s,a:String):
 		return
 	if a=="battle":
 		reset()
+		if s.current() in Lait.IDS:lait.install(s.g.locals)
 		s.g.save_game()
+		return
+	if s.current() in Lait.IDS:
+		lait.act(s,a)
 		return
 	var j:=nearby(s)
 	if j<0:return
@@ -223,6 +239,9 @@ func act(s,a:String):
 
 func draw(h,s,p:Vector2):
 	var i:int=s.current()
+	if i in Lait.IDS:
+		lait.draw(h,s,p)
+		return
 	var j:=nearby(s)
 	if i==Erik.INDEX:
 		erik.draw(h,s,self,p,j)

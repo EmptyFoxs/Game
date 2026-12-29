@@ -1,6 +1,7 @@
 extends RefCounted
 # Outdoor encounters share ownership of a streamed site and the close camera.
 # Each chapter owns its rules, actors and save validation.
+const Porch=preload("res://chronicle/porch34.gd")
 var rooms={
 	4:preload("res://chronicle/baskets34.gd").new(),
 	5:preload("res://chronicle/shards34.gd").new(),
@@ -8,6 +9,9 @@ var rooms={
 	7:preload("res://chronicle/breath34.gd").new(),
 	8:preload("res://chronicle/watch34.gd").new(),
 	9:preload("res://chronicle/vow34.gd").new(),
+	10:preload("res://chronicle/drum34.gd").new(),
+	11:preload("res://chronicle/standard34.gd").new(),
+	12:Porch.new(12),13:Porch.new(13),14:Porch.new(14),15:Porch.new(15),
 }
 var pointer:=-20
 var chapter:=-1
@@ -24,8 +28,11 @@ func fresh():
 func active(t)->bool:
 	return chapter>=0 and t.index==chapter and t.road.agreed and not t.active and not t.resume_trail
 
+func eligible(t,i:int)->bool:
+	return t.living.new_path(i) or (i in [12,13,14,15] and t.living.legacy!=i)
+
 func offered(t)->bool:
-	return rooms.has(t.index) and chapter<0 and t.road.agreed and t.step==0 and not t.active and not t.resume_trail and t.living.new_path(t.index) and t.choice(t.index)<0 and t.parent_page!="title" and t.road.near()
+	return rooms.has(t.index) and chapter<0 and t.road.agreed and t.step==0 and not t.active and not t.resume_trail and eligible(t,t.index) and t.choice(t.index)<0 and t.parent_page!="title" and t.road.near()
 
 func remember(t,i:int)->bool:
 	return rooms.has(i) and bool(traces&(1<<i)) and t.choice(i)>=0 and t.progress(0)>i
@@ -44,7 +51,7 @@ func read_save(t,cfg:ConfigFile):
 		for i in rooms:
 			if t.progress(0)>i and t.choice(i)>=0:traces|=m&(1<<i)
 	var id=cfg.get_value("chronicle","mines34_route",-1)
-	if not id is int or not rooms.has(id) or id!=t.progress(0) or not t.living.new_path(id):return
+	if not id is int or not rooms.has(id) or id!=t.progress(0) or not eligible(t,id):return
 	if t.route==0 and (not t.road.agreed or t.resume_trail):return
 	var n=cfg.get_value("chronicle","mines34_stage",0)
 	if not n is int or n<1 or n>rooms[id].END:return
@@ -205,7 +212,9 @@ func side34(t,h):
 	h.linework(c+Vector2(0,-224),150)
 	t.journal.fit(h,room.title(t),c+Vector2(0,-178),32,w-48,h.HIGHLIGHT,h.TITLE)
 	if room.stage==room.END:
-		t.journal._lines(h,room.coda(t),c+Vector2(0,-98),w-48,22)
+		var lines:Array=room.coda(t)
+		if chapter in [12,13,14,15]:lines=room.wrap34(h,lines,w-48,22)
+		t.journal._lines(h,lines,c+Vector2(0,-98),w-48,22)
 		h.button("mines34_finish","Завершить главу",c+Vector2(0,209),w-48,true,67)
 	else:room.controls(t,h,c,w-48)
 	h.button("trail_back","Осмотреться",Vector2(164,h.size.y-66),264,false,66)

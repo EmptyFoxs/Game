@@ -57,7 +57,9 @@ var lead23:int:
 func evidence(i:int)->int:return living.clues.get(i,0)
 func steps23()->Array:return living.steps(self)
 func parts()->int:return steps23().size() if index<limit() else 0
-func has_seal()->bool:return not living.new_path(index) or index in [0,7]
+func has_seal()->bool:
+	if index in [12,13,14,15] and mines.active(self):return false
+	return not living.new_path(index) or index in [0,7]
 const LABEL={
 	"weigh":"Взвесь подводу","knock":"Ответь Мелу","trial":"Предъяви улики",
 	"sluice":"Отведи воду","oath":"Исправь присягу",

@@ -3,6 +3,7 @@ extends RefCounted
 const Ship=preload("res://mounts/ship.gd")
 const Pier=preload("res://wander28/pier.gd")
 const PILES=Pier.ORIGIN+Vector2(Pier.Deck.OFFSET.x,Pier.Deck.OFFSET.z)
+var shoals=preload("res://wild/places/shoals34.gd").new()
 var life=preload("res://wild/wildlife.gd").new()
 var boat:Node3D
 var ocean:MeshInstance3D
@@ -17,6 +18,7 @@ var hull:=-1
 var tier:=-1
 
 func build(parent:Node3D):
+	shoals.reset()
 	mode=false
 	hull=-1
 	tier=-1
@@ -58,6 +60,7 @@ func _launch(g):
 
 func update(g,pos:Vector2,sailing:bool,dt:float):
 	needs_pose=false
+	shoals.survey(g,pos,sailing)
 	ocean.position=Vector3(pos.x,-.08,pos.y)
 	if sailing:
 		g.hero.position.y=0.
