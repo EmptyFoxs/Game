@@ -21,13 +21,13 @@ func snap(job:int,phase:int):
 	root.disable_3d=true
 
 func draw_case(job:int):
-	var foe=prepare(job,0)
-	foe.node.position=Vector3(.55,0.,-2.7)
+	prepare(job,0)
+	for old in g.foes:old.node.queue_free()
+	g.foes.clear()
+	var foe=g.spawn_enemy(["knight","archer","boss"][job],.55,-2.7)
+	if job==2:foe.attack=1
 	g.windup(foe,Vector2.DOWN)
-	# Readability sample only. Real wind-up and damage are tested separately.
-	foe.style=styles[job]
-	foe.reach=[1.6,8.,3.2][job]
-	for i in range(1,g.foes.size()):g.foes[i].node.position=Vector3(4+i,0,-5)
+	check(foe.style==styles[job],"matching weapon and telegraph")
 	for phase in 2:
 		var progress:float=[.18,.57][phase]
 		foe.wind=foe.duration*(1.-progress)

@@ -350,6 +350,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 			g.emit_event("room",i,place)
 			g.emit_event("interior",i,place)
 	g.save_game()
+	if OS.has_feature("web"):print("DEV34_DISTRICT ",region," ",kind," ",resume)
 
 func _visitor():
 	var names:Array=[]

@@ -3,6 +3,8 @@ extends RefCounted
 # Permanent state uses the parent floor's marks. Temporary timing is discarded
 # on reload, so a suspended attempt never expires while the game is closed.
 const Art=preload("res://delves/annex.gd")
+const Tools=preload("res://delves/stamps34.gd")
+var press
 const WINDOWS=4.0
 const ZONES=["левая ниша","дальняя ниша","правая ниша"]
 var clock:=false
@@ -35,6 +37,7 @@ func open_site(l,key:String)->bool:
 		"backdoor":return true
 		"heart":return pulse<0. and not cleared(l)
 		"lock":return not cleared(l)
+		"pressWest","pressEast":return l.annex and pulse<0. and not cleared(l) and not l.done("broken") and not l.done(key)
 		_:return beat>=0 and key=="gem"+str(beat) and not l.done(key)
 
 func _threshold(l)->Vector2:
@@ -88,6 +91,31 @@ func place(l):
 		latch.rotation.y=.49
 		if cleared(l):latch.rotation.x=-1.85
 		elif l.done("broken"):_guards(l)
+		elif l.done("pressWest") and l.done("pressEast"):l.sites.lock.title="Поднять крышку"
+
+	press=Tools.new()
+	press.fit(l)
+
+func first_stamp(l)->int:
+	return (l.region+l.level+l.data.layout)%2
+
+func _press(l,key:String):
+	if not l.near(key):return
+	var side:=Art.CONTROLS.find(key)
+	if not clock and side!=first_stamp(l) and not l.done(Art.CONTROLS[first_stamp(l)]):
+		l.g.note("На скобе одна насечка. Сначала "+("жук" if side==1 else "ключ")+" с другой стороны.",3.5)
+		return
+	l._mark(key)
+	press.move(l,side)
+	var text:="Левые зубцы застопорены" if side==0 else "Правые зубцы застопорены"
+	if not clock:
+		text="Ключ оттиснут. Найди жука." if side==1 else "Жук оттиснут. Найди ключ."
+		if l.done(Art.CONTROLS[1-side]):
+			text="Засов отведён. Подними крышку тайника."
+			l.sites.lock.title="Поднять крышку"
+	l.g.note(text,3.)
+	l.g.sound.play("rune")
+	l.g.save_game()
 
 func reveal(l):
 	if latch.visible or not open_site(l,"draft"):return
@@ -126,10 +154,12 @@ func use(l,key:String):
 	match key:
 		"draft":l.enter(l.region,"dungeon",l.level,"",false,l.vault,true)
 		"backdoor":l.enter(l.region,"dungeon",l.level,"draft",false,l.vault)
+		"pressWest","pressEast":_press(l,key)
 		"lock":
 			if l.done("broken"):
 				if l.done("watch0") and l.done("watch1"):_prize(l)
 				else:g.note("Одолей двух сторожей")
+			elif l.done("pressWest") and l.done("pressEast"):_prize(l)
 			else:
 				pins=0
 				blows=0
@@ -251,6 +281,7 @@ func tick(l,dt:float,p:Vector2):
 		if latch.visible and p.distance_squared_to(l.sites.draft.pos)<70. and fmod(elapsed,1.35)<dt:
 			l.g.ring(l.sites.draft.pos,.99,Art.ICE,.85)
 		return
+	press.advance(l,dt)
 	if not clock:return
 	latch.rotation.y=elapsed*.66
 	latch.rotation.z=.26*sin(elapsed*1.35)
@@ -272,6 +303,9 @@ func tick(l,dt:float,p:Vector2):
 	var seq:=10*n+floori(cycle)
 	for i in 3:
 		var t:MeshInstance3D=teeth[i]
+		if i!=1 and l.done(Art.CONTROLS[0 if i==0 else 1]):
+			t.position.y=-.72
+			continue
 		t.position.y=-.71 if phase<.36 else (-.51 if phase<.64 else .07 if phase<.85 else -.52)
 		if phase<.64 or phase>=.85 or last_hit==seq:continue
 		var d:Vector2=(p-Art.RAILS[i]).rotated(PI*(i-1)*.5)
@@ -293,7 +327,10 @@ func goal(l)->String:
 	if cleared(l):return "Добыча у тебя  ·  Обратно"
 	if not clock:
 		if l.done("broken"):return "Забери добычу" if l.done("watch0") and l.done("watch1") else "Сторожа  ·  %d/2"%(int(l.done("watch0"))+int(l.done("watch1")))
-		return "Осмотри замок на сундуке"
+		if l.done("pressWest") and l.done("pressEast"):return "Отведён засов  ·  Подними крышку"
+		if l.done("pressWest"):return "Осталась печать ключа"
+		if l.done("pressEast"):return "Осталась печать жука"
+		return "Замок или печати  ·  "+("жук, ключ" if first_stamp(l)==0 else "ключ, жук")
 	if beat<0:return "Коснись сердца  ·  Кристаллы %d/3"%count(l)
 	var title:String=ZONES[beat] if gems[beat].visible else "уже собрано"
 	return "Удар %d/3  ·  %s  ·  %.1f с"%[beat+1,title,WINDOWS-fmod(pulse,WINDOWS)]

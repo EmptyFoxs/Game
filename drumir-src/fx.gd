@@ -337,7 +337,7 @@ func _draw() -> void:
 		if f.dead or f.get("veiled",false) or cam.is_position_behind(f.node.position): continue
 		var p: Vector2 = game.xz(f.node.position)
 		var response:float=game.reply33.remaining(game,f)
-		if response>0. or f.kind != "boss" or game.wild.active or f.get("pressure",0.)>0. or f.get("breach",0.)>0.:
+		if response>0. or warning_time(f)>=0. or f.kind != "boss" or game.wild.active or f.get("pressure",0.)>0. or f.get("breach",0.)>0.:
 			var at:=project(p,2.30).round()
 			if raised and f.kind in ["knight","archer"] and at.y>44.:at.y-=19.
 			# Head height can cross the camera plane before the feet. Do not

@@ -144,7 +144,7 @@ func introduction(path)->Array:
 	if path.index==3 and path.copper.after:
 		return [Story.JOURNEYS[2].answers[path.choice(2)][2],"Родные караулят ворота. Страж ждёт за углом." if path.choice(2)==0 else "Ключ открывает проход. У спуска ждёт страж.", "Для открытого суда понадобятся два показания."]
 	if path.index==4 and path.court.after:return path.court.next_story(path)
-	if path.index in [5,6,7,8] and path.mines.remember(path,path.index-1):
+	if path.index>=5 and path.index<Story.JOURNEYS.size() and path.mines.remember(path,path.index-1):
 		return [Story.JOURNEYS[path.index-1].answers[path.choice(path.index-1)][2]]+Story.JOURNEYS[path.index].intro.slice(1)
 	if path.index==13 and path.imprint.lamp.custody!=0:
 		return [path.imprint.result(path,12),path.imprint.post(path),"За серебряной дверью ждёт свидетель сделки."]

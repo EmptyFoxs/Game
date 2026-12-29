@@ -88,7 +88,7 @@ func point():
 	if guard():return c
 	if t.mines.active(t):
 		var id:=marker()
-		return c+(CONTACT if id.begins_with("witness") else ENTRY)[int(id.right(1))%4]
+		return c+(CONTACT if id.begins_with("witness") else ENTRY)[int(id.trim_prefix("passage").trim_prefix("witness"))%4]
 	if t.weigh.active(t) or t.copper.active(t):
 		var id:=marker()
 		return c+(CONTACT if id.begins_with("witness") else ENTRY)[int(id.right(1))]

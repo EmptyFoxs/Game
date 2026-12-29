@@ -6,6 +6,8 @@ var rooms={
 	5:preload("res://chronicle/shards34.gd").new(),
 	6:preload("res://chronicle/flood34.gd").new(),
 	7:preload("res://chronicle/breath34.gd").new(),
+	8:preload("res://chronicle/watch34.gd").new(),
+	9:preload("res://chronicle/vow34.gd").new(),
 }
 var pointer:=-20
 var chapter:=-1
@@ -199,7 +201,7 @@ func side34(t,h):
 	var c:=Vector2(h.size.x-w*.5-24.,h.size.y*.5)
 	h.draw_texture_rect(h.vignette,Rect2(Vector2.ZERO,h.size),false,Color(1.,1.,1.,.4))
 	t.journal._frame(h,Rect2(c-Vector2(w*.5,312),Vector2(w,624)))
-	t.journal.fit(h,t.Story.JOURNEYS[chapter].name.to_upper()+"    ·    КОПИ",c+Vector2(0,-263),20,w-53,h.GOLD,h.BODY)
+	t.journal.fit(h,t.Story.JOURNEYS[chapter].name.to_upper()+"    ·    "+t.Story.REGIONS[chapter/4].to_upper(),c+Vector2(0,-263),20,w-53,h.GOLD,h.BODY)
 	h.linework(c+Vector2(0,-224),150)
 	t.journal.fit(h,room.title(t),c+Vector2(0,-178),32,w-48,h.HIGHLIGHT,h.TITLE)
 	if room.stage==room.END:

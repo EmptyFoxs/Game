@@ -1,0 +1,79 @@
+extends "halls34.gd"
+
+const SPACES=["forge","temple","castle","market","cellar","house","inn"]
+var served:=0
+var returns:=0
+var resets:=0
+var max_faces:=0
+var thresholds:=0
+
+func check_art(id:int,k:String):
+	if k=="inn":return
+	var layer=l.root.get_node_or_null("Thresholds34")
+	verify(layer!=null and layer.visible and layer.region==id and layer.room==k,"active detail "+str(id)+k)
+	if layer==null or not layer.detail:return
+	thresholds+=1
+	var model=layer.detail.mesh
+	var faces:int=model.surface_get_array_index_len(0)/3
+	max_faces=maxi(max_faces,faces)
+	verify(faces>90 and faces<4700 and model.get_surface_count()==1,"one small local batch %s %d"%[k,faces])
+	var box:AABB=model.get_aabb()
+	verify(box.size.is_finite() and box.position.y>=-.08 and box.end.y<4.5,"bounded "+str(box))
+	if k=="city":verify(layer.doors.size()==12,"twelve facades")
+	if id%7!=SPACES.find(k) and k!="city":return
+	var tint=layer.floor_material.get_shader_parameter("dust") if k!="city" else null
+	for q in [0,1,2,3]:
+		_switch(q)
+		verify(layer.visible==(q>=2) and layer.detail.mesh==model,"quality toggles without mesh churn")
+		if k!="city":verify(layer.floor_material.get_shader_parameter("dust")== (layer.dust if q<=1 else tint),"restore finish")
+
+func check_route(id:int,k:String):
+	var where:="%d/%s"%[id,k]
+	await visit(k)
+	if not failures.is_empty():return
+	verify(l.region==id and l.kind==k and l.sites.has(k) and l.sites.has("exit"),where+" entry")
+	if not failures.is_empty():return
+	check_art(id,k)
+	await _interact(k,"life")
+	verify(g.life.city==id and g.life.page==k,where+" service")
+	await button("life_back")
+	served+=1
+	if not failures.is_empty():return
+	if id%7==SPACES.find(k):
+		if id%2==0:await shot("room-%02d-%s"%[id,k])
+		var point:Vector2=l._pos()
+		await button("pause")
+		await button("title")
+		await finish()
+		await start()
+		l=g.locals
+		await button("continue")
+		verify(l.kind==k and l.region==id and l._pos().distance_to(point)<.06,where+" checkpoint")
+		resets+=1
+	await visit("exit")
+	verify(l.kind=="city" and l.near(k) and l.region==id,where+" return")
+	returns+=1
+
+func run():
+	if DisplayServer.get_name()=="headless":root.size=Vector2i(844,390)
+	path="user://rooms34_%d.cfg"%Time.get_ticks_usec()
+	root.disable_3d=true
+	await start()
+	l=g.locals
+	for key in ["class1","next","next","enter","pause","settings16","settings16_reset","settings16_auto","quality","quality","shadows","settings16_back","resume"]:
+		await button(key)
+	for id in 36:
+		if not failures.is_empty():break
+		# One starting point per district. No direct entry into the buildings.
+		l.enter(id,"city")
+		await process_frame
+		check_art(id,"city")
+		for k in SPACES:
+			if not failures.is_empty():break
+			await check_route(id,k)
+		print("ROOMS34 district ",id," served ",served," resets ",resets)
+	await finish()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	verify(thresholds==252 and returns==252 and served==252 and resets==36,"all 36 x 7 services, interiors, returns")
+	print("ROOMS34 checks ",checks," max faces ",max_faces," served ",served," returns ",returns," restored ",resets," steps ",steps," taps ",taps," failures ",failures)
+	quit(int(not failures.is_empty()))

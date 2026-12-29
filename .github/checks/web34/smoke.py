@@ -115,6 +115,28 @@ def test(browser, url, offline):
         p.touchscreen.tap(173,257)
         wait_for("DEV34_RESUMED true",130)
         shot("returned")
+        # Enter the actual walking district. A fresh document must load
+        # this district from the same slot, not return to the town hub.
+        events.clear()
+        p.touchscreen.tap(557,134)
+        wait_for("DEV34_DISTRICT 0 city false",150)
+        p.wait_for_timeout(1700)
+        shot("quarter")
+        if offline:
+            before = p.evaluate("() => window.drumirFile34.readSlot(0)")
+            assert before.startswith("DR34.")
+        p.wait_for_timeout(2500)
+        events.clear()
+        p.reload(wait_until="domcontentloaded")
+        p.locator("#start").tap()
+        wait_for("DEV34_FRAME",160)
+        p.locator("#intro").wait_for(state="hidden")
+        p.touchscreen.tap(559,76)
+        wait_for("DEV34_CAMPAIGN title",180)
+        p.touchscreen.tap(173,257)
+        wait_for("DEV34_DISTRICT 0 city true",160)
+        p.wait_for_timeout(1700)
+        shot("quarter-resumed")
         report(f"workers {len(workers)}, external HTTP {len(outside)}, errors {len(errors)}")
         assert not outside and not errors, (outside[:2],errors[:3])
     except Exception:
@@ -128,7 +150,7 @@ with sync_playwright() as pw:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         b = pw.chromium.launch(executable_path=shutil.which("google-chrome"), headless=True,
                args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-dev-shm-usage","--disable-background-timer-throttling"])
-        test(b, (base/"Drumir-0.34-DEV8.html").as_uri(), True)
+        test(b, (base/"Drumir-0.34-DEV9.html").as_uri(), True)
         test(b, f"http://127.0.0.1:{server.server_port}/", False)
         b.close()
         server.shutdown()

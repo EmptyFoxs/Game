@@ -415,6 +415,8 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==12 and field.choice.has(11):
+		return "Таали узнаёт плетение мастера на его хлебной сумке." if field.choice[11]==0 else "Номер на ловушке совпадает с записью надсмотрщика."
 	if used_paths.has(i):return "«"+memory_of(i)+"»  ·  "+path(i)[1]
 	if i==212 and "trail" in g and g.trail!=null:
 		if g.trail.ending()>=0:return "У завала Тень тоже ждала моего ответа. Восьмой удар. Теперь я знаю, кто стучал."

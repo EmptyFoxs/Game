@@ -3,6 +3,7 @@ extends "res://delves/mason.gd"
 # corridor. Both the wall mesh and collision rectangles use the same cells.
 const NICHES=[Vector2i(-6,0),Vector2i(0,-6),Vector2i(6,0)]
 const RAILS=[Vector2(-3,0),Vector2(0,-3),Vector2(3,0)]
+const CONTROLS=["pressWest","pressEast"]
 const RUBY=Color("ff5047")
 const ICE=Color("75f8ff")
 var clock:=false
@@ -33,6 +34,12 @@ func carve(p,chronos:bool):
 		for side in [-1,1]:
 			var hall:=Vector2i(4*side,p.rng.randi_range(-1,1))
 			p._chamber(hall,p.rng.randi_range(2,3),p.natural)
+	# The two bearings sit beside existing weights. In a cache, the
+	# stamps occupy the centre of each lateral gallery, never the lock.
+	for i in 2:
+		var caption:String=["Левый тормоз","Правый тормоз"][i] if clock else ["Печать жука","Печать ключа"][i]
+		var point:=Vector2i((-2 if i==0 else 2),3) if clock else Vector2i((-4 if i==0 else 4),0)
+		p._site(sites,CONTROLS[i],caption,point)
 	p.result={"title":title,"layout":p.result.layout,"mode":0,"start":Vector2(0,2.3),"bounds":Rect2(-10,-10,20,20),
 		"walls":p._walls(),"sites":sites,"traps":[],"enemies":[]}
 

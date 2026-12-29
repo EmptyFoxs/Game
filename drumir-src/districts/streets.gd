@@ -13,6 +13,7 @@ const Standard = preload("res://districts/colors.gd")
 const Rooms = preload("res://districts/rooms.gd")
 const Halls34 = preload("res://districts/halls34.gd")
 const Signs34 = preload("res://districts/signs34.gd")
+const Thresholds34 = preload("res://districts/thresholds34.gd")
 const Dyes34 = preload("res://districts/dyes34.gd")
 const Paving = preload("res://districts/paving.gd")
 const Places = preload("res://wild/places.gd")
@@ -269,6 +270,8 @@ func city(root:Node3D,region:int)->Dictionary:
 	if region==0:Dyes34.new().install(root,_material._material)
 	_patrol(region)
 	_signboard(region,false)
+	var swatch:Array=Front.LOCAL_COLORS.get(region,Front.HERALDRY[_palette])
+	Thresholds34.new().install(root,region,"city",_material._material,swatch,_theme)
 	return _map
 
 func _signboard(region:int,inside:bool):
@@ -388,6 +391,7 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	Paving.new().lay(root,_map,_theme,kind)
 	if region==0 and kind=="inn":Dyes34.new().install(root,_material._material,true)
 	if kind=="inn":_signboard(region,true)
+	else:Thresholds34.new().install(root,region,kind,_material._material,accent,_theme)
 	return _map
 
 func present(state:Dictionary):
