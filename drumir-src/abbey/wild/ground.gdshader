@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform float rain34=0.;
 render_mode cull_disabled, diffuse_burley;
 
 uniform int craft24=0;
@@ -64,9 +65,18 @@ void fragment(){
 		if(!OUTPUT_IS_SRGB)dapple*=dapple;
 		earth=mix(earth,bed*dapple,bank);
 	}
+	// Film hangs in the two compressed wheel tracks after rain ends.
+	float water34=0.;
+	if(rain34>.001 && craft24>0){
+		float track34=1.-smoothstep(.031,.223,abs(UV2.x-.64+noise*.16));
+		float pool34=trail*smoothstep(.23,.80,.57*track34+.34*grit+.23*mid);
+		water34=rain34*(1.-wet)*(.36+.64*pool34);
+		earth*=mix(vec3(1.),vec3(.57,.664,.709),water34);
+		smoothing+=water34*.24;
+	}
 	ALBEDO = earth * canopy * (1.-.42*edge) * (1.-.94*smoothstep(1.,2.,UV.y)) * (1.-.55*wet) * mix(vec3(1.),vec3(.7,.78,.65),UV.y*.57);
 	vec3 rgb = mix(mix(texture(meadow_n,uv1).rgb,texture(path_n,uv2).rgb,trail),texture(leaves_n,uv3).rgb,fall);
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(rgb.x-.5,0.,.5-rgb.y)*(1.19-smoothing));
-	SPECULAR = .21 + wet*.21;
-	ROUGHNESS = .91-wet*.53;
+	SPECULAR = .21 + wet*.21 + water34*.08;
+	ROUGHNESS = .91-wet*.53-water34*.45;
 }

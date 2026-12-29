@@ -154,9 +154,9 @@ func _floor(l,h,box:Rect2,actions:Array):
 		if not actions[i][0].begins_with("guide_walk:"):continue
 		var key:String=actions[i][0].substr(11)
 		var position:Vector2=origin+l.sites[key].pos*scale
-		# Draft hatches sit close to existing chests. Offset their numbered
-		# marker only when touch areas collide. Keep a line to the true tile.
-		if key=="draft":
+		# Hatches, the hermit and repeat expedition tools can share a hall.
+		# Offset colliding numbers and keep a line to the true tile.
+		if key=="draft" or key.begins_with("grym34_") or key.begins_with("r34_"):
 			var here:=position
 			for j in 33:
 				var probe:=here if j==0 else here+Vector2.UP.rotated(TAU*(j-1)/16.)*(44. if j<=16 else 70.)

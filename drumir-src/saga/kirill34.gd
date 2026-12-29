@@ -8,10 +8,12 @@ const Lait=preload("res://saga/lait34.gd")
 var lait:=Lait.new()
 const Briar=preload("res://saga/briar34.gd")
 var briar:=Briar.new()
-const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4}
-const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями"}
-const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE}
-const WORDS:={3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
+const Grym=preload("res://saga/grym34.gd")
+var grym:=Grym.new()
+const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4}
+const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла"}
+const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES}
+const WORDS:={6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
 var bits:=0
 var order:=0
@@ -22,6 +24,7 @@ func reset():
 	erik.reset()
 	lait.reset()
 	briar.reset()
+	grym.reset()
 	step=0
 	bits=0
 	order=0
@@ -31,6 +34,7 @@ func write(cfg):
 	erik.write(cfg)
 	lait.write(cfg)
 	briar.write(cfg)
+	grym.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
 func read_save(s,cfg):
@@ -39,19 +43,23 @@ func read_save(s,cfg):
 	for i in PLACES:
 		if i<s.answers.size() and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
 	if s.receipt or not PLACES.has(s.current()):return
-	if a[0] is int and a[0] in [1,2,3] and not s.oath and s.scout==0:step=a[0]
+	if a[0] is int and a[0] in [1,2,3] and (not s.oath or s.current()==5) and s.scout==0:step=a[0]
 	if a[1] is int and a[1] in range(4 if s.current()==7 else 8):bits=a[1]
 	if a[2] is int and a[2] in [0,1,2]:order=a[2]
 	erik.load_path(s,cfg)
 	lait.read_save(s,cfg)
 	briar.load_path(s,cfg)
+	grym.read_save(s,cfg)
 
 func playing(s)->bool:
 	return step>0 and s.active and not s.receipt and not s.tracing and PLACES.has(s.current())
 
 func begin(s):
-	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or s.oath or s.scout!=0:return
+	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or (s.oath and s.current()!=5) or s.scout!=0:return
 	step=1
+	if s.current() in Grym.IDS:
+		grym.install(s.g.locals)
+		s.g.note(grym.hint(s),3.)
 	if s.current() in Lait.IDS:
 		lait.install(s.g.locals)
 		s.g.locals.refresh_speaker()
@@ -64,7 +72,7 @@ func id(i:int,j:int)->String:
 
 func install(w,k:Vector2i,region:int):
 	for i in PLACES:
-		if PLACES[i]!=region or i in Lait.IDS:continue
+		if PLACES[i]!=region or not MARKS.has(i):continue
 		if i==Erik.INDEX:
 			erik.install(self,w,k)
 			continue
@@ -105,6 +113,9 @@ func visible(s,item:Dictionary)->bool:
 	var done:=choice.has(i)
 	if not done and (not playing(s) or s.current()!=i):return false
 	var resolved:int=choice.get(i,-1)
+	if i==6:
+		grym.visible(s.g.wild,item,resolved)
+		return true
 	if i in Briar.IDS:
 		briar.visible(s.g.wild,item,resolved)
 		return true
@@ -141,6 +152,7 @@ func visible(s,item:Dictionary)->bool:
 	return true
 
 func result(i:int)->Array:
+	if i in Grym.IDS:return [Grym.TITLES[i][choice[i]],Grym.LORE[i][choice[i]]]
 	if i in Briar.IDS:return [Briar.TITLES[i][choice[i]],Briar.LORE[i][choice[i]]]
 	if i in Lait.IDS:return [Lait.TITLES[i][choice[i]],Lait.WORDS[i][choice[i]]]
 	if i==Erik.INDEX:return [Erik.TITLES[choice[i]],Erik.LORE[choice[i]]]
@@ -152,6 +164,7 @@ func nearby(s)->int:
 	var w=s.g.wild
 	if not playing(s) or not w.active or w.sail():return -1
 	var i:int=s.current()
+	if not MARKS.has(i):return -1
 	var limit:float=w.DIST
 	var selected:=-1
 	for j in MARKS[i].size():
@@ -173,6 +186,7 @@ func next(s)->int:
 
 func target(s)->Vector2:
 	var i:int=s.current()
+	if i in Grym.IDS:return grym.target(s)
 	if i in Lait.IDS:return s.g.wild.center(0)+s.g.locals.DOOR
 	var j:=next(s)
 	var w=s.g.wild
@@ -183,6 +197,7 @@ func target(s)->Vector2:
 	return w.center(PLACES[i])+MARKS[i][j]
 
 func hint(s)->String:
+	if s.current() in Grym.IDS:return grym.hint(s)
 	if s.current() in Briar.IDS:return briar.hint(s.current())
 	if s.current() in Lait.IDS:return lait.hint(s.current())
 	if s.current()==Erik.INDEX:return erik.hint()
@@ -218,10 +233,14 @@ func act(s,a:String):
 	if a=="battle":
 		reset()
 		if s.current() in Lait.IDS:lait.install(s.g.locals)
+		if s.current() in Grym.IDS:grym.install(s.g.locals)
 		s.g.save_game()
 		return
-	if s.current() in Briar.IDS and a=="map":
+	if (s.current() in Briar.IDS or s.current() in Grym.IDS) and a=="map":
 		briar.preview(s)
+		return
+	if s.current() in Grym.IDS:
+		grym.act(s,a)
 		return
 	if s.current() in Lait.IDS:
 		lait.act(s,a)
@@ -242,12 +261,16 @@ func act(s,a:String):
 		elif a=="slack":step=maxi(1,step-1)
 		elif a=="rope":
 			if step==1:note="Провиснет до земли. Выбери слабину."
+			elif s.decision not in [-1,step-2]:note="Помни о слове у круга. Нужна "+("одна риска." if s.decision==0 else "вторая риска.")
 			else:side=step-2
 	elif bits==7 and j==2:
 		if a=="wheel":note="На ободе старая грязь. Свежая шерсть зацепилась за корень."
 		elif a=="bear":side=0
 		elif a=="bait":side=1
 	if side>=0:
+		if i==7:
+			s.trace_count=s.trace_needed()
+			s.decision=side
 		choice[i]=side
 		reset()
 		s._resolve()
@@ -256,6 +279,9 @@ func act(s,a:String):
 
 func draw(h,s,p:Vector2):
 	var i:int=s.current()
+	if i in Grym.IDS:
+		grym.draw(h,s,p)
+		return
 	if i in Lait.IDS:
 		lait.draw(h,s,p)
 		return

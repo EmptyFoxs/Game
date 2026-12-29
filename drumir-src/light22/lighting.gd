@@ -68,3 +68,4 @@ func apply(g,detail:int,level:int):
 	decor.apply(g,detail>0)
 	nature.apply(g,detail>0)
 	craft.apply(g,detail)
+	if g.bridge28._game==g:g.bridge28.surfaces34()

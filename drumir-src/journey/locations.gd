@@ -307,6 +307,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	for site in data.sites:sites[site.key]=site
 	if place=="house" and i==0:g.saga.token.install(self)
 	if i==0 and place in ROOMS:g.saga.field.lait.install(self)
+	if i in [0,4] and place in ["forge","house","dungeon"]:g.saga.field.grym.install(self)
 	if place in ["inn","castle"]:_house_sites()
 	if place=="city":
 		_visitor()
@@ -432,6 +433,7 @@ func engage(f:Dictionary,dt:float)->bool:
 	if not f.active:
 		f.node.pose(dt,"idle",0.)
 		return false
+	if kind=="dungeon" and chamber.reprise and chamber.reprise.answer(self,f,dt):return false
 	if f.kind=="boss":
 		if f.hp<=f.maximum*.5:f.angry=true
 		if not f.angry:g.boss_enraged=false
@@ -500,9 +502,9 @@ func _approach(key:String):
 	if kind=="dungeon" and key in ["chest","chest2","secret","relic"] and near(key):
 		use(key)
 		return
-	if annex or (kind=="dungeon" and key=="draft"):
+	if annex or (kind=="dungeon" and (key=="draft" or key.begins_with("r34_"))):
 		if not usable(key):return
-		if near(key,2.18 if key=="draft" else 1.34):
+		if near(key,2.18 if key in ["draft","r34_pin"] else 1.34):
 			use(key)
 			return
 	if key=="boss":
@@ -535,6 +537,7 @@ func usable(key:String)->bool:
 	if kind=="belfry":return sites.has(key)
 	if g.siege.active:return g.siege.usable(key)
 	if not hostile():return true
+	if kind=="dungeon" and key.begins_with("r34_"):return chamber.reprise!=null and chamber.reprise.open_site(self,key)
 	if annex or key=="draft":return chamber.open_site(self,key)
 	if key=="boss" or _locked(key):return false
 	if key=="relic" and not done("secret"):return false
@@ -580,6 +583,7 @@ func tick(dt:float):
 	elif kind=="belfry":bell.tick(self,dt)
 	elif kind=="dungeon":
 		hollows.tick(dt,p)
+		if sites.has("grym34_master"):g.castbook.tick(dt,p)
 		chamber.tick(self,dt,p)
 		for i in data.traps.size():
 			var key:="trap"+str(i)
@@ -657,6 +661,12 @@ func use(key:String):
 		return
 	if hostile() and danger():
 		g.note("Рядом враги. Сначала закончи бой")
+		return
+	if key.begins_with("grym34_"):
+		g.saga.field.grym.use(self,key)
+		return
+	if kind=="dungeon" and key.begins_with("r34_"):
+		chamber.reprise.use(self,key)
 		return
 	if annex or (key=="draft" and kind=="dungeon"):
 		chamber.use(self,key)
@@ -760,6 +770,8 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if g.saga.current() in [5,6] and g.saga.field.playing(g.saga):
+		return g.saga.field.grym.route(self)
 	if active and g.saga.current() in [1,2] and g.saga.field.playing(g.saga):
 		return g.saga.field.lait.route_key(self)
 	if g.saga.current() in g.saga.field.Briar.IDS and g.saga.field.playing(g.saga):
@@ -886,7 +898,7 @@ func route(event:String,i:int,detail:String):
 			if key=="boss":_approach(key)
 			else:walk(sites[key].pos)
 	elif w.active:
-		if key=="forest34":
+		if key=="forest34" or (g.saga.current() in [5,6] and g.saga.field.playing(g.saga)):
 			w.navigate(saga_world_point(),true)
 			return
 		scout_saga(true)

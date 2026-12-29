@@ -416,6 +416,10 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==6 and field.choice.has(5):
+		return "На сгибе плаща видна восковая ладонь." if field.choice[5]==0 else "Узор на подкладке повторяет тайный знак Гильдии."
+	if i==7 and field.choice.has(6):
+		return "Ученик ведёт к откосу в новом капюшоне." if field.choice[6]==0 else "Письмо Миры спрятано во внутреннем шве."
 	if i==12 and field.choice.has(11):
 		return "Таали узнаёт плетение мастера на его хлебной сумке." if field.choice[11]==0 else "Номер на ловушке совпадает с записью надсмотрщика."
 	if used_paths.has(i):return "«"+memory_of(i)+"»  ·  "+path(i)[1]
@@ -684,7 +688,7 @@ func _chapter_command(action:String):
 		field.act(self,action.trim_prefix("field_"))
 		return
 	if field.playing(self):
-		if action=="go" and current() in field.Briar.IDS:g.saga_route(goal()[0],goal()[1],detail())
+		if action=="go" and (current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
 		return
 	if action=="trace" and decision<0:
 		tracing=not tracing

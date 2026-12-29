@@ -270,7 +270,7 @@ jobs:
           grep -q '^SAGA34 verified' "$RUNNER_TEMP/proof/saga34.log"
           godot --headless --path drumir-src --script "$PWD/.github/checks/patterns34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/patterns34.log"
           grep -q '^PATTERNS34 checked' "$RUNNER_TEMP/proof/patterns34.log"
-          for test in preview34 refocus34 touch16 light_save22 display16 lait34 narrows34 districts ally34 stamps34 chapter934 chapter1034 erik34 clash34 gearparty brine34 wheel34 chapter734 chapter834 shrines34 ports34 crowns34 sanctums34 tides34 spires34 chapter534 chapter634 kirill34 chapter434 terraces34 passes34 token34 story15 shoulder34 ruins34 halls34 chapter334 fromgate34 pocket34 chapter234 botany34 plantcost34 streets34 depths34 dyes34 sluice34 roads34 rescue34 wells34 smoke34 walksmoke34 profiles story pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
+          for test in preview34 refocus34 shower34 climate touch16 light_save22 display16 lait34 narrows34 districts ally34 stamps34 chapter934 chapter1034 erik34 clash34 gearparty brine34 wheel34 chapter734 chapter834 shrines34 ports34 crowns34 sanctums34 tides34 spires34 chapter534 chapter634 kirill34 chapter434 terraces34 passes34 token34 story15 shoulder34 ruins34 halls34 chapter334 fromgate34 pocket34 chapter234 botany34 plantcost34 streets34 depths34 dyes34 sluice34 roads34 rescue34 wells34 smoke34 walksmoke34 profiles story pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
             log="$RUNNER_TEMP/proof/$test.log"
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
@@ -290,6 +290,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {test: shower34, count: 18}
+          - {test: skies34, count: 36}
+          - {test: grym34, count: 16}
+          - {test: reprise34, count: 18}
+          - {test: chapter2134, count: 6}
+          - {test: chapter2234, count: 6}
+          - {test: chapter2334, count: 6}
+          - {test: chapter2434, count: 9}
           - {test: rooms34, count: 18}
           - {test: fringe34, count: 30}
           - {test: briar34, count: 14}
@@ -372,7 +380,7 @@ jobs:
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
           export TALES34_SHOTS="$RUNNER_TEMP/frames"
           export SHRINES34_SHOTS="$TALES34_SHOTS" PORTS34_SHOTS="$TALES34_SHOTS" CROWNS34_SHOTS="$TALES34_SHOTS"
-          export BRIAR34_SHOTS="$TALES34_SHOTS" LAIT34_SHOTS="$TALES34_SHOTS"
+          export GRYM34_SHOTS="$TALES34_SHOTS" BRIAR34_SHOTS="$TALES34_SHOTS" LAIT34_SHOTS="$TALES34_SHOTS"
           export ERIK34_SHOTS="$TALES34_SHOTS" ALLY34_SHOTS="$TALES34_SHOTS" WHEEL34_SHOTS="$TALES34_SHOTS" PASSES34_SHOTS="$TALES34_SHOTS"
           export HALLS34_SHOTS="$TALES34_SHOTS" FROMGATE34_SHOTS="$TALES34_SHOTS" STREETS34_SHOTS="$TALES34_SHOTS" WORLD34_SHOTS="$TALES34_SHOTS" WELLS34_SHOTS="$TALES34_SHOTS"
           mkdir -p "$TALES34_SHOTS"

@@ -152,7 +152,7 @@ func _objective(h,saga,p:Vector2):
 	_fit(h,saga.next_step(),p.x+329,p.y+329,590,GOLDEN,h.BODY,20)
 	if saga.assisted():
 		h.words(saga.assistance(),p+Vector2(329,355),19,JADE)
-	if saga.field.PLACES.has(saga.current()) and not saga.tracing and not saga.oath and saga.scout==0:
+	if saga.field.PLACES.has(saga.current()) and not saga.tracing and (not saga.oath or saga.current()==5) and saga.scout==0:
 		h.button("saga_go",saga.route_label(),p+Vector2(165,414),277,false,69)
 		h.button("saga_field_begin",saga.field.OFFER[saga.current()],p+Vector2(482,414),310,true,69)
 	else:h.button("saga_go",saga.route_label(),p+Vector2(329,414),476,true,69)

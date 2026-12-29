@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform float rain34=0.;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D board : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D fibers : hint_normal, repeat_enable, filter_linear_mipmap;
@@ -126,6 +127,16 @@ void fragment(){
 				col*=mix(.91,1.035,ash);
 				polish=clamp(polish+.13*(1.-ash),.47,.93);
 			}
+		}
+		if(rain34>.001 && role<.08){
+			// Water beads in soft fibres and sinks into worn margins first.
+			// Bound the gloss even for the face pointing at the right fire.
+			float rib=smoothstep(.18,.72,grain.r+fiber.x*.23);
+			float mist=rain34*(.53+.32*n.y+.15*(1.-rib));
+			float film=mist*(1.-.61*wet);
+			col*=mix(vec3(1.),vec3(.68,.747,.806),film);
+			polish=mix(polish,max(.42,polish-.29),film);
+			fiber*=1.-.18*film;
 		}
 		bump=role<.05 ? vec3(fiber.y,0.,fiber.x)*1.05 : vec3(fiber.x,fiber.y,fiber.x)*.47;
 	}else if(role<.46){

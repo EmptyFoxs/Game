@@ -16,6 +16,10 @@ var rooms={
 	17:preload("res://chronicle/debt34.gd").new(),
 	18:preload("res://chronicle/post34.gd").new(),
 	19:preload("res://chronicle/orders34.gd").new(),
+	20:preload("res://chronicle/embers34.gd").new(),
+	21:preload("res://chronicle/register34.gd").new(),
+	22:preload("res://chronicle/key34.gd").new(),
+	23:preload("res://chronicle/roof34.gd").new(),
 }
 var pointer:=-20
 var chapter:=-1
@@ -33,7 +37,7 @@ func active(t)->bool:
 	return chapter>=0 and t.index==chapter and t.road.agreed and not t.active and not t.resume_trail
 
 func eligible(t,i:int)->bool:
-	return t.living.new_path(i) or (i>=12 and i<20 and rooms.has(i) and t.living.legacy!=i)
+	return t.living.new_path(i) or (i>=12 and i<24 and rooms.has(i) and t.living.legacy!=i)
 
 func offered(t)->bool:
 	return rooms.has(t.index) and chapter<0 and t.road.agreed and t.step==0 and not t.active and not t.resume_trail and eligible(t,t.index) and t.choice(t.index)<0 and t.parent_page!="title" and t.road.near()
@@ -168,6 +172,8 @@ func mark(t,item):
 	n.position=item.node.position
 	item.mine_trace34=n
 	rooms[item.idx].outcome(t,n)
+	if item.idx==19 and remember(t,23) and t.choice(23)==0:
+		rooms[23].reunion(n)
 
 func visible(t,item)->bool:
 	if active(t) and item.key==room.marker():

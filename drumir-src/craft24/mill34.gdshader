@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform float rain34=0.;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 // Grain follows the axle instead of swimming over the turning blades.
@@ -17,6 +18,8 @@ void fragment(){
 	// Rising boards shed their water more slowly than those entering it.
 	float high_water=mix(-1.28,.53,smoothstep(-.86,.94,(MODEL_MATRIX*vec4(timber,0.)).x));
 	float wet=1.-smoothstep(-2.12,high_water,height+.21*(vein-.6));
+	// The turning wheel keeps its own waterline even in dry weather.
+	wet=max(wet,rain34*(.51+.12*clamp(vein,0.,1.))*(1.-iron));
 	vec3 c=COLOR.rgb*mix(vec3(1.),vec3(.66,.78,.86),wet);
 	c*=mix(clamp(vein+.22,.47,1.29),.8+.24*vein,iron);
 	c*=mix(vec3(.64,.635,.62),vec3(.97,.97,.95),iron)*(.68+.32*smoothstep(.22,.91,radial));

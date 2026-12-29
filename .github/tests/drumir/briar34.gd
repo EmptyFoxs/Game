@@ -43,7 +43,7 @@ func return_here():
 	if not ok(w.focus==k and w.objs[k].node.visible,"same forest site "+k):return
 	await press("world_use")
 
-func straps(side:int):
+func opening(side:int):
 	save="user://briar_%d_%d.cfg"%[side,Time.get_ticks_usec()]
 	await launch()
 	for key in ["class1","next","next","enter","pause","settings16","settings16_reset","settings16_auto","quality","quality","shadows","settings16_back","resume"]:
@@ -63,6 +63,10 @@ func straps(side:int):
 		await press("guide_next")
 	await press("guide_saga")
 	await press("saga_play")
+
+func straps(side:int):
+	await opening(side)
+	if not failed.is_empty():return
 	var spawn:Vector2=w.pos()
 	await hit("begin")
 	if not ok(g.page=="" and l.active and w.pos()==spawn and g.saga.field.playing(g.saga),"leave home"):return

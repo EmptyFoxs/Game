@@ -24,6 +24,10 @@ var _wet:=0.
 var tracks:Tracks
 var _bridge:=false
 var _river:ShaderMaterial
+var _soil34:ShaderMaterial
+var _wheel34:ShaderMaterial
+var _last_water34:=-1.
+var _last_grade34:=-1
 var _base:Environment
 var _rim_energy:=0.
 
@@ -43,6 +47,10 @@ func start_bridge(game):
 	_rim_energy=game.rim.light_energy
 	var river:=game.abbey.find_child("River",true,false) as MeshInstance3D
 	if river:_river=river.material_override
+	var grass:=game.abbey.get_node_or_null("GnollHill/Meadow") as MeshInstance3D
+	if grass:_soil34=grass.material_override
+	_last_water34=-1.
+	_last_grade34=-1
 	_forecast(0.,true)
 	_follow()
 
@@ -80,7 +88,10 @@ func stop():
 	if _bridge:
 		_game.rim.light_energy=_rim_energy
 		if _river:_river.set_shader_parameter("bridge_weather",Vector2.ZERO)
+		surfaces34(true)
 		_river=null
+		_soil34=null
+		_wheel34=null
 		_bridge=false
 	_base=null
 	_game.camera.environment=_original
@@ -254,7 +265,24 @@ func _forecast(dt:float,first:bool):
 			if soil:soil.material_override.set_shader_parameter("rainfall",_wet)
 
 
+# Slow film on the boards and cart ruts. Share the same weather clock
+# as the cloak, with no extra texture passes or per-frame scene searches.
+func surfaces34(clear:=false):
+	if not _bridge or _game==null:return
+	var grade:int=0 if clear else _game.detail_quality()
+	var depth:float=0. if grade==0 else clampf(_wet,0.,1.)
+	if grade==_last_grade34 and is_equal_approx(depth,_last_water34):return
+	if grade>=2 and _wheel34==null:
+		var wheel:=_game.abbey.get_node_or_null("Relief24/Mill") as MeshInstance3D
+		if wheel:_wheel34=wheel.material_override
+	var boards:ShaderMaterial=_game.display16.lighting.decor.finish
+	for mat in [_soil34,boards,_wheel34]:
+		if mat:mat.set_shader_parameter("rain34",depth)
+	_last_water34=depth
+	_last_grade34=grade
+
 func _crossing():
+	surfaces34()
 	# Preserve the original angle, exposure and filmic curve. The two
 	# brazier reflections stay visible after the skylight fades.
 	var height:=-cos(_game.watch.hour()*TAU/24.)
