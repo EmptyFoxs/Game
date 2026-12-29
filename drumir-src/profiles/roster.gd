@@ -23,6 +23,7 @@ var cards:=[]
 var page:=0
 var message:=""
 var transfer=Transfer.new()
+var pocket=preload("res://profiles/pocket34.gd").new()
 
 func setup(game):
 	g=game
@@ -32,6 +33,9 @@ func setup(game):
 	var id:=_last_slot(base)
 	if id>0 and _valid(id):selected=id
 	remembered=id
+	if base==g.SAVE:
+		pocket.open()
+		pocket.restore(self)
 	g.save_path=path(selected)
 
 func _fingerprint(file:String)->String:
@@ -99,7 +103,9 @@ func prepare()->bool:
 
 # Updating this pointer after the save is committed also protects an existing
 # hero against app shutdown while the next one is still being designed.
-func committed():
+func committed(cfg:ConfigFile=null):
+	if cfg!=null:pocket.commit(self,selected,cfg)
+	else:pocket.select(self)
 	if not g.has_save or remembered==selected:return
 	var index:=ConfigFile.new()
 	index.set_value("heroes","active",selected)
@@ -171,6 +177,7 @@ func rename(value:String,id:int):
 	if not _write(cfg,path(id)):
 		message="Не удалось записать имя"
 		return
+	pocket.commit(self,id,cfg)
 	if selected==id:g.build.hero_name=name
 	elif id==0:
 		remembered=-1
@@ -190,6 +197,7 @@ func import_hero(code:String)->bool:
 	if not _write(cfg,path(slot)):
 		message="Ошибка записи героя"
 		return false
+	pocket.commit(self,slot,cfg)
 	# On an empty installation settings and the first save share a path.
 	# Load the imported hero before allowing any settings to be saved.
 	if not g.has_save and not _activate(slot):

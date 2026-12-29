@@ -490,7 +490,7 @@ func save_game():
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))
-		if err==OK:profiles.committed()
+		if err==OK:profiles.committed(config)
 		else:push_error("Cannot commit save: "+error_string(err))
 	else:push_error("Cannot create save")
 
@@ -774,7 +774,7 @@ func panel(name:String):
 	if page=="trail_case" and name not in ["trail_case","trail_film23"]:trail.voices.close()
 	if page=="trail_film23" and name!="trail_film23":trail.cinema.clear(trail)
 	if page!=name:trail.speech.stop()
-	var lens34:bool=(name=="trail_map" or page=="trail_map") and wild.active and trail.rescue.stage>0
+	var lens34:bool=(name=="trail_map" or page=="trail_map") and wild.active and (trail.rescue.stage>0 or trail.weigh.stage>0)
 	var device_view:bool=page=="trail_device" or name=="trail_device"
 	if name!="":wild.harvest.cancel()
 	motion.stop()
@@ -928,7 +928,9 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			panel("")
 			update_camera(1.0)
 			sound.play("signal")
-			note("Ясный город   ·   Восточные ворота",2.8)
+			if profiles.pocket.warned:note("Сохрани код героя до закрытия файла",6.)
+			else:note("Ясный город   ·   Восточные ворота",2.8)
+			if OS.has_feature("web"):print("DEV34_ENTERED ",in_city)
 		"meet":approach_keeper()
 		"oath","lore":
 			if keeper!=null:panel(cmd)
@@ -953,6 +955,7 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			spawn_stage(checkpoint,cmd=="continue" and town.last_home)
 			panel("")
 			update_camera(1.0)
+			if OS.has_feature("web"):print("DEV34_RESUMED ",in_city)
 		"zoom":
 			zoom_mode=(zoom_mode+1)%ZOOM.size()
 			zoom_to=ZOOM[zoom_mode]
@@ -1986,8 +1989,8 @@ func update_foe(f,dt:float):
 func update_camera(dt:float):
 	var title:=page=="title"
 	var ratio:float=get_viewport().get_visible_rect().size.aspect()
-	if page=="trail_map" and trail.rescue.close_up(trail):
-		trail.rescue.frame34(trail,ratio)
+	if page=="trail_map" and trail.close_up34():
+		trail.frame34(ratio)
 		return
 	var right:=Vector3(cos(YAW),0,-sin(YAW))
 	var away:=Vector3(sin(YAW),0,cos(YAW))

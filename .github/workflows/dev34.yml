@@ -270,7 +270,7 @@ jobs:
           grep -q '^SAGA34 verified' "$RUNNER_TEMP/proof/saga34.log"
           godot --headless --path drumir-src --script "$PWD/.github/checks/patterns34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/patterns34.log"
           grep -q '^PATTERNS34 checked' "$RUNNER_TEMP/proof/patterns34.log"
-          for test in botany34 plantcost34 streets34 depths34 dyes34 sluice34 roads34 rescue34 wells34 smoke34 walksmoke34 profiles story preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
+          for test in fromgate34 pocket34 chapter234 botany34 plantcost34 streets34 depths34 dyes34 sluice34 roads34 rescue34 wells34 smoke34 walksmoke34 profiles story preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
             log="$RUNNER_TEMP/proof/$test.log"
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
@@ -293,6 +293,8 @@ jobs:
           - {test: streets34, count: 15}
           - {test: depths34, count: 15}
           - {test: wells34, count: 10}
+          - {test: fromgate34, count: 17}
+          - {test: chapter234, count: 6}
           - {test: rescue34, count: 4}
           - {test: world34, count: 3}
           - {test: walksmoke34, count: 3}
@@ -326,7 +328,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
           export TALES34_SHOTS="$RUNNER_TEMP/frames"
-          export STREETS34_SHOTS="$TALES34_SHOTS" WORLD34_SHOTS="$TALES34_SHOTS" WELLS34_SHOTS="$TALES34_SHOTS"
+          export FROMGATE34_SHOTS="$TALES34_SHOTS" STREETS34_SHOTS="$TALES34_SHOTS" WORLD34_SHOTS="$TALES34_SHOTS" WELLS34_SHOTS="$TALES34_SHOTS"
           mkdir -p "$TALES34_SHOTS"
           git rev-parse HEAD > "$TALES34_SHOTS/revision.txt"
           cd "$TALES34_SHOTS"

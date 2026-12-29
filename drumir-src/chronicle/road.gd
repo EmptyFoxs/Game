@@ -40,9 +40,19 @@ func anchors(i:int,c:Vector2,spec:Array,things:Array):
 				"model":role,"pos":c+off})
 
 func marker()->String:
+	if t.weigh.active(t):return t.weigh.marker(t)
 	return t.rescue.KEYS[t.rescue.stage] if t.rescue.active(t) else key(t.index,not agreed)
 
 func visible(item)->bool:
+	var scale=t.weigh
+	if scale.active(t) and item.key==marker():
+		scale.scenery.sync(item,t,false)
+		return true
+	if scale.trace and t.index==2 and not agreed and item.key=="witness2":
+		scale.scenery.sync(item,t,true)
+		return true
+	scale.scenery.restore(item)
+	if scale.active(t):return false
 	var tracking:bool=t.rescue.active(t)
 	if tracking and item.key==marker():
 		if not item.has("original34"):
@@ -58,6 +68,9 @@ func point():
 	if t.index>=t.limit():return null
 	var c:Vector2=t.g.wild.center(t.index/4)
 	if guard():return c
+	if t.weigh.active(t):
+		var id:=marker()
+		return c+(CONTACT if id.begins_with("witness") else ENTRY)[int(id.right(1))]
 	if t.rescue.active(t):
 		var i:int=t.rescue.stage
 		return c+([Vector2.ZERO,ENTRY[1],CONTACT[2],ENTRY[0],CONTACT[1],ENTRY[0]][i])
@@ -79,6 +92,7 @@ func goal()->String:
 	if guard():return "Страж · Восточные ворота" if g.in_city else "Войди в Ясный город"
 	if g.in_city:return "За Восточные ворота"
 	if t.rescue.active(t):return t.rescue.title()
+	if t.weigh.active(t):return t.weigh.title(t)
 	if near():return label()
 	return ("Вход" if agreed else Journal.NPC[Story.JOURNEYS[t.index].npc])+" · "+g.wild.hub_name(t.index/4)
 
@@ -86,6 +100,7 @@ func label()->String:
 	if t.parent_page=="title":return "К герою"
 	if near():
 		if t.rescue.active(t):return t.rescue.title()
+		if t.weigh.active(t):return t.weigh.title(t)
 		if not agreed:return "Принять поручение"
 		return "Продолжить путь" if t.step>0 else "Войти в проход"
 	if t.g.in_city:return "Идти к стражу" if guard() else "Идти к воротам"
@@ -97,6 +112,7 @@ func hint()->String:
 	if t.index>=t.limit():return "История завершена. Остальные вести хранятся в летописи."
 	if guard():return "Страж у восточных ворот Ясного города ищет того, кто спустится за завал. Поговори с ним лично."
 	if t.rescue.active(t):return t.rescue.hint()
+	if t.weigh.active(t):return t.weigh.hint(t)
 	var area:String=g.wild.hub_name(t.index/4)
 	var who:String=Journal.NPC[Story.JOURNEYS[t.index].npc]
 	if agreed:return "Найди золотой фонарь и подтверди вход. После вылазки ты вернёшься к нему. Область — "+area+"."
@@ -116,7 +132,7 @@ func depart():
 		return
 	g.tracker.pin=g.tracker.Pin.TRAIL
 	if near():
-		if t.rescue.active(t):return
+		if t.rescue.active(t) or t.weigh.active(t):return
 		if agreed:
 			ingress=w.pos()
 			t.begin()

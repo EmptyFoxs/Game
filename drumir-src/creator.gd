@@ -96,6 +96,7 @@ func press(cmd:String):
 			"next":
 				if step == 0 or (step == 1 and profile.left() == 0):
 					step += 1
+					if OS.has_feature("web"):print("DEV34_CREATOR ",step)
 					h.zones.clear()
 					if step == 2:
 						name_field.text = profile.hero_name

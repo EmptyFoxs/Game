@@ -93,6 +93,26 @@ def test(browser, url, offline):
         p.touchscreen.tap(559,76)
         wait_for("DEV34_CAMPAIGN create",180)
         shot("campaign")
+        # Finish character creation via the visible touch buttons, start the
+        # city and request a new document without changing the browser profile.
+        for target in ["DEV34_CREATOR 1","DEV34_CREATOR 2","DEV34_ENTERED true"]:
+            p.touchscreen.tap(508,313)
+            wait_for(target,110)
+            p.wait_for_timeout(1700)
+        shot("city")
+        if offline:
+            assert p.evaluate("() => window.drumirFile34.readSlot(0).startsWith('DR34.')")
+        events.clear()
+        p.reload(wait_until="domcontentloaded")
+        p.locator("#start").tap()
+        wait_for("DEV34_FRAME",160)
+        p.locator("#intro").wait_for(state="hidden")
+        p.touchscreen.tap(559,76)
+        wait_for("DEV34_CAMPAIGN title",180)
+        shot("resume")
+        p.touchscreen.tap(173,257)
+        wait_for("DEV34_RESUMED true",130)
+        shot("returned")
         report(f"workers {len(workers)}, external HTTP {len(outside)}, errors {len(errors)}")
         assert not outside and not errors, (outside[:2],errors[:3])
     except Exception:
@@ -106,7 +126,7 @@ with sync_playwright() as pw:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         b = pw.chromium.launch(executable_path=shutil.which("google-chrome"), headless=True,
                args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-dev-shm-usage","--disable-background-timer-throttling"])
-        test(b, (base/"Drumir-0.34-DEV6.html").as_uri(), True)
+        test(b, (base/"Drumir-0.34-DEV7.html").as_uri(), True)
         test(b, f"http://127.0.0.1:{server.server_port}/", False)
         b.close()
         server.shutdown()
