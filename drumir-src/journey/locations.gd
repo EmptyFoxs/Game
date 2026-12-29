@@ -321,7 +321,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		for k in ["chest","secret","boss"]:
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current() in [25,43] and g.saga.field.step>0:continue
-			if k=="secret" and g.saga.current() in [14,33] and g.saga.field.playing(g.saga):continue
+			if k=="secret" and g.saga.current() in [14,33,55] and g.saga.field.playing(g.saga):continue
 			if k=="chest" and g.saga.current() in [18,36] and g.saga.field.step>0:continue
 			if k=="chest" and g.saga.current()==12 and g.saga.field.playing(g.saga) and g.saga.field.taali.string_taken:continue
 			if not vault and not annex and at!="draft" and g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
@@ -368,6 +368,9 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	if i==0:g.saga.field.older.install(self)
 	if i==0 and place in ["dungeon","temple"]:g.saga.field.lilim.install(self)
 	if i==18 and place in ["city","temple"]:g.saga.field.makaria.install(self)
+	if i==17 and place=="city":g.saga.field.lena.install(self)
+	if i==19 and place=="dungeon":g.saga.field.heart.install(self)
+	if i==19 and place=="city":g.saga.field.wing.install(self)
 	if i==18 and place=="city":g.saga.field.lun.install(self)
 	if i==27:g.saga.field.promise47.install(self)
 	if i==31:g.saga.field.ribbon.install(self)
@@ -455,7 +458,7 @@ func refresh_speaker():
 	post.node=g.castbook.spawn(root,visitor,post.pos)
 
 func siege_briefing()->bool:
-	return active and kind=="city" and guide=="companion" and near("companion") and g.saga.targets("siege",region) and visitor==g.saga.speaker() and not g.saga.field.watch.captured and not g.saga.field.drop.captured
+	return active and kind=="city" and guide=="companion" and near("companion") and g.saga.targets("siege",region) and visitor==g.saga.speaker() and not g.saga.field.watch.captured and not g.saga.field.drop.captured and not g.saga.field.wing.blocked(g.saga)
 
 func _leave():
 	if kind=="belfry":return
@@ -571,7 +574,7 @@ func _approach(key:String):
 	if key=="relic" and not done("secret"):
 		g.note("Сначала найди рычаг")
 		return
-	if kind=="dungeon" and (key.begins_with("lilim34_") or key.begins_with("drop34_") or key.begins_with("claw34_")) and near(key):
+	if kind=="dungeon" and (key.begins_with("lilim34_") or key.begins_with("drop34_") or key.begins_with("heart55_") or key.begins_with("claw34_")) and near(key):
 		use(key)
 		return
 	if kind=="dungeon" and key in ["chest","chest2","secret","relic","roar34_echo","cup34_cell","cup34_hook","ruata34_bottom","ruata34_door"] and near(key):
@@ -692,6 +695,7 @@ func tick(dt:float):
 	else:
 		streets.tick(dt,p)
 		if region==18 and kind=="city" and g.saga.current()==49:g.saga.field.makaria.tick(self,p)
+		if region==17 and kind=="city" and g.saga.current()==54:g.saga.field.lena.tick(self,p)
 		if region==18 and kind=="city" and g.saga.current()==46:g.saga.field.lun.tick(self,p)
 		if region==27 and kind=="temple" and g.saga.current()==47:g.saga.field.promise47.tick(self,p,dt)
 		if region==31 and kind=="city" and g.saga.current()==28:g.saga.field.ribbon.tick(self,p,dt)
@@ -768,6 +772,9 @@ func use(key:String):
 	if region==6 and g.saga.field.claw.use(self,key):return
 	if region==28 and g.saga.field.wardrobe.use(self,key):return
 	if region==18 and g.saga.field.makaria.use(self,key):return
+	if region==17 and g.saga.field.lena.use(self,key):return
+	if region==19 and g.saga.field.heart.use(self,key):return
+	if region==19 and g.saga.field.wing.use(self,key):return
 	if region==18 and g.saga.field.lun.use(self,key):return
 	if region==28 and g.saga.field.dome.use(self,key):return
 	if key.begins_with("lilim34_"):
@@ -913,6 +920,9 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if g.saga.current()==30 and g.saga.field.playing(g.saga):return g.saga.field.cats.route(self)
 	if g.saga.current()==36 and g.saga.field.playing(g.saga):return g.saga.field.wardrobe.route(self)
 	if g.saga.current() in [49,50] and g.saga.field.playing(g.saga):return g.saga.field.makaria.route(self)
+	if g.saga.current()==54 and g.saga.field.playing(g.saga):return g.saga.field.lena.route(self)
+	if g.saga.current()==55 and g.saga.field.playing(g.saga):return g.saga.field.heart.route(self)
+	if g.saga.current()==56 and g.saga.field.playing(g.saga):return g.saga.field.wing.route(self)
 	if g.saga.current()==46 and g.saga.field.playing(g.saga):return g.saga.field.lun.route(self)
 	if g.saga.current()==31 and g.saga.field.playing(g.saga):return g.saga.field.dome.route(self)
 	if g.saga.current()==28 and g.saga.field.playing(g.saga):return g.saga.field.ribbon.route(self)

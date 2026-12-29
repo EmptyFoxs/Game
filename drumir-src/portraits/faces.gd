@@ -30,9 +30,6 @@ func build(actor,k):
 			for i in 4:
 				block(Vector3((i+.5)*.021*s,-.104,.151-i*.004),Vector3(.018,.056,.031),IVORY)
 			continue
-		# Three layers keep a visible eyelid, iris and highlight at phone scale.
-		rod(eye-axis*.86,eye+axis,.016,.025,INK,7)
-		rod(eye-axis*.68+Vector3.BACK*.005,eye+axis*.86+Vector3.BACK*.007,.013,.021,IVORY,7)
 		var iris:=Color("448e7e") if k.slim else Color("624936")
 		match k.race:
 			"shadow","machine","angel","dryad":iris=k.light
@@ -41,10 +38,7 @@ func build(actor,k):
 			"goblin":iris=Color("7e9f37")
 		if k.who=="Грым":iris=Color("ffba3d") if s>0 else Color("369eff")
 		if k.who in ["Лаит","Кремень"]:iris=Color("90a5d6")
-		pearl(eye+Vector3(0,0,.014),.022 if big else .019,iris)
-		if k.race not in ["shadow","machine"]:
-			pearl(eye+Vector3(-.003*s,0,.026),.011,INK)
-			pearl(eye+Vector3(.003,.008,.035),.005,IVORY)
+		eyelid(eye,axis,iris,big,k.race not in ["shadow","machine"])
 		var arch:=eye+Vector3(0,.049 if mild else .042,.003)
 		var slope:=.016 if stern else (.001 if mild else .008)
 		if k.who in ["Грым","Трор","Павший","Седой"] and s<0.:arch.y+=.019

@@ -125,6 +125,7 @@ func start():
 	fort.tick(.0,p,.0,.0)
 	support.deploy(self)
 	g.lands21.deploy(self)
+	if region==19 and defending:g.saga.field.wing.deploy(self)
 func unload():
 	reserve21=-1
 	catapult=false
@@ -421,6 +422,7 @@ func _shots_tick(dt:float):
 		if shot.enemy:
 			shot.marker.rotate_y(dt*1.6)
 			shot.marker.scale.y=1.+t*2.
+		if region==19 and defending and shot.enemy and t>=.78 and g.saga.field.wing.rebound(self,shot):continue
 		if t<1.:continue
 		var p:Vector2=shot.target
 		g.ring(p,shot.radius,RED if shot.enemy else AMBER,.48)
@@ -542,6 +544,7 @@ func tick(dt:float):
 		_shot(from,p,true)
 		barrage_wait=6.3 if fort.style=="fire" else 9.7
 	for a in squad:_ally_tick(a,dt)
+	if region==19 and defending:g.saga.field.wing.tick(self,dt)
 	_banner(dt)
 	if _ended or not active:return
 	fort.tick(dt,hero_pos(),claim,elapsed)
@@ -603,6 +606,9 @@ func command(cmd:String)->bool:
 	if not active or g.page!="" or not cmd.begins_with("siege_"):return false
 	if _ended:return true
 	var key:=cmd.substr(6)
+	if key=="wing56" and region==19 and defending:
+		g.saga.field.wing.order(self)
+		return true
 	if tide.command(self,key):return true
 	if key=="reserve21":Reserve.use(self)
 	elif key=="support":support.use(self)
@@ -622,3 +628,4 @@ func hud(h):
 		overlay.paint(self,h)
 		support.paint(self,h)
 		tide.paint(self,h)
+		if region==19 and defending:g.saga.field.wing.paint(self,h)

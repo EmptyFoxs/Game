@@ -101,6 +101,7 @@ func _minimap(s,h):
 	for b:Rect2 in s.g.locals.nav.walls:
 		h.draw_rect(Rect2(center+b.position*scale,b.size*scale),Color("a79270") if b==s.fort.gate else INK)
 	s.tide.minimap(h,center,scale)
+	if s.region==19 and s.defending:s.g.saga.field.wing.minimap(s,h,center,scale)
 	var flag:Vector2=center+s.fort.flag*scale
 	h.draw_circle(flag,s.CAPTURE*scale,Color(GOLD,.19))
 	h.draw_circle(flag,s.CAPTURE*scale,GOLD,false,1.3,true)

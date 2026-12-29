@@ -383,7 +383,7 @@ func destination()->String:
 	if current() in [42,43] and field.playing(self):return field.claw.hint(self)
 	if current() in [40,41] and field.playing(self):return field.valley.hint(self)
 	if current() in [38,39] and field.playing(self):return field.silver.hint(self)
-	if current() in [36,37,44,45,46,49,50] and field.playing(self):return field.hint(self)
+	if current() in [36,37,44,45,46,49,50,54,55,56] and field.playing(self):return field.hint(self)
 	if current() in [33,34] and field.playing(self):return field.drop.hint(self)
 	if current()==31 and field.playing(self):return field.dome.hint(self)
 	if current()==30 and field.playing(self):return field.cats.hint(self)
@@ -414,7 +414,7 @@ func instructions()->String:
 	if current() in [42,43] and field.playing(self):return field.claw.hint(self)
 	if current() in [40,41] and field.playing(self):return field.valley.hint(self)
 	if current() in [38,39] and field.playing(self):return field.silver.hint(self)
-	if current() in [36,37,44,45,46,49,50] and field.playing(self):return field.hint(self)
+	if current() in [36,37,44,45,46,49,50,54,55,56] and field.playing(self):return field.hint(self)
 	if current() in [33,34] and field.playing(self):return field.drop.hint(self)
 	if current()==31 and field.playing(self):return field.dome.hint(self)
 	if witness.Night.applies(self) and not ready():
@@ -480,6 +480,9 @@ func echo(i:int)->String:
 	if i==48 and field.choice.has(47):return field.promise47.echo48(self)
 	if i==43 and field.choice.has(42):return field.claw.echo43(self)
 	if i in [50,51] and field.choice.has(i-1):return field.makaria.echo(self,i)
+	if i==55 and field.choice.has(54):return field.lena.echo(self)
+	if i==56 and field.choice.has(55):return field.heart.echo(self)
+	if i==57 and field.choice.has(56):return field.wing.echo(self)
 	if i==47 and field.choice.has(46):return field.lun.echo(self)
 	if i in [44,45,46] and field.choice.has(i-1):return field.fang.echo(self,i)
 	if i==41 and field.choice.has(40):return "Пуха оставила Вжик кружку воды. Зарубка на восточной стороне." if field.choice[40]==0 else "Носилки прошли прямо по настилу. Зарубка к югу от тропы."
@@ -662,6 +665,9 @@ func _locate():
 	if current() in [37,44,45,48] and field.step>0 and g.wild.active:g.wild.refresh()
 	if current()==46 and g.locals.active:field.lun.install(g.locals)
 	if current() in [49,50] and g.locals.active:field.makaria.install(g.locals)
+	if current()==54 and g.locals.active:field.lena.install(g.locals)
+	if current()==55 and g.locals.active:field.heart.install(g.locals)
+	if current()==56 and g.locals.active:field.wing.install(g.locals)
 	if current()==31 and g.locals.active:field.dome.install(g.locals)
 	if g.locals.active:plaza.decorate(g.locals)
 	if current()>=21 and g.locals.active:fittings.install(g.locals)
@@ -691,6 +697,9 @@ func signal_event(kind:String,region:int,extra:String):
 	if current()==24 and field.step>0 and kind=="kill" and region==8:field.pack.killed(self)
 	if field.playing(self):
 		if current()==49 and region==18 and kind=="meet" and extra==speaker():field.makaria.heard(self)
+		if current()==54 and region==17 and kind=="meet" and extra==speaker():field.lena.heard(self)
+		if current()==55 and region==19 and kind=="secret":field.heart.install(g.locals)
+		if current()==56 and region==19 and kind=="siege" and extra=="defend":field.wing.victory(self)
 		if current()==22 and kind=="room" and region==0 and extra=="market":field.older.weighed(self)
 		if current()==25 and kind=="boss" and region==0 and extra=="dungeon":field.lilim.install(g.locals)
 		if current() in [42,43] and region==6 and kind in ["boss","secret"]:field.claw.install(g.locals)
@@ -755,6 +764,7 @@ func _resolve(choice:=-1):
 	if i>=17 and g.locals.active:
 		witness.install(g.locals)
 		plaza.decorate(g.locals)
+	if i==55 and field.choice.has(55) and g.locals.active:field.heart.install(g.locals)
 	if i==18 and field.choice.has(16) and g.locals.active and g.locals.kind=="dungeon":field.cup.install(g.locals)
 	receipt=true
 	if i>=21 and g.locals.active:fittings.install(g.locals)
@@ -868,8 +878,8 @@ func _chapter_command(action:String):
 	if action.begins_with("field_"):
 		field.act(self,action.trim_prefix("field_"))
 		return
-	if field.playing(self) and not (current() in [30,31,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50] and action=="trace"):
-		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22,24,25,27,28,30,31,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
+	if field.playing(self) and not (current() in [30,31,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,54,55,56] and action=="trace"):
+		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22,24,25,27,28,30,31,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,54,55,56] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
 		return
 	if action=="trace" and decision<0:
 		tracing=not tracing
@@ -952,6 +962,9 @@ func command(cmd:String)->bool:
 							if current()==36:field.wardrobe.install(g.locals)
 							if current()==46:field.lun.install(g.locals)
 							if current() in [49,50]:field.makaria.install(g.locals)
+							if current()==54:field.lena.install(g.locals)
+							if current()==55:field.heart.install(g.locals)
+							if current()==56:field.wing.install(g.locals)
 							if current()==31:field.dome.install(g.locals)
 							plaza.decorate(g.locals)
 						if current()>=21 and g.locals.active:fittings.install(g.locals)

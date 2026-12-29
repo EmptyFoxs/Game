@@ -105,6 +105,7 @@ func install(l):
 	prop.name="Evidence34"
 	if id==145:prop.mesh=s.field.Wardrobe.Art.new().build("mitten",result,0)
 	elif id==189:prop.mesh=s.field.Promise47.Art.new().duct(result)
+	elif id==217:prop.mesh=s.field.Lena.Art.new().tray(result)
 	elif id==169:prop.mesh=s.field.Claw.Art.new().pin(result)
 	elif id in Shadows.TITLE:prop.mesh=Shadows.Art.new().bench(id,result)
 	elif id in Dust.TITLE:prop.mesh=Dust.Exhibit.new().build(id,result)
@@ -119,6 +120,7 @@ func install(l):
 	if id==Cordon.CASE:title=Cordon.PLACES[l.kind] if doing else Cordon.NAMES[result]
 	if id==145:title="Детская рукавица" if doing else "Отложено для сестры"
 	if id==189:title="Полая кладка" if doing else s.field.Promise47.TRACE[result]
+	if id==217:title="Три чаши" if doing else s.field.Lena.TRACE[result]
 	if id==169:title="Треснувшая ось" if doing else s.field.Claw.PIN[result]
 	if id==180 and result>=0 and s.field.choice.has(45):title=s.field.Fang.TITLES[45][s.field.choice[45]]
 	if id in Shadows.TITLE:title=Shadows.TITLE[id] if doing else Shadows.AFTER[id][result]
@@ -135,6 +137,7 @@ func use(l):
 		var n:=floori(d.case_id/4.)
 		var text:String=s.BOOK.CHAPTERS[n][0]
 		if d.case_id==145:text=s.field.Wardrobe.CUFF[d.result]
+		elif d.case_id==217:text=s.field.Lena.ECHO[d.result]
 		elif d.case_id==169:text=s.field.Claw.PIN[d.result]
 		elif d.case_id==180 and s.field.choice.has(45):text=s.field.Fang.LORE[45][s.field.choice[45]]
 		elif d.case_id in Shadows.TITLE:text=Shadows.RETURN[d.case_id][d.result]
@@ -180,6 +183,9 @@ func act(s,cmd:String):
 	if not here(s):return
 	if key(s)==145:
 		s.field.wardrobe.stitch(self,s,cmd)
+		return
+	if key(s)==217:
+		s.field.lena.inspect_act(self,s,cmd)
 		return
 	if key(s)==189:
 		s.field.promise47.inspect_act(self,s,cmd)
@@ -299,6 +305,9 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 func draw(h,s,p:Vector2):
 	if key(s)==145:
 		s.field.wardrobe.seam(self,h,s,p)
+		return
+	if key(s)==217:
+		s.field.lena.inspect_draw(self,h,s,p)
 		return
 	if key(s)==189:
 		s.field.promise47.inspect_draw(self,h,s,p)

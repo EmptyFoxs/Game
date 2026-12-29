@@ -57,11 +57,11 @@ func open(cast,who:String):
 		var env:=Environment.new()
 		env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color=Color("f7f4ff")
-		env.ambient_light_energy=.79
+		env.ambient_light_energy=.69
 		view.world_3d.environment=env
-		_sun(Vector3(-.69,.55,0),1.18,Color("ffeac0"))
-		_sun(Vector3(-.38,2.38,0),1.56,Color("8dcfff"))
-		_sun(Vector3(-.28,-.89,0),.72,Color("e4f6ff"))
+		_sun(Vector3(-.69,.55,0),1.08,Color("ffeac0"))
+		_sun(Vector3(-.38,2.38,0),1.33,Color("8dcfff"))
+		_sun(Vector3(-.28,-.89,0),.63,Color("e4f6ff"))
 		camera=Camera3D.new()
 		view.add_child(camera)
 		camera.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -109,8 +109,14 @@ func _pose():
 	aim.y-=.042
 	if zoom:
 		if actor.head:
-			aim=actor.head.global_position+Vector3.DOWN*b.size.y*.052
+			aim=actor.head.global_position+Vector3.DOWN*b.size.y*.024
 		camera.size=clampf(b.size.y*.441,.83,1.47)
+		if actor.head is MeshInstance3D and not actor.animal:
+			var head_box:AABB=actor.head.global_transform*actor.head.get_aabb()
+			var top:float=head_box.end.y+.046
+			var lower:float=aim.y-camera.size*.42
+			aim.y=maxf(aim.y,(top+lower)*.5)
+			camera.size=maxf(camera.size,(top-aim.y)*2.12)
 		tilt=.046
 	camera.position=aim+Vector3(0,tilt*7.,7.)
 	camera.look_at(aim)

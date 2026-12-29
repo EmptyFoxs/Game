@@ -162,7 +162,7 @@ func _floor(l,h,box:Rect2,actions:Array):
 		var position:Vector2=origin+l.sites[key].pos*scale
 		# Hatches, the hermit and repeat expedition tools can share a hall.
 		# Offset colliding numbers and keep a line to the true tile.
-		if key=="draft" or key.begins_with("grym34_") or key.begins_with("r34_") or key.begins_with("cup34_") or key.begins_with("fit34_") or key.begins_with("ruata34_") or key.begins_with("chair34_") or key.begins_with("older34_") or key.begins_with("lilim34_") or key.begins_with("ribbon34_") or key=="cats34_gate" or key.begins_with("drop34_") or key.begins_with("claw34_") or key.begins_with("wardrobe34_") or key.begins_with("lun34_") or key.begins_with("mak34_") or key.begins_with("dome34_") or key in ["watch16_coffer","clasp34_seam","witness34"]:
+		if key=="draft" or key.begins_with("grym34_") or key.begins_with("r34_") or key.begins_with("cup34_") or key.begins_with("fit34_") or key.begins_with("ruata34_") or key.begins_with("chair34_") or key.begins_with("older34_") or key.begins_with("lilim34_") or key.begins_with("ribbon34_") or key=="cats34_gate" or key.begins_with("drop34_") or key.begins_with("claw34_") or key.begins_with("wardrobe34_") or key.begins_with("lun34_") or key.begins_with("lena54_") or key.begins_with("heart55_") or key.begins_with("wing56_") or key.begins_with("mak34_") or key.begins_with("dome34_") or key in ["watch16_coffer","clasp34_seam","witness34"]:
 			var here:=position
 			for j in 33:
 				var probe:=here if j==0 else here+Vector2.UP.rotated(TAU*(j-1)/16.)*(44. if j<=16 else 70.)
@@ -203,6 +203,7 @@ func _meeting(l,h):
 	var quest:bool=not retreat and g.saga.active and not g.saga.receipt and g.saga.ready() and g.saga.goal()[1]==l.region and g.saga.goal()[0]==("meet" if speaker else "landmark")
 	if l.guide=="landmark" and g.saga.plaza.here(g.saga):quest=true
 	if briefing and g.saga.current()==17 and g.saga.field.playing(g.saga):text="Клоп  ·  У стены двигай таран. Хочешь, сброшу засов изнутри? Дай знак до пролома. Победи коменданта и удержи круг у знамени. После штурма найди меня в замке."
+	elif briefing and g.saga.current()==56 and g.saga.field.playing(g.saga):text=g.saga.field.wing.brief(g.saga)
 	elif briefing:text=g.saga.instructions()+" Если готов, выступаем вместе."
 	elif quest and g.saga.tracing:text=g.saga.lead(g.saga.current())[2].replace("{имя}",g.build.hero_name)
 	elif quest and speaker:text=g.saga.BOOK.CHAPTERS[g.saga.current()][2].replace("{имя}",g.build.hero_name)

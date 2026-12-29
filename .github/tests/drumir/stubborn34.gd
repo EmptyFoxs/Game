@@ -11,6 +11,7 @@ func inspect34(who:String,a):
 	check(a.who==who and a.arms.size()==2 and a.head!=null,"Roster "+who)
 	check(parts.size()==PARTS[who],"Keep articulated part count "+who)
 	var tris:=0
+	var bent:=0
 	var data:={}
 	for part in parts:
 		check(part.mesh.get_surface_count()==1,"Batched "+who+" "+part.name)
@@ -20,8 +21,12 @@ func inspect34(who:String,a):
 		for p in vertices:
 			if not p.is_finite():ok=false
 		check(ok,"Finite rig "+who)
+		var normals:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		for i in range(0,vertices.size(),3):
+			if normals[i].dot(normals[i+1])<.999 or normals[i].dot(normals[i+2])<.999:bent+=1
 		data[part]=vertices
 		tris+=vertices.size()/3
+	check(bent*4>tris,"Curved profiles "+who+" "+str(bent)+"/"+str(tris))
 	check(tris<=12000,"Triangle budget "+who+" "+str(tris))
 	var h:float=a.bounds().size.y
 	check(h>2.35 and h<2.84 if who=="Бомба" else h>1.28 and h<1.9,"Race height "+who)
@@ -59,6 +64,14 @@ func inspect34(who:String,a):
 	check(clearance>-.046,"Weapon clears ground "+who+" "+str(clearance))
 	check(not moved.is_equal_approx(main.global_transform),"Moving arm "+who)
 	print("STUBBORN34 ",who," ",parts.size()," surfaces ",tris," triangles, weapon ",extent," height ",h)
+
+func crown34(who:String):
+	if DisplayServer.get_name()=="headless":return
+	var top:=INF
+	var skull:MeshInstance3D=album.actor.head
+	for v in skull.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		top=minf(top,album.camera.unproject_position(skull.global_transform*v).y)
+	check(top>2. and top<album.view.size.y*.3,"Headroom "+who+" "+str(top))
 
 func frame34(tag:String):
 	if capture.is_empty() or DisplayServer.get_name()=="headless":return
@@ -102,7 +115,11 @@ func run():
 		await frame34(PLATES[who]+"-front")
 		await press("castbook_zoom")
 		check(album.zoom,"Close view "+who)
+		crown34(who)
 		await frame34(PLATES[who]+"-face")
+		await press("castbook_right")
+		crown34(who)
+		await press("castbook_left")
 		await press("castbook_zoom")
 		for j in 3:await press("castbook_right")
 		await frame34(PLATES[who]+"-back")

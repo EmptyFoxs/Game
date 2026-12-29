@@ -63,9 +63,15 @@ const Lun=preload("res://saga/lun34.gd")
 var lun:=Lun.new()
 const Makaria=preload("res://saga/makaria34.gd")
 var makaria:=Makaria.new()
+const Lena=preload("res://saga/lena34.gd")
+var lena:=Lena.new()
+const Heart=preload("res://saga/heart34.gd")
+var heart:=Heart.new()
+const Wing=preload("res://saga/wing34.gd")
+var wing:=Wing.new()
 var dome=preload("res://saga/dome34.gd").new()
-const PLACES:={49:18,50:18,48:17,46:18,44:2,45:11,42:6,43:6,47:27,40:6,41:6,38:16,39:14,36:28,37:19,33:28,34:28,30:28,27:31,1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1,22:0,23:0,24:8,25:0,28:31,31:28}
-const OFFER:={49:"Порог присяги",50:"Две колыбели",48:"Голос крепости",46:"Третья строка",44:"Драконьи врата",45:"Полевой огонь",42:"Клеть Пухи",43:"Вместе с Бомбой",47:"Доверие Гончей",40:"Снять засечки",41:"Освободить тропу",38:"Защитить осколок",39:"Походный строй",36:"Найти владельцев",37:"Голос матери",33:"Промер берега",34:"Подъёмник",30:"У стены Котов",27:"Седьмая башня",1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки",22:"Слабый свист",23:"Третье кресло",24:"У костра",25:"Ожог Лилим",28:"Изнанка портрета",31:"Семь вдохов"}
+const PLACES:={56:19,55:19,54:17,49:18,50:18,48:17,46:18,44:2,45:11,42:6,43:6,47:27,40:6,41:6,38:16,39:14,36:28,37:19,33:28,34:28,30:28,27:31,1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1,22:0,23:0,24:8,25:0,28:31,31:28}
+const OFFER:={56:"Проводник в небе",55:"Погасить зверинец",54:"След за стеклом",49:"Порог присяги",50:"Две колыбели",48:"Голос крепости",46:"Третья строка",44:"Драконьи врата",45:"Полевой огонь",42:"Клеть Пухи",43:"Вместе с Бомбой",47:"Доверие Гончей",40:"Снять засечки",41:"Освободить тропу",38:"Защитить осколок",39:"Походный строй",36:"Найти владельцев",37:"Голос матери",33:"Промер берега",34:"Подъёмник",30:"У стены Котов",27:"Седьмая башня",1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки",22:"Слабый свист",23:"Третье кресло",24:"У костра",25:"Ожог Лилим",28:"Изнанка портрета",31:"Семь вдохов"}
 const MARKS:={48:Keep.SITES,44:Fang.TEETH,45:Fang.LODE,40:Valley.SIGHTS,41:Valley.POSTS,38:Silver.TABLE,39:Silver.STOPS,37:Nest.STOPS,33:[Vector2.ZERO],30:Cats.STOPS,27:Draw27.STOPS,24:Pack.STOPS,7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
 const WORDS:={48:Keep.LABELS,44:Fang.PASS,45:Fang.MILL,40:["Западная труба","Южная труба","Полевой лист Зены"],41:["Вжик у завала","Столб с зарубкой","Ворот с тремя скобами"],38:["Станок ювелира"],39:["Укладка Строптивых","Перевязочный пункт","Страховочный крюк"],37:Nest.LABELS,30:Cats.LABELS,27:Draw27.LABELS,24:Pack.LABELS,15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
@@ -106,6 +112,9 @@ func reset():
 	nest.reset()
 	lun.reset()
 	makaria.reset()
+	lena.reset()
+	heart.reset()
+	wing.reset()
 	dome.reset()
 	step=0
 	bits=0
@@ -144,6 +153,9 @@ func write(cfg):
 	nest.write(cfg)
 	lun.write(cfg)
 	makaria.write(cfg)
+	lena.write(cfg)
+	heart.write(cfg)
+	wing.write(cfg)
 	dome.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
@@ -151,7 +163,7 @@ func read_save(s,cfg):
 	var a=cfg.get_value("saga","kirill34",[])
 	if not a is Array or a.size()!=4 or not a[3] is Dictionary:return
 	for i in PLACES:
-		if (i<s.answers.size() or (i in [33,34,36,38,39,43,44,45,48] and i==s.current() and s.main_count>0)) and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
+		if (i<s.answers.size() or (i in [33,34,36,38,39,43,44,45,48,55] and i==s.current() and s.main_count>0)) and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
 	silver.restore_camp(s,cfg)
 	if s.receipt or not PLACES.has(s.current()):return
 	if a[0] is int and a[0] in [1,2,3] and (not s.oath or s.current() in [5,14]) and s.scout==0:step=a[0]
@@ -188,6 +200,9 @@ func read_save(s,cfg):
 	nest.read_save(s,cfg)
 	lun.read_save(s,cfg)
 	makaria.read_save(s,cfg)
+	lena.read_save(s,cfg)
+	heart.read_save(s,cfg)
+	wing.read_save(s,cfg)
 	dome.read_save(s,cfg)
 
 func playing(s)->bool:
@@ -207,6 +222,9 @@ func begin(s):
 	if s.current()==37:nest.begin(s)
 	if s.current()==46:lun.begin(s)
 	if s.current() in Makaria.IDS:makaria.begin(s)
+	if s.current()==54:lena.begin(s)
+	if s.current()==55:heart.begin(s)
+	if s.current()==56:wing.begin(s)
 	if s.current()==31:dome.start(s)
 	if s.current() in [38,39]:silver.begin(s)
 	if s.current()==48:keep.begin(s)
@@ -372,6 +390,9 @@ func result(i:int)->Array:
 	if i==37:return [Nest.TITLES[choice[i]],Nest.LORE[choice[i]]]
 	if i==46:return [Lun.TITLES[choice[i]],Lun.LORE[choice[i]]]
 	if i in Makaria.IDS:return [Makaria.TITLES[i][choice[i]],Makaria.LORE[i][choice[i]]]
+	if i==54:return [Lena.TITLES[choice[i]],Lena.LORE[choice[i]]]
+	if i==55:return [Heart.TITLES[choice[i]],Heart.LORE[choice[i]]]
+	if i==56:return [Wing.TITLES[choice[i]],Wing.LORE[choice[i]]]
 	if i==31:return [dome.TITLES[choice[i]],dome.LORE[choice[i]]]
 	if i==25:return [Lilim.TITLES[choice[i]],Lilim.LORE[choice[i]]]
 	if i==22:return [Older.TITLES[choice[i]],Older.LORE[choice[i]]]
@@ -446,6 +467,9 @@ func target(s)->Vector2:
 	if s.current() in [33,34]:return drop.target(s)
 	if s.current()==30:return cats.target(s)
 	if s.current() in [46,49,50]:return s.g.wild.center(18)+s.g.locals.DOOR
+	if s.current()==54:return s.g.wild.center(17)+s.g.locals.DOOR
+	if s.current()==55:return s.g.wild.center(19)+s.g.locals.DEPTH
+	if s.current()==56:return s.g.wild.center(19)+s.g.locals.DOOR
 	if s.current() in [31,36]:return s.g.wild.center(28)+s.g.locals.DOOR
 	if s.current()==28:return s.g.wild.center(31)+s.g.locals.DOOR
 	if s.current()==25:return lilim.target(s)
@@ -475,6 +499,9 @@ func hint(s)->String:
 	if s.current()==37:return nest.hint(s)
 	if s.current()==46:return lun.hint(s)
 	if s.current() in Makaria.IDS:return makaria.hint(s)
+	if s.current()==54:return lena.hint(s)
+	if s.current()==55:return heart.hint(s)
+	if s.current()==56:return wing.hint(s)
 	if s.current()==31:return dome.hint(s)
 	if s.current()==25:return lilim.hint(s)
 	if s.current()==22:return older.hint(s)
@@ -552,6 +579,15 @@ func act(s,a:String):
 		return
 	if s.current() in Makaria.IDS:
 		makaria.act(s,a)
+		return
+	if s.current()==54:
+		lena.act(s,a)
+		return
+	if s.current()==55:
+		heart.act(s,a)
+		return
+	if s.current()==56:
+		wing.act(s,a)
 		return
 	if s.current()==31:
 		dome.act(s,a)
@@ -695,6 +731,15 @@ func draw(h,s,p:Vector2):
 		return
 	if i in Makaria.IDS:
 		makaria.draw(h,s,p)
+		return
+	if i==54:
+		lena.draw(h,s,p)
+		return
+	if i==55:
+		heart.draw(h,s,p)
+		return
+	if i==56:
+		wing.draw(h,s,p)
 		return
 	if i==31:
 		dome.draw(h,s,p)

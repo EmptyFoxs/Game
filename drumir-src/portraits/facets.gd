@@ -86,3 +86,81 @@ func settle(parent:Node3D,title:String,p:=Vector3.ZERO,shine:=false)->MeshInstan
 	var part:=place(parent,title,mesh)
 	part.position=p
 	return part
+
+# Use the derivative along the seam and along the bent profile. This
+# keeps a soft shoulder or cheek while the two end caps remain flat.
+func smooth_tri(a:Vector3,b:Vector3,c:Vector3,u:Vector3,v:Vector3,w:Vector3,tint:Color):
+	var base:=points.size()
+	tri(a,b,c,tint,u+v+w)
+	if points.size()==base:return
+	var forward:=points[base+1]==b
+	normals[base]=u
+	normals[base+1]=v if forward else w
+	normals[base+2]=w if forward else v
+
+func profile(path:Array,width:Array,depth:Array,tint:Color,n:=12,shade:=.16):
+	var rows:=[]
+	var axes:=[]
+	for i in path.size():
+		var along:Vector3=path[maxi(i-1,0)].direction_to(path[mini(i+1,path.size()-1)])
+		var up:=along.cross(Vector3.RIGHT).normalized()
+		var lateral:=up.cross(along)
+		if lateral.length_squared()<.5:
+			lateral=Vector3.UP
+			up=along.cross(lateral)
+		axes.append(along)
+		var ring:=PackedVector3Array()
+		for j in n:
+			var t:=TAU*j/n
+			ring.append(path[i]+lateral*cos(t)*width[i]+up*sin(t)*depth[i])
+		rows.append(ring)
+	var prev:=PackedVector3Array()
+	for i in rows.size():
+		var row:PackedVector3Array=rows[i]
+		var current:=PackedVector3Array()
+		for j in n:
+			var along:Vector3=rows[mini(i+1,rows.size()-1)][j]-rows[maxi(0,i-1)][j]
+			var normal:Vector3=(row[(j+1)%n]-row[posmod(j-1,n)]).cross(along).normalized()
+			var radial:Vector3=row[j]-path[i]
+			if normal.is_zero_approx():normal=radial.normalized()
+			if normal.dot(radial)<0.:normal=-normal
+			current.append(normal)
+		if i>0:
+			var before:PackedVector3Array=rows[i-1]
+			for j in n:
+				var k:=(j+1)%n
+				var shadow:=maxf(0.,-.1-(current[j]+current[k]+prev[j]+prev[k]).y*.25)
+				var color:=tint.darkened(shadow*shade*.65)
+				smooth_tri(before[j],before[k],row[k],prev[j],prev[k],current[k],color)
+				smooth_tri(before[j],row[k],row[j],prev[j],current[k],current[j],color)
+		if i==0 or i==path.size()-1:
+			for j in n:tri(path[i],row[j],row[(j+1)%n],tint,-axes[i] if i==0 else axes[i])
+		prev=current
+
+func eyelid(eye:Vector3,axis:Vector3,iris:Color,big:bool,living:bool):
+	var across:=axis.normalized()
+	var out:=Vector3(-axis.z*signf(axis.x),0.,absf(axis.x)).normalized()
+	var vertical:=out.cross(across).normalized()*signf(axis.x)
+	var center:=eye+out*.012
+	for j in 10:
+		var a:=j*.2-1.
+		var b:=a+.2
+		var left:=eye+axis*a+out*.003
+		var right:=eye+axis*b+out*.003
+		for side:float in [-1.,1.]:
+			var h:=.024 if side>0 else .017
+			var pa:=left+vertical*side*h*(1.-a*a)
+			var pb:=right+vertical*side*h*(1.-b*b)
+			tri(center,pa,pb,IVORY if side<0 else IVORY.darkened(.11),out)
+			var trim:=vertical*side*(.006 if side>0 else .003)
+			quad(pa,pb,pb+trim,pa+trim,INK,out)
+	var r:=.019 if big else .016
+	for j in 12:
+		var u:=j*TAU/12.
+		var v:=(j+1)*TAU/12.
+		var a:=across*cos(u)+vertical*sin(u)
+		var b:=across*cos(v)+vertical*sin(v)
+		var face:=center+out*.004
+		tri(face,face+a*r,face+b*r,iris.lightened(.1) if a.y<0 else iris,out)
+		if living:tri(face+out*.002,face+out*.002+a*r*.55,face+out*.002+b*r*.55,INK,out)
+	if living:orb(center+out*.008+Vector3(-.005,.007,0),Vector3.ONE*.0045,IVORY,5,3)

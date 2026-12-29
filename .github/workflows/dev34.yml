@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV22 · Семь колец и Серый Бастион
+name: Эхо Друмира · 0.34 Проверка перед DEV23 · Лена и Драконица
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -307,6 +307,9 @@ jobs:
           - {test: promise34, count: 10}
           - {test: keep34, count: 16}
           - {test: makaria34, count: 12}
+          - {test: lena34, count: 12}
+          - {test: heart34, count: 12}
+          - {test: wing34, count: 12}
           - {test: night34, count: 18}
           - {test: drop34, count: 18}
           - {test: scree34, count: 20}
@@ -453,6 +456,9 @@ jobs:
           export PROMISE34_SHOTS="$TALES34_SHOTS"
           export KEEP34_SHOTS="$TALES34_SHOTS"
           export MAKARIA34_SHOTS="$TALES34_SHOTS"
+          export LENA34_SHOTS="$TALES34_SHOTS"
+          export HEART34_SHOTS="$TALES34_SHOTS"
+          export WING34_SHOTS="$TALES34_SHOTS"
           export SHRINES34_SHOTS="$TALES34_SHOTS" PORTS34_SHOTS="$TALES34_SHOTS" CROWNS34_SHOTS="$TALES34_SHOTS"
           export WATCH16_SHOTS="$TALES34_SHOTS" CLASP34_SHOTS="$TALES34_SHOTS" ROAR34_SHOTS="$TALES34_SHOTS"
           export TAALI34_SHOTS="$TALES34_SHOTS" TUZIK34_SHOTS="$TALES34_SHOTS" GUNAR34_SHOTS="$TALES34_SHOTS"
