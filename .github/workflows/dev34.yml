@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV3 · Переправа
+name: Эхо Друмира · 0.34 DEV4 · Оба берега
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -9,6 +9,9 @@ on:
       - '.github/checks/duel34.sh'
       - '.github/tests/drumir/*34.gd'
       - '.github/checks/lighting/lens34.gd'
+      - '.github/checks/lighting/verge34.gd'
+      - '.github/checks/atlas34.gd'
+      - 'docs/drumir-0.34/Atlas34.json'
       - '.github/tests/drumir/bridge28.gd'
       - '.github/workflows/dev34.yml'
   workflow_dispatch:
@@ -87,7 +90,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
-          version=0.34.0-dev3
+          version=0.34.0-dev4
           sed -i 's/^package\/signed=true/package\/signed=false/' drumir-src/export_presets.cfg
           godot --headless --path drumir-src --export-release Android "$RUNNER_TEMP/base.apk" > "$RUNNER_TEMP/android.log"
           python3 .github/checks/tts23.py "$RUNNER_TEMP/base.apk" "$RUNNER_TEMP/voice.apk" "$version"
@@ -96,13 +99,13 @@ jobs:
           export CI_PASS="$(openssl rand -hex 21)"
           echo "::add-mask::$CI_PASS"
           trap 'rm -f test.p12' EXIT
-          keytool -genkeypair -alias dev3 -keystore test.p12 -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Drumir DEV3 test only" -storepass:env CI_PASS -keypass:env CI_PASS
-          apk=Drumir-0.34-DEV3.apk
-          apksigner sign --ks test.p12 --ks-pass env:CI_PASS --ks-key-alias dev3 --out "$apk" aligned.apk
+          keytool -genkeypair -alias dev4 -keystore test.p12 -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Drumir DEV4 test only" -storepass:env CI_PASS -keypass:env CI_PASS
+          apk=Drumir-0.34-DEV4.apk
+          apksigner sign --ks test.p12 --ks-pass env:CI_PASS --ks-key-alias dev4 --out "$apk" aligned.apk
           apksigner verify --verbose --print-certs "$apk"
           zipalign -c -P 16 4 "$apk"
           aapt2 dump badging "$apk" > badging
-          grep -F "name='io.github.emptyfoxs.drumir.dev3' versionCode='44' versionName='$version'" badging
+          grep -F "name='io.github.emptyfoxs.drumir.dev4' versionCode='45' versionName='$version'" badging
           grep -E "native-code: .*arm64-v8a.*x86_64" badging
           if grep -F 'android.permission.INTERNET' badging; then exit 1; fi
           sha256sum "$apk"
@@ -110,7 +113,7 @@ jobs:
         with:
           name: Apk34
           compression-level: 0
-          path: ${{ runner.temp }}/Drumir-0.34-DEV3.apk
+          path: ${{ runner.temp }}/Drumir-0.34-DEV4.apk
           if-no-files-found: error
           retention-days: 7
       - name: Подготовить образ Android 14
@@ -147,7 +150,7 @@ jobs:
           retention-days: 2
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 25
     env:
       LIBGL_ALWAYS_SOFTWARE: "1"
       GODOT_SILENCE_ROOT_WARNING: "1"
@@ -162,7 +165,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: 81837816ffc02a7f6fee41857c640fc0395dd2bd
+          ref: ebf17818e387bf762789522f31ed10b754e6d060
           path: previous
           sparse-checkout: drumir-src
       - name: Godot 4.8
@@ -175,7 +178,7 @@ jobs:
           unzip -q godot.zip
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: У ворот и на переправе в DEV2 и DEV3
+      - name: У ворот и на переправе в DEV3 и DEV4
         shell: bash
         run: |
           set -euo pipefail
@@ -190,6 +193,12 @@ jobs:
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$RUNNER_TEMP/import.log"; then exit 1; fi
             xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/gates33.gd" 2>&1 | tee "$SHOTS33/metrics.txt"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOTS33/metrics.txt"; then exit 1; fi
+            export VERGE34="$SHOTS33"
+            xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 1152x648 --disable-vsync --fixed-fps 60 --path "$scene" --script "$PWD/.github/checks/lighting/verge34.gd" 2>&1 | tee "$SHOTS33/route.txt"
+            grep -F 'VERGE34 finish true' "$SHOTS33/route.txt"
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOTS33/route.txt"; then exit 1; fi
+            grep '^VERGE34 frame ' "$SHOTS33/route.txt" > "$SHOTS33/route-camera"
+            test "$(wc -l < "$SHOTS33/route-camera")" = 9
           done
           export LENS34="$RUNNER_TEMP/gates33/lens"
           mkdir -p "$LENS34"
@@ -202,6 +211,7 @@ jobs:
           done
           test "$(wc -l < previous/fixed)" = 12
           diff -u previous/fixed current/fixed
+          diff -u previous/route-camera current/route-camera
           test -s current/pipe.webp
           test -s current/close.webp
       - uses: actions/upload-artifact@v7
@@ -223,8 +233,9 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             drumir-src
-            .github/checks/lighting
             .github/tests/drumir
+            .github/checks
+            docs/drumir-0.34
       - name: Godot 4.8
         shell: bash
         run: |
@@ -241,7 +252,9 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
           mkdir -p "$RUNNER_TEMP/proof"
-          for test in preview34 pursuit34 valley34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
+          godot --headless --path drumir-src --script "$PWD/.github/checks/atlas34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/atlas34.log"
+          grep -q '^ATLAS34 verified' "$RUNNER_TEMP/proof/atlas34.log"
+          for test in preview34 pursuit34 valley34 verge34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
             log="$RUNNER_TEMP/proof/$test.log"
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi

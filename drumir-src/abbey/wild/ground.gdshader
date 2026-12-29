@@ -27,6 +27,10 @@ void fragment(){
 	vec3 litter = texture(leaves,uv3).rgb * vec3(.84,.70,.60);
 	// The mesh stores the distance to the two branches of the path in UV.x.
 	float trail = 1.-smoothstep(.97,2.86,UV.x + noise*5.5 + (dust.r-.22)*1.35);
+	// Metre distances from the same polyline as the vegetation. Keep the
+	// ripple much smaller than the width of the grass shoulder.
+	float verge = UV2.x + .46*noise + .21*(mid-.5) + .17*(grit-.5);
+	if(craft24>0)trail=1.-smoothstep(.80,1.52,verge);
 	float fall = smoothstep(.015,.24,noise + (litter.r-.24)*.33 + .19*trail + .06*UV.y);
 	fall *= 1.-trail*.68;
 	float edge = smoothstep(.07,1.,UV.y);
@@ -35,18 +39,20 @@ void fragment(){
 	float smoothing=0.;
 	vec3 earth = mix(mix(grass,dust,trail),litter,fall);
 	if(craft24>1){
-		float rut=1.-smoothstep(.043,.219,abs(UV.x-.92+noise*.27));
+		float rut=1.-smoothstep(.043,.219,abs(UV2.x-.64+noise*.16));
 		earth*=1.-.26*trail*rut;
 		float drift=smoothstep(.41,.69,mid-.39*noise)*wet;
 		earth=mix(earth,earth*vec3(.62,.93,.81),drift);
 		if(craft24==3)earth*=.879+.214*texture(patch,p*1.94).r;
-		// Narrow warm trail in cool leaf mould. Keep the two original wheel
-		// tracks and the full slope of the walkable terrace.
-		float bank=(1.-smoothstep(8.,14.,abs(p.x)))*(1.-smoothstep(5.,11.,abs(p.y+8.)));
-		float tread=1.-smoothstep(.98,2.6,UV.x+.43*(mid-.5)+noise*1.7);
+		// Both terraces continue past the end of the guided walk.
+		float bank=(1.-smoothstep(10.,16.,abs(p.x)))*(1.-smoothstep(25.,32.,abs(p.y)));
+		float tread=trail;
 		float opening=smoothstep(.37,.71,mid*.48+grit*.25+.27*macro+.058*tread);
-		float shade=mix(.56,1.,opening)*mix(.46,.98,tread);
-		vec3 compost=mix(litter*vec3(.7,.82,.59),grass*vec3(.78,.87,.49),smoothstep(.37,.68,grit));
+		float shade=mix(.62,1.,opening)*mix(.71,.97,tread);
+		float green=smoothstep(.26,.66,.50*grit+.29*mid+.21*macro+.06*step(0.,p.y));
+		vec3 compost=mix(litter*vec3(.63,.78,.57),grass*vec3(.81,.94,.56),green);
+		// Low shaded roots along the worn edge, never painted across the road.
+		compost*=1.-.18*(1.-smoothstep(.0,.63,abs(verge-1.62)));
 		// Foot traffic compresses fine silt and leaves broken fragments on
 		// the outer ruts. Smooth the worn center without losing their relief.
 		vec3 fine=texture(path,uv2*.42+.67).rgb;

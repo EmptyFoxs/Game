@@ -2,6 +2,7 @@ extends "res://abbey/trees.gd"
 
 # Build in a handful of cullable batches. Keep all vertical detail outside
 # the collision contours, including the sides of the crossing.
+const Path34=preload("res://bank34/trail.gd")
 const GROUND=preload("res://abbey/wild/ground.gdshader")
 const SCREE=preload("res://abbey/wild/scree.gdshader")
 const PLANK=preload("res://abbey/wild/plank.gdshader")
@@ -106,7 +107,9 @@ func _land(side:int)->void:
 				edge+=smoothstep(-8.85,-10.47,x)*(1.-smoothstep(1.35,2.61,absf(q-12.)))
 			else:
 				edge+=smoothstep(23.89,25.04,q)*(1.-smoothstep(2.43,3.67,absf(x-1.2)))
-			_v(Vector3(x,h,z),UP,Color.WHITE,Vector2(trail,edge))
+			# UV keeps the original Retro mask. UV2 follows the walk to both gates.
+			var walk:=Path34.distance_m(Vector2(x,z))
+			_v(Vector3(x,h,z),UP,Color.WHITE,Vector2(trail,edge),Vector2(walk,0.))
 			var k:=point.size()-1
 			if j>0 and i>0:
 				if side>0:

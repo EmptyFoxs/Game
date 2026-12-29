@@ -1,7 +1,7 @@
 extends "res://world.gd"
 
 # A self-contained encounter. The full campaign keeps its own main scene.
-const CROSSING_LABEL:="Переправа    ·    DEV3"
+const CROSSING_LABEL:="Переправа    ·    DEV4"
 var walking34:=false
 var guided34:=false
 var light34:=0
@@ -152,7 +152,9 @@ func show_parts34():
 	abbey.find_child("River",true,false).visible=parts34[0]
 	var foliage:Node=abbey.get_node("Riverbank34")
 	for batch in foliage.get_children():
-		if batch.name!="Rift":batch.visible=parts34[1] and (batch.name!="Osmunda" or detail_quality()==3)
+		if batch.name=="Rift":continue
+		var fine:=batch.name=="Osmunda" or String(batch.name).begins_with("Ultra")
+		batch.visible=parts34[1] and (not fine or detail_quality()==3)
 	var spray:Node=abbey.get_node_or_null("Relief24/Mill/Runoff")
 	if spray:spray.set_meta(&"dry34",not parts34[2])
 	for item in hud.get_parent().get_children():
@@ -267,7 +269,7 @@ func draw_bridge34(h):
 	var w:float=h.size.x
 	var y:float=h.size.y
 	h.grad(Rect2(0,0,w,168),Color("041117ed"),Color("04111700"),true)
-	h.words("Д Р У М И Р    /    0.34   DEV3",Vector2(44,43),18,h.GOLD,h.BODY,0.)
+	h.words("Д Р У М И Р    /    0.34   DEV4",Vector2(44,43),18,h.GOLD,h.BODY,0.)
 	h.words((view_title34() if view34 else "Переправа") if result34=="" or view34!=0 else result34,Vector2(42,103),48,h.IVORY,h.TITLE,0.)
 	h.button("sky34",LIGHTS34[light34],Vector2(w-330,61),198.,false,62.)
 	h.button("grade34",DETAIL34[quality],Vector2(w-126,61),182.,false,62.)
@@ -294,10 +296,10 @@ func draw_bridge34(h):
 
 # The path uses the existing walkable banks, the plank deck and the camp.
 # Ordinary movement, collision and the camera remain live in both directions.
-const SOUTH34:=Vector2(-3.85,14.9)
-const NORTH34:=Vector2(.48,-19.65)
-const TRAIL34:=[SOUTH34,Vector2(.32,7.3),Vector2(.32,3.2),Vector2(.73,-.86),
-	Vector2(.48,-5.7),Vector2(-.63,-8.5),Vector2(-1.56,-13.36),NORTH34]
+const Trail34=preload("res://bank34/trail.gd")
+const SOUTH34:=Trail34.SOUTH
+const NORTH34:=Trail34.NORTH
+const TRAIL34:=Trail34.WALK
 var lens34:=0
 var forward34:=true
 var arrived34:=false

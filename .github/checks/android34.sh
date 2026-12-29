@@ -1,5 +1,6 @@
 set -eu
 edition=DEV3
+if [[ -f "$RUNNER_TEMP/Drumir-0.34-DEV4.apk" ]]; then edition=DEV4; fi
 if [[ -f "$RUNNER_TEMP/Drumir-0.34-DEV2.apk" ]]; then edition=DEV2; fi
 pkg=io.github.emptyfoxs.drumir.${edition,,}
 mkdir -p smoke

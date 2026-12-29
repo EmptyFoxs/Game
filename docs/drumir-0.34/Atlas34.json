@@ -1,0 +1,2224 @@
+{
+  "scope": "Состав мира из игровых справочников. Числа обозначают позиции в планах и варианты прохождения. Качество графики проверяется отдельно.",
+  "totals": {
+    "regions": 36,
+    "ports": 6,
+    "districts": 36,
+    "front_slots": 432,
+    "exterior_plan_slots": 375,
+    "interior_combinations": 252,
+    "dungeons": 36,
+    "base_floors": 85,
+    "vaults": 36,
+    "corridor_plans": 19,
+    "replay_layouts_per_floor": 12,
+    "belfry_maps": 8,
+    "memory_walks": 19,
+    "biomes": 12,
+    "floor_themes": 20,
+    "vault_rules": 6,
+    "replay_floors": 1020,
+    "route_configurations": 1141
+  },
+  "regions": [
+    {
+      "id": 0,
+      "name": "Ясный город",
+      "type": "город",
+      "land": "Поля и перелески",
+      "biome": 0,
+      "port": false,
+      "cell": [
+        0,
+        0
+      ],
+      "district": "Квартал Художников",
+      "district_terrain": "city",
+      "ensemble": "studio",
+      "architecture": "garden",
+      "skyline": "orchards",
+      "monument": "Портрет Тани",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "spire",
+        "cottage",
+        "stall",
+        "croft",
+        "hall",
+        "bastion",
+        "cottage",
+        "spire",
+        "stall",
+        "cottage",
+        "banner",
+        "pavilion"
+      ],
+      "dungeon": "Колодцы Ясного города",
+      "arch": "aqueduct",
+      "landmark": "Ворот цистерны",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Дозорная цистерна",
+          "theme": "canal",
+          "resident": "toad"
+        },
+        {
+          "id": 1,
+          "name": "Палата ключника",
+          "theme": "crypt",
+          "resident": "lantern"
+        }
+      ],
+      "vault": {
+        "name": "Шлюзы полудня",
+        "theme": "canal",
+        "rule_id": 1,
+        "rule": "Собери две печати",
+        "resident": "moth",
+        "relic": "Золотой поплавок"
+      }
+    },
+    {
+      "id": 1,
+      "name": "Холм Гнолов",
+      "type": "подземелье",
+      "land": "Холмы с рыжими осыпями",
+      "biome": 1,
+      "port": false,
+      "cell": [
+        6,
+        1
+      ],
+      "district": "Застава Следопытов",
+      "district_terrain": "steppe",
+      "ensemble": "hunt",
+      "architecture": "camp",
+      "skyline": "mesas",
+      "monument": "Корзины гнолов",
+      "front_slots": 12,
+      "exterior_plan_slots": 8,
+      "exterior_plan": [
+        "stockade",
+        "tent",
+        "tent",
+        "stall",
+        "pit",
+        "stockade",
+        "ruin",
+        "banner"
+      ],
+      "dungeon": "Норы падальщиков",
+      "arch": "tusks",
+      "landmark": "Барабан Красноуха",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Костяной лог",
+          "theme": "bone",
+          "resident": "drummer"
+        }
+      ],
+      "vault": {
+        "name": "Нора Красноуха",
+        "theme": "bone",
+        "rule_id": 2,
+        "rule": "Победи хранителя ключа",
+        "resident": "worker",
+        "relic": "Зуб вожака"
+      }
+    },
+    {
+      "id": 2,
+      "name": "Костяная крепость",
+      "type": "крепость",
+      "land": "Скалистые рубежи",
+      "biome": 2,
+      "port": false,
+      "cell": [
+        9,
+        -2
+      ],
+      "district": "Двор Белых копий",
+      "district_terrain": "bones",
+      "ensemble": "ribs",
+      "architecture": "bone",
+      "skyline": "spines",
+      "monument": "Драконьи врата",
+      "front_slots": 12,
+      "exterior_plan_slots": 8,
+      "exterior_plan": [
+        "bastion",
+        "bastion",
+        "stockade",
+        "tent",
+        "stockade",
+        "bastion",
+        "banner",
+        "stockade"
+      ],
+      "dungeon": "Костяные казематы",
+      "arch": "tusks",
+      "landmark": "Трон из рёбер",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Сухой ров",
+          "theme": "keep",
+          "resident": "guard"
+        },
+        {
+          "id": 1,
+          "name": "Галерея рёбер",
+          "theme": "bone",
+          "resident": "shade"
+        },
+        {
+          "id": 2,
+          "name": "Чёрный трон",
+          "theme": "crypt",
+          "resident": "lantern"
+        }
+      ],
+      "vault": {
+        "name": "Хребет великана",
+        "theme": "bone",
+        "rule_id": 5,
+        "rule": "Одолей хранителя",
+        "resident": "shade",
+        "relic": "Позвонок титана"
+      }
+    },
+    {
+      "id": 3,
+      "name": "Потерянный город",
+      "type": "руины города",
+      "land": "Террасы среди руин",
+      "biome": 3,
+      "port": false,
+      "cell": [
+        2,
+        10
+      ],
+      "district": "Разбитый форум",
+      "district_terrain": "ruins",
+      "ensemble": "forum",
+      "architecture": "forum",
+      "skyline": "arches",
+      "monument": "Разбитый портик",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "hall",
+        "spire",
+        "pavilion",
+        "stall",
+        "spire",
+        "bastion",
+        "shrine",
+        "hall",
+        "spire",
+        "cottage",
+        "cottage",
+        "croft"
+      ],
+      "dungeon": "Подземный город",
+      "arch": "arcade",
+      "landmark": "Макет старого города",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Западная арка",
+          "theme": "keep",
+          "resident": "shaman"
+        },
+        {
+          "id": 1,
+          "name": "Площадь теней",
+          "theme": "vault",
+          "resident": "prism"
+        },
+        {
+          "id": 2,
+          "name": "Сгоревший дворец",
+          "theme": "ember",
+          "resident": "ember"
+        }
+      ],
+      "vault": {
+        "name": "Рынок забытых имён",
+        "theme": "vault",
+        "rule_id": 0,
+        "rule": "Найди ключ",
+        "resident": "jelly",
+        "relic": "Реестр горожан"
+      }
+    },
+    {
+      "id": 4,
+      "name": "Зелёный лес",
+      "type": "местность",
+      "land": "Липовые рощи",
+      "biome": 4,
+      "port": false,
+      "cell": [
+        -4,
+        1
+      ],
+      "district": "Посёлок Семь лип",
+      "district_terrain": "wood",
+      "ensemble": "linden",
+      "architecture": "grove",
+      "skyline": "orchards",
+      "monument": "Эльфийская тропа",
+      "front_slots": 12,
+      "exterior_plan_slots": 6,
+      "exterior_plan": [
+        "tent",
+        "tree",
+        "stall",
+        "croft",
+        "tree",
+        "tent"
+      ],
+      "dungeon": "Родники под корнями",
+      "arch": "vines",
+      "landmark": "Золотые первоцветы",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Роща светляков",
+          "theme": "grove",
+          "resident": "moth"
+        }
+      ],
+      "vault": {
+        "name": "Корни первоцвета",
+        "theme": "grove",
+        "rule_id": 4,
+        "rule": "Найди две руны по порядку",
+        "resident": "blossom",
+        "relic": "Живое семя"
+      }
+    },
+    {
+      "id": 5,
+      "name": "Лесной замок",
+      "type": "замок",
+      "land": "Лесные холмы",
+      "biome": 5,
+      "port": false,
+      "cell": [
+        12,
+        0
+      ],
+      "district": "Ветвистый двор",
+      "district_terrain": "wood",
+      "ensemble": "arena",
+      "architecture": "grove",
+      "skyline": "tallwood",
+      "monument": "Арена Данатоса",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "tree",
+        "hall",
+        "stall",
+        "pavilion",
+        "spire",
+        "cottage",
+        "tree",
+        "tree",
+        "cottage",
+        "mill",
+        "croft",
+        "cottage"
+      ],
+      "dungeon": "Ходы Лесного замка",
+      "arch": "stockade",
+      "landmark": "Дубовый заслон",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Разбитый бастион",
+          "theme": "keep",
+          "resident": "archer"
+        },
+        {
+          "id": 1,
+          "name": "Сердце дуба",
+          "theme": "grove",
+          "resident": "treant"
+        }
+      ],
+      "vault": {
+        "name": "Потайная куртина",
+        "theme": "keep",
+        "rule_id": 3,
+        "rule": "Одолей пятерых дозорных",
+        "resident": "lynx",
+        "relic": "Лесной штандарт"
+      }
+    },
+    {
+      "id": 6,
+      "name": "Мрачная долина",
+      "type": "местность",
+      "land": "Туманные низины",
+      "biome": 6,
+      "port": false,
+      "cell": [
+        2,
+        -4
+      ],
+      "district": "Сумеречный посад",
+      "district_terrain": "shade",
+      "ensemble": "watch",
+      "architecture": "spire",
+      "skyline": "spires",
+      "monument": "Заслон «Отцов»",
+      "front_slots": 12,
+      "exterior_plan_slots": 7,
+      "exterior_plan": [
+        "ruin",
+        "shrine",
+        "tent",
+        "tree",
+        "ruin",
+        "tree",
+        "ruin"
+      ],
+      "dungeon": "Залы эха",
+      "arch": "bells",
+      "landmark": "Яма камертонов",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Слепое озеро",
+          "theme": "karst",
+          "resident": "weaver"
+        },
+        {
+          "id": 1,
+          "name": "Серый лабиринт",
+          "theme": "crystal",
+          "resident": "moth"
+        }
+      ],
+      "vault": {
+        "name": "Гул колокольной ямы",
+        "theme": "karst",
+        "rule_id": 5,
+        "rule": "Одолей хранителя",
+        "resident": "weaver",
+        "relic": "Камертон эха"
+      }
+    },
+    {
+      "id": 7,
+      "name": "Фронтир",
+      "type": "местность",
+      "land": "Песчаные дюны и кактусы",
+      "biome": 7,
+      "port": false,
+      "cell": [
+        0,
+        6
+      ],
+      "district": "Перекрёсток караванов",
+      "district_terrain": "steppe",
+      "ensemble": "caravan",
+      "architecture": "caravan",
+      "skyline": "mesas",
+      "monument": "Метка переноса",
+      "front_slots": 12,
+      "exterior_plan_slots": 6,
+      "exterior_plan": [
+        "mill",
+        "cottage",
+        "croft",
+        "stall",
+        "tent",
+        "stockade"
+      ],
+      "dungeon": "Форт на рубеже",
+      "arch": "stockade",
+      "landmark": "Смотровая вышка",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Старая застава",
+          "theme": "keep",
+          "resident": "bison"
+        }
+      ],
+      "vault": {
+        "name": "Колючий кордон",
+        "theme": "keep",
+        "rule_id": 2,
+        "rule": "Победи хранителя ключа",
+        "resident": "scout",
+        "relic": "Печать пограничья"
+      }
+    },
+    {
+      "id": 8,
+      "name": "Дикий лес",
+      "type": "местность",
+      "land": "Лесные дебри",
+      "biome": 8,
+      "port": false,
+      "cell": [
+        14,
+        3
+      ],
+      "district": "Деревня Медвежий лог",
+      "district_terrain": "wood",
+      "ensemble": "lodge",
+      "architecture": "lodge",
+      "skyline": "pines",
+      "monument": "Лесная просека",
+      "front_slots": 12,
+      "exterior_plan_slots": 8,
+      "exterior_plan": [
+        "stockade",
+        "tree",
+        "tent",
+        "banner",
+        "pit",
+        "ruin",
+        "tent",
+        "stockade"
+      ],
+      "dungeon": "Логово древней чащи",
+      "arch": "tusks",
+      "landmark": "Лик зверя",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Капище зверя",
+          "theme": "bone",
+          "resident": "lynx"
+        },
+        {
+          "id": 1,
+          "name": "Подземный бор",
+          "theme": "grove",
+          "resident": "mantis"
+        }
+      ],
+      "vault": {
+        "name": "Три звериные тропы",
+        "theme": "grove",
+        "rule_id": 3,
+        "rule": "Одолей пятерых дозорных",
+        "resident": "lynx",
+        "relic": "Клык праматери"
+      }
+    },
+    {
+      "id": 9,
+      "name": "Соляные топи",
+      "type": "вымысел",
+      "land": "Соляные отмели",
+      "biome": 9,
+      "port": false,
+      "cell": [
+        -5,
+        3
+      ],
+      "district": "Соляная пристань",
+      "district_terrain": "dock",
+      "ensemble": "salt",
+      "architecture": "pier",
+      "skyline": "ships",
+      "monument": "Лоция шкипера",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "barge",
+        "cottage",
+        "stall",
+        "barge",
+        "hall",
+        "mill",
+        "barge",
+        "cottage",
+        "pavilion",
+        "spire",
+        "stall",
+        "cottage"
+      ],
+      "dungeon": "Грот солеваров",
+      "arch": "aqueduct",
+      "landmark": "Соляной чан",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Каменная соль",
+          "theme": "salt",
+          "resident": "marsh"
+        },
+        {
+          "id": 1,
+          "name": "Рассольный колодец",
+          "theme": "canal",
+          "resident": "toad"
+        }
+      ],
+      "vault": {
+        "name": "Рассольная спираль",
+        "theme": "salt",
+        "rule_id": 0,
+        "rule": "Найди ключ",
+        "resident": "toad",
+        "relic": "Соляная роза"
+      }
+    },
+    {
+      "id": 10,
+      "name": "Терракотовый каньон",
+      "type": "местность",
+      "land": "Уступы красного каньона",
+      "biome": 10,
+      "port": false,
+      "cell": [
+        11,
+        6
+      ],
+      "district": "Красные уступы",
+      "district_terrain": "clay",
+      "ensemble": "kilns",
+      "architecture": "terrace",
+      "skyline": "mesas",
+      "monument": "Страж Юй-ди",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "forge",
+        "bastion",
+        "pit",
+        "stall",
+        "forge",
+        "pit",
+        "hall",
+        "forge",
+        "cottage",
+        "pit",
+        "bastion",
+        "tent"
+      ],
+      "dungeon": "Провал красных скал",
+      "arch": "kiln",
+      "landmark": "Печь горшечника",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Гончарные печи",
+          "theme": "mine",
+          "resident": "cobra"
+        },
+        {
+          "id": 1,
+          "name": "Река огня",
+          "theme": "ember",
+          "resident": "drake"
+        },
+        {
+          "id": 2,
+          "name": "Чертог пепла",
+          "theme": "keep",
+          "resident": "ember"
+        }
+      ],
+      "vault": {
+        "name": "Горло красной печи",
+        "theme": "ember",
+        "rule_id": 1,
+        "rule": "Собери две печати",
+        "resident": "cobra",
+        "relic": "Огненная глина"
+      }
+    },
+    {
+      "id": 11,
+      "name": "Крепость Серебро",
+      "type": "крепость",
+      "land": "Снежные перевалы",
+      "biome": 11,
+      "port": false,
+      "cell": [
+        3,
+        -7
+      ],
+      "district": "Северный редут",
+      "district_terrain": "ice",
+      "ensemble": "peak",
+      "architecture": "stave",
+      "skyline": "snow",
+      "monument": "Колокол Серебра",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "cottage",
+        "spire",
+        "shrine",
+        "stall",
+        "spire",
+        "cottage",
+        "bastion",
+        "hall",
+        "pavilion",
+        "cottage",
+        "cottage",
+        "tent"
+      ],
+      "dungeon": "Серебряное подгорье",
+      "arch": "glass",
+      "landmark": "Серебряная звезда",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Ледяной пост",
+          "theme": "rime",
+          "resident": "owl"
+        },
+        {
+          "id": 1,
+          "name": "Серебряная жила",
+          "theme": "mine",
+          "resident": "worker"
+        },
+        {
+          "id": 2,
+          "name": "Свод хранителя",
+          "theme": "frost",
+          "resident": "frost"
+        }
+      ],
+      "vault": {
+        "name": "Серебряный бастион",
+        "theme": "frost",
+        "rule_id": 4,
+        "rule": "Найди две руны по порядку",
+        "resident": "frost",
+        "relic": "Звезда дозора"
+      }
+    },
+    {
+      "id": 12,
+      "name": "Рудники Эльдорадо",
+      "type": "рудники",
+      "land": "Рудные уступы",
+      "biome": 1,
+      "port": false,
+      "cell": [
+        -14,
+        -6
+      ],
+      "district": "Артель старателей",
+      "district_terrain": "mine",
+      "ensemble": "lift",
+      "architecture": "foundry",
+      "skyline": "mesas",
+      "monument": "Вагонетка золота",
+      "front_slots": 12,
+      "exterior_plan_slots": 10,
+      "exterior_plan": [
+        "pit",
+        "forge",
+        "tent",
+        "pit",
+        "mill",
+        "stockade",
+        "pit",
+        "cottage",
+        "stall",
+        "tent"
+      ],
+      "dungeon": "Золотые рудники Эльдорадо",
+      "arch": "kiln",
+      "landmark": "Весы золотопромышленника",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Надшахтный двор",
+          "theme": "mine",
+          "resident": "drummer"
+        },
+        {
+          "id": 1,
+          "name": "Вагонная штольня",
+          "theme": "mine",
+          "resident": "worker"
+        },
+        {
+          "id": 2,
+          "name": "Золотая жила",
+          "theme": "gold",
+          "resident": "prism"
+        },
+        {
+          "id": 3,
+          "name": "Чёрное ущелье",
+          "theme": "ember",
+          "resident": "ember"
+        }
+      ],
+      "vault": {
+        "name": "Веер золотых жил",
+        "theme": "gold",
+        "rule_id": 3,
+        "rule": "Одолей пятерых дозорных",
+        "resident": "tortoise",
+        "relic": "Слиток основателя"
+      }
+    },
+    {
+      "id": 13,
+      "name": "Пещеры Арха",
+      "type": "подземелье",
+      "land": "Известняковые гряды",
+      "biome": 3,
+      "port": false,
+      "cell": [
+        -13,
+        -2
+      ],
+      "district": "Стоянка у разлома",
+      "district_terrain": "crystal",
+      "ensemble": "rift",
+      "architecture": "prism",
+      "skyline": "crystals",
+      "monument": "Кладка Севера",
+      "front_slots": 12,
+      "exterior_plan_slots": 7,
+      "exterior_plan": [
+        "geode",
+        "shrine",
+        "ruin",
+        "tent",
+        "geode",
+        "ruin",
+        "geode"
+      ],
+      "dungeon": "Пещеры Арха",
+      "arch": "glass",
+      "landmark": "Пасть горы",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Пасть горы",
+          "theme": "karst",
+          "resident": "weaver"
+        },
+        {
+          "id": 1,
+          "name": "Подземное озеро",
+          "theme": "lake",
+          "resident": "ray"
+        },
+        {
+          "id": 2,
+          "name": "Хрустальный лес",
+          "theme": "crystal",
+          "resident": "prism"
+        },
+        {
+          "id": 3,
+          "name": "Собор под скалой",
+          "theme": "vault",
+          "resident": "lantern"
+        }
+      ],
+      "vault": {
+        "name": "Собор озёр",
+        "theme": "lake",
+        "rule_id": 5,
+        "rule": "Одолей хранителя",
+        "resident": "drake",
+        "relic": "Слеза Арха"
+      }
+    },
+    {
+      "id": 14,
+      "name": "Фритаун",
+      "type": "город",
+      "land": "Холмы у пристани",
+      "biome": 0,
+      "port": false,
+      "cell": [
+        -12,
+        2
+      ],
+      "district": "Двор Райна Мудрого",
+      "district_terrain": "dock",
+      "ensemble": "palace",
+      "architecture": "court",
+      "skyline": "ships",
+      "monument": "Голем Фритауна",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "beacon",
+        "barge",
+        "stall",
+        "barge",
+        "hall",
+        "mill",
+        "cottage",
+        "barge",
+        "stall",
+        "cottage",
+        "banner",
+        "barge"
+      ],
+      "dungeon": "Подполье Фритауна",
+      "arch": "rigging",
+      "landmark": "Грузовая стрела",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Склад у причала",
+          "theme": "wreck",
+          "resident": "toad"
+        },
+        {
+          "id": 1,
+          "name": "Сборный двор",
+          "theme": "keep",
+          "resident": "guard"
+        }
+      ],
+      "vault": {
+        "name": "Верфи вольных капитанов",
+        "theme": "wreck",
+        "rule_id": 0,
+        "rule": "Найди ключ",
+        "resident": "ray",
+        "relic": "Вольная грамота"
+      }
+    },
+    {
+      "id": 15,
+      "name": "Тёмные земли",
+      "type": "местность",
+      "land": "Чёрный лес",
+      "biome": 6,
+      "port": false,
+      "cell": [
+        -6,
+        -5
+      ],
+      "district": "Двор ночных кланов",
+      "district_terrain": "shade",
+      "ensemble": "moon",
+      "architecture": "spire",
+      "skyline": "spires",
+      "monument": "Книга Портоса",
+      "front_slots": 12,
+      "exterior_plan_slots": 7,
+      "exterior_plan": [
+        "spire",
+        "ruin",
+        "shrine",
+        "tent",
+        "shrine",
+        "spire",
+        "ruin"
+      ],
+      "dungeon": "Чертоги сумерек",
+      "arch": "oculus",
+      "landmark": "Око сумерек",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Тропа пепла",
+          "theme": "ember",
+          "resident": "drake"
+        },
+        {
+          "id": 1,
+          "name": "Чёрный алтарь",
+          "theme": "crypt",
+          "resident": "shade"
+        },
+        {
+          "id": 2,
+          "name": "Око бездны",
+          "theme": "void",
+          "resident": "cobra"
+        }
+      ],
+      "vault": {
+        "name": "Крылья затмения",
+        "theme": "void",
+        "rule_id": 2,
+        "rule": "Победи хранителя ключа",
+        "resident": "shade",
+        "relic": "Осколок ночи"
+      }
+    },
+    {
+      "id": 16,
+      "name": "Изначальный город",
+      "type": "город",
+      "land": "Древние террасы",
+      "biome": 3,
+      "port": false,
+      "cell": [
+        -3,
+        -4
+      ],
+      "district": "Площадь Изначальных",
+      "district_terrain": "temple",
+      "ensemble": "orrery",
+      "architecture": "spire",
+      "skyline": "arches",
+      "monument": "Плита дроу",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "stars",
+        "spire",
+        "pavilion",
+        "cottage",
+        "hall",
+        "stars",
+        "cottage",
+        "spire",
+        "hall",
+        "shrine",
+        "croft",
+        "banner"
+      ],
+      "dungeon": "Подземья Изначального",
+      "arch": "oculus",
+      "landmark": "Сеть матриарха",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Арки дроу",
+          "theme": "drow",
+          "resident": "lantern"
+        },
+        {
+          "id": 1,
+          "name": "Ювелирные своды",
+          "theme": "crystal",
+          "resident": "prism"
+        },
+        {
+          "id": 2,
+          "name": "Портальный зал",
+          "theme": "vault",
+          "resident": "ember"
+        }
+      ],
+      "vault": {
+        "name": "Паутина матриарха",
+        "theme": "drow",
+        "rule_id": 4,
+        "rule": "Найди две руны по порядку",
+        "resident": "prism",
+        "relic": "Первая нить"
+      }
+    },
+    {
+      "id": 17,
+      "name": "Долина Страха",
+      "type": "местность",
+      "land": "Глухая долина",
+      "biome": 8,
+      "port": false,
+      "cell": [
+        9,
+        -6
+      ],
+      "district": "Приют у перевала",
+      "district_terrain": "shade",
+      "ensemble": "nest",
+      "architecture": "bone",
+      "skyline": "spines",
+      "monument": "Гнездо на башне",
+      "front_slots": 12,
+      "exterior_plan_slots": 7,
+      "exterior_plan": [
+        "shrine",
+        "tree",
+        "ruin",
+        "tent",
+        "tree",
+        "stockade",
+        "banner"
+      ],
+      "dungeon": "Провал Страха",
+      "arch": "tusks",
+      "landmark": "Гнездо страха",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Расселина",
+          "theme": "void",
+          "resident": "weaver"
+        },
+        {
+          "id": 1,
+          "name": "Гнездовье",
+          "theme": "bone",
+          "resident": "owl"
+        },
+        {
+          "id": 2,
+          "name": "Омут шёпота",
+          "theme": "lake",
+          "resident": "shade"
+        }
+      ],
+      "vault": {
+        "name": "Провал немого крика",
+        "theme": "void",
+        "rule_id": 3,
+        "rule": "Одолей пятерых дозорных",
+        "resident": "frost",
+        "relic": "Хрустальный голос"
+      }
+    },
+    {
+      "id": 18,
+      "name": "Первохрам",
+      "type": "храм-крепость",
+      "land": "Священная роща",
+      "biome": 5,
+      "port": false,
+      "cell": [
+        9,
+        -4
+      ],
+      "district": "Двор паломников",
+      "district_terrain": "temple",
+      "ensemble": "vigil",
+      "architecture": "chapel",
+      "skyline": "spires",
+      "monument": "Тёмный алтарь",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "temple",
+        "pavilion",
+        "shrine",
+        "stall",
+        "spire",
+        "temple",
+        "pavilion",
+        "shrine",
+        "spire",
+        "tree",
+        "croft",
+        "banner"
+      ],
+      "dungeon": "Подклеть Первохрама",
+      "arch": "bells",
+      "landmark": "Орган Первохрама",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Обваленный придел",
+          "theme": "keep",
+          "resident": "blossom"
+        },
+        {
+          "id": 1,
+          "name": "Галерея свечей",
+          "theme": "shrine",
+          "resident": "lantern"
+        },
+        {
+          "id": 2,
+          "name": "Предел алтаря",
+          "theme": "vault",
+          "resident": "shaman"
+        }
+      ],
+      "vault": {
+        "name": "Крестовый придел",
+        "theme": "shrine",
+        "rule_id": 1,
+        "rule": "Собери две печати",
+        "resident": "treant",
+        "relic": "Скрижаль клятвы"
+      }
+    },
+    {
+      "id": 19,
+      "name": "Мёртвые земли",
+      "type": "местность",
+      "land": "Пепельная пустошь",
+      "biome": 2,
+      "port": false,
+      "cell": [
+        15,
+        -7
+      ],
+      "district": "Последний караул",
+      "district_terrain": "bones",
+      "ensemble": "fetters",
+      "architecture": "bone",
+      "skyline": "spines",
+      "monument": "Оковы дракона",
+      "front_slots": 12,
+      "exterior_plan_slots": 7,
+      "exterior_plan": [
+        "bastion",
+        "ruin",
+        "stockade",
+        "shrine",
+        "ruin",
+        "bastion",
+        "stockade"
+      ],
+      "dungeon": "Курганы забвения",
+      "arch": "arcade",
+      "landmark": "Урна забвения",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Зал погребения",
+          "theme": "crypt",
+          "resident": "shade"
+        },
+        {
+          "id": 1,
+          "name": "Могильник",
+          "theme": "bone",
+          "resident": "cobra"
+        },
+        {
+          "id": 2,
+          "name": "Пустошь костей",
+          "theme": "void",
+          "resident": "sting"
+        }
+      ],
+      "vault": {
+        "name": "Дорога погребальных лодок",
+        "theme": "crypt",
+        "rule_id": 5,
+        "rule": "Одолей хранителя",
+        "resident": "lantern",
+        "relic": "Монета перевозчика"
+      }
+    },
+    {
+      "id": 20,
+      "name": "Склеп Хроноса",
+      "type": "подземелье",
+      "land": "Каменные пласты",
+      "biome": 3,
+      "port": false,
+      "cell": [
+        13,
+        10
+      ],
+      "district": "Площадь песочных часов",
+      "district_terrain": "shade",
+      "ensemble": "pendulum",
+      "architecture": "chapel",
+      "skyline": "ruins",
+      "monument": "Сердце Хроноса",
+      "front_slots": 12,
+      "exterior_plan_slots": 8,
+      "exterior_plan": [
+        "clock",
+        "shrine",
+        "ruin",
+        "pavilion",
+        "spire",
+        "clock",
+        "ruin",
+        "shrine"
+      ],
+      "dungeon": "Склеп Хроноса",
+      "arch": "bells",
+      "landmark": "Песочные часы",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Сломанные куранты",
+          "theme": "clock",
+          "resident": "lantern"
+        },
+        {
+          "id": 1,
+          "name": "Архив веков",
+          "theme": "crypt",
+          "resident": "shade"
+        },
+        {
+          "id": 2,
+          "name": "Маятниковый зал",
+          "theme": "clock",
+          "resident": "prism"
+        },
+        {
+          "id": 3,
+          "name": "Хранилище времени",
+          "theme": "clock",
+          "resident": "shaman"
+        }
+      ],
+      "vault": {
+        "name": "Часы без стрелок",
+        "theme": "clock",
+        "rule_id": 4,
+        "rule": "Найди две руны по порядку",
+        "resident": "prism",
+        "relic": "Нулевая минута"
+      }
+    },
+    {
+      "id": 21,
+      "name": "Пенный причал",
+      "type": "вымысел",
+      "land": "Пенные отмели",
+      "biome": 9,
+      "port": true,
+      "cell": [
+        -9,
+        5
+      ],
+      "district": "Рыбацкая слобода",
+      "district_terrain": "dock",
+      "ensemble": "nets",
+      "architecture": "pier",
+      "skyline": "ships",
+      "monument": "Последний канат",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "barge",
+        "cottage",
+        "nets",
+        "stall",
+        "mill",
+        "hall",
+        "cottage",
+        "nets",
+        "barge",
+        "stall",
+        "banner",
+        "barge"
+      ],
+      "dungeon": "Контрабандный ход",
+      "arch": "rigging",
+      "landmark": "Косой парус",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Разбитая шхуна",
+          "theme": "wreck",
+          "resident": "ray"
+        }
+      ],
+      "vault": {
+        "name": "Киль затонувшей шхуны",
+        "theme": "wreck",
+        "rule_id": 0,
+        "rule": "Найди ключ",
+        "resident": "marsh",
+        "relic": "Карта мелей"
+      }
+    },
+    {
+      "id": 22,
+      "name": "Медная бухта",
+      "type": "вымысел",
+      "land": "Медные утёсы",
+      "biome": 1,
+      "port": true,
+      "cell": [
+        -8,
+        -9
+      ],
+      "district": "Верфи медников",
+      "district_terrain": "dock",
+      "ensemble": "gears",
+      "architecture": "foundry",
+      "skyline": "ships",
+      "monument": "Привод маяка",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "derrick",
+        "forge",
+        "stall",
+        "barge",
+        "forge",
+        "hall",
+        "cottage",
+        "pit",
+        "derrick",
+        "pit",
+        "banner",
+        "forge"
+      ],
+      "dungeon": "Медные выработки",
+      "arch": "kiln",
+      "landmark": "Перегонный куб",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Старый рудовоз",
+          "theme": "mine",
+          "resident": "tortoise"
+        },
+        {
+          "id": 1,
+          "name": "Сердце плавильни",
+          "theme": "ember",
+          "resident": "ember"
+        }
+      ],
+      "vault": {
+        "name": "Медный водоворот",
+        "theme": "mine",
+        "rule_id": 3,
+        "rule": "Одолей пятерых дозорных",
+        "resident": "drummer",
+        "relic": "Сердце горна"
+      }
+    },
+    {
+      "id": 23,
+      "name": "Остров стекла",
+      "type": "вымысел",
+      "land": "Стеклянные гряды",
+      "biome": 3,
+      "port": true,
+      "cell": [
+        -6,
+        -8
+      ],
+      "district": "Галерея призм",
+      "district_terrain": "crystal",
+      "ensemble": "mirrors",
+      "architecture": "prism",
+      "skyline": "crystals",
+      "monument": "Двойная призма",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "prism",
+        "pavilion",
+        "geode",
+        "stall",
+        "stars",
+        "prism",
+        "spire",
+        "pavilion",
+        "cottage",
+        "geode",
+        "barge",
+        "banner"
+      ],
+      "dungeon": "Стеклянный лабиринт",
+      "arch": "glass",
+      "landmark": "Тройное зеркало",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Песчаная форма",
+          "theme": "salt",
+          "resident": "jelly"
+        },
+        {
+          "id": 1,
+          "name": "Гранёные зеркала",
+          "theme": "crystal",
+          "resident": "prism"
+        }
+      ],
+      "vault": {
+        "name": "Призма рассвета",
+        "theme": "crystal",
+        "rule_id": 1,
+        "rule": "Собери две печати",
+        "resident": "jelly",
+        "relic": "Солнечная грань"
+      }
+    },
+    {
+      "id": 24,
+      "name": "Сад прилива",
+      "type": "вымысел",
+      "land": "Лагуны и отмели",
+      "biome": 4,
+      "port": true,
+      "cell": [
+        -7,
+        12
+      ],
+      "district": "Лотосовый берег",
+      "district_terrain": "wood",
+      "ensemble": "lotus",
+      "architecture": "pagoda",
+      "skyline": "orchards",
+      "monument": "Лунная лилия",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "pavilion",
+        "tree",
+        "lotus",
+        "stall",
+        "tree",
+        "temple",
+        "cottage",
+        "lotus",
+        "tree",
+        "croft",
+        "banner",
+        "barge"
+      ],
+      "dungeon": "Сад под водой",
+      "arch": "vines",
+      "landmark": "Коралловый сад",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Затопленная оранжерея",
+          "theme": "grove",
+          "resident": "blossom"
+        }
+      ],
+      "vault": {
+        "name": "Лилия прилива",
+        "theme": "grove",
+        "rule_id": 5,
+        "rule": "Одолей хранителя",
+        "resident": "ray",
+        "relic": "Жемчужный бутон"
+      }
+    },
+    {
+      "id": 25,
+      "name": "Белый дозор",
+      "type": "вымысел",
+      "land": "Ледяная кромка",
+      "biome": 11,
+      "port": true,
+      "cell": [
+        11,
+        -10
+      ],
+      "district": "Дозорная стена",
+      "district_terrain": "ice",
+      "ensemble": "lanterns",
+      "architecture": "stave",
+      "skyline": "snow",
+      "monument": "Цепь Белой пасти",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "belfry",
+        "cottage",
+        "stall",
+        "barge",
+        "bastion",
+        "hall",
+        "spire",
+        "belfry",
+        "cottage",
+        "stockade",
+        "banner",
+        "tent"
+      ],
+      "dungeon": "Ледяные катакомбы",
+      "arch": "glass",
+      "landmark": "Ледяная корона",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Синяя трещина",
+          "theme": "rime",
+          "resident": "owl"
+        },
+        {
+          "id": 1,
+          "name": "Морозный грот",
+          "theme": "frost",
+          "resident": "frost"
+        },
+        {
+          "id": 2,
+          "name": "Холодный бастион",
+          "theme": "keep",
+          "resident": "archer"
+        }
+      ],
+      "vault": {
+        "name": "Зубцы ледника",
+        "theme": "rime",
+        "rule_id": 2,
+        "rule": "Победи хранителя ключа",
+        "resident": "owl",
+        "relic": "Лёд первой зимы"
+      }
+    },
+    {
+      "id": 26,
+      "name": "Чёрный мыс",
+      "type": "вымысел",
+      "land": "Скалы остывшей лавы",
+      "biome": 10,
+      "port": true,
+      "cell": [
+        -6,
+        9
+      ],
+      "district": "Угольная гавань",
+      "district_terrain": "ash",
+      "ensemble": "coal",
+      "architecture": "foundry",
+      "skyline": "basalt",
+      "monument": "Огни фарватера",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "vent",
+        "bastion",
+        "ruin",
+        "stall",
+        "forge",
+        "vent",
+        "bastion",
+        "shrine",
+        "pit",
+        "stockade",
+        "barge",
+        "banner"
+      ],
+      "dungeon": "Маяк без огня",
+      "arch": "rigging",
+      "landmark": "Дозорный маяк",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Последняя вахта",
+          "theme": "wreck",
+          "resident": "tortoise"
+        },
+        {
+          "id": 1,
+          "name": "Логово прилива",
+          "theme": "lake",
+          "resident": "ray"
+        },
+        {
+          "id": 2,
+          "name": "Чёрный прибой",
+          "theme": "void",
+          "resident": "drake"
+        }
+      ],
+      "vault": {
+        "name": "Тень маяка",
+        "theme": "wreck",
+        "rule_id": 4,
+        "rule": "Найди две руны по порядку",
+        "resident": "drake",
+        "relic": "Последний фитиль"
+      }
+    },
+    {
+      "id": 27,
+      "name": "Серый Бастион",
+      "type": "тюрьма",
+      "land": "Серый кряж",
+      "biome": 2,
+      "port": false,
+      "cell": [
+        0,
+        -6
+      ],
+      "district": "Тюремная слобода",
+      "district_terrain": "fort",
+      "ensemble": "prison",
+      "architecture": "gaol",
+      "skyline": "ruins",
+      "monument": "Камень Душ",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "bastion",
+        "hall",
+        "forge",
+        "stall",
+        "bastion",
+        "bastion",
+        "stockade",
+        "spire",
+        "stockade",
+        "cottage",
+        "banner",
+        "forge"
+      ],
+      "dungeon": "Темница Серого Бастиона",
+      "arch": "stockade",
+      "landmark": "Подвесная клеть",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Караульный пост",
+          "theme": "keep",
+          "resident": "guard"
+        },
+        {
+          "id": 1,
+          "name": "Камеры узников",
+          "theme": "crypt",
+          "resident": "shade"
+        }
+      ],
+      "vault": {
+        "name": "Каре молчаливой стражи",
+        "theme": "keep",
+        "rule_id": 1,
+        "rule": "Собери две печати",
+        "resident": "stalker",
+        "relic": "Жезл коменданта"
+      }
+    },
+    {
+      "id": 28,
+      "name": "Замок Котов",
+      "type": "замок",
+      "land": "Солнечные склоны",
+      "biome": 7,
+      "port": false,
+      "cell": [
+        3,
+        1
+      ],
+      "district": "Кошачий двор",
+      "district_terrain": "city",
+      "ensemble": "cats",
+      "architecture": "garden",
+      "skyline": "orchards",
+      "monument": "Купол «Колосс»",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "hall",
+        "spire",
+        "croft",
+        "stall",
+        "bastion",
+        "spire",
+        "cottage",
+        "mill",
+        "pavilion",
+        "cottage",
+        "banner",
+        "tent"
+      ],
+      "dungeon": "Тайники Замка Котов",
+      "arch": "arcade",
+      "landmark": "Кошачий идол",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Тропа когтей",
+          "theme": "drow",
+          "resident": "lynx"
+        },
+        {
+          "id": 1,
+          "name": "Зал клана",
+          "theme": "vault",
+          "resident": "stalker"
+        }
+      ],
+      "vault": {
+        "name": "Следы семи когтей",
+        "theme": "drow",
+        "rule_id": 0,
+        "rule": "Найди ключ",
+        "resident": "lynx",
+        "relic": "Кошачий глаз"
+      }
+    },
+    {
+      "id": 29,
+      "name": "Каменный лес",
+      "type": "местность",
+      "land": "Каменные иглы",
+      "biome": 8,
+      "port": false,
+      "cell": [
+        -16,
+        -3
+      ],
+      "district": "Воротная роща",
+      "district_terrain": "mine",
+      "ensemble": "agate",
+      "architecture": "prism",
+      "skyline": "spines",
+      "monument": "Каменные ветви",
+      "front_slots": 12,
+      "exterior_plan_slots": 10,
+      "exterior_plan": [
+        "geode",
+        "shrine",
+        "ruin",
+        "tree",
+        "tree",
+        "geode",
+        "geode",
+        "tree",
+        "stockade",
+        "tree"
+      ],
+      "dungeon": "Окаменелые корни",
+      "arch": "vines",
+      "landmark": "Окаменелая спираль",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Разлом в скалах",
+          "theme": "grove",
+          "resident": "treant"
+        }
+      ],
+      "vault": {
+        "name": "Окаменелая крона",
+        "theme": "karst",
+        "rule_id": 3,
+        "rule": "Одолей пятерых дозорных",
+        "resident": "bison",
+        "relic": "Янтарное кольцо"
+      }
+    },
+    {
+      "id": 30,
+      "name": "Цитадель Асмодея",
+      "type": "крепость",
+      "land": "Лавовые гребни",
+      "biome": 10,
+      "port": false,
+      "cell": [
+        -15,
+        6
+      ],
+      "district": "Врата Инферно",
+      "district_terrain": "ash",
+      "ensemble": "inferno",
+      "architecture": "infernal",
+      "skyline": "basalt",
+      "monument": "Источник Асмодея",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "spire",
+        "bastion",
+        "forge",
+        "shrine",
+        "pit",
+        "spire",
+        "ruin",
+        "bastion",
+        "pit",
+        "forge",
+        "banner",
+        "stockade"
+      ],
+      "dungeon": "Бездна Асмодея",
+      "arch": "kiln",
+      "landmark": "Рога Инферно",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Жерло Инферно",
+          "theme": "ember",
+          "resident": "drake"
+        },
+        {
+          "id": 1,
+          "name": "Двор палачей",
+          "theme": "bone",
+          "resident": "drummer"
+        },
+        {
+          "id": 2,
+          "name": "Чертог Асмодея",
+          "theme": "void",
+          "resident": "shade"
+        }
+      ],
+      "vault": {
+        "name": "Пять печатей Инферно",
+        "theme": "ember",
+        "rule_id": 5,
+        "rule": "Одолей хранителя",
+        "resident": "ember",
+        "relic": "Печать Асмодея"
+      }
+    },
+    {
+      "id": 31,
+      "name": "Южный замок",
+      "type": "замок",
+      "land": "Южные увалы",
+      "biome": 0,
+      "port": false,
+      "cell": [
+        -2,
+        9
+      ],
+      "district": "Двор Ветеранов",
+      "district_terrain": "clay",
+      "ensemble": "banners",
+      "architecture": "terrace",
+      "skyline": "mesas",
+      "monument": "Седьмая башня",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "hall",
+        "mill",
+        "pavilion",
+        "stall",
+        "spire",
+        "bastion",
+        "cottage",
+        "tree",
+        "croft",
+        "cottage",
+        "banner",
+        "croft"
+      ],
+      "dungeon": "Редут ветеранов",
+      "arch": "stockade",
+      "landmark": "Баллиста ветеранов",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Лестница стражи",
+          "theme": "keep",
+          "resident": "bison"
+        },
+        {
+          "id": 1,
+          "name": "Последняя баррикада",
+          "theme": "mine",
+          "resident": "archer"
+        }
+      ],
+      "vault": {
+        "name": "Щит южных ворот",
+        "theme": "keep",
+        "rule_id": 2,
+        "rule": "Победи хранителя ключа",
+        "resident": "guard",
+        "relic": "Орден ветерана"
+      }
+    },
+    {
+      "id": 32,
+      "name": "Крепость Йаванны",
+      "type": "крепость",
+      "land": "Кроны и корни",
+      "biome": 5,
+      "port": false,
+      "cell": [
+        -5,
+        6
+      ],
+      "district": "Чертог Йаванны",
+      "district_terrain": "wood",
+      "ensemble": "bower",
+      "architecture": "grove",
+      "skyline": "tallwood",
+      "monument": "Дары Йаванне",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "temple",
+        "tree",
+        "shrine",
+        "pavilion",
+        "tree",
+        "spire",
+        "hall",
+        "tree",
+        "croft",
+        "tree",
+        "banner",
+        "stall"
+      ],
+      "dungeon": "Сады Йаванны",
+      "arch": "vines",
+      "landmark": "Чаша Йаванны",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Лесные залы",
+          "theme": "grove",
+          "resident": "treant"
+        },
+        {
+          "id": 1,
+          "name": "Источник жизни",
+          "theme": "lake",
+          "resident": "blossom"
+        }
+      ],
+      "vault": {
+        "name": "Лист Йаванны",
+        "theme": "grove",
+        "rule_id": 1,
+        "rule": "Собери две печати",
+        "resident": "stag",
+        "relic": "Капля жизни"
+      }
+    },
+    {
+      "id": 33,
+      "name": "Нефритовый Столб",
+      "type": "крепость",
+      "land": "Нефритовые скалы",
+      "biome": 4,
+      "port": false,
+      "cell": [
+        9,
+        2
+      ],
+      "district": "Нефритовый двор",
+      "district_terrain": "jade",
+      "ensemble": "jade",
+      "architecture": "pagoda",
+      "skyline": "orchards",
+      "monument": "Нефритовый Столб",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "stars",
+        "geode",
+        "stall",
+        "pavilion",
+        "temple",
+        "spire",
+        "stars",
+        "shrine",
+        "tree",
+        "geode",
+        "banner",
+        "cottage"
+      ],
+      "dungeon": "Подножие Столба",
+      "arch": "glass",
+      "landmark": "Нефритовая пагода",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Зелёные копи",
+          "theme": "gold",
+          "resident": "mantis"
+        },
+        {
+          "id": 1,
+          "name": "Нефритовый зал",
+          "theme": "crystal",
+          "resident": "prism"
+        }
+      ],
+      "vault": {
+        "name": "Зелёный отвес",
+        "theme": "crystal",
+        "rule_id": 4,
+        "rule": "Найди две руны по порядку",
+        "resident": "toad",
+        "relic": "Диск из нефрита"
+      }
+    },
+    {
+      "id": 34,
+      "name": "Цитадель Стоединого",
+      "type": "крепость",
+      "land": "Разломы Хаоса",
+      "biome": 6,
+      "port": false,
+      "cell": [
+        13,
+        -4
+      ],
+      "district": "Граница Хаоса",
+      "district_terrain": "fort",
+      "ensemble": "riftwall",
+      "architecture": "gaol",
+      "skyline": "spires",
+      "monument": "Печать Цитадели",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "bastion",
+        "spire",
+        "pavilion",
+        "forge",
+        "hall",
+        "bastion",
+        "spire",
+        "shrine",
+        "ruin",
+        "stockade",
+        "banner",
+        "cottage"
+      ],
+      "dungeon": "Щит Стоединого",
+      "arch": "oculus",
+      "landmark": "Щит обета",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Расколотый неф",
+          "theme": "shrine",
+          "resident": "guard"
+        },
+        {
+          "id": 1,
+          "name": "Край Хаоса",
+          "theme": "void",
+          "resident": "shade"
+        },
+        {
+          "id": 2,
+          "name": "Зал обета",
+          "theme": "vault",
+          "resident": "shaman"
+        }
+      ],
+      "vault": {
+        "name": "Предел Стоединого",
+        "theme": "shrine",
+        "rule_id": 5,
+        "rule": "Одолей хранителя",
+        "resident": "shade",
+        "relic": "Осколок щита"
+      }
+    },
+    {
+      "id": 35,
+      "name": "Город Тысячи Статуй",
+      "type": "город",
+      "land": "Плато изваяний",
+      "biome": 3,
+      "port": false,
+      "cell": [
+        7,
+        8
+      ],
+      "district": "Аллея изваяний",
+      "district_terrain": "temple",
+      "ensemble": "marble",
+      "architecture": "forum",
+      "skyline": "arches",
+      "monument": "Зеркало троллей",
+      "front_slots": 12,
+      "exterior_plan_slots": 12,
+      "exterior_plan": [
+        "shrine",
+        "temple",
+        "pavilion",
+        "stall",
+        "stars",
+        "temple",
+        "shrine",
+        "stars",
+        "shrine",
+        "hall",
+        "banner",
+        "shrine"
+      ],
+      "dungeon": "Усыпальница статуй",
+      "arch": "arcade",
+      "landmark": "Длань колосса",
+      "floors": [
+        {
+          "id": 0,
+          "name": "Застывший караул",
+          "theme": "crypt",
+          "resident": "ember"
+        },
+        {
+          "id": 1,
+          "name": "Спящий пантеон",
+          "theme": "vault",
+          "resident": "prism"
+        }
+      ],
+      "vault": {
+        "name": "Шествие безликих",
+        "theme": "vault",
+        "rule_id": 2,
+        "rule": "Победи хранителя ключа",
+        "resident": "lantern",
+        "relic": "Лик из мрамора"
+      }
+    }
+  ],
+  "front_keys": [
+    "castle",
+    "temple",
+    "dungeon",
+    "inn",
+    "forge",
+    "market",
+    "stable",
+    "cellar",
+    "house",
+    "portal",
+    "board",
+    "saga"
+  ],
+  "room_keys": [
+    "inn",
+    "market",
+    "forge",
+    "castle",
+    "temple",
+    "house",
+    "cellar"
+  ],
+  "belfry_maps": [
+    "Заброшенная солеварня",
+    "Залитые дома",
+    "Затворы",
+    "Подземная река",
+    "Подводники",
+    "Тюрьма",
+    "Святилище",
+    "Логово Соляного Колокола"
+  ],
+  "memory_walks": [
+    "Хумас",
+    "Вольный город Реконструкторов",
+    "Восточный замок Ветеранов",
+    "Крепость Ненависти",
+    "Шуйфонг-7",
+    "Форт Алый",
+    "Крепость Слепого Короля",
+    "Проклятый Замок",
+    "Рязань-мраморная",
+    "Вильный Град Станислав",
+    "Город Бесконечных Возможностей",
+    "Фиолетовая Цитадель",
+    "Алхимический Городок",
+    "Светлый город",
+    "Солнечный город",
+    "Вечный Город",
+    "Небесный Город",
+    "Квартал дроу",
+    "Подгорная столица"
+  ]
+}

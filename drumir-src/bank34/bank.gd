@@ -2,10 +2,12 @@ extends "res://abbey/trees.gd"
 
 # A fixed riparian strip. Worn shelves stop before the bridge and wheel.
 # Share the hill's mesh builder, wind texture and imported surface maps.
+const Trail = preload("res://bank34/trail.gd")
 const ROCK = preload("res://bank34/ledge.gdshader")
 const AUTUMN = preload("res://bank34/foliage.gdshader")
 const CANOPY = [Color("d99f32"),Color("cd5624"),Color("eeae39"),Color("868020")]
 const RUSH = [Color("666e34"),Color("82723a"),Color("496542"),Color("494c24")]
+var verge_points:=PackedVector2Array()
 var _crown:ShaderMaterial
 var _grade:=-1
 
@@ -22,7 +24,9 @@ func refit_sculpt24()->void:
 	if not visible:return
 	if not _crown:_make_bank()
 	# One cache, with another layer of fine stems and litter at Ultra.
-	get_node("Osmunda").visible=grade==3
+	for batch:Node in get_children():
+		if batch.name=="Osmunda" or String(batch.name).begins_with("Ultra"):
+			batch.visible=grade==3
 
 func _make_bank()->void:
 	rng.seed=341307
@@ -46,13 +50,13 @@ func _make_bank()->void:
 		# Small, flush fragments in wheel ruts. Larger stones border the path.
 		for i in 17:
 			var z:=_f(-15.,-6.55)
-			var x:=s*_f(2.13,5.92)-sin((z-6.)*.46)*1.14
+			var x:=s*_f(2.13,5.92)+Trail.center_x(z)
 			var r:=_f(.19,.53)
 			_stone(Vector3(x,-.08,z),r,_f(.27,.78)*r+.08,true)
 			_stone(Vector3(x,-.05,z)+_disk(r),r*.65,r*.31+.058,false)
 		for i in 32:
 			var z:=_f(-14.8,-6.55)
-			var x:=s*_f(.84,2.47)-sin((z-6.)*.46)*1.14
+			var x:=s*_f(.84,2.47)+Trail.center_x(z)
 			_stone(Vector3(x,-.016,z),_f(.047,.101),_f(.023,.043),false)
 	_finish("Rift")
 	material=ShaderMaterial.new()
@@ -94,18 +98,18 @@ func _make_bank()->void:
 	_finish("Alders")
 	for side:float in [-1.,1.]:
 		for i in 12:
-			var x:=side*(4.46+.59*i)
-			var p:=Vector3(x,.007,-_f(6.11,6.8))
+			var x:=side*(5.07+.535*i)
+			var p:=Vector3(x,.007,-_f(6.63,7.07))
 			_rosette(p,_f(.54,1.01))
 			if i%2==0:_tuft(p+_disk(.23),_f(.39,.65),false)
 		# Low plant colonies stay on the margins of the walking path.
 		for i in 17:
-			var z:=_f(-16.,-6.46)
-			var x:=side*_f(2.53,6.46)-sin((z-6.)*.46)*1.14
+			var z:=_f(-16.,-6.74)
+			var x:=side*_f(2.53,6.46)+Trail.center_x(z)
 			_rosette(Vector3(x,0.,z),_f(.44,.94))
 	# Low thickets in two tiers. Soft runners end below the hip.
 	for j in 9:
-		var x:float=[-5.,-4.42,-4.8,-4.1,-2.3,4.72,6.55,6.73,7.44][j]
+		var x:float=[-5.,-4.42,-4.8,-4.1,-4.84,4.72,6.55,6.73,7.44][j]
 		var z:float=[-7.1,-8.35,-10.1,-11.47,-13.59,-12.84,-9.43,-11.13,-12.6][j]
 		var p:=Vector3(x,.0,z)
 		for k in 5:
@@ -123,8 +127,8 @@ func _make_bank()->void:
 	_finish("Bracken")
 	for side:float in [-1.,1.]:
 		for i in 17:
-			var z:=_f(-16.,-6.66)
-			var x:=side*_f(1.67,2.96)-sin((z-6.)*.46)*1.14
+			var z:=_f(-16.,-7.33)
+			var x:=side*_f(2.18,3.17)+Trail.center_x(z)
 			var p:=Vector3(x,.012,z)
 			_litter(p,_f(.42,.75),rng.randi_range(7,15))
 			if i%3==0:_fern(p,_f(.70,1.04))
@@ -133,7 +137,7 @@ func _make_bank()->void:
 			_litter(p,.27,rng.randi_range(4,8))
 	# Paired pinnae break up the broad undergrowth at the edge of the path.
 	for site in [Vector3(-6.73,.0,-6.51),Vector3(-3.9,.0,-9.85),Vector3(-4.33,.0,-8.41),
-			Vector3(-3.4,.0,-11.1),Vector3(-1.84,.0,-13.82),Vector3(3.78,.0,-9.8),
+			Vector3(-3.4,.0,-11.1),Vector3(-3.68,.0,-13.82),Vector3(3.78,.0,-9.8),
 			Vector3(5.36,.0,-10.1),Vector3(6.99,.0,-7.74),Vector3(3.36,.0,-13.2)]:
 		_plume(site,_f(.73,.93))
 	# A soft, discontinuous verge. Keep stems off the worn centre of
@@ -141,9 +145,9 @@ func _make_bank()->void:
 	rng.seed=14507
 	for side:float in [-1.,1.]:
 		for i in 28:
-			var z:=-6.31-i*.264+_f(-.07,.07)
+			var z:=-6.81-i*.264+_f(-.07,.07)
 			var margin:=2.28+.28*sin(2.57*z+side*1.76)
-			var x:=side*(margin+_f(-.26,.69))-sin((z-6.)*.46)*1.14
+			var x:=side*(margin+_f(-.26,.69))+Trail.center_x(z)
 			var foot:=Vector3(x,.012,z)
 			_tuft(foot,_f(.16,.5),i%4==0)
 			if i%2==0:_litter(foot+Vector3(-side*.32,0,0),.43,9)
@@ -155,6 +159,8 @@ func _make_bank()->void:
 					var tint:=Color("9f481d").lerp(Color("e49d32"),_f(.1,.93))
 					_blade(stem-UP*j*.022,leaf,_f(.163,.36),tint,.37,_f(-.32,.45))
 	_finish("Osmunda",false)
+	_meadow(1,"South")
+	_meadow(-1,"North")
 	for batch:MeshInstance3D in get_children():
 		batch.visibility_range_end=39.
 		if batch.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
@@ -326,3 +332,143 @@ func _plume(p:Vector3,size:float)->void:
 			for b in [k-6,k-3]:
 				_face(b,b+1,b+2)
 				_face(b+1,b+2,b+6)
+
+# Low cover is separate from the older clumps along the cliff. The three
+# spatial scales are independent of the combat RNG, quality and draw order.
+# Short bent ribbons share one surface per bank with their leaves and moss.
+func _meadow(side:int,bank:String)->void:
+	var width:=8.94 if side>0 else 10.93
+	var reach:=19.92 if side>0 else 23.86
+	var cols:=ceili(width*2./.40)
+	var rows:=ceili((reach-6.52)/.40)
+	var accents:=PackedVector3Array()
+	rng.seed=341960+side
+	for j in rows:
+		for i in cols:
+			var x:=-width+(i+_f(.075,.925))*width*2./cols
+			var z:=side*(6.52+(j+_f(.05,.95))*(reach-6.52)/rows)
+			if j==0 and absf(x)<4.5:z+=side*.132
+			var p:=Vector2(x,z)
+			var d:=Trail.distance_m(p)
+			if d<1.05:continue
+			# The shoulders stay low, including where the two footpaths fork.
+			# Wider variations farther from the path break up the terraces.
+			var rim:=smoothstep(1.05,1.86,d)
+			var soil:=sin(.91*x+.57*z+sin(z*1.94))*.21+cos(z*1.8-x*1.09)*.14
+			var patch:=clampf(.52+soil+.13*sin(3.4*x+2.11*z)+_f(-.12,.12),0.,1.)
+			var gold:=smoothstep(.40,.97,patch)
+			var h:=lerpf(.097,_f(.17,.25)+.135*patch,rim)*_f(.76,1.17)
+			var foot:=Vector3(x,-.014,z)
+			# Fires on the outer terraces sit just outside the playable rim.
+			var safe:=x> -8.56 and z> -23.24 and absf(z)>6.98
+			var root:=Color("475022") if side>0 else Color("35411d")
+			var hue:=root.lerp(Color("99a544") if side>0 else Color("78883a"),.19+.56*patch)
+			hue=hue.lerp(Color("b88537") if side<0 else Color("ceaa4b"),gold*_f(.23,.87))
+			verge_points.append(p)
+			_sward(foot,h,hue)
+			if d>=1.65 and patch>.48 and rng.randf()<.115 and safe:
+				# Small knolls are matted leaves above the floor, not obstacles.
+				_cushion(foot,hue,_f(.23,.47))
+				if rng.randf()<.16:_fern(foot,_f(.34,.58))
+				else:
+					var phase:=_f(0.,TAU)
+					for leaf in 5:
+						_leaf(foot+UP*.055,_rad(phase+leaf*2.4),_f(.14,.29),hue,.25,_f(.3,1.6))
+			elif d>=1.28 and patch<.44 and rng.randf()<.17:
+				_litter(foot+UP*.019,.23,rng.randi_range(2,4))
+			if d>1.69 and patch>.40 and rng.randf()<.032 and safe:
+				_fireweed(foot,side,hue)
+			if d>1.24 and rng.randf()<.29 and safe:
+				accents.append(foot)
+	_finish("Meadow"+bank,false)
+	# Only the overstorey of oat heads and fine leaf pairs is optional.
+	# Do not thin the underlying verge when the detail tier changes.
+	rng.seed=34913+side
+	for p in accents:
+		var dry:=sin(.95*p.z-1.5*p.x)>.27
+		var tint:=Color("b5904e") if dry else Color("8d9b41")
+		var height:=_f(.26,.54) if Trail.distance_m(Vector2(p.x,p.z))>1.65 else _f(.12,.2)
+		var bend:=_disk(.118)
+		var tip:=p+UP*height+bend
+		_stem(p,tip,tint,.009)
+		for k in 2:
+			var blade:=_rad(k*PI+p.x+p.z*1.29)
+			_leaf(p.lerp(tip,.54+k*.17),blade,height*.35,tint,.33,_f(.21,1.04))
+		if dry:
+			var axis:=(tip-p).normalized()
+			for k in 3:
+				_petal(tip+axis*(k*.019),_rad(k*2.4+p.x),.044,Color("e7bd74"),.66)
+	_finish("Ultra"+bank,false)
+
+func _sward(p:Vector3,height:float,col:Color)->void:
+	var turn:=_f(0.,TAU)
+	var radius:=minf(height*.74,.135)
+	for i in 6:
+		# Outer blades form tapered arcs over a shadowed root. A few longer
+		# upright blades break the silhouette without alpha cards or overdraw.
+		var axis:=_rad(turn+i*2.39996+_f(-.33,.33))
+		var side:=axis.cross(UP)
+		var width:=side*_f(.017,.036)
+		var h:=height*_f(.54,1.09)
+		var base:=p+axis*_f(.017,radius)
+		var n:=(UP-axis*.68).normalized()
+		var tip:=col.lightened(_f(.041,.20))
+		var first:=point.size()
+		_v(base-width,n,col.darkened(.64))
+		_v(base+width,n,col.darkened(.53))
+		if i<4:
+			var mid:=base+(UP*.59+axis*.27)*h
+			var flex:=Vector2(0,.36*h)
+			_v(mid-width*.6,n,col.darkened(.14),flex)
+			_v(mid+width*.6,n,col,flex)
+			_v(base+(UP*_f(.46,.93)+axis*_f(.50,.84))*h,UP,tip,Vector2(0,h*.86))
+			_face(first,first+2,first+1)
+			_face(first+1,first+2,first+3)
+			_face(first+2,first+4,first+3)
+		else:
+			_v(base+(UP+axis*.22)*h,n,tip,Vector2(0,h*.89))
+			_face(first,first+2,first+1)
+
+func _cushion(p:Vector3,col:Color,r:float)->void:
+	var a:=point.size()
+	_v(p+UP*.076,UP,col.darkened(.12))
+	for k in 7:
+		var d:=_rad(k*TAU/7.)
+		_v(p+d*r*_f(.68,1.12)-UP*.026,(UP+d*.32).normalized(),col.darkened(.55))
+		_face(a,a+1+k,a+1+(k+1)%7)
+
+func _stem(base:Vector3,tip:Vector3,hue:Color,r:float)->void:
+	var k:=point.size()
+	var w:=Vector3(.84,0,-.54)*r
+	var flex:=Vector2(0,.34)
+	_v(base-w,UP,hue.darkened(.55))
+	_v(base+w,UP,hue.darkened(.55))
+	_v(tip-w*.56,UP,hue,flex)
+	_v(tip+w*.56,UP,hue,flex)
+	_face(k,k+2,k+1)
+	_face(k+1,k+2,k+3)
+
+func _petal(p:Vector3,d:Vector3,s:float,col:Color,rise:float)->void:
+	var k:=point.size()
+	var w:=d.cross(UP)*s*.37
+	var c:=p+(d*.65+UP*rise)*s
+	var flex:=Vector2(0,.34)
+	_v(p,UP,col.darkened(.46),flex)
+	_v(c-w,UP,col,flex)
+	_v(c+w,UP,col.lightened(.072),flex)
+	_v(c+d*(s*.36),UP,col.lightened(.18),flex)
+	_face(k,k+1,k+2)
+	_face(k+2,k+1,k+3)
+
+func _fireweed(p:Vector3,side:int,col:Color)->void:
+	var bloom:=_pick([Color("bb5170"),Color("be7099"),Color("dcc7a1")]) if side>0 else Color("e2a73b")
+	for i in 2:
+		var foot:=p+_disk(.132)
+		var tip:=foot+UP*_f(.39,.61)+_disk(.092)
+		_stem(foot,tip,col,.014)
+		for j in 4:
+			_leaf(foot.lerp(tip,.29+j*.119),_rad(j*2.4+p.x),_f(.092,.148),col,.26,.78)
+		for j in 7:
+			var axis:=_rad(j*2.39996+p.z)
+			var seat:=foot.lerp(tip,.81+j*.031)
+			_petal(seat,axis,.064-.005*j,bloom,.57)
