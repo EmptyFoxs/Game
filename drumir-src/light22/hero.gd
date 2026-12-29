@@ -47,6 +47,7 @@ func apply(g, enabled:bool) -> void:
 		detail.material_overlay = source.material_overlay
 		parent.add_child(detail)
 		actor._parts.append(detail)
+		if actor.cape28 and actor._job in [1,2]:detail.hide()
 	_finish(source, actor._garb)
 
 # Keep dye, rune emission and equipment colours under the wardrobe's control.

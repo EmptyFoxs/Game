@@ -1,103 +1,38 @@
-extends "res://tailor28/grip.gd"
+extends "res://forge34/yoke.gd"
 
 # The guard's field harness replaces the ceremonial cut at high detail.
 func knight(source:Skin,kind:String,race:int,ultra:bool)->ArrayMesh:
 	if kind=="hero":return preload("res://forge34/guard.gd").new().knight(source,kind,race,ultra)
-	return super.knight(source,kind,race,ultra)
-
-func _cape(kind:String):
+	skin=source
+	cut28=kind
+	seed24=race
+	fine=ultra
+	mage34=kind=="mage"
+	silver34=SILVER_EDGE if mage34 else BRONZE_EDGE
+	_use("head")
+	_helm(kind)
 	_use("chest")
+	_coat()
 	for s:float in S:
-		_stole(s,kind=="mage")
-
-# The throat, shoulder and elbow move on different joints. Keep the
-# standing collar entirely behind the jaw, even at maximum head turn.
-func _stole(s:float,mage:bool):
-	if mage:
-		_moon(s)
-	else:
-		_sash(s)
-	_use("lowerarm.l" if s>0 else "lowerarm.r")
-	_sleeve(s,mage)
-	_use("chest")
-
-func _moon(s:float):
-	# A high folded cowl around a dark velvet lining. The arc below the
-	# silver edge is scalloped in profile, with a pin at the end of each fold.
-	var n:=24 if fine else 16
-	var edge:=PackedVector3Array()
-	for row in 6:
-		var v:=row/5.
-		for i in n+1:
-			var u:=float(i)/n
-			var a:=2.44*u
-			var high:=pow(sin(PI*u),1.38)
-			var fluting:=cos(PI*8.*u)*v
-			var width:=218.+v*(102.+57.*high+11.*fluting)
-			var depth:=191.+57.*v
-			var p:=Vector3(s*width*sin(a),84.+46.*u+v*(202.+163.*high-165.*u*u+17.*fluting),-depth*cos(a))
-			var outward:=Vector3(s*sin(a),-.36,-cos(a)).normalized()
-			_v(p,outward,Color.WHITE.darkened(.49-.16*v-.07*fluting),DYE,Vector2(u,v))
-			if row==5:edge.append(p)
-		if row:stitch(n+1,s<0.)
-	for i in 4:
-		var p:=edge[i*n/4]
-		var q:=edge[(i*2+1)*n/8]
-		var r:=edge[(i+1)*n/4]
-		tube(p,q*2.-(p+r)*.5,r,9.,8.,Color("cedbe8"),METAL24,6)
-		if i:
-			var lip:=p+Vector3(12*s,10,0)
-			tube(lip,lip-Vector3(19*s,93,-21),Vector3(194*s,96,-147+74*i),10.,2.,Color("81859d"),METAL24,6)
-			oval(lip,Vector3(13,24,14),Color("79d8ec"),EYE,8)
-	var pin:=Vector3(234*s,105,216)
-	oval(pin,Vector3(40,50,21),Color("adbfd9"),METAL24,10)
-	oval(pin+Z*18.,Vector3(23,33,15),Color("19547b"),EYE,10)
-	oval(pin+Z*29.,Vector3(11,22,9),Color("95ebee"),EYE,8)
-	tube(pin,Vector3(s*210,-26,259),Vector3(s*46,12,249),6.,4.,Color("e7dcb0"),METAL24,10)
-	tube(pin,Vector3(s*118,-78,268),Vector3(s*45,-6,255),4.,3.,Color("9dc6ea"),METAL24,10)
-
-func _sash(s:float):
-	# A duellist turns the sword arm freely. The short, slashed half-cape
-	# sits on the dagger side, held down by a double leather strap.
-	if s<0.:
-		for i in 2:
-			var p:=Vector3(202+46*i,146,199-8*i)
-			var q:=Vector3(32+36*i,-58,329)
-			var r:=Vector3(-164+38*i,-276,176)
-			tube(p,q,r,25.,19.,Color("7b3e21"),SUEDE,12,.46)
-			tube(p+Z*12.,q+Z*12.,r+Z*13.,3.,2.,BRASS,METAL24,12)
-		return
-	var n:=22 if fine else 16
-	var front:=PackedVector3Array()
-	var back:=PackedVector3Array()
-	for row in 8:
-		var v:=row/7.
-		for i in n+1:
-			var u:=float(i)/n
-			var a:=lerpf(-1.71,1.35,u)
-			var roll:=sin(u*TAU*6.+.71*v)
-			var arc:=sin(v*PI)
-			var sweep:=v*v
-			var depth:=212.+29.*arc-34.*v
-			var p:=Vector3(152.+337.*v+22.*roll*sweep,84.+(230.+33.*arc+roll*14.)*cos(a)-sweep*(197.+54.*cos(a*4.)),depth*sin(a)-45.*sweep)
-			var nor:=Vector3(.27+v*.53,cos(a),sin(a)).normalized()
-			var edge:=row==7 or i<2
-			_v(p,nor,TRIM24 if edge else Color.WHITE.darkened(.22-.15*roll),METAL24 if edge else DYE,Vector2(u,v))
-			if i==n:front.append(p)
-			if row==7:back.append(p)
-		if row:stitch(n+1)
-	for i in range(1,n,3):
-		var p:=back[i]
-		tube(p,p+Vector3(19,-28,-19),p+Vector3(12,-53,-29),11.,3.,TRIM24,METAL24,5)
-	for i in 7:
-		strap(front[i],front[i+1],9.,BRASS,METAL24)
-	var seal:=Vector3(228,116,214)
-	oval(seal,Vector3(52,52,14),BRASS,METAL24,12)
-	oval(seal+Z*11,Vector3(39,39,13),Color("431824"),SUEDE,10)
-	for k in 6:
-		var a:=k*TAU/6
-		var d:=Vector3(cos(a),sin(a),0.)
-		strap(seal+Z*24,seal+Z*24+d*30.,5.,TRIM24,METAL24)
+		_use("chest")
+		if mage34:_shawl(s)
+		else:_belted(s)
+		_panel(s)
+		_use("upperarm.l" if s>0 else "upperarm.r")
+		_gathers(s)
+		_use("lowerarm.l" if s>0 else "lowerarm.r")
+		_sleeve(s,mage34)
+		lathe(Vector3.ZERO,[Vector4(204,86,86,0),Vector4(221,89,89,0),Vector4(227,83,83,0),
+			Vector4(262,72,72,0),Vector4(276,68,68,0),Vector4(280,67,67,0),Vector4(296,54,54,0)],IRON,METAL24,15)
+		lathe(Vector3.ZERO,[Vector4(268,72,72,0),Vector4(277,74,74,0),Vector4(282,63,63,0)],silver34,METAL24,15)
+		_hand(s)
+	_use("hips")
+	var pouch:=Vector3(-174,68,169)
+	oval(pouch,Vector3(70,106,49),BELT,SUEDE,12)
+	oval(pouch+Y*42+Z*17,Vector3(72,59,42),BELT.lightened(.12),SUEDE,11)
+	strap(pouch+Y*61+Z*57,pouch-Y*32+Z*57,12.,BELT.darkened(.4),SUEDE)
+	oval(pouch+Z*65,Vector3(14,14,8),BRASS,METAL24,8)
+	return final_mesh()
 
 func _sleeve(s:float,mage:bool):
 	var n:=24 if fine else 16

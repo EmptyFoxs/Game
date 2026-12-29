@@ -64,6 +64,11 @@ static func _unlined(mesh:ArrayMesh,skin:Skin,field_guard:bool,bare:=false)->Arr
 	var chest:=-1
 	var blade:=-1
 	var shield:=-1
+	if not field_guard:
+		# The new coats replace the entire fixed chest. Keep the imported
+		# garment on the legs, face, upper arms and equipment sockets.
+		for i in hidden.size():
+			if skin.get_bind_name(i)==&"chest":hidden[i]=1
 	if field_guard:
 		for i in hidden.size():
 			match skin.get_bind_name(i):
@@ -77,7 +82,7 @@ static func _unlined(mesh:ArrayMesh,skin:Skin,field_guard:bool,bare:=false)->Arr
 		var a:=mesh.surface_get_arrays(i)
 		if surf in ["Leather","Plate"]:
 			preload("res://tailor28/grip.gd").unglove(a,skin,surf)
-		if bare or surf in ["Shadow","Inlay","Cloth"] or (field_guard and surf in ["Plate","Edge","Leather","Rune","Mail"]):
+		if bare or not field_guard or surf in ["Shadow","Inlay","Cloth","Plate","Edge","Leather","Rune","Mail"]:
 			var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
 			var b:PackedInt32Array=a[Mesh.ARRAY_BONES]
 			var w:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
@@ -121,6 +126,7 @@ func take_off(a):
 	if is_instance_valid(cloth):
 		a._parts.erase(cloth)
 		unpin(a._parts[0])
+		if not guard34:_old_court(a._parts[0],true)
 	if is_instance_valid(rig):rig.free()
 	rig=null
 	cloth=null
@@ -200,11 +206,16 @@ static func _pattern(job:int,ultra:bool)->ArrayMesh:
 	patterns[key]=mesh
 	return mesh
 
+func _old_court(item:MeshInstance3D,show_old:bool):
+	var old:=item.get_parent().get_node_or_null("CourtMantle") as MeshInstance3D
+	if old:old.visible=show_old
+
 func fit(a,level:int):
 	var bare:bool=a._job==0 and bool(a.get_meta(&"bare34",false))
 	if level==tier and bare==bare34:return
 	var item:MeshInstance3D=a._parts[0]
 	guard34=a._job==0
+	if not guard34:_old_court(item,false)
 	if bare!=bare34:
 		# Always filter the pristine imported body, never a previous cut.
 		unpin(item)

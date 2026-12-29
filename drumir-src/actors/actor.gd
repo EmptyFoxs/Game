@@ -138,6 +138,7 @@ func refit_sculpt24():
 	if not is_inside_tree():return
 	var quality:int=get_tree().get_meta(&"sculpt24",1)
 	sculpt24.actor(self,quality)
+	if _job in [1,2]:refit_armour23()
 	# The new cuirass includes shoulder and helmet fittings. Keep the
 	# legacy relief on both fallback tiers, never draw both sets together.
 	if _loadout=="hero" and is_instance_valid(_detail):
@@ -165,7 +166,7 @@ func _enter_tree():
 func refit_armour23():
 	if _race<0 or not is_instance_valid(_detail):return
 	if is_inside_tree() and get_tree().get_meta(&"rounded23",true) and _loadout in ["hero","mage","duelist","knight","archer"]:
-		_detail.mesh=Rounded.shape(_parts[0],_loadout,_race)
+		_detail.mesh=Rounded.shape(_parts[0],_loadout,_race,_job in [1,2] and is_instance_valid(sculpt24.detail))
 	else:
 		_detail.mesh=Regalia.design(_parts[0],_loadout,_race)
 	if _seated:Grip28.mount(self,true)
@@ -1392,3 +1393,10 @@ func _reach_handle(tag:String,side:float,target:Vector3,tangent:Vector3,saddle:f
 	_set_orientation(wrist,frame)
 	_rig.set_bone_pose_rotation(hand,Quaternion.IDENTITY)
 	_rig.set_bone_pose_rotation(socket,_rig.get_bone_rest(socket).basis.get_rotation_quaternion())
+
+func _exit_tree():
+	# A defeated or unloaded actor can leave while the hit flash is active.
+	# Clear only this rig's transient overlay. Its skin may be used again.
+	for part in _parts:
+		if is_instance_valid(part) and part.material_overlay!=null and part.material_overlay==_glint:
+			part.material_overlay=null

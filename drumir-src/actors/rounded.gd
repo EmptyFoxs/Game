@@ -3,14 +3,25 @@ extends "res://light22/hero_mesh.gd"
 # Medium and Ultra share this variant of the original Regalia mesh.
 # All measurements are in joint-space mm. The original skin, per-actor
 # palette, rune charge and existing draw are preserved.
-static func shape(source:MeshInstance3D,kind:String,race:int)->ArrayMesh:
-	var key:="rounded/"+kind+str(race)
+var field34:=false
+
+static func shape(source:MeshInstance3D,kind:String,race:int,fitted:=false)->ArrayMesh:
+	var key:=("field/" if fitted else "rounded/")+kind+str(race)
 	if not cache.has(key):
 		var atelier:=preload("res://actors/rounded.gd").new()
 		atelier.skin=source.skin
+		atelier.field34=fitted
 		atelier._make(kind,race)
 		cache[key]=atelier._bake()
 	return cache[key]
+
+# Only the central jewel is still pinned to the breast. The old attached
+# fringe and fan were made for the rigid pauldrons of the court uniform.
+func _gorget(kind:String):
+	if field34:
+		_bezel(Vector3(0,12,237),48.,63.,28.)
+	else:
+		super._gorget(kind)
 
 # Three overlapping steel lames sit on the same curved form as the
 # Ultra underlayer. Keeping a gap in the metal leaves the weave visible.

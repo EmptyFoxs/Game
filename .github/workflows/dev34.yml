@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV20 · Ходы под куполом и дальние поля
+name: Эхо Друмира · 0.34 DEV21 · Доспехи и путь в долину
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -291,6 +291,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {test: yoke34, count: 12}
           - {test: night34, count: 18}
           - {test: drop34, count: 18}
           - {test: scree34, count: 20}
@@ -438,7 +439,7 @@ jobs:
           mkdir -p "$TALES34_SHOTS"
           git rev-parse HEAD > "$TALES34_SHOTS/revision.txt"
           cd "$TALES34_SHOTS"
-          xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 844x390 --disable-vsync --fixed-fps 60 --path "$GITHUB_WORKSPACE/drumir-src" --script "$GITHUB_WORKSPACE/.github/tests/drumir/$ROUTE.gd" 2>&1 | tee route.log
+          xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution "${{ matrix.test == 'yoke34' && '1152x648' || '844x390' }}" --disable-vsync --fixed-fps 60 --path "$GITHUB_WORKSPACE/drumir-src" --script "$GITHUB_WORKSPACE/.github/tests/drumir/$ROUTE.gd" 2>&1 | tee route.log
           if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' route.log; then exit 1; fi
           test "$(find . -name '*.webp' -type f -size +9k | wc -l)" = "$COUNT"
       - uses: actions/upload-artifact@v7
