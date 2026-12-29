@@ -330,6 +330,7 @@ func _surface(parent:Node3D) -> void:
 	surface.set_shader_parameter("contact",ImageTexture.create_from_image(_mask))
 	surface.set_shader_parameter("town",_hub)
 	surface.set_shader_parameter("links34",road_bits)
+	surface.set_shader_parameter("province34",_area)
 	surface.set_shader_parameter("edges34",road_edges)
 	surface.set_shader_parameter("craft24",quality)
 	surface.set_shader_parameter("geological",_relief_tile!=null)

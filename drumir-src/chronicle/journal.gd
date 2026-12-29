@@ -21,6 +21,9 @@ func _clock() -> String:
 	return "%d:%02d:%02d" % [s / 3600, s / 60 % 60, s % 60]
 
 func draw(h):
+	if t.copper.close_up(t):
+		t.copper.side34(t,h)
+		return
 	if t.weigh.close_up(t):
 		t.weigh.side34(t,h)
 		return
@@ -98,6 +101,9 @@ func _route(h, rect: Rect2):
 	if t.weigh.active(t):
 		active=3 if t.weigh.stage==t.weigh.REPORT else 2
 		details[2]=t.weigh.title(t)
+	if t.copper.active(t):
+		active=3 if t.copper.stage==t.copper.END else 2
+		details[2]=t.copper.title(t)
 	for i in 4:
 		var dot:=Vector2(x,c.y-155+i*76)
 		var color:Color=h.HIGHLIGHT if active==i else TEAL if i<active else DIM
@@ -123,6 +129,8 @@ func introduction(path)->Array:
 	if path.index==2 and path.living.trail_id(path)>=0:
 		var route:Array=path.living.TRAILS[path.living.trail_id(path)]
 		return [route[2],route[4],"Всё, что случилось на весовой, ведёт к мастеру клейм."]
+	if path.index==3 and path.copper.after:
+		return [Story.JOURNEYS[2].answers[path.choice(2)][2],"Родные караулят ворота. Страж ждёт за углом." if path.choice(2)==0 else "Ключ открывает проход. У спуска ждёт страж.", "Для открытого суда понадобятся два показания."]
 	if path.index==13 and path.imprint.lamp.custody!=0:
 		return [path.imprint.result(path,12),path.imprint.post(path),"За серебряной дверью ждёт свидетель сделки."]
 	if path.index==16 and path.imprint.entry>0:
@@ -142,6 +150,9 @@ func _journal(h, c: Vector2, width: float):
 	h.words("%s    ·    %02d    ·    %s" % [Story.REGIONS[t.index/4].to_upper(),t.index-t.first()+1,NPC[q.npc].to_upper()], at+Vector2(0,-275), 17, h.GOLD)
 	fit(h,q.name,at+Vector2(0,-220),48,w,h.IVORY,h.TITLE)
 	h.linework(at+Vector2(0,-172), 173)
+	if t.copper.active(t):
+		t.copper.draw(t,h,at,w)
+		return
 	if t.weigh.active(t):
 		t.weigh.draw(t,h,at,w)
 		return
@@ -162,6 +173,7 @@ func _journal(h, c: Vector2, width: float):
 	var approach:String=t.road.goal()
 	if t.rescue.offered(t):approach="По следам у рельса или через старый проход"
 	if t.weigh.offered(t):approach="На весовой снаружи или через старый проход"
+	if t.copper.offered(t):approach="По следу клейма или через старый проход"
 	fit(h,approach,at+Vector2(0,54),22,w,h.HIGHLIGHT,h.BODY)
 	var label:String=("Печать памяти" if t.has_seal() else "Развязка") if t.step>=t.parts() else "Этап %d из %d" % [t.step+1,t.parts()]
 	h.words(label, Vector2(x-99, y+104), 18, DIM)
@@ -178,6 +190,8 @@ func _journal(h, c: Vector2, width: float):
 		h.button("trail_rescue34","Осмотреть следы снаружи",Vector2(x,y+181),w,true,67)
 	elif t.weigh.offered(t):
 		h.button("trail_weigh34","Осмотреть подводу снаружи",Vector2(x,y+181),w,true,67)
+	elif t.copper.offered(t):
+		h.button("trail_copper34","Найти мастера в городе",Vector2(x,y+181),w,true,67)
 	else:_gift(h, Rect2(x-w*.5, y+142, w, 78))
 	h.button("company23","Спутники",Vector2(x-w*.5+68,y+267),136,false,60)
 	h.button("trail_begin", t.road.label(), Vector2(x, y+267), minf(357,w-290), true, 66)

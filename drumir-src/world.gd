@@ -774,7 +774,7 @@ func panel(name:String):
 	if page=="trail_case" and name not in ["trail_case","trail_film23"]:trail.voices.close()
 	if page=="trail_film23" and name!="trail_film23":trail.cinema.clear(trail)
 	if page!=name:trail.speech.stop()
-	var lens34:bool=(name=="trail_map" or page=="trail_map") and wild.active and (trail.rescue.stage>0 or trail.weigh.stage>0)
+	var lens34:bool=(name=="trail_map" or page=="trail_map") and wild.active and (trail.rescue.stage>0 or trail.weigh.stage>0 or trail.copper.stage>0)
 	var device_view:bool=page=="trail_device" or name=="trail_device"
 	if name!="":wild.harvest.cancel()
 	motion.stop()

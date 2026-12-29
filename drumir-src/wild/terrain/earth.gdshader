@@ -13,6 +13,7 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D contact : repeat_disable, filter_linear;
 uniform bool town;
 uniform int links34=0;
+uniform int province34=-1;
 uniform highp vec4 edges34;
 float bend34(float u, float edge) {
     float v=smoothstep(town ? 13. : 2.,24.,abs(u));
@@ -98,6 +99,46 @@ void fragment(){
         road=lane*mix(1.,road_cover,yard);
         bed=mix(bed,dust,road);
         n*=1.-road*.41;
+        // Keep the last two metres shared. Adjacent cells can belong to
+        // different districts, even when this lane links both towns.
+        float blend34=1.-smoothstep(20.,23.9,max(abs(local.x),abs(local.y)));
+        float shoulder34=blend34*(1.-yard)*(1.-smoothstep(2.9,5.,d+fray));
+        float print34=shoulder34*road;
+        if (province34==2) {
+            float chips=smoothstep(.66,.79,grit+.23*mid);
+            bed=mix(bed,slate*vec3(1.17,1.15,1.12),.54*shoulder34*chips);
+            bed*=1.-.19*print34;
+        } else if (province34==3) {
+            vec2 wall=p*vec2(1.41,2.97);
+            wall.x+=.5*mod(floor(wall.y),2.);
+            vec2 brick=abs(fract(wall+.045*wear)-.5);
+            float joints=smoothstep(.412,.49,max(brick.x,brick.y));
+            float broken=smoothstep(.29,.67,grit*.37+.72*mid+.19*wear);
+            bed=mix(bed,mix(soil*vec3(1.47,.91,.72),tile,.38)*(1.-joints*.48),
+                print34*broken*.92);
+        } else if (province34==5) {
+            float moss34=smoothstep(.38,.59,mid+.23*wear+.12*grit);
+            bed=mix(bed,grass*vec3(.76,1.04,.53),moss34*shoulder34*(.89-.79*road));
+            bed*=1.-.16*shoulder34;
+        } else if (province34==6) {
+            float clay34=smoothstep(.47,.69,mid+.16*grit);
+            bed=mix(bed,soil*vec3(1.02,.72,.62),shoulder34*(.2+.6*clay34));
+            n*=1.-print34*.41*clay34;
+        } else if (province34==8) {
+            float trail34=(1.-smoothstep(.47,.96,d+.29*fray));
+            bed=mix(bed,leaves*vec3(.78,.93,.79),.77*shoulder34*(1.-trail34));
+        } else if (province34==9) {
+            // Split and darken the damp ends of each timber. Keep holes
+            // between the slats visible without using alpha or more tiles.
+            float grain34=abs(local.y)>abs(local.x)?p.y:p.x;
+            float slat34=grain34*3.13+.034*grit;
+            float cut34=smoothstep(.401,.493,abs(fract(slat34)-.5));
+            float salt34=smoothstep(.52,.74,mid+.21*grit+.28*wear);
+            vec3 plank34=soil*vec3(1.05,1.09,1.07)*(.94+.17*sin(floor(slat34)*8.4));
+            plank34*=1.-.57*cut34-.18*smoothstep(.69,.99,d);
+            bed=mix(bed,plank34,shoulder34*(1.-smoothstep(.9,1.13,d+.09*wear)));
+            bed=mix(bed,vec3(.71,.73,.61),salt34*verge*blend34*.59);
+        }
     } else if (town) {
         float axis = min(abs(local.x),abs(local.y));
         float fray = wear*2.7 + .25*(grit-.5);

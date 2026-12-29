@@ -19,7 +19,7 @@ func _initialize():
 		for base in Pasture.FORMS[Geo.BIOMES[area]]:
 			var label:=Sprig.motif(area,base)
 			if label!=base:kinds[label]=true
-		if area not in [0,1,4,7,10,15]:
+		if area not in [0,1,2,3,4,5,6,7,8,9,10,15]:
 			check(kinds.is_empty(),"spill "+str(area))
 			continue
 		check(kinds.size()==1,"one variant "+str(area))
@@ -39,6 +39,6 @@ func _initialize():
 				for normal:Vector3 in data[Mesh.ARRAY_NORMAL]:
 					check(normal.is_finite() and absf(normal.length()-1.)<.01,kind+" normal")
 			print("SPRIG ",area," ",kind," ",prev)
-	check(seen.size()==6,"W1 coverage")
+	check(seen.size()==12,"W1 and W2 coverage")
 	print("BOTANY34 ",count," checks, failures ",failed)
 	quit(int(failed>0))

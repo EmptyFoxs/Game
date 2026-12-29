@@ -11,6 +11,7 @@ const Patterns = preload("res://districts/patterns.gd")
 const Chronicle = preload("res://districts/chronicle.gd")
 const Standard = preload("res://districts/colors.gd")
 const Rooms = preload("res://districts/rooms.gd")
+const Halls34 = preload("res://districts/halls34.gd")
 const Signs34 = preload("res://districts/signs34.gd")
 const Dyes34 = preload("res://districts/dyes34.gd")
 const Paving = preload("res://districts/paving.gd")
@@ -265,6 +266,9 @@ func city(root:Node3D,region:int)->Dictionary:
 	return _map
 
 func _signboard(region:int,inside:bool):
+	if region in Halls34.NAMES:
+		Halls34.new().install(_parent,region,_material._material,inside,_map)
+		return
 	if not Signs34.VOICES.has(region):return
 	_signs=Signs34.new()
 	_signs.install(_parent,region,_material._material,inside,_map.sites)
@@ -358,6 +362,8 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	for entry in Rooms.layout(kind):
 		var p:=Vector2(entry[1],entry[2])
 		var item:=_piece(entry[0],p,entry[5]*PI*.5,1.,true)
+		if kind=="inn" and region in Halls34.NAMES and entry[0] in ["supper","rug"]:
+			item.set_meta(&"hall34",entry[0])
 		if entry.size()>6:item.name=entry[6]
 		if entry[0]=="goods" and is_zero_approx(p.x):item.name="Specialty"
 		if entry[0]=="workshop":item.name="Workshop"

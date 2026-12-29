@@ -509,6 +509,8 @@ func gain(xp:int,silver:int,loot:Array):
 # instead of jumping to either side. Navigation shares the same obstacles.
 func blockers(p:Vector2,reach:float)->Array:
 	var out:=[]
+	if g!=null and g.trail.copper.after and g.trail.choice(2)==0 and chunks.has(Vector2i.ZERO):
+		g.trail.copper.art.blocks(out,p,reach)
 	var a:=cell(p-Vector2.ONE*(reach+5.))
 	var b:=cell(p+Vector2.ONE*(reach+5.))
 	for x in range(a.x,b.x+1):

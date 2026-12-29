@@ -8,7 +8,9 @@ var _s:SurfaceTool
 
 # Swap one existing batch, keeping wind, anchors, draw count and profile order.
 const BANKS:={0:["bloom","clover"],1:["dry","feather"],4:["bloom","linden"],
-	7:["shard","sand"],10:["dry","yucca"],15:["dry","caps"]}
+	7:["shard","sand"],10:["dry","yucca"],15:["dry","caps"],
+	2:["dry","juniper"],3:["bloom","poppy"],5:["fern","hazel"],
+	6:["dry","sedge"],8:["bloom","bilberry"],9:["green","glasswort"]}
 
 static func motif(area:int,kind:String)->String:
 	if BANKS.has(area) and BANKS[area][0]==kind:return BANKS[area][1]
@@ -47,6 +49,17 @@ func make(key:String,detail:int)->ArrayMesh:
 		"sand":
 			for i in [2,3,5][tier]:_flake(i,true)
 			for i in [3,4,6][tier]:_spear(i,.48)
+		"juniper","bilberry":
+			for i in [3,4,5][tier]:_berry(i,key=="juniper")
+		"poppy":
+			for i in tier+1:_poppy(i)
+			for i in tier+2:_grass(i,true)
+		"hazel":
+			for i in [3,5,7][tier]:_hazel(i)
+		"sedge":
+			for i in [7,11,15][tier]:_rush(i)
+		"glasswort":
+			for i in [3,5,7][tier]:_joint(i)
 		"shard":
 			for i in [3,5,8][tier]:_flake(i)
 		_:
@@ -260,3 +273,83 @@ func _cap(i:int):
 		var b:=crown+_d(TAU*(j+1)/6.)*r-UP*(.041+.009*cos(((j+1)%6)*3.))
 		_tri(crown,a,b,tint.lightened(.08*(j%3)),12)
 		_tri(a,b,crown-UP*.073,Color("b7d1a9"),12)
+
+func _berry(i:int,needle:bool):
+	var axis:=_d(STEP*i+.17)
+	var w:=axis.cross(UP)
+	var base:=BED+axis*.043
+	var elbow:=base+axis*.116+UP*(.153+.041*cos(i*2.8))
+	var head:=elbow+axis*.122+UP*(.185 if needle else .062)
+	_blade(base,elbow,head,w*.019,w*.036,Color("659575") if needle else Color("70a75c"))
+	for signum:float in [-1.,1.]:
+		var length:=.188 if needle else .104
+		var outer:=elbow+axis*length+w*signum*.115+UP*(.104 if needle else .013)
+		var pivot:=elbow.lerp(outer,.69)+UP*.046
+		var hue:=Color("88b69a") if needle else Color("95ae47")
+		_tri(elbow,outer,pivot-axis*.053,hue.darkened(.23))
+		_tri(elbow,outer,pivot+axis*.041,hue)
+		if needle:_tri(elbow,head+w*signum*.075,elbow+w*signum*.061,Color("718972"))
+	var r:=.024 if needle else .037
+	var a:=elbow+UP*.016
+	_tri(a-axis*r-w*r,a+axis*r-w*r,a+UP*r*2.,Color("494a8e"),12)
+	_tri(a+axis*r-w*r,a+w*r,a+UP*r*2.,Color("8688bf"),12)
+	_tri(a+w*r,a-axis*r-w*r,a+UP*r*2.,Color("4c4278"),12)
+
+func _poppy(i:int):
+	var axis:=_d(STEP*i+.33)
+	var w:=axis.cross(UP)
+	var base:=BED+axis*(.052+.056*i)
+	var head:=base+UP*(.347+.073*sin(4.6*i))+axis*.089
+	_tri(base-w*.013,base+w*.013,head,Color("7c9f45"))
+	for petal in 5:
+		var direction:=_d(i+TAU*petal/5.)
+		var edge:=head+direction*.079+UP*(.024+.012*cos(3.*petal))
+		var arc:=direction.cross(UP)*.056
+		var c:=Color("e13422").lerp(Color("ff7348"),.41+.27*cos(petal*2.+i))
+		var cup:=head+direction*.044+UP*.024
+		_tri(head,edge-arc,cup,c.darkened(.15),12)
+		_tri(head,cup,edge+arc,c,12)
+		_tri(cup,edge-arc,edge+arc,c.lightened(.07),12)
+	var stamen:=head+UP*.026
+	_tri(stamen-axis*.028-w*.019,stamen+axis*.028-w*.019,stamen+w*.029,Color("421715"),12)
+
+func _hazel(i:int):
+	var axis:=_d(STEP*i)
+	var w:=axis.cross(UP)
+	var p:=BED+axis*.046
+	var base:=p+axis*.139+UP*(.207+.089*cos(2.23*i))
+	var tip:=base+axis*.174+UP*.069
+	_tri(p-w*.014,p+w*.014,base,Color("8b5b2f"),12)
+	_tri(base-w*.009,base+w*.009,tip,Color("bfba59"))
+	for side:float in [-1.,1.]:
+		var leaf:=base+axis*.096+UP*.048+w*side*.086
+		var ridge:=base.lerp(tip,.58)+UP*.023
+		_tri(base,leaf,ridge,Color("709943"))
+		_tri(ridge,leaf,tip,Color("abc449"))
+		_tri(base,leaf,base+w*side*.066+UP*.021,Color("85a242"))
+
+func _rush(i:int):
+	var axis:=_d(STEP*i)
+	var base:=BED+axis*.091
+	var w:=axis.cross(UP)
+	var t:=.5+.5*cos(4.7*i)
+	var knee:=base+UP*(.16+.12*t)+axis*.067
+	var tip:=knee+UP*(.033+.166*t)+axis*(.231-.182*t)
+	_blade(base,knee,tip,w*.017,w*.028,Color("9eaa4e").lerp(Color("46805e"),t))
+	if i%3==0:
+		var end:=tip+UP*.088+axis*.028
+		_tri(tip-w*.028,tip+w*.028,end,Color("af7d51"),12)
+		_tri(tip-axis*.021,tip+axis*.021,end,Color("d8ae7f"),12)
+
+func _joint(i:int):
+	var axis:=_d(STEP*i)
+	var base:=BED+axis*.107
+	var w:=axis.cross(UP)
+	var fork:=base+UP*(.129+.036*cos(i*2.77))+axis*.021
+	var crown:=fork+axis*.046+UP*.121
+	_blade(base,fork,crown,w*.019,w*.032,Color("719d60"))
+	for side:float in [-1.,1.]:
+		var lobe:=fork+axis*.055+w*side*.068+UP*(.072+.016*side)
+		_tri(fork,lobe-axis*.021,lobe+axis*.023,Color("9da546"),12)
+		_tri(lobe-axis*.021,lobe+axis*.023,lobe+UP*.054,Color("d17054"),12)
+	_tri(crown-w*.026,crown+w*.026,crown+UP*.046,Color("c96657"),12)

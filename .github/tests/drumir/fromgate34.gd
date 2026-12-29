@@ -17,6 +17,7 @@ var crossings:=0
 var edge_samples:=0
 var gate_tiles:=[]
 var road_edges:=0
+var complete:=false
 var capture_dir:=OS.get_environment("FROMGATE34_SHOTS")
 
 func press(key:String):
@@ -152,7 +153,10 @@ func road(target:Vector2,name:String,site:=""):
 			last=w.pos()
 	finger(false)
 	if not failed.is_empty():return
-	for i in 9:advance()
+	for i in 9:
+		var origin:Vector2i=w.cell(w.pos())
+		advance()
+		seam(origin,w.cell(w.pos()))
 	print("FROMGATE34 road ",name," ",w.pos()," meters ",snappedf(length_m-start_m,.01)," hp ",g.hp," focus ",w.focus)
 	if not ok(w.pos().distance_to(target)<=radius+.52,"missed "+name):return
 	waypoints.append(name)
@@ -167,7 +171,7 @@ func road(target:Vector2,name:String,site:=""):
 func venue(key:String):
 	if not failed.is_empty():return
 	if not ok(l.active and l.sites.has(key),"site "+key):return
-	var before=l.root
+	var before:int=l.root.get_instance_id()
 	await press("guide_open")
 	for i in 5:
 		if g.hud.zones.has("guide_walk:"+key) or not g.hud.zones.has("guide_next"):break
@@ -175,16 +179,18 @@ func venue(key:String):
 	await press("guide_walk:"+key)
 	if not failed.is_empty():return
 	for i in 1100:
-		if l.root!=before or g.page!="":break
+		if not l.active or l.root.get_instance_id()!=before or g.page!="":break
 		var p:Vector2=l._pos()
 		g.step(1./60.)
 		local_steps+=1
-		if l.active and l.root==before:
+		if l.active and l.root.get_instance_id()==before:
 			if not ok(l._pos().distance_to(p)<.5,"indoor jump "+key):break
 		if l.trail.is_empty() and l.target=="":break
 	g.update_camera(1.)
 	await process_frame
-	ok((key=="exit" and w.active and not l.active) or l.root!=before or (l.near(key) and g.page!=""),"activation "+key)
+	var outside:bool=key=="exit" and w.active and not l.active
+	var crossed:bool=l.active and l.root.get_instance_id()!=before
+	ok(outside or crossed or (l.active and l.near(key) and g.page!=""),"activation "+key)
 	print("FROMGATE34 local ",key," ",l.kind," ",g.page," pos ",l._pos())
 
 func reopen(indoors:bool):
@@ -268,15 +274,22 @@ func route_from_home():
 	ok(w.visited(1) and w.visited(4),"both discoveries persisted")
 	ok(witnesses.size()==2 and witnesses[0]!=witnesses[1],"different local replies")
 	ok(crossings>=18 and road_edges>=4 and gate_tiles==[4,1,0],"live edges and vegetation")
+	ok(waypoints==["west","gate-4","south","gate-1","north","home"],"all stops in order")
+	if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":
+		ok(snapshots==17,"all requested frames captured")
+	complete=failed.is_empty()
 
 func go():
 	OS.set_environment("ECHO_QA","1")
 	root.disable_3d=true
-	if DisplayServer.get_name()=="headless":root.size=Vector2i(844,390)
+	if DisplayServer.get_name()=="headless":
+		root.size=Vector2i(2400,1080) if OS.get_environment("FROMGATE34_WIDE")=="1" else Vector2i(844,390)
 	save="user://fromgate34_%d.cfg"%Time.get_ticks_usec()
 	scene=load("res://world.tscn")
 	await launch()
+	print("FROMGATE34 viewport ",root.size," logical ",g.hud.size)
 	await route_from_home()
+	ok(complete,"whole trip")
 	print("FROMGATE34 edges ",crossings," linked ",road_edges," samples ",edge_samples," gates ",gate_tiles," labels ",labels)
 	print("FROMGATE34 ",count," checks; meters ",length_m," zones ",regions," cells ",visited_cells.size()," frames ",frames," maximum step ",worst," local steps ",local_steps," taps ",taps," restored ",restored," captures ",snapshots," failed ",failed)
 	await retire()

@@ -19,8 +19,10 @@ func run():
 	g.display16.shadow_mode=2
 	g.tune_rendering()
 	var failed:=false
-	for pair in [["market",0,15.],["border",0,24.],["woods",4,16.],["frontier",7,-18.],["hill",1,-18.],["canyon",10,18.],["dark",15,18.]]:
-		var target:Vector2=g.wild.center(pair[1])+Vector2(0.,pair[2])
+	for pair in [["market",0,15.],["border",0,24.],["woods",4,16.],["frontier",7,-18.],["hill",1,-18.],["canyon",10,18.],["dark",15,18.],
+			["bone",2,-17.],["forum",3,-17.],["grove",5,17.],
+			["vale",6,0.,-17.],["wild",8,-17.],["salt",9,17.]]:
+		var target:Vector2=g.wild.center(pair[1])+Vector2(pair[3] if pair.size()==4 else 0.,pair[2])
 		g.wild.enter(target)
 		g.update_camera(1.)
 		for i in 2:

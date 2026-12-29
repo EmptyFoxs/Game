@@ -31,6 +31,7 @@ func overall()->int:
 func route_name(i:int)->String:
 	return "Цена имени" if i==0 else Story.REGIONS[i+8]
 
+var copper=preload("res://chronicle/copper34.gd").new()
 var weigh=preload("res://chronicle/weigh34.gd").new()
 var rescue=preload("res://chronicle/rescue34.gd").new()
 var voyage=preload("res://journeys23/voyage.gd").new()
@@ -118,13 +119,15 @@ var light_clock:=0.
 var protection:=false
 
 func close_up34()->bool:
-	return weigh.close_up(self) or rescue.close_up(self)
+	return copper.close_up(self) or weigh.close_up(self) or rescue.close_up(self)
 
 func frame34(ratio:float):
-	if weigh.active(self):weigh.frame34(self,ratio)
+	if copper.active(self):copper.art.frame34(self,ratio)
+	elif weigh.active(self):weigh.frame34(self,ratio)
 	else:rescue.frame34(self,ratio)
 
 func fresh():
+	copper.fresh()
 	weigh.fresh()
 	rescue.fresh()
 	living.fresh()
@@ -205,6 +208,7 @@ func read_save(cfg:ConfigFile):
 	restore(clampi(cfg.get_value("chronicle","route",0),0,3))
 	rescue.read_save(self,cfg)
 	weigh.read_save(self,cfg)
+	copper.read_save(self,cfg)
 	company.read_save(cfg)
 	letters.read_save(cfg)
 	marsh32.read_save(cfg)
@@ -216,6 +220,7 @@ func read_save(cfg:ConfigFile):
 func write(cfg:ConfigFile):
 	rescue.write(cfg)
 	weigh.write(cfg)
+	copper.write(cfg)
 	living.write(cfg)
 	imprint.write(cfg)
 	ford.write(cfg)
@@ -313,7 +318,7 @@ func meeting():
 		g.panel("trail_case")
 
 func command(cmd:String)->bool:
-	if rescue.command(self,cmd) or weigh.command(self,cmd):return true
+	if rescue.command(self,cmd) or weigh.command(self,cmd) or copper.command(self,cmd):return true
 	if name27.command(self,cmd) or links27.command(self,cmd):return true
 	if house.command(self,cmd):return true
 	if ford.command(self,cmd):return true
@@ -406,6 +411,7 @@ func command(cmd:String)->bool:
 			g.panel("trail_final" if index>=limit() else "trail_map")
 			rescue.greet(self)
 			weigh.greet(self)
+			copper.greet(self)
 		"trail_gift":
 			if g.page=="trail_map":
 				gift=(gift+1)%3
@@ -420,11 +426,14 @@ func command(cmd:String)->bool:
 					g.panel("trail_council")
 					return true
 				var outdoor_weigh:bool=weigh.active(self)
-				var field:bool=rescue.active(self) or outdoor_weigh
+				var outdoor_copper:bool=copper.active(self)
+				var field:bool=rescue.active(self) or outdoor_weigh or outdoor_copper
 				if field:
 					if not road.near():return true
 					if outdoor_weigh:
 						if weigh.stage!=weigh.REPORT or living.trail_id(self)<0:return true
+					elif outdoor_copper:
+						if copper.stage!=copper.END or choice(2)<0:return true
 					elif rescue.stage!=5:return true
 				marsh32.complete(self)
 				forge32.complete(self)
@@ -443,6 +452,9 @@ func command(cmd:String)->bool:
 					if outdoor_weigh:
 						weigh.fresh()
 						weigh.trace=true
+					elif outdoor_copper:
+						copper.fresh()
+						copper.after=true
 					else:rescue.fresh()
 					road.ingress=Vector2.INF
 					g.panel("")
