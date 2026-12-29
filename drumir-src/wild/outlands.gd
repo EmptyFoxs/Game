@@ -396,7 +396,11 @@ func available(item)->bool:
 				unit.setup(item.model)
 				unit.rotation.y=-1.9
 				unit.walking(false)
-			else:places.prop("lamp",item.node)
+			else:
+				var n:=Node3D.new()
+				n.name="Approach34"
+				item.node.add_child(n)
+				g.trail.road.views.site(g.trail,item.idx,n)
 		return true
 	if item.has("quest"):return tales.active(item.key)
 	return depleted.get(item.key,0.)<=travel_time

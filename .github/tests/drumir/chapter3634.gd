@@ -81,6 +81,10 @@ func woods():
 	r=t.mines.room
 	if b:
 		await press5("way4",r.SEAL)
+		await reboot()
+		r=t.mines.room
+		await scene5(r.SEAL)
+		if not require(r.data.aid==4,"specialization checkpoint"):return
 		await move36(r)
 	else:
 		await press5("way0",r.SEAL)
@@ -119,10 +123,14 @@ func woods():
 	towns.append(t.name27.agreement(t))
 	for key in ["trail_memories","trail_epilogue","trail_return27"]:await tap(key)
 	var gate:Vector2=game.wild.center(0)
+	if not require(game.wild.travel_target==gate and game.wild.auto_interact=="v0_3" and game.page=="","return marker"):return
 	await hike(game.wild.pos().lerp(gate,.5))
+	if failed:return
+	await hike(gate+Vector2(26,0))
 	if failed:return
 	await hike(gate)
 	if failed:return
+	if not require(game.wild.focus=="v0_3","at town gate"):return
 	await tap("world_use")
 	if not require(game.in_city,"through main gate"):return
 	await restart4()

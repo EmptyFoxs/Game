@@ -15,6 +15,7 @@ func drag(_t,_p:Vector2):pass
 func cancel(_t):pass
 func release(_t):pass
 func speak(_t):pass
+func tick34(_t,_dt:float):pass
 
 func point(t,p:Vector3)->Vector2:
 	return t.g.camera.unproject_position(site(t).to_global(p))

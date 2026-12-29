@@ -378,7 +378,7 @@ func cast(slot:int,axis:=Vector2.ZERO)->bool:
 		g.note("Не хватает маны  ·  нужно "+str(cost(slot)),1.3)
 		return false
 	if not arts.use(self,slot,axis):return false
-	if g.trail.active and g.trail.index in [44,45,46]:g.trail.frost32.skill=skill_id(slot)
+	if (g.trail.active or g.wild.active or g.locals.active) and g.trail.route==3 and g.trail.index in [44,45,46]:g.trail.frost32.skill=skill_id(slot)
 	ready_at[skill_id(slot)]=clock+cd[slot]
 	instinct.cast(self,slot)
 	if active()==ALCHEMY:

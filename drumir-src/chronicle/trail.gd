@@ -58,7 +58,7 @@ func evidence(i:int)->int:return living.clues.get(i,0)
 func steps23()->Array:return living.steps(self)
 func parts()->int:return steps23().size() if index<limit() else 0
 func has_seal()->bool:
-	if index>=12 and index<36 and mines.active(self):return false
+	if index>=12 and mines.active(self):return false
 	return not living.new_path(index) or index in [0,7]
 const LABEL={
 	"weigh":"Взвесь подводу","knock":"Ответь Мелу","trial":"Предъяви улики",
@@ -218,12 +218,12 @@ func read_save(cfg:ConfigFile):
 	weigh.read_save(self,cfg)
 	copper.read_save(self,cfg)
 	court.read_save(self,cfg)
-	mines.read_save(self,cfg)
 	company.read_save(cfg)
 	letters.read_save(cfg)
 	marsh32.read_save(cfg)
 	forge32.read_save(cfg)
 	frost32.read_save(cfg)
+	mines.read_save(self,cfg)
 	var result=cfg.get_value("chronicle","ending",-1)
 	if result is int and result>=0 and result<Story.ENDINGS.size() and progress(0)==36:verdict=result
 
@@ -256,12 +256,13 @@ func write(cfg:ConfigFile):
 func open_route(i:int):
 	if not road.unlocked(i) or resume_trail or active:return
 	if route!=i:
+		mines.cancel(self)
 		records[route]=snapshot()
 		restore(i)
-		resume_trail=false
+		mines.resume(self)
 		if g.wild.active:g.wild.refresh()
 		g.save_game()
-	g.panel("trail_final" if index>=limit() else ("trail_reward" if reward else "trail_map"))
+	g.panel("trail_final" if index>=limit() else ("trail_reward" if reward and not mines.active(self) else "trail_map"))
 
 func set_area(enabled:bool):
 	cinema.clear(self)
@@ -400,6 +401,7 @@ func command(cmd:String)->bool:
 				g.panel("trail_council")
 		"trail_verdict0","trail_verdict1","trail_verdict2","trail_verdict3":
 			if g.page=="trail_council" and verdict<0:
+				if mines.active(self) and (not mines.ready(self) or not name27.signed_name):return true
 				if not name27.confirm(self,cmd.right(1).to_int()):return true
 				if council_return=="trail_reward" and index==35 and reward:
 					verdict=cmd.right(1).to_int()
@@ -435,10 +437,6 @@ func command(cmd:String)->bool:
 		"trail_back","trail_town":back()
 		"trail_claim","trail_claim_home":
 			if g.page=="trail_reward" and reward:
-				if index==35 and verdict<0:
-					council_return="trail_reward"
-					g.panel("trail_council")
-					return true
 				var outdoor_weigh:bool=weigh.active(self)
 				var outdoor_copper:bool=copper.active(self)
 				var outdoor_court:bool=court.active(self)
@@ -455,6 +453,10 @@ func command(cmd:String)->bool:
 					elif outdoor_mines:
 						if not mines.ready(self):return true
 					elif rescue.stage!=5:return true
+				if index==35 and verdict<0:
+					council_return="trail_reward"
+					g.panel("trail_council")
+					return true
 				marsh32.complete(self)
 				forge32.complete(self)
 				frost32.complete(self)

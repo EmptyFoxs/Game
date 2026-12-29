@@ -43,6 +43,7 @@ func outside():
 	await tap("track16_go")
 	advance(1100)
 	if not require(t.road.near() and game.page=="trail_map","at cave"):return
+	if not require(game.wild.objs.passage0.node.has_node("Approach34") and game.wild.objs.passage0.title=="Разбитые рельсы","rail from road"):return
 	await sample("outside")
 	await field_walk("rail",1)
 	await tap("rescue34_rail")

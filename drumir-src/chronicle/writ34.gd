@@ -23,7 +23,7 @@ func eligible(t,k:int)->bool:
 func validate(t):
 	data.found=clampi(data.found,0,1)
 	data.row=clampi(data.row,0,6)
-	if data.aid not in [0,1,2,4] or (not data.found and not eligible(t,data.aid)):
+	if data.aid not in [0,1,2,4]:
 		data.aid=0
 		stage=SEARCH
 	if stage==END or (stage>=ROLL and not data.found):stage=SEARCH

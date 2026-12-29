@@ -32,10 +32,29 @@ var rooms={
 	33:preload("res://chronicle/twins34.gd").new(),
 	34:preload("res://chronicle/writ34.gd").new(),
 	35:preload("res://chronicle/name34.gd").new(),
+	36:preload("res://chronicle/roofboat34.gd").new(),
+	37:preload("res://chronicle/weights34.gd").new(),
+	38:preload("res://chronicle/deepbell34.gd").new(),
+	39:preload("res://chronicle/outlet34.gd").new(),
+	40:preload("res://chronicle/nozzle34.gd").new(),
+	41:preload("res://chronicle/gear34.gd").new(),
+	42:preload("res://chronicle/joint34.gd").new(),
+	43:preload("res://chronicle/shift34.gd").new(),
+	44:preload("res://chronicle/ceiling34.gd").new(),
+	45:preload("res://chronicle/lens34.gd").new(),
+	46:preload("res://chronicle/twinsice34.gd").new(),
+	47:preload("res://chronicle/mirror34.gd").new(),
 }
 var forest_near:=-1.
 var pointer:=-20
-var chapter:=-1
+# A hero may leave a conversation on one road, follow a different lead
+# and return. Never infer this slot from index (36 is also the main ending).
+var routes:=[-1,-1,-1,-1]
+var cursor:=0
+var smith43:=false
+var chapter:int:
+	get:return routes[cursor]
+	set(value):routes[cursor]=value
 var traces:=0
 var wagon26:=0
 var room:
@@ -43,59 +62,84 @@ var room:
 
 func fresh():
 	pointer=-20
-	chapter=-1
+	cursor=0
+	routes.fill(-1)
+	smith43=false
 	traces=0
 	wagon26=0
 	for area in rooms.values():area.reset()
 
 func active(t)->bool:
-	return chapter>=0 and t.index==chapter and t.road.agreed and not t.active and not t.resume_trail
+	return chapter>=0 and chapter<t.limit() and t.index==chapter and t.road.agreed and not t.active and not t.resume_trail
 
 func eligible(t,i:int)->bool:
-	return t.living.new_path(i) or (i>=12 and i<36 and rooms.has(i) and t.living.legacy!=i)
+	if i>=36:return i<t.TOTAL and rooms.has(i)
+	return t.living.new_path(i) or (i>=12 and rooms.has(i) and t.living.legacy!=i)
+
+func owner(i:int)->int:
+	return 0 if i<36 else 1+(i-36)/4
+
+func passed(t,i:int)->bool:
+	var slot:=owner(i)
+	return t.progress(slot)+t.STARTS[slot]>i
 
 func offered(t)->bool:
-	return rooms.has(t.index) and chapter<0 and t.road.agreed and t.step==0 and not t.active and not t.resume_trail and eligible(t,t.index) and t.choice(t.index)<0 and t.parent_page!="title" and t.road.near()
+	return t.index<t.limit() and rooms.has(t.index) and chapter<0 and t.road.agreed and t.step==0 and not t.active and not t.resume_trail and eligible(t,t.index) and t.choice(t.index)<0 and t.parent_page!="title" and t.road.near()
 
 func remember(t,i:int)->bool:
-	return rooms.has(i) and bool(traces&(1<<i)) and t.choice(i)>=0 and t.progress(0)>i
+	return rooms.has(i) and bool(traces&(1<<i)) and t.choice(i)>=0 and passed(t,i)
 
 func write(cfg:ConfigFile):
-	cfg.set_value("chronicle","mines34_route",chapter)
 	cfg.set_value("chronicle","mines34_trace",traces)
 	cfg.set_value("chronicle","mines34_wagon",wagon26)
-	if chapter>=0:
-		cfg.set_value("chronicle","mines34_stage",room.stage)
-		for k in room.data:cfg.set_value("chronicle","mines34_"+str(chapter)+"_"+k,room.data[k])
+	cfg.set_value("chronicle","mines34_smith",smith43)
+	for slot in 4:
+		var id:int=routes[slot]
+		var suffix:="" if slot==0 else "_"+str(slot)
+		cfg.set_value("chronicle","mines34_route"+suffix,id)
+		if id<0:continue
+		var r=rooms[id]
+		cfg.set_value("chronicle","mines34_stage"+suffix,r.stage)
+		for k in r.data:cfg.set_value("chronicle","mines34_"+str(id)+"_"+k,r.data[k])
 
 func read_save(t,cfg:ConfigFile):
 	fresh()
+	cursor=t.route
 	var lane=cfg.get_value("chronicle","mines34_wagon",0)
 	if lane is int and lane in [1,2] and t.choice(25)>=0:wagon26=lane
+	smith43=t.choice(42)>=0 and cfg.get_value("chronicle","mines34_smith",false)==true
 	var m=cfg.get_value("chronicle","mines34_trace",0)
 	if m is int and m>=0:
 		for i in rooms:
-			if t.progress(0)>i and t.choice(i)>=0:traces|=m&(1<<i)
-	var id=cfg.get_value("chronicle","mines34_route",-1)
-	if not id is int or not rooms.has(id) or id!=t.progress(0) or not eligible(t,id):return
-	if t.route==0 and (not t.road.agreed or t.resume_trail):return
-	var n=cfg.get_value("chronicle","mines34_stage",0)
-	if not n is int or n<1 or n>rooms[id].END:return
-	chapter=id
-	room.stage=n
-	for k in room.data:
-		var v=cfg.get_value("chronicle","mines34_"+str(chapter)+"_"+k,room.data[k])
-		if v is int:room.data[k]=v
-	if t.choice(chapter)>=0:
-		# The outcome is built solely from the decision. Discard stale
-		# controls, even when a file was interrupted during the last move.
-		room.reset()
-		room.stage=room.END
-	else:
-		if t.route==0:
-			t.reward=false
-			t.step=0
-		room.validate(t)
+			if passed(t,i) and t.choice(i)>=0:traces|=m&(1<<i)
+	for slot in 4:
+		var suffix:="" if slot==0 else "_"+str(slot)
+		var id=cfg.get_value("chronicle","mines34_route"+suffix,-1)
+		if not id is int or not rooms.has(id) or owner(id)!=slot or not eligible(t,id):continue
+		if t.progress(slot)+t.STARTS[slot]!=id:continue
+		var record:Dictionary=t.snapshot() if slot==t.route else t.records.get(slot,{})
+		if not record.get("agreed",false) or record.get("continue",false):continue
+		var r=rooms[id]
+		var n=cfg.get_value("chronicle","mines34_stage"+suffix,0)
+		if not n is int or n<1 or n>r.END:continue
+		routes[slot]=id
+		if t.choice(id)>=0:
+			r.stage=r.END
+			continue
+		# Inactive routes are validated when selected. A validator can
+		# inspect the current quest, location, party or oath.
+		r.stage=n
+		for k in r.data:
+			var v=cfg.get_value("chronicle","mines34_"+str(id)+"_"+k,r.data[k])
+			if v is int:r.data[k]=v
+	resume(t)
+
+func resume(t):
+	cursor=t.route
+	if chapter<0 or t.choice(chapter)>=0:return
+	t.reward=false
+	t.step=0
+	room.validate(t)
 
 func close_up(t)->bool:
 	return active(t) and t.g.page=="trail_map" and t.parent_page!="title" and t.g.wild.active and t.road.near()
@@ -123,7 +167,10 @@ func start(t,n:int):
 	else:t.road.depart()
 
 func resolve(t,answer:int):
-	if answer not in [0,1] or t.choice(chapter)>=0:return
+	if t.choice(chapter)>=0 or (answer not in [0,1] and not (chapter==t.forge32.LAST and answer==2)):return
+	if chapter==42:smith43=2 in t.company.party
+	if chapter==t.forge32.LAST:t.forge32.pending=true
+	if chapter==t.frost32.LAST:t.frost32.pending=true
 	t.decisions[chapter]=answer
 	t.g.sound.play("loot")
 	start(t,room.END)

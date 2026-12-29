@@ -10,6 +10,16 @@ var resolutions:=0
 func photo(label:String,side:int):
 	if label.begins_with("roar"):await take("memory-"+label+str(side))
 
+func menu_action(key:String):
+	if not w.active:
+		await super.menu_action(key)
+		return
+	if not failed.is_empty():return
+	# Out on the road the guide lives inside the tracker.
+	await press("track16_open")
+	await press("track16_guide")
+	await press(key)
+
 func get_ready(side:int):
 	if full:
 		await market(side)

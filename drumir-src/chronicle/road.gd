@@ -10,6 +10,7 @@ var _owner:WeakRef
 var t:
 	get:return _owner.get_ref()
 	set(value):_owner=weakref(value)
+var views:=preload("res://chronicle/approach34.gd").new()
 var agreed:=false
 var ingress:=Vector2.INF
 
@@ -36,7 +37,7 @@ func anchors(i:int,c:Vector2,spec:Array,things:Array):
 			var role:String=Story.JOURNEYS[n].npc
 			spec.append(off)
 			things.append({"key":key(n,brief),"kind":"road18","idx":n,"brief":brief,
-				"title":("Весть · "+Journal.NPC[role]) if brief else "Вход · "+Story.JOURNEYS[n].name,
+				"title":("Весть · "+Journal.NPC[role]) if brief else views.LANDMARKS[n],
 				"model":role,"pos":c+off})
 
 func marker()->String:
@@ -118,7 +119,7 @@ func goal()->String:
 	if t.court.active(t):return t.court.title(t)
 	if t.mines.active(t):return t.mines.room.title(t)
 	if near():return label()
-	return ("Вход" if agreed else Journal.NPC[Story.JOURNEYS[t.index].npc])+" · "+g.wild.hub_name(t.index/4)
+	return (views.LANDMARKS[t.index] if agreed else Journal.NPC[Story.JOURNEYS[t.index].npc])+" · "+g.wild.hub_name(t.index/4)
 
 func label()->String:
 	if t.parent_page=="title":return "К герою"
@@ -129,7 +130,7 @@ func label()->String:
 		if t.court.active(t):return t.court.title(t)
 		if t.mines.active(t):return t.mines.room.title(t)
 		if not agreed:return "Принять поручение"
-		return "Продолжить путь" if t.step>0 else "Войти в проход"
+		return "Продолжить путь" if t.step>0 else views.LANDMARKS[t.index]
 	if t.g.in_city:return "Идти к стражу" if guard() else "Идти к воротам"
 	if t.g.locals.active:return "К выходу"
 	return "Идти по следу"
@@ -145,8 +146,11 @@ func hint()->String:
 	if t.mines.active(t):return t.mines.room.hint()
 	var area:String=g.wild.hub_name(t.index/4)
 	var who:String=Journal.NPC[Story.JOURNEYS[t.index].npc]
-	if agreed:return "Найди золотой фонарь и подтверди вход. После вылазки ты вернёшься к нему. Область — "+area+"."
-	return who+" ждёт за стенами. Выслушай свидетеля, чтобы узнать, где вход. Область — "+area+"."
+	if agreed:
+		var place:String=views.LANDMARKS[t.index]
+		if t.step>0:return place+". Продолжи с привала в районе "+area+"."
+		return place+" · "+area+". Подойди и осмотрись. Можно сойти с дороги и вернуться позже."
+	return who+" ждёт за стенами. Расспроси о месте встречи. Область — "+area+"."
 
 func depart():
 	var g=t.g

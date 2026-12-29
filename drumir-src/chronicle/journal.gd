@@ -100,7 +100,7 @@ func _route(h, rect: Rect2):
 	if t.step>0 or t.resume_trail:active=2 if t.step<t.parts() else 3
 	var x:=rect.position.x+48.
 	var labels:=["Встреча","Дорога","Испытание","Печать" if t.has_seal() else "Развязка"]
-	var details=[NPC[Story.JOURNEYS[t.index].npc],g.wild.hub_name(t.index/4),"Этапы   %d / %d"%[t.step,t.parts()],"Награда за разгадку" if t.has_seal() else "Итог главы"]
+	var details=[NPC[Story.JOURNEYS[t.index].npc],g.wild.hub_name(t.index/4),t.road.views.LANDMARKS[t.index] if t.step==0 else "Этапы   %d / %d"%[t.step,t.parts()],"Награда за разгадку" if t.has_seal() else "Итог главы"]
 	if t.rescue.active(t):
 		active=3 if t.rescue.stage==5 else 2
 		details[2]="По следам   %d / 5"%t.rescue.stage
@@ -124,7 +124,7 @@ func _route(h, rect: Rect2):
 		h.gem(dot,10,color)
 		if i>=active:h.gem(dot,5,h.INK)
 		h.words(labels[i],dot+Vector2(29,-11),25,color,h.TITLE,0.)
-		h.words(details[i],dot+Vector2(29,16),16,color,h.BODY,0.)
+		fit(h,details[i],dot+Vector2(width*.5+3,16),16,width-52.,color,h.BODY)
 	if t.index==1 and t.can_visit_father() and t.road.next_route()==t.route:
 		h.button("trail_father33","К стражу" if g.in_city else "К воротам пешком",c+Vector2(0,152),width,false,53)
 	elif t.road.next_route()!=t.route and not t.resume_trail:
@@ -144,7 +144,7 @@ func introduction(path)->Array:
 	if path.index==3 and path.copper.after:
 		return [Story.JOURNEYS[2].answers[path.choice(2)][2],"Родные караулят ворота. Страж ждёт за углом." if path.choice(2)==0 else "Ключ открывает проход. У спуска ждёт страж.", "Для открытого суда понадобятся два показания."]
 	if path.index==4 and path.court.after:return path.court.next_story(path)
-	if path.index>=5 and path.index<Story.JOURNEYS.size() and path.mines.remember(path,path.index-1):
+	if path.index>=5 and path.index>path.first() and path.index<Story.JOURNEYS.size() and path.mines.remember(path,path.index-1):
 		if path.index>=29 and path.index<=35:return [path.name27.answer(path,path.index-1,path.choice(path.index-1))[2]]+Story.JOURNEYS[path.index].intro.slice(1)
 		return [Story.JOURNEYS[path.index-1].answers[path.choice(path.index-1)][2]]+Story.JOURNEYS[path.index].intro.slice(1)
 	if path.index==13 and path.imprint.lamp.custody!=0:
@@ -181,9 +181,10 @@ func _journal(h, c: Vector2, width: float):
 	if t.rescue.active(t):
 		t.rescue.draw(t,h,at,w)
 		return
+	var field:bool=t.index!=t.living.legacy and t.step==0 and not t.resume_trail
 	if t.road.agreed or t.road.near():
 		_lines(h,introduction(t),at+Vector2(0,-124),w,23)
-		fit(h,q.goal,at+Vector2(0,9),29,w,TEAL,h.TITLE)
+		fit(h,t.road.views.LANDMARKS[t.index] if field else q.goal,at+Vector2(0,9),29,w,TEAL,h.TITLE)
 	else:
 		var who:String=NPC[q.npc]
 		var where:String=g.wild.hub_name(t.index/4)
@@ -193,23 +194,26 @@ func _journal(h, c: Vector2, width: float):
 		_lines(h,[lead,place,who+" расскажет, куда ведёт след."],at+Vector2(0,-124),w,23)
 		fit(h,"Поручение ещё не принято",at+Vector2(0,9),28,w,DIM,h.TITLE)
 	var approach:String=t.road.goal()
-	if t.rescue.offered(t):approach="По следам у рельса или через старый проход"
-	if t.weigh.offered(t):approach="На весовой снаружи или через старый проход"
-	if t.mines.offered(t):approach=t.mines.rooms[t.index].INTRO
-	if t.court.offered(t):approach="Суд у кассы или старый проход"
-	if t.copper.offered(t):approach="По следу клейма или через старый проход"
+	if t.rescue.offered(t):approach="Пройди по следам вдоль рельса"
+	if t.weigh.offered(t):approach="Чем нагружена подвода?"
+	if t.mines.offered(t):approach=t.mines.rooms[t.index].INTRO.split(" или старый проход")[0].split(" или через старый проход")[0]
+	if t.court.offered(t):approach="Реши, кому дать слово на суде"
+	if t.copper.offered(t):approach="Кто ходил с чужим клеймом?"
 	fit(h,approach,at+Vector2(0,54),22,w,h.HIGHLIGHT,h.BODY)
 	var label:String=("Печать памяти" if t.has_seal() else "Развязка") if t.step>=t.parts() else "Этап %d из %d" % [t.step+1,t.parts()]
-	h.words(label, Vector2(x-99, y+104), 18, DIM)
-	for i in t.parts()+1:
-		var dot := Vector2(x+19+i*26, y+104)
-		if i < t.parts():
-			h.gem(dot, 7, h.GOLD if i == t.step else TEAL if i < t.step else h.BRASS)
-			if i > t.step:
-				h.gem(dot, 5, h.INK)
-		else:
-			h.draw_circle(dot, 9, h.GOLD if t.step == t.parts() else h.BRASS, false, 1.3, true)
-			h.gem(dot, 5, h.HIGHLIGHT if t.step == t.parts() else h.BRASS)
+	if field:
+		fit(h,"Выбери действие на месте" if t.road.agreed and t.road.near() else "Сначала доберись до места",at+Vector2(0,102),20,w,DIM,h.BODY)
+	else:
+		h.words(label, Vector2(x-99, y+104), 18, DIM)
+		for i in t.parts()+1:
+			var dot := Vector2(x+19+i*26, y+104)
+			if i < t.parts():
+				h.gem(dot, 7, h.GOLD if i == t.step else TEAL if i < t.step else h.BRASS)
+				if i > t.step:
+					h.gem(dot, 5, h.INK)
+			else:
+				h.draw_circle(dot, 9, h.GOLD if t.step == t.parts() else h.BRASS, false, 1.3, true)
+				h.gem(dot, 5, h.HIGHLIGHT if t.step == t.parts() else h.BRASS)
 	if t.rescue.offered(t):
 		h.button("trail_rescue34","Осмотреть следы снаружи",Vector2(x,y+181),w,true,67)
 	elif t.weigh.offered(t):
@@ -222,7 +226,8 @@ func _journal(h, c: Vector2, width: float):
 		h.button("trail_mines34",t.mines.rooms[t.index].OFFER,Vector2(x,y+181),w,true,67)
 	else:_gift(h, Rect2(x-w*.5, y+142, w, 78))
 	h.button("company23","Спутники",Vector2(x-w*.5+68,y+267),136,false,60)
-	h.button("trail_begin", t.road.label(), Vector2(x, y+267), minf(357,w-290), true, 66)
+	var archive:bool=t.rescue.offered(t) or t.weigh.offered(t) or t.copper.offered(t) or t.court.offered(t) or t.mines.offered(t)
+	h.button("trail_begin","Старая сцена" if archive else t.road.label(),Vector2(x,y+267),minf(357,w-290),not archive,66)
 	h.button("notes23","Улики",Vector2(x+w*.5-68,y+267),136,false,60)
 
 func _gift(h, r: Rect2):

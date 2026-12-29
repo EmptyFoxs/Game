@@ -20,11 +20,29 @@ func _leg(to:Vector2,r:=.89):
 	var aim:=to
 	var origin:Vector2=w.pos()
 	var last:=origin
+	var sample:=origin
+	var detour:=0
 	var before:=frames
 	finger(true)
 	for i in 9500:
 		if not failed.is_empty() or w.pos().distance_to(to)<r:break
-		if i%12==0 or w.pos().distance_to(aim)<.51:
+		# The local grid can alternate between two sides of a trunk.
+		# Commit the stick to one clear side, then re-plan. Keep the
+		# independent 194-frame progress check below even on a detour.
+		if i%66==65:
+			if w.pos().distance_to(sample)<1.4 and w.pos().distance_to(to)>3.:
+				var p:Vector2=w.pos()
+				var heading:=p.direction_to(to)
+				for a in [1.18,-1.18,1.57,-1.57,2.12,-2.12,PI]:
+					var candidate:Vector2=p+heading.rotated(a)*3.6
+					if w.clear(p,candidate,.37):
+						aim=candidate
+						detour=23
+						break
+			sample=w.pos()
+		if detour>0 and w.pos().distance_to(aim)>.59:detour-=1
+		elif detour>0 or i%12==0 or w.pos().distance_to(aim)<.51:
+			detour=0
 			aim=bearing(to) if w.pos().distance_to(to)>(4. if lamps.is_empty() else 24.) or not w.clear(w.pos(),to,.47) else to
 		steer(aim,w.pos().distance_to(to)<2.72)
 		advance()
@@ -33,6 +51,7 @@ func _leg(to:Vector2,r:=.89):
 			if not ok(last.distance_to(w.pos())>1.,"stalled "+str(w.pos())+" heading for "+str(to)+" aim "+str(aim)):break
 			last=w.pos()
 	finger(false)
+	if not failed.is_empty():return
 	for j in 11:advance()
 	print("LANDFALL34 ",to," at ",w.pos()," steps ",frames-before," hp ",int(g.hp)," lv ",g.town.level()," sea ",w.sail()," focus ",w.focus, " lamps ", t.voyage.count()," roses ",t.voyage.islets())
 	ok(w.pos().distance_to(to)<r+.49,"arrival from "+str(origin)+" toward "+str(to)+" got "+str(w.pos()))
@@ -199,6 +218,11 @@ func begin():
 	await _talk("naya",["accept"])
 	await _leg(Vector2(-88,45),2.)
 	await _leg(Vector2(-246,155),3.)
+	# Clear the north channel under sail. A diagonal from the marsh
+	# cuts through a bramble pocket and then crosses the island before
+	# reaching its western anchorage.
+	await _start_at(Vector2(-392,148))
+	await _start_at(Vector2(-483,181))
 	await _station(21)
 	await _leg(Vector2(-467,32),2.)
 	await _rose(0)

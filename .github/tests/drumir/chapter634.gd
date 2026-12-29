@@ -17,6 +17,8 @@ func entrance6(index:int):
 	if not require(t.mines.offered(t) and game.page=="trail_map","at entrance "+str(index)):return
 	await process_frame
 	await process_frame
+	var ledge=game.wild.objs[t.road.marker()]
+	if not require(ledge.title==t.road.views.LANDMARKS[index] and ledge.node.has_node("Approach34") and ledge.node.get_node("Approach34").visible,"real place at "+str(index)):return
 	if not require(game.hud.zones.has("trail_begin"),"classic path stays open"):return
 	await tap("trail_mines34")
 	advance(1300)
