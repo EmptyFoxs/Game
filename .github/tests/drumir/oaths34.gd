@@ -18,12 +18,12 @@ func meet268(side:int):
 	if side:
 		await venue(NEIGHBOUR)
 		if not ok(g.page=="life" and g.saga.accounts.evidence.has(268) and not g.saga.ready(),"street first"):return
-		await take("thread-street1")
+		await take("memory-thread-street1")
 		await press("life_back")
 		await reload_local()
 	await venue("companion")
 	if not ok(l.visitor=="Мира" and g.page=="district" and not g.saga.ready() and g.saga.accounts.nearby(l),"Mira before book"):return
-	await take("thread-mira"+str(side))
+	await take("memory-thread-mira"+str(side))
 	if side==0:
 		if not ok(not g.hud.zones.has("talk34_read"),"absent testimony"):return
 		await press("talk34_ask")
@@ -34,11 +34,11 @@ func meet268(side:int):
 			local_steps+=1
 			if not ok(l._pos().distance_to(p)<.45,"walking to neighbour"):return
 		if not ok(g.page=="life" and g.saga.accounts.evidence.has(268),"asked neighbour"):return
-		await take("thread-street0")
+		await take("memory-thread-street0")
 		await press("life_back")
 		await reload_local()
 		await venue("companion")
-	await take("thread-proof"+str(side))
+	await take("memory-thread-proof"+str(side))
 	await press("talk34_read" if side else "talk34_private")
 	if not ok(g.saga.ready() and g.saga.tracing and g.saga.accounts.told.get(268)==side and g.page=="saga","delivery"):return
 	await press("saga_watch" if side else "saga_care")
@@ -47,7 +47,7 @@ func meet268(side:int):
 	await venue(ITEM)
 	for key in ["turn","turn","open"]:await press("saga_sign_"+key)
 	if not ok(g.saga.ready(),"window open"):return
-	await take("thread-circuit"+str(side))
+	await take("memory-thread-circuit"+str(side))
 	for key in ["2","1","3","0"]:await press("saga_pick"+key)
 	await press("saga_next")
 	await reload_local()
@@ -63,7 +63,7 @@ func meet268(side:int):
 	await press("guide_saga")
 	if not ok(g.saga.plaza.here(g.saga),"first token"):return
 	for i in 3:await press("saga_plaza_0")
-	await take("thread-beat"+str(side))
+	await take("memory-thread-beat"+str(side))
 	await reload_local()
 	await venue("landmark")
 	await press("guide_saga")
@@ -74,15 +74,15 @@ func meet268(side:int):
 	for k in ["map","call","stairs"]:await press("saga_sign_"+k)
 	if not ok(g.saga.ready() and not g.saga.receipt,"open channel"):return
 	await press("saga_pick"+str(side))
-	await take("thread-result"+str(side))
+	await take("memory-thread-result"+str(side))
 	await press("saga_next")
 	if not ok(g.saga.finished() and g.saga.view=="ending" and g.saga.answers[269]==side and g.saga.traces[269]==side,"ending"):return
-	await take("thread-letter"+str(side))
+	await take("memory-thread-letter"+str(side))
 	await reload_local()
 	if not ok(g.saga.finished() and g.saga.paid==270 and g.saga.accounts.told.get(268)==side,"restored"):return
 	await venue("landmark")
 	if not ok(l.sites.landmark.title==["Окно семьи","Карта переходов"][side] and l.root.has_node("Plaza34"),"visible memorial"):return
-	await take("thread-monument"+str(side))
+	await take("memory-thread-monument"+str(side))
 	await press("guide_back")
 
 func go():

@@ -261,6 +261,23 @@ func strongroom(id:int):
 
 func file_at(i:int)->String:return archive.path_join("caves-%02d.cfg"%i)
 
+# Rest at the real inn. Charge the same fee that a player's caravan panel
+# displays. An empty belt is not an excuse to replace a save with a fixture.
+func rest_at_inn(id:int):
+	if not failed.is_empty() or (g.potions>=2 and g.hp>g.max_hp*.72):return
+	var key:="v%d_2"%id
+	if not ok(w.active and w.objs.has(key),"missing inn "+str(id)):return
+	await _leg(w.objs[key].pos,.74)
+	if not failed.is_empty() or not ok(w.focus==key,"inn focus "+w.focus+" "+key):return
+	await press("world_use")
+	if not ok(g.page=="caravan" and w.trade.kind=="inn" and w.trade.hub==id,"innkeeper"):return
+	var coins:int=g.town.data.silver
+	var price:int=w.trade._cost()
+	await press("cv_rest")
+	if not ok(g.hp==g.max_hp and g.potions>=3 and coins-price==g.town.data.silver,"rest and exact charge"):return
+	await press("cv_back")
+	print("CAVES34 rest ",id," silver ",price," hp ",g.hp," pots ",g.potions)
+
 func expedition():
 	if first==0:
 		for k in ["class1","next","next","enter","pause","settings16","settings16_reset","settings16_auto","quality","quality","shadows","settings16_back","resume","world_open"]:await press(k)
@@ -282,6 +299,8 @@ func expedition():
 		photos=i%6==0
 		fighting_shot=photos
 		await descend(id)
+		if not failed.is_empty():return
+		await rest_at_inn(id)
 		if not failed.is_empty():return
 		await strongroom(id)
 		if not failed.is_empty():return

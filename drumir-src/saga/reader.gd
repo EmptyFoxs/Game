@@ -181,6 +181,10 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	if i==26 and saga.witness.history.has(104):
+		var way:int=saga.witness.history[104][2]
+		head=saga.witness.Circle.NAME_END[way]
+		body=saga.witness.Circle.RESULT[way]
 	if saga.field.choice.has(i):
 		var result:=saga.field.result(i) as Array
 		head=result[0]

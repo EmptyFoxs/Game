@@ -7,7 +7,10 @@ const Track=preload("res://bank34/trail.gd")
 const X:=Vector3.RIGHT
 const Z:=Vector3.BACK
 const PIT:=Vector3(-2.58,0.,-20.36)
+# Roots need an extra margin so the wind-bent tips clear the coals.
+const PIT_GAP_SQ:=1.23
 const CART:=Vector3(-6.57,0.,14.99)
+var woodline:=PackedVector2Array()
 var feet:=PackedVector2Array()
 var profile:=-1
 
@@ -33,6 +36,7 @@ func refit_sculpt24():
 		for bank in [1,-1]:
 			_blades(bank)
 			_fans(bank)
+			skirt(self,bank,false)
 			_finish("June" if bank>0 else "October",false)
 	for batch in get_children():
 		batch.visible=q>0 if batch.name=="Wayside" else q==1
@@ -49,7 +53,7 @@ func _blades(bank:int):
 			var x:=-w+(i+_f(.09,.91))*2.*w/n
 			var p:=Vector2(x,z)
 			var d:=Track.distance_m(p)
-			if d<1.12 or p.distance_squared_to(Vector2(PIT.x,PIT.z))<.58:continue
+			if d<1.12 or p.distance_squared_to(Vector2(PIT.x,PIT.z))<PIT_GAP_SQ:continue
 			var root:=Vector3(x,-.017,z)
 			var sway:=cos(1.8*z+.81*x)*.26+sin(x*.58-z*1.97)*.22
 			var h:=lerpf(.105,.26+sway*.17,smoothstep(1.12,1.84,d))
@@ -109,7 +113,7 @@ func _wayside():
 		for i in 12:
 			var joint:=root+_disk(.064)
 			var seed_end:=joint+dir*_f(.34,.63)+UP*_f(.06,.25)+_disk(.13)
-			_pole(joint-dir*.28+_disk(.067),seed_end,.018,straw)
+			_limb(PackedVector3Array([joint-dir*.28+_disk(.067),seed_end]),.018,.015,3,straw)
 			_leaf(seed_end,dir,.154,straw,.07,.21)
 		_pole(root-across*.14+UP*.095,root+across*.14+UP*.095,.038,Color("85382a"))
 	for j in 16:
@@ -183,3 +187,67 @@ func _fans(bank:int):
 				if d.x*side<0.:d.x*=-1.
 				var hue:=Color("4e702e").lerp(Color("b9b549"),_f(.03,.72))
 				_leaf(stem+d*.09,d,_f(.37,.72),hue,.61,.35+.21*(j%4))
+
+# Break the straight edge where the flat turf meets the scree. One
+# compact fan per two metres of margin, skipping the village gate, the
+# den and the torch bases. Use the same anchors and colour drift for
+# every phone profile. Nothing is planted on the deck or over a gate.
+static func skirt(mesh,bank:int,rich:bool):
+	var south:=bank>0
+	var rim:=9.12 if south else 11.13
+	var depth:=20.1 if south else 24.1
+	var stream:=RandomNumberGenerator.new()
+	stream.seed=348851+bank
+	for sign_x:int in [-1,1]:
+		for j in (7 if south else 9):
+			var z:=minf(7.65+2.*j+stream.randf_range(-.42,.42),depth-.61)
+			if south and sign_x<0 and absf(z-12.)<2.42:continue
+			if not south and sign_x<0 and (absf(z-10.05)<.41 or absf(z-16.83)<.41):z+=.51
+			var root:=Vector2(sign_x*(rim-stream.randf_range(.045,.16)),z*bank)
+			_colony(mesh,root,Vector3.RIGHT*sign_x,south,rich)
+	for j in (9 if south else 11):
+		var x:=-rim+1.13+2.*j+stream.randf_range(-.45,.45)
+		if not south and absf(x-1.2)<3.79:continue
+		var root:=Vector2(x,(depth-stream.randf_range(.07,.17))*bank)
+		_colony(mesh,root,Vector3.BACK*bank,south,rich)
+
+static func _colony(mesh,p:Vector2,out:Vector3,south:bool,rich:bool):
+	mesh.woodline.append(p)
+	var low:=Color("4c6e23") if south else Color("4b5424")
+	var warm:=Color("9aa338") if south else Color("c17e36")
+	var stem:=Vector3(p.x,-.021,p.y)
+	var along:=out.cross(Vector3.UP)
+	var mass:=.5+.5*sin(p.x*.86-p.y*.98)
+	var dye:=low.lerp(warm,.23+.71*mass)
+	var size:=.37+.29*mass
+	# Broad sorrel leaves curl away from the stones. A dry margin
+	# grows copper coloured seed cones; the orchard keeps new leaves.
+	for i in 3:
+		var d:=(-out+along*(i-1)*2.76).normalized()
+		mesh._leaf(stem,d,size*(1.-.13*i),dye,.45,.62+.28*i)
+	if not rich:return
+	var bark:=Color("655536") if south else Color("674534")
+	var joint:=stem+Vector3.UP*(.27+mass*.21)-out*.15
+	var twig:=joint+Vector3.UP*size*.62+along*.15
+	mesh._limb(PackedVector3Array([stem,joint,twig]),.033,.013,5,bark)
+	for j in 5:
+		var sign_d:=1. if j%2 else -1.
+		var root:=stem.lerp(joint,.49+.22*j) if j<3 else joint.lerp(twig,.45*(j-2))
+		var d:=(along*sign_d-out*.48).normalized()
+		var blade:=size*(.92-.094*j)
+		mesh._blade(root,d,blade,dye.darkened(.27-.054*j),.54,.55)
+		# Match the midrib vertex at the second rib of _blade.
+		var axis:=(d+Vector3.UP*.55).normalized()
+		var crest:=root+(axis*.68+d.cross(Vector3.UP).cross(axis)*.015)*blade
+		for k in [-1,1]:
+			mesh._blade(crest,(d+out*k*.94).normalized(),blade*.52,dye.lightened(.067),.66,.23)
+	var tip:=Color("df9061") if south else Color("cc9344")
+	if mass>.36:
+		mesh._limb(PackedVector3Array([twig,twig+Vector3.UP*.117]),.012,.006,4,bark)
+		for j in 6:
+			var direction:=Vector3(cos(j*2.4),0.,sin(j*2.4))
+			mesh._blade(twig+Vector3.UP*.023*j,direction,.127-.01*j,tip,.32,.91)
+	for j in 2:
+		var foot:=stem+along*(.42 if j==1 else -.51)-out*.26
+		mesh._cushion(foot,low,.44)
+		mesh._sward(foot,.32,dye)

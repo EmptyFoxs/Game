@@ -173,7 +173,9 @@ func enter(at:Vector2,resuming:=false):
 	sea.build(root)
 	climate.start(self)
 	stream(loc,true)
-	if not valid(loc,.35):
+	# A walking hero can stop between .345 and .35 from the arch.
+	# Reload with the same collision radius or a valid doorway shifts.
+	if not valid(loc,g.body_radius(g.hero)):
 		loc=_resume_free(at,.4) if restoring else nearest_free(at,.4)
 		g.hero.position=g.floor_pos(loc)
 		g.camera_target=g.hero.position
@@ -358,7 +360,7 @@ func build_chunk(k:Vector2i):
 	wander.village.plant(self,k,section,empty)
 	wander.pier.plant(self,k,section,empty)
 	scenery.plant34(section,seed_id,spec,empty)
-	if hub and i in [1,4]:g.saga.field.install(self,k,i)
+	if hub and i in [1,4,8]:g.saga.field.install(self,k,i)
 func spawn_site(k:Vector2i,item:Dictionary):
 	var key:String=item.key
 	var holder:=Node3D.new()

@@ -377,6 +377,8 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if current()==25 and field.playing(self):return field.lilim.hint(self)
+	if current()==24 and field.playing(self):return field.pack.hint(self)
 	if current()==22 and field.playing(self):return field.older.hint(self)
 	if fittings.enabled(self):return fittings.cargo(self)
 	match goal()[0]:
@@ -394,6 +396,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if current()==26 and not tracing and not oath:return "Подойди к осколку Алтаря в храме Ясного города. Акилум покажет, как снять слепок или натянуть нить."
 	if accounts.live(self):return accounts.hint(self)
 	if current()==22 and field.playing(self):return field.older.hint(self)
 	if plaza.live(self):return "Найди на площади «"+plaza.CASES[current()][1]+"». Осмотри знак и открой главу у памятника."
@@ -445,6 +448,10 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==27 and witness.history.has(104):
+		return ["На табличке виден оттиск ладони. Сверь его с пропуском.","Над песком дрожит нить. Под ней отпечатались чужие шаги."][witness.history[104][2]]
+	if i==26 and field.choice.has(25):return field.lilim.echo(self)
+	if i==25 and field.choice.has(24):return field.pack.echo(self)
 	if i==24 and field.choice.has(23):return field.chair.echo(self)
 	if i==269 and accounts.told.has(268):
 		var thread:String="Мира двумя пальцами держит нить. " if accounts.told[268]==0 else "Соседи поддерживают за Мирой дверь. "
@@ -595,6 +602,7 @@ func arrive(kind:String,region:int,extra:String):
 
 func _locate():
 	if current()==23 and g.locals.active:field.chair.install(g.locals)
+	if current()==25 and g.locals.active:field.lilim.install(g.locals)
 	if g.locals.active:plaza.decorate(g.locals)
 	if current()>=21 and g.locals.active:fittings.install(g.locals)
 	if current()>=17 and g.locals.active:witness.install(g.locals)
@@ -619,8 +627,11 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	# A pack already challenged keeps its identity even with the book shelved.
+	if current()==24 and field.step>0 and kind=="kill" and region==8:field.pack.killed(self)
 	if field.playing(self):
 		if current()==22 and kind=="room" and region==0 and extra=="market":field.older.weighed(self)
+		if current()==25 and kind=="boss" and region==0 and extra=="dungeon":field.lilim.install(g.locals)
 		if current()==17 and kind=="siege" and region==1 and extra=="attack":field.watch.victory(self)
 		if current()==18 and kind=="chest" and region==1 and extra=="chest":field.ruata.chest(self)
 		if current()==15 and kind=="gather" and region==4:field.clasp.harvest(self,extra)
@@ -648,6 +659,9 @@ func signal_event(kind:String,region:int,extra:String):
 		scout=2
 		state=trials.initial(encounter())
 	else:count+=1
+	if current()==26 and not tracing and ready() and witness.history.has(104):
+		_complete()
+		return
 	if current()==20 and not tracing and ready() and decision>=0 and witness.history.has(80):_complete()
 	g.save_game()
 	if g.page!="saga":
@@ -788,7 +802,7 @@ func _chapter_command(action:String):
 		field.act(self,action.trim_prefix("field_"))
 		return
 	if field.playing(self):
-		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
+		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22,24,25] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
 		return
 	if action=="trace" and decision<0:
 		tracing=not tracing
@@ -861,6 +875,7 @@ func command(cmd:String)->bool:
 						if current()>=17 and g.locals.active:
 							witness.install(g.locals)
 							if current()==22:field.older.install(g.locals)
+							if current()==25:field.lilim.install(g.locals)
 							plaza.decorate(g.locals)
 						if current()>=21 and g.locals.active:fittings.install(g.locals)
 						g.save_game()

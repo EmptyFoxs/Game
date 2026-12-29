@@ -367,7 +367,7 @@ class Seat extends "res://wild/places/atelier.gd":
 		box(-.316,.86,.023,.199,.019,.554,SNOW,CLOTH)
 		for i in 5:box(.036,.884,-.16+.063*i,.253+sin(i*2.)*.077,.013,.015,SOOT,WOOD)
 		jewel(.133,.913,.206,.061,ROSE)
-		if not joined or side==0:key(.904)
+		if side==0 or (side<0 and not joined):key(.904)
 		elif side==1:
 			band(-.274,.061,.887,.06,.086,DARK,GLASS)
 			rod(Vector3(-.274,.925,.061),Vector3(-.396,1.26,.021),.025,BRASS,METAL,6)

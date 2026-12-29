@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV17 · Показания на улицах и зелёные обочины
+name: Эхо Друмира · 0.34 DEV18 · Костёр Таали, осколок и лесная кромка
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -291,8 +291,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {test: woodline34, count: 21}
+          - {test: circle34, count: 14}
+          - {test: pack34, count: 16}
+          - {test: lilim34, count: 20}
           - {test: oaths34, count: 16}
-          - {test: caves34, count: 7}
+          - {test: caves34, count: 14}
           - {test: older34, count: 20}
           - {test: chair34, count: 16}
           - {test: watch16, count: 24}
@@ -409,6 +413,8 @@ jobs:
         env:
           ROUTE: ${{ matrix.test }}
           COUNT: ${{ matrix.count }}
+          CAVES34_TO: "12"
+          PACK34_LONG: "1"
         run: |
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1

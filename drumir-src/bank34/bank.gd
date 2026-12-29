@@ -2,6 +2,8 @@ extends "res://abbey/trees.gd"
 
 # A fixed riparian strip. Worn shelves stop before the bridge and wheel.
 # Share the hill's mesh builder, wind texture and imported surface maps.
+const Border=preload("res://bank34/brink34.gd")
+var woodline:=PackedVector2Array()
 const Trail = preload("res://bank34/trail.gd")
 const ROCK = preload("res://bank34/ledge.gdshader")
 const AUTUMN = preload("res://bank34/foliage.gdshader")
@@ -350,7 +352,7 @@ func _meadow(side:int,bank:String)->void:
 			if j==0 and absf(x)<4.5:z+=side*.132
 			var p:=Vector2(x,z)
 			var d:=Trail.distance_m(p)
-			if d<1.05:continue
+			if d<1.05 or p.distance_squared_to(Vector2(Border.PIT.x,Border.PIT.z))<Border.PIT_GAP_SQ:continue
 			# The shoulders stay low, including where the two footpaths fork.
 			# Wider variations farther from the path break up the terraces.
 			var rim:=smoothstep(1.05,1.86,d)
@@ -380,6 +382,7 @@ func _meadow(side:int,bank:String)->void:
 				_fireweed(foot,side,hue)
 			if d>1.24 and rng.randf()<.29 and safe:
 				accents.append(foot)
+	Border.skirt(self,side,true)
 	_finish("Meadow"+bank,false)
 	# Only the overstorey of oat heads and fine leaf pairs is optional.
 	# Do not thin the underlying verge when the detail tier changes.
