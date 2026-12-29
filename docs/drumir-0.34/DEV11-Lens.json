@@ -1,0 +1,81 @@
+{
+  "at": "af3bde69684990fffac8e5ae0d26ae1432ea2c89",
+  "renderer": "Godot 4.8 Compatibility, Mesa llvmpipe, 1152 x 648. Software only.",
+  "camera": [
+    "[X: (0.847255, 0.0, -0.531186), Y: (-0.349789, 0.752577, -0.557921), Z: (0.399758, 0.658505, 0.637624), O: (9.698986, 14.44555, 12.34037)]",
+    32.0,
+    0.860000014305115,
+    "(-0.593412, -0.890118, 0.0)",
+    1.0,
+    1.0,
+    3,
+    2
+  ],
+  "paired": 12,
+  "passes": {
+    "complete": {
+      "calls": 562.0,
+      "ms_per_frame_software": 1938.10525,
+      "objects": 3365.0,
+      "primitives": 1150867.0,
+      "static_bytes": 157448984.0,
+      "texture_bytes": 95739307.0
+    },
+    "material": {
+      "calls": 571.0,
+      "ms_per_frame_software": 1933.47675,
+      "objects": 3408.0,
+      "primitives": 1182907.0,
+      "static_bytes": 157449640.0,
+      "texture_bytes": 95739307.0
+    },
+    "no_river": {
+      "calls": 565.0,
+      "ms_per_frame_software": 1821.4845,
+      "objects": 3402.0,
+      "primitives": 1140539.0,
+      "static_bytes": 157449592.0,
+      "texture_bytes": 95739307.0
+    },
+    "no_leaves": {
+      "calls": 559.0,
+      "ms_per_frame_software": 1759.18025,
+      "objects": 3413.0,
+      "primitives": 1005099.0,
+      "static_bytes": 157449880.0,
+      "texture_bytes": 95739307.0
+    },
+    "no_spray": {
+      "calls": 569.0,
+      "ms_per_frame_software": 1929.0375,
+      "objects": 3440.0,
+      "primitives": 1147923.0,
+      "static_bytes": 157454300.0,
+      "texture_bytes": 95739307.0
+    },
+    "no_shadow": {
+      "calls": 482.0,
+      "ms_per_frame_software": 1552.9355,
+      "objects": 3353.0,
+      "primitives": 646893.0,
+      "static_bytes": 157460420.0,
+      "texture_bytes": 95739307.0
+    },
+    "no_effects": {
+      "calls": 412.0,
+      "ms_per_frame_software": 1926.93875,
+      "objects": 1630.0,
+      "primitives": 1148442.0,
+      "static_bytes": 157457412.0,
+      "texture_bytes": 95739307.0
+    },
+    "answer": {
+      "calls": 547.0,
+      "ms_per_frame_software": 1927.1385,
+      "objects": 2776.0,
+      "primitives": 1149118.0,
+      "static_bytes": 157479088.0,
+      "texture_bytes": 95739307.0
+    }
+  }
+}

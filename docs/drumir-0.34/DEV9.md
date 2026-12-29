@@ -77,4 +77,4 @@
 
 ### Продолжение
 
-[Исходники DEV10](https://github.com/EmptyFoxs/Game/commit/5c8ade3e3d2fa3851a62081dca3ee95d7b71c945) · [проверки](https://github.com/EmptyFoxs/Game/actions/runs/52503334300) · [экспорт](https://github.com/EmptyFoxs/Game/actions/runs/52503334190). Новая обочина на «Средней», дорога к броду с ответом на ложный приказ, [Кирилл и Грым](Briar34.md), перехват прерванного жеста. До проверки артефакта статус DEV10 остаётся предварительным. На физическом телефоне проверки не выполнялись.
+[Исходники DEV10](https://github.com/EmptyFoxs/Game/commit/5c8ade3e3d2fa3851a62081dca3ee95d7b71c945) · [проверки](https://github.com/EmptyFoxs/Game/actions/runs/52503334300) · [экспорт](https://github.com/EmptyFoxs/Game/actions/runs/52503334190). Новая обочина на «Средней», дорога к броду с ответом на ложный приказ, [Кирилл и Грым](Briar34.md), перехват прерванного жеста. В [DEV10](DEV10.md) потерялся район при перезапуске по HTTP. Исправление проверено в [DEV11](DEV11.md). На физическом телефоне проверки не выполнялись.
