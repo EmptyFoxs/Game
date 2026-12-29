@@ -254,7 +254,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/proof"
           godot --headless --path drumir-src --script "$PWD/.github/checks/atlas34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/atlas34.log"
           grep -q '^ATLAS34 verified' "$RUNNER_TEMP/proof/atlas34.log"
-          for test in preview34 pursuit34 valley34 verge34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
+          for test in preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
             log="$RUNNER_TEMP/proof/$test.log"
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi

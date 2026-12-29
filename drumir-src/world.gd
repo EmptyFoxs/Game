@@ -687,6 +687,15 @@ func sync_lighting22(unit):
 	if is_instance_valid(unit) and unit==hero and is_inside_tree():
 		display16.lighting.apply(self,detail_quality(),display16.effective_shadows())
 
+# Both routes to the crossing need the same weather and contact shadows.
+func start_crossing34():
+	if stage!=1 or not abbey.visible:return
+	bridge28.start_bridge(self)
+	const Penumbra=preload("res://forge34/umbra.gd")
+	Penumbra.new().attach(hero,self)
+	for combatant in foes:
+		if combatant.kind in ["knight","archer"]:Penumbra.new().attach(combatant.node,self)
+
 func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	bridge28.stop()
 	watch.unload()
@@ -757,12 +766,7 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	camera_target=hero.position
 	hero.pose(.01,"idle",0)
 	for service in [expedition,retinue,elements,realm,relics]:service.enter()
-	if stage==1 and abbey.visible:
-		bridge28.start_bridge(self)
-		const Penumbra=preload("res://forge34/umbra.gd")
-		Penumbra.new().attach(hero,self)
-		for combatant in foes:
-			if combatant.kind in ["knight","archer"]:Penumbra.new().attach(combatant.node,self)
+	start_crossing34()
 	sync_lighting22.call_deferred(hero)
 
 func panel(name:String):
@@ -1010,7 +1014,7 @@ func next_stage():
 	arrows.clear()
 	deploy_group()
 	if stage==1:
-		if abbey.visible:bridge28.start_bridge(self)
+		start_crossing34()
 		note("Старая ель пройдена   ·   На тропе новый отряд",3.0)
 	elif stage==2:
 		sound.play("signal")
