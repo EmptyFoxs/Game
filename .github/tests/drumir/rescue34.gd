@@ -30,6 +30,7 @@ func outside():
 	await tap("track16_go")
 	advance(1100)
 	if not require(t.road.near() and game.page=="trail_map","at cave"):return
+	await sample("outside")
 	await field_walk("rail",1)
 	await tap("rescue34_rail")
 	game.command("rescue34_smith")
@@ -37,10 +38,12 @@ func outside():
 	await reboot()
 	if not require(t.rescue.stage==1 and t.rescue.marks==1,"rail saved"):return
 	await tap("rescue34_pipe")
+	await sample("pipe")
 	await field_walk("smith",2)
 	await tap("rescue34_tracks")
 	if not require(t.rescue.stage==2 and t.rescue.wrong,"retry"):return
 	await field_walk("drain",3)
+	await sample("rescue")
 	await field_walk("beam" if answer==0 else "collar",4)
 	if not require(t.choice(0)==answer and t.evidence(0)==1,"rescue choice"):return
 	if mask:
@@ -51,6 +54,7 @@ func outside():
 		await tap("rescue34_open"+str(answer))
 		if not require(v.doors.result==1,"son"):return
 	await field_walk("circle",5)
+	await sample("token")
 	await tap("rescue34_seal")
 	if not require(game.page=="trail_lock","seal"):return
 	if mask:
@@ -74,7 +78,19 @@ func outside():
 	await reboot()
 	require(t.index==1 and t.choice(0)==answer and t.rescue.stage==0 and t.road.near(),"next witness after reboot")
 
+func sample(label:String):
+	if job!=2 or OS.get_environment("TALES34_SHOTS")=="" or DisplayServer.get_name()=="headless":return
+	root.disable_3d=false
+	game.hud.queue_redraw()
+	for n in 2:
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var dest:=OS.get_environment("TALES34_SHOTS").path_join(label+".webp")
+	require(root.get_texture().get_image().save_webp(dest,false,.92)==OK,"save "+label)
+	root.disable_3d=true
+
 func start():
+	if DisplayServer.get_name()=="headless":root.size=Vector2i(844,390)
 	root.disable_3d=true
 	for cls in [0,1,2]:
 		job=cls

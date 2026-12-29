@@ -195,6 +195,7 @@ func reopen():
 	verify(g.in_city and g.gear.pearls==reward,"return home")
 
 func run():
+	if DisplayServer.get_name()=="headless":root.size=Vector2i(844,390)
 	path="user://wells34_%d.cfg"%Time.get_ticks_usec()
 	root.disable_3d=true
 	await start()

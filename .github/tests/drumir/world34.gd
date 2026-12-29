@@ -85,6 +85,7 @@ func enter_trail(stage:int):
 func capture(label:String):
 	var folder:=OS.get_environment("WORLD34_SHOTS")
 	if folder.is_empty() or DisplayServer.get_name()=="headless":return
+	root.disable_3d=false
 	g.update_camera(1.)
 	for frame in 2:
 		await process_frame
@@ -92,6 +93,7 @@ func capture(label:String):
 	print("WORLD34 camera ",label," ",g.hero.position," ",g.camera.transform," ",g.detail_quality())
 	var picture:=root.get_texture().get_image()
 	verify(picture.save_webp(folder.path_join(label+".webp"),false,.93)==OK,"capture "+label)
+	root.disable_3d=true
 
 func fight(stage:int):
 	var peak:=0.
@@ -156,6 +158,7 @@ func round_trip():
 	verify(observed and longest<.52 and distance-travelled>67.,"camp and back")
 
 func run():
+	root.disable_3d=true
 	if DisplayServer.get_name()=="headless":root.size=Vector2i(844,390)
 	path="user://world34_%d.cfg"%Time.get_ticks_usec()
 	await start()

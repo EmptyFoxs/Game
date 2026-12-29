@@ -11,6 +11,8 @@ on:
       - '.github/checks/lighting/lens34.gd'
       - '.github/checks/lighting/verge34.gd'
       - '.github/checks/lighting/roads34.gd'
+      - '.github/checks/patterns34.gd'
+      - 'docs/drumir-0.34/Patterns34.md'
       - '.github/checks/saga34.gd'
       - 'docs/drumir-0.34/Saga34.md'
       - '.github/checks/atlas34.gd'
@@ -152,6 +154,7 @@ jobs:
           path: smoke/
           retention-days: 2
   compare:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[routes-only]')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -265,7 +268,9 @@ jobs:
           grep -q '^ATLAS34 verified' "$RUNNER_TEMP/proof/atlas34.log"
           godot --headless --path drumir-src --script "$PWD/.github/checks/saga34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/saga34.log"
           grep -q '^SAGA34 verified' "$RUNNER_TEMP/proof/saga34.log"
-          for test in roads34 rescue34 wells34 smoke34 profiles story preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
+          godot --headless --path drumir-src --script "$PWD/.github/checks/patterns34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/patterns34.log"
+          grep -q '^PATTERNS34 checked' "$RUNNER_TEMP/proof/patterns34.log"
+          for test in roads34 rescue34 wells34 smoke34 walksmoke34 profiles story preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
             log="$RUNNER_TEMP/proof/$test.log"
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
@@ -277,3 +282,59 @@ jobs:
           path: |
             ${{ runner.temp }}/proof
           retention-days: 5
+
+  routes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {test: wells34, count: 10}
+          - {test: rescue34, count: 4}
+          - {test: world34, count: 3}
+          - {test: walksmoke34, count: 3}
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GODOT_SILENCE_ROOT_WARNING: "1"
+      ECHO_QA: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            drumir-src
+            .github/tests/drumir
+      - name: Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  godot.zip' | sha512sum --check
+          unzip -q godot.zip
+          install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Сюжетный маршрут с сенсорным управлением и кадрами
+        shell: bash
+        env:
+          ROUTE: ${{ matrix.test }}
+          COUNT: ${{ matrix.count }}
+        run: |
+          set -euo pipefail
+          godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
+          export TALES34_SHOTS="$RUNNER_TEMP/frames"
+          export WORLD34_SHOTS="$TALES34_SHOTS" WELLS34_SHOTS="$TALES34_SHOTS"
+          mkdir -p "$TALES34_SHOTS"
+          git rev-parse HEAD > "$TALES34_SHOTS/revision.txt"
+          cd "$TALES34_SHOTS"
+          xvfb-run -a -s '-screen 0 1440x900x24' godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 844x390 --disable-vsync --fixed-fps 60 --path "$GITHUB_WORKSPACE/drumir-src" --script "$GITHUB_WORKSPACE/.github/tests/drumir/$ROUTE.gd" 2>&1 | tee route.log
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' route.log; then exit 1; fi
+          test "$(find . -name '*.webp' -type f -size +9k | wc -l)" = "$COUNT"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Frames-${{ matrix.test }}
+          path: ${{ runner.temp }}/frames
+          if-no-files-found: error
+          retention-days: 7
