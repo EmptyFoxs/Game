@@ -310,6 +310,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		if place=="house":g.life.decorate()
 	nav.setup(data)
 	for site in data.sites:sites[site.key]=site
+	if i==4 and place=="forge":g.saga.field.clasp.install(self)
+	if i==1 and place in ["dungeon","temple","house"]:g.saga.field.cup.install(self)
 	if i==4 and place in ["inn","dungeon"]:g.saga.field.roar.install(self)
 	if place=="house" and i==0:g.saga.token.install(self)
 	if i==0 and place in ROOMS:g.saga.field.lait.install(self)
@@ -331,6 +333,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 			_enemy("mob"+str(n),data.enemies[n],Ranges.dungeon(i,level,n,roles[(n+data.layout)%roles.size()],data.layout))
 		if sites.has("boss"):_enemy("boss",sites.boss.pos,"warden")
 	if place=="dungeon":chamber.place(self)
+	g.saga.witness.install(self)
 	if place in ROOMS or place in ["dungeon","belfry"]:
 		indoor_view.prepare(root,Vector2.ZERO if place in ["dungeon","belfry"] else sites[place].pos)
 	var p:Vector2=data.start
@@ -367,6 +370,7 @@ func _visitor():
 		if chapter[3][1]==region and chapter[3][0]=="meet" and chapter[1] not in names:names.append(chapter[1])
 	visitor=names[g.saga.answers.size()%names.size()] if not names.is_empty() else ""
 	if g.saga.targets("meet",region) or g.saga.targets("siege",region):visitor=g.saga.speaker()
+	if region==1 and g.saga.field.cup.expects_scout(g.saga):visitor="Клоп"
 	if visitor.is_empty():return
 	# Keep the approach clear even in quarters with different street layouts.
 	for radius in [3.,4.6,2.,6.,7.5]:
@@ -384,15 +388,18 @@ func _visitor():
 # A new chapter can begin while the player is still on the same square.
 # Replace only the visitor, preserving local positions, inhabitants and HP.
 func refresh_speaker():
-	if not active or kind!="city" or not (g.saga.targets("meet",region) or g.saga.targets("siege",region)):return
+	if not active or kind!="city":return
+	var scout:bool=region==1 and g.saga.field.cup.expects_scout(g.saga)
+	if not scout and not (g.saga.targets("meet",region) or g.saga.targets("siege",region)):return
+	var expected:String="Клоп" if scout else g.saga.speaker()
 	if not sites.has("companion"):
 		_visitor()
 		return
-	if visitor==g.saga.speaker():return
+	if visitor==expected:return
 	var post:Dictionary=sites.companion
 	post.node.hide()
 	post.node.queue_free()
-	visitor=g.saga.speaker()
+	visitor=expected
 	post.title=visitor
 	post.node=g.castbook.spawn(root,visitor,post.pos)
 
@@ -476,6 +483,7 @@ func kill(f:Dictionary):
 	w.gain(xp,50+g.town.Growth.tier(f.level) if boss else 4,loot)
 	g.note(("Страж побеждён" if boss else f.title)+"  ·  +%d опыта"%xp+("  ·  Кристалл +2" if f.get("veteran",false) else ""))
 func stop():
+	if chamber and chamber.snares:chamber.snares.guiding=false
 	trail.clear()
 	target=""
 	arrival=false
@@ -506,7 +514,7 @@ func _approach(key:String):
 	if key=="relic" and not done("secret"):
 		g.note("Сначала найди рычаг")
 		return
-	if kind=="dungeon" and key in ["chest","chest2","secret","relic","roar34_echo"] and near(key):
+	if kind=="dungeon" and key in ["chest","chest2","secret","relic","roar34_echo","cup34_cell","cup34_hook"] and near(key):
 		use(key)
 		return
 	if annex or (kind=="dungeon" and (key=="draft" or key.begins_with("r34_"))):
@@ -580,6 +588,7 @@ func tap(pos:Vector2)->bool:
 			best=dist
 			key=k
 	if key!="":_approach(key)
+	elif kind=="dungeon" and chamber.snares and chamber.snares.tap(self,pos):return true
 	else:walk(g.ground(pos))
 	return true
 func tick(dt:float):
@@ -590,14 +599,15 @@ func tick(dt:float):
 	elif kind=="belfry":bell.tick(self,dt)
 	elif kind=="dungeon":
 		hollows.tick(dt,p)
-		if sites.has("grym34_master"):g.castbook.tick(dt,p)
+		if sites.has("grym34_master") or sites.has("cup34_cell"):g.castbook.tick(dt,p)
 		chamber.tick(self,dt,p)
 		for i in data.traps.size():
 			var key:="trap"+str(i)
 			if done(key) or p.distance_squared_to(data.traps[i])>.72:continue
 			_mark(key)
 			hollows.disarm(i)
-			if g.state=="dodge":g.note("Перекат через шипы")
+			if chamber.snares:chamber.snares.retired(self,i)
+			if g.state=="dodge":g.note("Перекат через ловушку")
 			else:
 				# Traps still hurt, but an environmental hit need not discard
 				# the selected destination. Never resume through a fight or death.
@@ -607,7 +617,7 @@ func tick(dt:float):
 				if g.hp<=0:return
 				if onward.is_finite() and trail.is_empty() and not danger():
 					walk(onward,pending)
-				g.note("Шипы! Перекат защищает от ловушки")
+				g.note("Ловушка! Перекат защитит от удара")
 	else:
 		streets.tick(dt,p)
 		if kind=="city":g.residents.tick(dt)
@@ -668,6 +678,15 @@ func use(key:String):
 		return
 	if hostile() and danger():
 		g.note("Рядом враги. Сначала закончи бой")
+		return
+	if key=="witness34":
+		g.saga.witness.use(self)
+		return
+	if key=="clasp34_seam":
+		g.saga.field.clasp.use(self)
+		return
+	if key.begins_with("cup34_") or (key=="companion" and region==1 and g.saga.field.cup.expects_scout(g.saga)):
+		g.saga.field.cup.use(self,key)
 		return
 	if region==4 and g.saga.field.roar.use(self,key):return
 	if key.begins_with("grym34_"):
@@ -781,6 +800,9 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and sites.has("witness34") and g.saga.witness.applies(g.saga,self):return "witness34"
+	if g.saga.current()==16 and g.saga.field.playing(g.saga):return g.saga.field.cup.route(self)
+	if g.saga.current()==15 and g.saga.field.playing(g.saga):return g.saga.field.clasp.route(self)
 	if g.saga.current()==14 and g.saga.field.playing(g.saga):return g.saga.field.roar.route(self)
 	if g.saga.current()==9 and g.saga.field.playing(g.saga):return g.saga.field.gunar.route(self)
 	if g.saga.current() in [5,6] and g.saga.field.playing(g.saga):
@@ -911,7 +933,7 @@ func route(event:String,i:int,detail:String):
 			if key=="boss":_approach(key)
 			else:walk(sites[key].pos)
 	elif w.active:
-		if key=="forest34" or (g.saga.current() in [5,6] and g.saga.field.playing(g.saga)):
+		if key=="forest34" or (g.saga.current() in [5,6,15,16] and g.saga.field.playing(g.saga)):
 			w.navigate(saga_world_point(),true)
 			return
 		scout_saga(true)
@@ -951,6 +973,16 @@ func command(cmd:String)->bool:
 	if cmd=="retry" and active and g.page=="dead":
 		enter(region,kind,level,"",false,vault,annex)
 		return true
+	if active and kind=="dungeon" and chamber.snares:
+		if g.page=="" and cmd.begins_with("snare34_"):
+			chamber.snares.open(self,cmd)
+			return true
+		if g.page=="district" and guide=="sites" and cmd=="guide_snare34":
+			chamber.snares.approach(self)
+			return true
+		if g.page=="district" and guide=="snare34" and cmd.begins_with("catch34_"):
+			chamber.snares.command(self,cmd)
+			return true
 	if g.page=="":
 		match cmd:
 			"saga_open_hint":g.saga.open()

@@ -263,7 +263,7 @@ func emit_event(kind:String,region:int,detail:String=""):
 		life.signal_event(kind,region,detail)
 		residents.signal_event(kind,region,detail)
 		politics.signal_event(kind,region,detail)
-		saga.signal_event(kind,region,detail)
+		saga.arrive(kind,region,detail)
 		for service in [expedition,retinue,realm,relics,repute17,guild17]:service.event(kind,region,detail)
 
 func saga_route(kind:String,region:int,detail:String=""):

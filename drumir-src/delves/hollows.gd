@@ -39,6 +39,7 @@ var _fixed:MeshInstance3D
 var _drive:MeshInstance3D
 var _retro_spikes:ArrayMesh
 var _oath_spikes:ArrayMesh
+var _tines:={}
 var _profile:=0
 var _released:=false
 var _stroke:=0.
@@ -55,6 +56,11 @@ func sluice_detail(detail:int):
 		if not _retro_spikes:_retro_spikes=_traps[0].mesh
 		if not _oath_spikes:_oath_spikes=school.new().hazard()
 		for trap in _traps:trap.mesh=_oath_spikes if detail>0 else _retro_spikes
+	elif _water_plan.region_id!=34 and not _traps.is_empty():
+		if not _retro_spikes:_retro_spikes=_traps[0].mesh
+		if detail>0 and not _tines.has(detail):
+			_tines[detail]=preload("res://delves/catches34.gd").new().rack(guardian.school,_water_plan.theme,detail)
+		for trap in _traps:trap.mesh=_tines[detail] if detail>0 else _retro_spikes
 	_profile=detail
 	if school!=null:_material.set_shader_parameter("terrace_art",detail>0 and _terrace_at!=Transform3D.IDENTITY)
 	if detail<=0:
@@ -115,6 +121,7 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	_traps.clear()
 	_retro_spikes=null
 	_oath_spikes=null
+	_tines.clear()
 	_released=false
 	_stroke=0.
 	_profile=0

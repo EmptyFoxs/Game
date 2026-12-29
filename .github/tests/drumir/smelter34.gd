@@ -25,6 +25,10 @@ func breath41(b:bool):
 	var room=t.mines.room
 	await scene5(room.DOOR)
 	if failed:return
+	game.update_camera(1.)
+	if not require(game.camera.near>5. and t.mines.forest_near>0.,"clear the near roof"):return
+	for at in room.CLOTH+room.PORTS:
+		if not require(game.camera.is_position_in_frustum(game.floor_pos(t.road.point())+at),"no clipping at the furnace"):return
 	if b:
 		await press5("undress",room.COATS)
 		await turn9([room.CLOTH[0],room.CLOTH[0]+room.RISE],true)
@@ -55,6 +59,7 @@ func breath41(b:bool):
 	if not require(room.site(t).has_node("Closed" if b else "Grinding"),"furnace trace"):return
 	await view34("kiln")
 	await advance_story(40,int(b))
+	if not require(game.camera.near<1. and t.mines.forest_near<0.,"restore lens after furnace"):return
 
 func wheel42(b:bool):
 	var room=t.mines.room

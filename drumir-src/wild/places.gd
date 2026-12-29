@@ -3,6 +3,7 @@ extends RefCounted
 # Public coordinates are in metres relative to the settlement centre. Materials
 # and immutable geometry are reused when streamed cells leave and come back.
 const Models=preload("res://wild/places/models.gd")
+const Outposts=preload("res://wild/places/outposts34.gd")
 const Harbours=preload("res://wild/places/harbours.gd")
 const Front=preload("res://districts/architecture.gd")
 const Parade=preload("res://districts/procession.gd")
@@ -96,7 +97,7 @@ func set_focus(p:Vector2):
 func _style(id:int)->int:
 	return PATRONS[id-Geo.PORT_END] if id>=Geo.PORT_END else id
 
-func _piece(root:Node3D,id:int,kind:String,p:Vector2,rot:=0.,scale:=1.):
+func _piece(root:Node3D,id:int,kind:String,p:Vector2,rot:=0.,scale:=1.,lot:=-1):
 	var style:=_style(id)
 	# Cache native frontages by district. Several settlements share
 	# heraldry, but their roofs, products and silhouettes are independent.
@@ -112,7 +113,8 @@ func _piece(root:Node3D,id:int,kind:String,p:Vector2,rot:=0.,scale:=1.):
 		else:
 			var builder=Harbours.new() if style>=Geo.PORT_START or kind=="flotsam" else Models.new()
 			_bank[key]=builder.mesh(style,kind)
-	var inst:=MeshInstance3D.new()
+	var regional_lot:bool=lot>=0 and Outposts.LOT.get(id,-1)==lot
+	var inst:=Outposts.front(id,_bank) if regional_lot else MeshInstance3D.new()
 	inst.mesh=_bank[key]
 	inst.material_override=_material
 	inst.position=Vector3(p.x,0.,p.y)
@@ -218,7 +220,7 @@ func build(id:int,parent:Node3D)->Array:
 		var size:=rng.randf_range(.917,1.01)
 		if i<4 and i>=2:size*=.89
 		var r:float=RADIUS[kind]*size
-		_piece(parent,id,kind,p,yaw,size)
+		_piece(parent,id,kind,p,yaw,size,i)
 		if kind=="stockade" or kind=="stall":
 			var stride:=(.835 if kind=="stall" else .474)*size
 			var count:=1 if kind=="stall" else 4

@@ -128,6 +128,10 @@ func woods():
 	if failed:return
 	await hike(gate+Vector2(26,0))
 	if failed:return
+	# Follow the south avenue between the gatehouses instead of cutting across a courtyard.
+	for offset in [Vector2(22,16),Vector2(0,16)]:
+		await hike(gate+offset)
+		if failed:return
 	await hike(gate)
 	if failed:return
 	if not require(game.wild.focus=="v0_3","at town gate"):return

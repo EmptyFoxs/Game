@@ -8,6 +8,7 @@ const Egress=preload("res://delves/egress34.gd")
 var press
 var reprise
 var reliquary
+var snares
 var completed_gate:=false
 const WINDOWS=4.0
 const ZONES=["левая ниша","дальняя ниша","правая ниша"]
@@ -79,6 +80,9 @@ func place(l):
 		latch=l.hollows._mesh(l.root,Art.new().hatch(),"Лаз")
 		latch.position=l.g.floor_pos(at)
 		latch.visible=open_site(l,"draft")
+		if l.data.mode!=2 and not l.data.traps.is_empty():
+			snares=preload("res://delves/snares34.gd").new()
+			snares.fit(l)
 		if not l.vault and l.data.mode>0:
 			reprise=preload("res://delves/reprise34.gd").new()
 			reprise.place(l)
@@ -298,6 +302,7 @@ func tick(l,dt:float,p:Vector2):
 		if l.level==0 and not completed_gate and l.done("relic" if l.vault else "boss") and Egress.conquered(l,l.region,l.vault):
 			completed_gate=true
 			l.hollows.threshold.mesh=Egress.new().emblem(l.region,l.vault,true)
+		if snares:snares.tick(l,dt)
 		if reprise:reprise.tick(l,dt,p)
 		if reliquary:reliquary.tick(l,dt)
 		if latch.visible and p.distance_squared_to(l.sites.draft.pos)<70. and fmod(elapsed,1.35)<dt:

@@ -20,10 +20,14 @@ const Beaters=preload("res://saga/beaters34.gd")
 var beaters:=Beaters.new()
 const Roar=preload("res://saga/roar34.gd")
 var roar:=Roar.new()
-const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4}
-const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья"}
-const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS}
-const WORDS:={14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
+const Clasp=preload("res://saga/clasp34.gd")
+const Cup=preload("res://saga/cup34.gd")
+var clasp:=Clasp.new()
+var cup:=Cup.new()
+const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1}
+const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная"}
+const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
+const WORDS:={15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
 var bits:=0
 var order:=0
@@ -40,6 +44,8 @@ func reset():
 	taali.reset()
 	beaters.reset()
 	roar.reset()
+	clasp.reset()
+	cup.reset()
 	step=0
 	bits=0
 	order=0
@@ -55,6 +61,8 @@ func write(cfg):
 	taali.write(cfg)
 	beaters.write(cfg)
 	roar.write(cfg)
+	clasp.write(cfg)
+	cup.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
 func read_save(s,cfg):
@@ -75,6 +83,8 @@ func read_save(s,cfg):
 	taali.read_save(s,cfg)
 	beaters.read_save(s,cfg)
 	roar.read_save(s,cfg)
+	clasp.read_save(s,cfg)
+	cup.read_save(s,cfg)
 
 func playing(s)->bool:
 	return step>0 and s.active and not s.receipt and not s.tracing and PLACES.has(s.current())
@@ -82,6 +92,10 @@ func playing(s)->bool:
 func begin(s):
 	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or (s.oath and s.current() not in [5,14]) or s.scout!=0:return
 	step=1
+	if s.current() in [15,16]:
+		if s.current()==16:cup.install(s.g.locals)
+		if s.g.wild.active:s.g.wild.refresh()
+		s.g.note(hint(s),3.)
 	if s.current()==14:
 		roar.install(s.g.locals)
 		s.g.note(roar.hint(s),3.)
@@ -147,11 +161,16 @@ func visible(s,item:Dictionary)->bool:
 	var done:=choice.has(i)
 	if not done and (not playing(s) or s.current()!=i):return false
 	var resolved:int=choice.get(i,-1)
+	if i==15:return clasp.visible(s,item,resolved)
 	if i==14:return roar.visible(s,item,resolved)
 	if i==13:return beaters.visible(s,item,resolved)
 	if i==12:
 		if resolved<0 and not taali.string_taken:return false
 		taali.visible(s,item,resolved)
+		# Taali has walked down to the river. Leave the old snare and
+		# the rescued hares visible, without a second actor beside them.
+		if j==2 and resolved>=0:
+			item.node.get_node("Cast_Таали").visible=not (s.current()==15 and playing(s))
 		return true
 	if i==8:
 		tuzik.visible(s,item,resolved)
@@ -195,6 +214,8 @@ func visible(s,item:Dictionary)->bool:
 	return true
 
 func result(i:int)->Array:
+	if i==16:return [Cup.TITLES[choice[i]],Cup.LORE[choice[i]]]
+	if i==15:return [Clasp.TITLES[choice[i]],Clasp.LORE[choice[i]]]
 	if i==14:return [Roar.TITLES[choice[i]],Roar.LORE[choice[i]]]
 	if i==13:return [Beaters.TITLES[choice[i]],Beaters.LORE[choice[i]]]
 	if i==12:return [Taali.TITLES[choice[i]],Taali.LORE[choice[i]]]
@@ -237,6 +258,8 @@ func next(s)->int:
 
 func target(s)->Vector2:
 	var i:int=s.current()
+	if i==16:return cup.target(s)
+	if i==15:return clasp.target(s)
 	if i==14:return roar.target(s)
 	if i==12 and not taali.string_taken:return s.g.wild.center(4)+s.g.locals.DEPTH
 	if i in Grym.IDS:return grym.target(s)
@@ -250,6 +273,8 @@ func target(s)->Vector2:
 	return w.center(PLACES[i])+MARKS[i][j]
 
 func hint(s)->String:
+	if s.current()==16:return cup.hint(s)
+	if s.current()==15:return clasp.hint(s)
 	if s.current()==14:return roar.hint(s)
 	if s.current()==13:return beaters.hint()
 	if s.current()==12:return taali.hint()
@@ -289,17 +314,26 @@ func act(s,a:String):
 		s.g.panel("")
 		return
 	if a=="battle":
+		if (s.current()==15 and clasp.lifted) or (s.current()==16 and cup.spoken):return
 		if s.current()==14 and (roar.witness or roar.opened):return
 		if (s.current()==8 and tuzik.started) or (s.current()==13 and beaters.started) or (s.current()==12 and taali.string_taken):return
 		reset()
+		if s.current()==16:cup.install(s.g.locals)
+		if s.current()==15 and s.g.wild.active:s.g.wild.refresh()
 		if s.current()==14:roar.install(s.g.locals)
 		if s.current()==9:gunar.install(s.g.locals)
 		if s.current() in Lait.IDS:lait.install(s.g.locals)
 		if s.current() in Grym.IDS:grym.install(s.g.locals)
 		s.g.save_game()
 		return
-	if (s.current() in [8,9,12,13,14] or s.current() in Briar.IDS or s.current() in Grym.IDS) and a=="map":
+	if (s.current() in [8,9,12,13,14,15,16] or s.current() in Briar.IDS or s.current() in Grym.IDS) and a=="map":
 		briar.preview(s)
+		return
+	if s.current()==16:
+		cup.act(s,a)
+		return
+	if s.current()==15:
+		clasp.act(s,a)
 		return
 	if s.current()==14:
 		roar.act(s,a)
@@ -356,6 +390,12 @@ func act(s,a:String):
 
 func draw(h,s,p:Vector2):
 	var i:int=s.current()
+	if i==16:
+		cup.draw(h,s,p)
+		return
+	if i==15:
+		clasp.draw(h,s,p)
+		return
 	if i==14:
 		roar.draw(h,s,p)
 		return

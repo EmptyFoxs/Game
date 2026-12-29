@@ -283,9 +283,11 @@ func frame34(t,ratio:float):
 	# In the low views at Tim's and at the clerk's a foreground oak
 	# can hide a witness. Leave clear space for the porch and people.
 	# A slightly deeper volume keeps the reflecting pool in frame.
-	if (chapter==20 and room.stage==room.SHOP) or (chapter==21 and room.stage!=room.PAGES):
+	# The foundry shares a ridge with an ore shed. Its roof used to
+	# cover both nozzles and the aprons when seen from below.
+	if chapter==40 or (chapter==20 and room.stage==room.SHOP) or (chapter==21 and room.stage!=room.PAGES):
 		if forest_near<0.:forest_near=g.camera.near
-		g.camera.near=maxf(.18,dist-(2.32 if chapter==20 else 2.52))
+		g.camera.near=maxf(.18,dist-(1.48 if chapter==40 else (2.32 if chapter==20 else 2.52)))
 	else:release_lens(g)
 	g.camera.position=aim+ray*dist
 	g.camera.look_at(aim)

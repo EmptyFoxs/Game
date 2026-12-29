@@ -345,6 +345,7 @@ func _chapter(h,saga,p:Vector2):
 	_plate(h,Rect2(right,Vector2(658,468)),_accent(b))
 	if history or saga.receipt:_result(h,saga,i,right,history)
 	elif saga.field.playing(saga):saga.field.draw(h,saga,right)
+	elif saga.witness.here(saga):saga.witness.draw(h,saga,right)
 	elif not saga.ready():_objective(h,saga,right)
 	elif saga.tracing:_trace(h,saga,i,right)
 	else:_encounter(h,saga,right)

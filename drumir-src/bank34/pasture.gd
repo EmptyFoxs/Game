@@ -57,7 +57,7 @@ func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->
 		groups=_layout(s,seed_id,special,blocks,bridges)
 		recent.erase(seed_id)
 		if recent.size()>=CACHE_SIZE:recent.erase(recent.keys()[0])
-		recent[seed_id]={"key":key.duplicate(true),"layout":groups,"fill":patches.placements(s._area)}
+		recent[seed_id]={"key":key.duplicate(true),"layout":groups,"fill":patches.placements(s._area,s._relief_tile,s._world)}
 	_emit(s,parent,groups,recent[seed_id].fill)
 
 func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary:
@@ -88,7 +88,8 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 	# sequence for its desert outcrops and plant the discarded garden
 	# positions separately. Shared batches keep the draw count constant.
 	var garden:bool=s._area==28
-	var exposed:bool=s._area in patches.CAP
+	var legacy:bool=s._area in patches.FIRST
+	var space:=patches.space
 	var fill:=[]
 	var cuts:=[]
 	for b in bridges:cuts.append(b.affine_inverse())
@@ -109,10 +110,25 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		var shoulder:=1.-smoothstep(1.72,3.92,d)
 		var chance:=rng.randf()
 		var skip:=chance>lerpf(rate*(.78+.21*sweep),.97 if lush else .61,shoulder)
-		if skip:
-			if exposed:
+		# The Cat Castle has already reclaimed part of the discarded seed
+		# sequence for its mint. Include those roots in the exclusion mask.
+		var mint:=garden and skip and d<=7.25 and chance<=.73+.124*sweep
+		var slot:=floori(n/120.)*30+((n%60)>>1)
+		if skip and not mint:
+			if space[slot]!=0 or patches.beds[slot]!=null:continue
+			if legacy:
+				if d<1.65 or maxf(absf(p.x),absf(p.y))>23.7:continue
 				if d>4. and chance>.71+.09*sweep:continue
-			elif not garden or d>7.25 or chance>.73+.124*sweep:continue
+			else:
+				# Keep at least 28 cm from an adjacent occupied slot, even
+				# across a streamed edge. Lower growth may reach the path.
+				var centre:=Vector2(slot%30,floori(slot/30.))*1.6-Vector2(23.2,23.2)
+				# Pull the candidate into its own 80 cm square. It stays in
+				# the same bin. Retest all world-space exclusions after moving.
+				p=p.lerp(centre,.376)
+				if d<5.:d=Roads.distance(p,bits,edge,town)
+				if d<1.65:continue
+				world=origin+p
 		if coast and (not s.is_land.call(world) or not s.is_land.call(world+Vector2(.23,.23))):continue
 		if (workshop and Workshop.clip_grass(world)) or (pier and Pier.clear_at(world)):continue
 		if canyon:
@@ -136,16 +152,12 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		if not clear:continue
 		var up:Vector3=tile.normal((roundi(p.y*.5)+13)*27+roundi(p.x*.5)+13)
 		if up.y<.81:continue
-		if exposed:
-			if skip:
-				# Poll the seaward side as well and keep extra roots away
-				# from the tread and the tile seam.
-				if d<1.65 or maxf(absf(p.x),absf(p.y))>23.7:continue
-				if coast and not s.is_land.call(world-Vector2(.35,.35)):continue
-				patches.consider(n,p,tile.sample(world),up,d)
-				continue
-			patches.reserve(n)
-		if skip:
+		if skip and not mint:
+			if coast and not s.is_land.call(world-Vector2(.35,.35)):continue
+			patches.consider(slot,n,p,up,d,sweep)
+			continue
+		space[slot]=1
+		if mint:
 			var size:=.83+.22*sin(n*Sprig.STEP)
 			var rot:=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,n*Sprig.STEP)
 			fill.append(Transform3D(rot.scaled_local(Vector3(size,size*.77,size)),Vector3(p.x,tile.sample(world),p.y)))

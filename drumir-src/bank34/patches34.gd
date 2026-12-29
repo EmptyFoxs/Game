@@ -1,45 +1,55 @@
-extends "res://bank34/sprigs.gd"
+extends "res://bank34/meadow34.gd"
 
-# Only for sparse dry shoulders and exposed rock. A 1.6 m cell touching an
+# Supplemental understory and exposed rock. A 1.6 m cell touching an
 # existing planted root is left alone. No extra random numbers in the road
 # sampler, and no second pass over the terrain or the collision map.
 const LIMIT:=178
+const FIRST:=[2,3,7,10,11,13,18,23,25,30]
 # One shared MultiMesh per affected cell. Per-model limits keep each
 # cell below 7500 extra triangles even when all its instances are drawn.
-const CAP:={2:153,3:156,7:112,10:178,11:150,13:178,18:158,23:112,25:155,30:165}
-var beds:={}
+const CAP:={
+	0:122,1:166,4:107,5:128,6:131,8:117,9:150,12:160,14:126,15:131,16:157,17:116,
+	19:166,20:166,21:147,22:157,24:119,26:172,27:157,28:154,29:128,31:121,32:113,33:114,34:135,35:156,
+	2:153,3:156,7:112,10:178,11:150,13:178,18:158,23:112,25:155,30:165}
+var beds:=[]
 var space:=PackedByteArray()
 
 var field:=[]
 var meshes:={}
 
 func reset():
-	beds.clear()
+	beds.resize(900)
+	beds.fill(null)
 	field.clear()
 	space.resize(900)
 	space.fill(0)
 
-func slot(n:int)->int:
-	return floori(n/120.)*30+floori((n%60)/2.)
-
-func reserve(n:int):
-	space[slot(n)]=1
-
-func consider(n:int,p:Vector2,h:float,up:Vector3,d:float):
-	var key:=slot(n)
-	if space[key]!=0 or beds.has(key):return
-	var scale:=.83+.165*sin(STEP*n+.32)
-	var rot:=Basis(Quaternion(UP,up))*Basis(UP,STEP*n)
-	beds[key]=Transform3D(rot.scaled_local(Vector3(scale,scale*(.72 if d<3. else 1.),scale)),Vector3(p.x,h,p.y))
+func consider(key:int,n:int,p:Vector2,up:Vector3,d:float,sweep:float):
+	# A later root may still occupy this bed. Defer the ground sample,
+	# rotation and scale until the whole cell has been seen.
+	beds[key]=[n,p,up,d,sweep]
 	field.append(key)
 
-func placements(area:int)->Array:
+func placements(area:int,tile,origin:Vector2)->Array:
 	var chosen:=[]
+	var latest:=area not in FIRST
 	# The incoming sample sequence already interleaves far and near
 	# cells. Keep that order so a smaller prefix covers both shoulders.
 	for key in field:
 		if space[key]!=0:continue
-		chosen.append(beds[key])
+		var bed:Array=beds[key]
+		var n:int=bed[0]
+		var p:Vector2=bed[1]
+		var up:Vector3=bed[2]
+		var d:float=bed[3]
+		var scale:=.83+.165*sin(STEP*n+.32)
+		var rot:=Basis(Quaternion(UP,up))*Basis(UP,STEP*n)
+		# Follow the same broad world-space sweeps as the first layer.
+		# Keep taller growth out of the sightline at the path's edge.
+		if latest:scale*=lerpf(.94,1.45+.09*bed[4],smoothstep(1.9,4.7,d))
+		var height:=scale*(.72 if d<3. else 1.)
+		var point:=Vector3(p.x,tile.sample(origin+p),p.y)
+		chosen.append(Transform3D(rot.scaled_local(Vector3(scale,height,scale)),point))
 		if chosen.size()==CAP[area]:break
 	return chosen
 
@@ -66,7 +76,11 @@ func refresh(parent:MultiMeshInstance3D,q:int):
 	if not meshes.has(code):meshes[code]=_bed(id,q)
 	row.multimesh.mesh=meshes[code]
 	row.multimesh.visible_instance_count=ceili(row.multimesh.instance_count*[0.,.5,.82,1.][q])
-	row.visibility_range_end=parent.visibility_range_end
+	# A whole 48 m square is culled from its centre. A nearby fringe can
+	# otherwise disappear while crossing a corner at the widest phone zoom.
+	# Keep the small second layer through the streamed 3x3. The frustum
+	# still culls off-screen patches and Retro hides their parent.
+	row.visibility_range_end=parent.visibility_range_end if id in FIRST else 0.
 
 func _bed(id:int,q:int)->ArrayMesh:
 	_s=SurfaceTool.new()
@@ -110,6 +124,8 @@ func _bed(id:int,q:int)->ArrayMesh:
 			for i in mini(q,2):_wood(i,"emberroot")
 			if q==3:_flake(0)
 			_flake(1)
+		_:
+			_understory(id,q)
 	_s.index()
 	return _s.commit()
 

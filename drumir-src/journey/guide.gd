@@ -81,6 +81,8 @@ func hud(l,h):
 			var second:String="chest2" if nearest=="draft" else "draft"
 			if l.usable(second) and l.near(second):other=second
 		occupied.append(Rect2(at-Vector2(196,104 if other!="" or l.sealed(nearest) else 36),Vector2(392,140 if other!="" or l.sealed(nearest) else 72)))
+	if not fighting and l.kind=="dungeon" and l.chamber.snares:
+		l.chamber.snares.hud(l,h,at,occupied)
 	for k in l.sites:
 		var entry:Dictionary=l.sites[k]
 		if k==nearest or k==other:continue
@@ -140,6 +142,8 @@ func _actions(l)->Array:
 				if not l.vault and not l.annex and not l.danger():actions.append(["guide_replay","Новый спуск"])
 			elif l.kind=="city":actions.append(["guide_world","В открытый мир"])
 			actions.append_array([["guide_saga","Книжная сага"],["guide_log","Путевой журнал"]])
+			if l.kind=="dungeon" and l.chamber.snares and l.chamber.snares.offer(l):
+				actions.append(["guide_snare34","К краю ловушки"])
 	if l.guide in ["world","sites"] and l.g.residents.brief()!="":actions.push_front(["guide_personal","Личное поручение"])
 	return actions
 func _floor(l,h,box:Rect2,actions:Array):
@@ -149,6 +153,7 @@ func _floor(l,h,box:Rect2,actions:Array):
 	for rect:Rect2 in l.nav.walls:
 		var block:=Rect2(origin+rect.position*scale,rect.size*scale).intersection(box)
 		if block.has_area():h.draw_rect(block,Color("13252b"))
+	if l.kind=="dungeon" and l.chamber.snares:l.chamber.snares.map(l,h,origin,scale)
 	for f in l.g.foes:
 		if not f.dead:h.gem(origin+l.g.xz(f.node.position)*scale,5,Color("f67954"))
 	for i in actions.size():
@@ -157,7 +162,7 @@ func _floor(l,h,box:Rect2,actions:Array):
 		var position:Vector2=origin+l.sites[key].pos*scale
 		# Hatches, the hermit and repeat expedition tools can share a hall.
 		# Offset colliding numbers and keep a line to the true tile.
-		if key=="draft" or key.begins_with("grym34_") or key.begins_with("r34_"):
+		if key=="draft" or key.begins_with("grym34_") or key.begins_with("r34_") or key.begins_with("cup34_") or key in ["clasp34_seam","witness34"]:
 			var here:=position
 			for j in 33:
 				var probe:=here if j==0 else here+Vector2.UP.rotated(TAU*(j-1)/16.)*(44. if j<=16 else 70.)
@@ -212,6 +217,9 @@ func _meeting(l,h):
 		else:h.button("guide_saga","Открыть главу" if quest else "Книжная сага",c+Vector2(290,262),267,quest,68)
 
 func draw(l,h):
+	if l.active and l.kind=="dungeon" and l.guide=="snare34" and l.chamber.snares:
+		l.chamber.snares.draw(l,h)
+		return
 	if l.kind=="belfry" and l.active:
 		if l.guide=="bell29":belfry.draw(h,l)
 		else:belfry.plan(h,l)

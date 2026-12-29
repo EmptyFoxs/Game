@@ -1,0 +1,335 @@
+extends RefCounted
+
+# Entering a venue and handling its evidence are different game events.
+# Each book keeps a distinct workspace for the lead, promise and reconnaissance.
+const SITE="witness34"
+const LABEL={"inn":"Стол у чёрного хода","castle":"Стол писаря","forge":"Закалочный горн","market":"Весы менялы","temple":"Струны под сводом","cellar":"Теневой круг","house":"Замочная скважина","dungeon":"Обвал у входа","city":"Посыльный у вехи"}
+var progress:={}
+var history:={}
+var notice:=""
+
+func reset():
+	progress.clear()
+	history.clear()
+	notice=""
+
+func write(cfg):
+	cfg.set_value("saga","work34",progress.duplicate())
+	cfg.set_value("saga","ledger34",history.duplicate())
+
+func read_save(cfg):
+	reset()
+	var work=cfg.get_value("saga","work34",{})
+	if work is Dictionary:
+		for k in work:
+			if k is int and k>=68 and k<1080 and work[k] is int and work[k]>=0 and work[k]<=255:progress[k]=work[k]
+	var archive=cfg.get_value("saga","ledger34",{})
+	if archive is Dictionary:
+		for k in archive:
+			var entry=archive[k]
+			if k is int and k>=68 and k<1080 and entry is Array and entry.size()==3 and entry[0] is int and entry[0] in range(36) and entry[1] is String and LABEL.has(entry[1]) and entry[2] is int and entry[2] in [0,1]:history[k]=entry
+
+func key(s)->int:
+	return 4*s.current()+(1 if s.tracing else (2 if s.oath else (3 if s.scout else 0)))
+
+func venue(s)->String:
+	if not s.active or s.current()<17 or s.finished() or s.receipt or s.ready():return ""
+	match s.goal()[0]:
+		"room":return s.detail()
+		"city","dungeon":return s.goal()[0]
+	return ""
+
+func applies(s,l)->bool:
+	return l.active and venue(s)==l.kind and l.kind in LABEL and l.region==s.goal()[1] and not l.vault and not l.annex and (l.kind!="dungeon" or l.level==0)
+
+func here(s)->bool:
+	if venue(s)=="":return false
+	var l=s.g.locals
+	return applies(s,l) and l.near(SITE) and l.sites[SITE].case_id==key(s) and (not l.hostile() or not l.danger())
+
+func spot(l)->Vector2:
+	var fallback:Vector2=l.data.start
+	var best:=0.
+	for radius in [4.7,3.6,5.9,2.9,7.4,2.1]:
+		for j in 24:
+			var p:Vector2=l.data.start+Vector2.RIGHT.rotated((j+l.region)*TAU/24.)*radius
+			if not l.valid(p,.51) or not l.clear_path(l.data.start,p,.39):continue
+			var space:=9.
+			for k in l.sites:
+				if k!=SITE:space=minf(space,p.distance_squared_to(l.sites[k].pos))
+			if l.kind=="dungeon":
+				for t in l.data.traps:space=minf(space,p.distance_squared_to(t))
+			if space>4.84:return p
+			if space>best:
+				best=space
+				fallback=p
+	return fallback
+
+func install(l):
+	if not l.active or not LABEL.has(l.kind) or l.annex or l.vault or (l.kind=="dungeon" and l.level!=0):return
+	var s=l.g.saga
+	var doing:=applies(s,l)
+	var id:=-1
+	var result:=-1
+	if doing:id=key(s)
+	else:
+		for k in history:
+			if history[k][0]==l.region and history[k][1]==l.kind and k>id and k<4*s.answers.size():
+				id=k
+				result=history[k][2]
+	if l.sites.has(SITE):
+		var old:Dictionary=l.sites[SITE]
+		if id==old.case_id and result==old.result:return
+		notice=""
+		old.node.free()
+		l.sites.erase(SITE)
+	if id<0:return
+	var at:=spot(l)
+	var prop:=MeshInstance3D.new()
+	prop.name="Evidence34"
+	prop.mesh=Bench.new().build(l.kind,result,id)
+	prop.material_override=l.hollows._material if l.kind=="dungeon" else l.streets._material._material
+	prop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	prop.position=Vector3(at.x,0.,at.y)
+	l.root.add_child(prop)
+	var title:String=LABEL[l.kind] if doing else ("Укрытие свидетеля" if result==0 else "Выписка дозора")
+	l.sites[SITE]={"key":SITE,"title":title,"node":prop,"pos":at,"case_id":id,"result":result}
+
+func use(l):
+	if not l.near(SITE):return
+	var s=l.g.saga
+	var d:Dictionary=l.sites[SITE]
+	if d.result>=0:
+		var n:=floori(d.case_id/4.)
+		var text:String=s.BOOK.CHAPTERS[n][0]
+		if n==19 and l.kind=="inn":
+			text="Стол заслонили ширмой. Слуга теперь ночует дома." if d.result==0 else "На двери список караульных. Тех двоих больше не впускают."
+		elif s.traces.has(n):text+="  ·  "+s.lead(n)[3+s.traces[n]]
+		else:text+="  ·  "+("Записи под охраной хозяев" if d.result==0 else "Копия у дозора")
+		l.g.note(text,5.)
+	elif here(s):
+		notice=""
+		s.open()
+
+# Once the chapter is signed, the paper trail stays at the visited places.
+func sign(s):
+	var n:int=s.current()
+	for id in range(4*n,4*n+4):
+		progress.erase(id)
+		if not history.has(id):continue
+		if id%4==1 and s.decision<0:history.erase(id)
+		elif s.decision in [0,1]:history[id][2]=s.decision
+	notice=""
+
+func phase(s)->int:
+	var n:int=progress.get(key(s),0)
+	match venue(s):
+		"temple","house","inn","city","castle":return n if n<4 else 0
+		"market","forge":return n if n<8 else 0
+		"cellar":return n if n<12 else 0
+		"dungeon":return n if n in [0,1,3] else 0
+	return 0
+
+func seed_for(s)->int:return s.current()+s.goal()[1]*7+int(s.tracing)*5
+
+func act(s,cmd:String):
+	if not here(s):return
+	var l=s.g.locals
+	var n:=phase(s)
+	var seed:=seed_for(s)
+	var done:=false
+	var side:=0
+	notice=""
+	match l.kind:
+		"castle":
+			var code:=(seed+1)%3
+			if cmd=="steam":n|=1
+			elif cmd=="wax":n|=2
+			elif cmd in ["0","1","2"]:
+				done=n==3 and int(cmd)==code
+				if not done:notice="Край отстаёт. Проверь и бумагу, и печать." if n!=3 else "Нет, у этой грамоты другой оттиск."
+		"inn":
+			if cmd=="listen":n|=1
+			elif cmd=="wait":n^=2
+			elif cmd in ["kitchen","yard"]:
+				var yard:=cmd=="yard"
+				done=(n&1)!=0 and yard!=bool((seed+(n>>1))%2)
+				side=int(yard)
+				if not done:notice="За дверью лязг шпор. Вернуться успели оба."
+		"forge":
+			if cmd=="bellows":n=mini(7,n+2)
+			elif cmd=="douse":n=maxi(0,n-1)
+			elif cmd=="strike":
+				done=n==3+seed%4
+				if not done:notice="Ещё темно. Раздуй уголь." if n<3+seed%4 else "Металл плывёт! Остуди водой."
+		"market":
+			if cmd in ["1","2","4"]:n^=int(cmd)
+			elif cmd=="test":
+				done=n==2+seed%6
+				if not done:notice="Убери гирю с левой чаши." if n>2+seed%6 else "Товар пока тяжелее."
+		"cellar":
+			if cmd=="left":n=posmod(n-1,12)
+			elif cmd=="right":n=posmod(n+1,12)
+			elif cmd=="chalk":
+				done=n==2+seed%9
+				if not done:notice="Мел осыпался. Тень должна лечь в паз."
+		"temple":
+			if cmd=="pinch":n=0
+			elif cmd in ["0","1","2"]:
+				var note:=int(cmd)
+				if note==tune(seed,n):
+					n+=1
+					done=n==4
+				else:
+					n=0
+					notice="Под сводом затихло эхо. Начни с первого звука."
+		"house":
+			if cmd=="turn":n=(n+1)%4
+			elif cmd=="file":n=posmod(3-n,4)
+			elif cmd=="open":
+				done=n==1+seed%3
+				if not done:notice="Бородка не проходит в прорезь."
+		"dungeon":
+			if cmd=="shore":n|=1
+			elif cmd=="jack" and n&1:n|=2
+			elif cmd=="chip" and n&2:done=true
+			elif cmd=="crawl":
+				side=1
+				done=n==1
+				if not done:notice="Сначала закрепи свод. Чтобы пролезть, опусти домкрат."
+			elif cmd=="lower" and n==3:n=1
+			else:notice="Камни шевелятся! Нужны подпорка и домкрат."
+		"city":
+			if cmd=="map":n|=1
+			elif cmd=="call":n|=2
+			elif cmd in ["ferry","stairs"]:
+				side=int(cmd=="stairs")
+				done=n==3 and side==seed%2
+				if not done:notice="Разберись, какую улицу перекрыли. Спроси и сверь с картой."
+	if done:
+		history[key(s)]=[l.region,l.kind,side]
+		progress.erase(key(s))
+		s.signal_event(s.goal()[0],l.region,"0" if l.kind=="dungeon" else s.detail())
+		install(l)
+	else:
+		progress[key(s)]=n
+		s.g.save_game()
+	s.g.hud.queue_redraw()
+
+func tune(seed:int,n:int)->int:
+	return [seed%3,(seed+1)%3,(floori(seed/3.)+1)%3,(seed+2)%3][n%4]
+
+func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=false):
+	h.button("saga_sign_"+key_name,label,m+Vector2(x,y),w,active,66)
+
+func draw(h,s,p:Vector2):
+	var m:=p+Vector2(329,0)
+	var k:String=s.g.locals.kind
+	var n:=phase(s)
+	var seed:=seed_for(s)
+	var r=s.reader
+	var desc:=""
+	var clue:=""
+	r._fit(h,LABEL[k],m.x,m.y+41,584,h.GOLD,h.TITLE,33)
+	match k:
+		"castle":
+			desc="Писарь  ·  Приговор Лаиту подменили. На подлиннике водяное клеймо и след моего перстня. Прочти оба." if s.current()==19 else "Писарь выложил три свитка. Пар проявит отлив бумаги. Рельеф воска подскажет, какой свиток скрепляли при свидетелях."
+			clue=("Бумага · "+["лён","пенька","лён"][(seed+1)%3] if n&1 else "Бумага · ?")+("    Воск · "+["сокол","сокол","вяз"][(seed+1)%3] if n&2 else "    Воск · ?")
+			button(h,m,"steam","Подержать над паром",-149,265,286,n&1!=0)
+			button(h,m,"wax","Снять слепок",149,265,286,n&2!=0)
+			for j in 3:button(h,m,str(j),["Лён · сокол","Пенька · сокол","Лён · вяз"][j],(j-1)*199,348,187)
+		"inn":
+			desc="Слуга  ·  Я был в зале. Двое в форме шли следом. Пожалуйста, проведи меня к столу, где они не увидят моего лица." if s.current()==19 else "Хозяин  ·  На двух выходах одна смена. Каждый раз, когда бьют часы, стража переходит от одной двери к другой. Выведи гостя тихо."
+			clue=("Сапоги у "+("двора" if (seed+(n>>1))%2 else "кухни")) if n&1 else "Видны два выхода. Откуда доносятся шаги?"
+			button(h,m,"listen","Прислушаться",-146,265)
+			button(h,m,"wait","Дождаться смены",146,265)
+			button(h,m,"kitchen","Через кухню",-146,348)
+			button(h,m,"yard","Через двор",146,348)
+		"forge":
+			desc="Заготовка остынет в воде на одно деление. Один взмах мехов даст два деления жара. Ударь в момент, когда металл прогреется до метки."
+			for j in 8:
+				var t:=Rect2(m+Vector2(j*57-225,181),Vector2(48,19))
+				h.draw_rect(t,Color("ee8250") if n>=j else Color("374b4e"))
+				if j==3+seed%4:h.draw_rect(t.grow(4),h.GOLD,false,3.)
+			button(h,m,"bellows","Мехи",-146,265)
+			button(h,m,"douse","Вода",146,265)
+			button(h,m,"strike","Ударить по клейму",0,348,432)
+		"market":
+			desc="Олдер  ·  Оба свистка с виду одинаковы. Подделка из свинца тяжелее. Уравняй латунный с гирями." if s.current()==22 else "Меняла предлагает проверить товар. Подбери гири на пустую чашу. Чтобы убрать гирю, коснись её снова."
+			var weight:=2+seed%6
+			clue="Гири  %d      ·      Товар  %d"%( [n,weight] )
+			for j in 3:button(h,m,str(1<<j),"Гиря "+str(1<<j),(j-1)*190,265,178,n&(1<<j)!=0)
+			button(h,m,"test","Отпустить коромысло",0,348,420)
+		"temple":
+			desc="Служитель  ·  Струны дрожат даже в тишине. Повтори ход эха по высоте резных меток."
+			var words:=["Низ","Середина","Верх"]
+			for j in 4:
+				r._fit(h,words[tune(seed,j)],m.x+(j-1.5)*136,m.y+190,128,h.GOLD if j==n else Color("88bfb3"),h.BODY,24)
+			for j in 3:button(h,m,str(j),words[j],(j-1)*190,265,178)
+			button(h,m,"pinch","Заглушить струны",0,348,420)
+		"cellar":
+			desc="На стене девять зарубок. В полдень тень должна лечь на десятую. Поверни медный обод до уцелевшей риски." if s.current()==20 else "Отметь мелом край тени. Вращай обод до скола на грани. Один оборот делится на двенадцать рисок."
+			for j in 12:
+				var pt:=m+Vector2(43*(j-5.5),191)
+				h.gem(pt,13 if j==n else 7,Color("70cfbe") if j==n else h.IVORY)
+				if j==2+seed%9:h.draw_circle(pt,17.,h.GOLD,false,3.,true)
+			button(h,m,"left","Влево",-146,265)
+			button(h,m,"right","Вправо",146,265)
+			button(h,m,"chalk","Провести мелом",0,348,420)
+		"house":
+			desc="В двери оставили ключ. Совмести бородку с прорезью. Личинку можно повернуть на четверть или перевернуть сам ключ."
+			var pos:=["вверх","вправо","вниз","влево"]
+			clue="Ключ · "+pos[n%4]+"     Прорезь · "+pos[1+seed%3]
+			button(h,m,"turn","Повернуть",-146,265)
+			button(h,m,"file","Перевернуть",146,265)
+			button(h,m,"open","Открыть",0,348,420)
+		"dungeon":
+			desc="За камнями есть лаз. Подопри свод. Дальше можно протиснуться или поднять плиту и отбить образец."
+			clue=["Осыпь дрожит","Подпорка держит","","Плита поднята"][n%4]
+			button(h,m,"shore","Подпереть",-146,265)
+			button(h,m,"lower" if n==3 else "jack","Опустить" if n==3 else "Поднять плиту",146,265)
+			button(h,m,"chip","Отбить образец",-146,348)
+			button(h,m,"crawl","Ползти под свод",146,348)
+		"city":
+			desc="Посыльный  ·  Стража перекрыла дорогу. Я знаю, где вчера видели патруль. Узнай, какой проход свободен сегодня."
+			clue=("Смена у "+("лестницы" if seed%2==0 else "парома") if n&2 else "Смена · ?")+("     План сверен" if n&1 else "")
+			button(h,m,"map","Сверить карту",-146,265)
+			button(h,m,"call","Окликнуть дозор",146,265)
+			button(h,m,"ferry","К парому",-146,348)
+			button(h,m,"stairs","К лестнице",146,348)
+	if not clue.is_empty():r._fit(h,clue,m.x,m.y+193,586,Color("89dcd0"),h.BODY,24)
+	r._paragraph(h,desc,p+Vector2(47,72),564,91)
+	r._fit(h,notice if notice!="" else "Можно уйти и продолжить здесь позже.",m.x,m.y+418,588,h.GOLD,h.BODY,21)
+
+class Bench extends "res://wild/places/atelier.gd":
+	func build(kind:String,result:int,id:int)->Mesh:
+		rng.seed=340000+id
+		var trim:=BRASS if result<0 else (WATER_BLUE if result==0 else ROSE)
+		for x in [-.44,.44]:
+			for z in [-.28,.28]:box(x,.38,z,.11,.76,.11,BEAM,WOOD)
+		box(0,.78,0,1.12,.12,.79,OAK,WOOD)
+		box(0,.67,.326,1.,.13,.065,BEAM,WOOD)
+		if result>=0:
+			if result==0:
+				for j in 6:box(-.49+.19*j,1.27,-.29,.20,.91,.045,trim if j%2 else DARK,CLOTH)
+				box(0,1.76,-.29,1.17,.072,.06,BRASS,METAL)
+			else:
+				box(0,1.25,-.26,.98,.84,.08,OAK,WOOD)
+				for j in 4:box(0,1.49-.13*j,-.20,.72-.04*j,.064,.024,IVORY,CLOTH)
+		elif kind in ["market","inn","temple"]:
+			rod(Vector3(0,.82,0),Vector3(0,1.51,0),.044,BRONZE,METAL,9)
+			box(0,1.48,0,1.,.062,.06,trim,METAL)
+			for x in [-.4,.4]:
+				rod(Vector3(x,1.49,0),Vector3(x,1.05,0),.015,IVORY,CLOTH,6)
+				ring(x,0,.99,.09,1.1,.176,trim,METAL,12)
+			if kind=="inn":band(.26,.17,.85,.102,.22,OAK,WOOD,9)
+		elif kind in ["cellar","house","forge"]:
+			band(0,0,.85,.34,.09,IRON,METAL,16)
+			for j in 12:band(.27*cos(TAU*j/12.),.27*sin(TAU*j/12.),.94,.022,.09,trim,METAL,6)
+			jewel(0,1.,0,.128,FIRE if kind=="forge" else WATER_BLUE,LIGHT)
+		else:
+			box(-.14,.86,0,.59,.025,.59,IVORY,CLOTH)
+			rod(Vector3(-.39,.90,0),Vector3(.14,.90,0),.042,OAK,WOOD,7)
+			band(.31,-.17,.86,.102,.25,BRONZE,METAL,8)
+			jewel(.29,1.17,-.17,.081,ROSE,LIGHT)
+		return finish()
