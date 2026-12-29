@@ -32,6 +32,9 @@ var hollows
 var marks:Dictionary={}
 var layouts:Dictionary={}
 var last:=Vector2.ZERO
+# The last outdoor doorstep is already stored in explore/at. A second
+# anchor is needed only while inside one of the seven district buildings.
+var doorstep:=Vector2.INF
 var health:=1.
 var energy:=1.
 var bottles:=3
@@ -56,6 +59,7 @@ func setup(game):
 	w=game.wild
 
 func fresh():
+	doorstep=Vector2.INF
 	_field_step=Vector3i(-1,0,0)
 	annex=false
 	vault=false
@@ -74,6 +78,7 @@ func fresh():
 func next_layout()->int:return 1+int(layouts.get(region,0))%Plan.LAYOUTS
 func next_rule()->int:return 1+(next_layout()-1)%3
 func read_save(cfg):
+	doorstep=Vector2.INF
 	_field_step=Vector3i(-1,0,0)
 	annex=false
 	vault=false
@@ -95,6 +100,11 @@ func read_save(cfg):
 	under_city=cfg.get_value("district","urban",true)
 	saved=cfg.get_value("district","active",false)
 	last=cfg.get_value("district","at",Vector2.ZERO)
+	if saved and kind in ROOMS:
+		var x=cfg.get_value("district","door_x",INF)
+		var z=cfg.get_value("district","door_z",INF)
+		if (x is float or x is int) and (z is float or z is int) and absf(x)<20. and absf(z)<20.:
+			doorstep=Vector2(x,z)
 	health=clampf(cfg.get_value("district","hp",1.),0.,1.)
 	energy=clampf(cfg.get_value("district","mana",1.),0.,1.)
 	bottles=clampi(cfg.get_value("district","flasks",3),0,5)
@@ -115,6 +125,9 @@ func write(cfg):
 		_capture()
 	var fields:={"active":saved,"kind":kind,"region":region,"floor":level,"origin":origin,"urban":under_city,"vault":int(vault),"annex":int(annex),
 		"at":last,"hp":health,"mana":energy,"flasks":bottles,"marks":marks,"layouts":layouts.duplicate()}
+	if saved and kind in ROOMS and doorstep.is_finite():
+		fields.door_x=doorstep.x
+		fields.door_z=doorstep.y
 	for key in fields:cfg.set_value("district",key,fields[key])
 	timer=0.
 func unload():
@@ -256,7 +269,15 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	if i<0 or i>=w.count() or place not in ROOMS+["city","dungeon","siege","estate","memory","belfry"]:return
 	if place=="belfry" and (i!=9 or floor_id<0 or floor_id>7):return
 	if place=="estate" and g.domain.home!=i:place="city"
+	var return_point:=Vector2.INF
 	if not resume:
+		if place=="city" and active and i==region and kind in ROOMS and at==kind:
+			return_point=doorstep
+		doorstep=Vector2.INF
+		if place in ROOMS and active and i==region and kind=="city" and near(place):
+			doorstep=_pos()
+		if place=="city" and w.active and w.focus=="door"+str(i) and w.pos().distance_to(w.center(i)+DOOR)<w.DIST:
+			w.loc=w.pos()
 		if not active or i!=region:origin="town" if g.in_city and i==0 else "world"
 		if place=="dungeon" and not hostile():
 			under_city=active and kind=="city"
@@ -344,12 +365,18 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.install(self)
 	if i==0:g.saga.field.older.install(self)
 	if i==0 and place in ["dungeon","temple"]:g.saga.field.lilim.install(self)
+	if i==31:g.saga.field.ribbon.install(self)
 	g.saga.fittings.install(self)
 	if place in ROOMS or place in ["dungeon","belfry"]:
 		indoor_view.prepare(root,Vector2.ZERO if place in ["dungeon","belfry"] else sites[place].pos)
 	var p:Vector2=data.start
 	if resume and last.is_finite() and valid(last,.345):p=last
-	elif sites.has(at) and valid(sites[at].pos,.345):p=sites[at].pos
+	elif sites.has(at):
+		# Old profiles have no doorstep. Also fall back if a change to
+		# the district has obstructed the saved side of the frontage.
+		if return_point.is_finite() and valid(return_point,.345) and return_point.distance_to(sites[at].pos)<=2.18 and clear_path(return_point,sites[at].pos,.01):
+			p=return_point
+		elif valid(sites[at].pos,.345):p=sites[at].pos
 	g.hero.position=g.floor_pos(p)
 	g.camera_target=g.hero.position
 	g.hp=maxf(1.,roundf(g.max_hp*health))
@@ -433,6 +460,8 @@ func _leave():
 		w.last_mp=energy
 		w.remaining=bottles
 		var destination:Vector2=Egress.return_to(self) if hostile() else w.center(region)+DOOR*.85
+		if kind=="city" and w.loc.is_finite() and w.loc.distance_to(w.center(region)+DOOR)<w.DIST and w.data.land(w.loc):
+			destination=w.loc
 		w.enter(destination,true)
 func _enemy(key:String,p:Vector2,role:String):
 	if done(key):return
@@ -595,6 +624,17 @@ func tap(pos:Vector2)->bool:
 	var key:=""
 	for k in sites:
 		if not (usable(k) or sealed(k)):continue
+		# A visible innkeeper stands behind the bar; the approach
+		# point remains on the player's side. Keep both tap targets.
+		if sites[k].has("subject34"):
+			var subject:Node3D=sites[k].subject34
+			if is_instance_valid(subject) and subject.is_visible_in_tree():
+				var aim:=subject.global_position+Vector3.UP*float(sites[k].aim34)
+				if g.camera.is_position_in_frustum(aim):
+					var delta:float=g.camera.unproject_position(aim).distance_squared_to(pos)
+					if delta<best:
+						best=delta
+						key=k
 		var height:float=PROP_HEIGHT.get(k,1.) if kind=="dungeon" else 1.
 		var anchor:Vector3=g.floor_pos(sites[k].pos,height)
 		if not g.camera.is_position_in_frustum(anchor):continue
@@ -635,6 +675,7 @@ func tick(dt:float):
 				g.note("Ловушка! Перекат защитит от удара")
 	else:
 		streets.tick(dt,p)
+		if region==31 and kind=="city" and g.saga.current()==28:g.saga.field.ribbon.tick(self,p,dt)
 		if kind=="city":g.residents.tick(dt)
 		g.castbook.tick(dt,p)
 		for k in sites:
@@ -701,6 +742,7 @@ func use(key:String):
 	if key=="witness34":
 		g.saga.witness.use(self)
 		return
+	if region==31 and g.saga.field.ribbon.use(self,key):return
 	if key.begins_with("lilim34_"):
 		g.saga.field.lilim.use(self,key)
 		return
@@ -835,12 +877,17 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if g.saga.current()==28 and g.saga.field.playing(g.saga):return g.saga.field.ribbon.route(self)
 	if g.saga.current()==25 and g.saga.field.playing(g.saga):return g.saga.field.lilim.route(self)
 	if g.saga.current()==23 and g.saga.field.playing(g.saga):return g.saga.field.chair.route(self)
 	var talk:String=g.saga.accounts.route(self)
 	if talk!="":return talk
 	var fit:String=g.saga.fittings.route(self)
 	if fit!="":return fit
+	if g.saga.witness.Cordon.live(g.saga) and active and region==0 and not annex:
+		var dest:String=g.saga.witness.Cordon.route(g.saga.witness)
+		if kind=="city" and dest!="city":return dest
+		if kind!="city" and kind!=dest:return "exit"
 	if active and sites.has("witness34") and g.saga.witness.applies(g.saga,self):return "witness34"
 	if g.saga.current()==22 and g.saga.field.playing(g.saga):return g.saga.field.older.route(self)
 	if g.saga.current()==18 and g.saga.field.playing(g.saga):return g.saga.field.ruata.route(self)
@@ -853,7 +900,7 @@ func _saga_site(event:String,i:int,detail:String)->String:
 		return g.saga.field.grym.route(self)
 	if active and g.saga.current() in [1,2] and g.saga.field.playing(g.saga):
 		return g.saga.field.lait.route_key(self)
-	if (g.saga.current() in [8,10,11,13,24] or (g.saga.current()==12 and g.saga.field.taali.string_taken) or g.saga.current() in g.saga.field.Briar.IDS) and g.saga.field.playing(g.saga):
+	if (g.saga.current() in [8,10,11,13,24,27] or (g.saga.current()==12 and g.saga.field.taali.string_taken) or g.saga.current() in g.saga.field.Briar.IDS) and g.saga.field.playing(g.saga):
 		if w.active:return "forest34"
 		if active and kind!="siege":return "backdoor" if annex else "exit"
 	if g.in_city:return "quarter" if i==0 and event not in FIELD_GOALS else "gate"

@@ -3,6 +3,7 @@ extends RefCounted
 # Entering a venue and handling its evidence are different game events.
 # Each book keeps a distinct workspace for the lead, promise and reconnaissance.
 const Circle=preload("res://saga/circle34.gd")
+const Cordon=preload("res://saga/cordon34.gd")
 const SITE="witness34"
 const LABEL={"inn":"Стол у чёрного хода","castle":"Стол писаря","forge":"Закалочный горн","market":"Весы менялы","temple":"Струны под сводом","cellar":"Теневой круг","house":"Замочная скважина","dungeon":"Обвал у входа","city":"Посыльный у вехи"}
 var progress:={}
@@ -42,6 +43,7 @@ func venue(s)->String:
 	return ""
 
 func applies(s,l)->bool:
+	if Cordon.live(s):return Cordon.available(l)
 	return l.active and venue(s)==l.kind and l.kind in LABEL and l.region==s.goal()[1] and not l.vault and not l.annex and (l.kind!="dungeon" or l.level==0)
 
 func here(s)->bool:
@@ -79,6 +81,11 @@ func install(l):
 			if history[k][0]==l.region and history[k][1]==l.kind and k>id and k<4*s.answers.size():
 				id=k
 				result=history[k][2]
+		if id<Cordon.CASE and history.has(Cordon.CASE) and s.answers.size()>29 and Cordon.available(l):
+			var outcome:int=history[Cordon.CASE][2]
+			if l.kind in ["city","inn","market" if outcome==0 else "castle"]:
+				id=Cordon.CASE
+				result=outcome
 	if l.sites.has(SITE):
 		var old:Dictionary=l.sites[SITE]
 		if id==old.case_id and result==old.result:return
@@ -89,12 +96,14 @@ func install(l):
 	var at:=spot(l)
 	var prop:=MeshInstance3D.new()
 	prop.name="Evidence34"
-	prop.mesh=Circle.Altar.new().build(result) if id==Circle.CASE else Bench.new().build(l.kind,result,id)
+	if id==Cordon.CASE:prop.mesh=Cordon.Post.new().build(l.kind,result)
+	else:prop.mesh=Circle.Altar.new().build(result) if id==Circle.CASE else Bench.new().build(l.kind,result,id)
 	prop.material_override=l.hollows._material if l.kind=="dungeon" else l.streets._material._material
 	prop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	prop.position=Vector3(at.x,0.,at.y)
 	l.root.add_child(prop)
 	var title:String=LABEL[l.kind] if doing else ("Укрытие свидетеля" if result==0 else "Выписка дозора")
+	if id==Cordon.CASE:title=Cordon.PLACES[l.kind] if doing else Cordon.NAMES[result]
 	if id==Circle.CASE:title=Circle.NAME if doing else Circle.NAME_END[result]
 	l.sites[SITE]={"key":SITE,"title":title,"node":prop,"pos":at,"case_id":id,"result":result}
 
@@ -105,7 +114,8 @@ func use(l):
 	if d.result>=0:
 		var n:=floori(d.case_id/4.)
 		var text:String=s.BOOK.CHAPTERS[n][0]
-		if n==26 and d.case_id==Circle.CASE:text=Circle.RESULT[d.result]
+		if d.case_id==Cordon.CASE:text=Cordon.LINE[d.result]
+		elif n==26 and d.case_id==Circle.CASE:text=Circle.RESULT[d.result]
 		elif n==19 and l.kind=="inn":
 			text="Стол заслонили ширмой. Слуга теперь ночует дома." if d.result==0 else "На двери список караульных. Тех двоих больше не впускают."
 		elif s.traces.has(n):text+="  ·  "+s.lead(n)[3+s.traces[n]]
@@ -114,6 +124,7 @@ func use(l):
 	elif here(s):
 		notice=""
 		s.open()
+		if d.case_id==Cordon.CASE and l.kind=="inn":l.g.trail.speech.say(l.g.trail,Cordon.TAALI,"Таали")
 		if d.case_id==Circle.CASE:l.g.trail.speech.say(l.g.trail,Circle.TALK,"Акилум")
 
 # Once the chapter is signed, the paper trail stays at the visited places.
@@ -123,7 +134,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif s.decision in [0,1] and id!=Circle.CASE:history[id][2]=s.decision
+		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE]:history[id][2]=s.decision
 	notice=""
 
 func phase(s)->int:
@@ -139,6 +150,9 @@ func seed_for(s)->int:return s.current()+s.goal()[1]*7+int(s.tracing)*5
 
 func act(s,cmd:String):
 	if not here(s):return
+	if Cordon.live(s):
+		Cordon.act(self,s,cmd)
+		return
 	if Circle.unfinished(s):
 		Circle.act(self,s,cmd)
 		return
@@ -232,6 +246,9 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 	h.button("saga_sign_"+key_name,label,m+Vector2(x,y),w,active,66)
 
 func draw(h,s,p:Vector2):
+	if Cordon.live(s):
+		Cordon.draw(self,h,s,p)
+		return
 	if Circle.unfinished(s):
 		Circle.draw(self,h,s,p)
 		return

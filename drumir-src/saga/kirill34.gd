@@ -27,6 +27,8 @@ var cup:=Cup.new()
 const Watch=preload("res://saga/watch16.gd")
 const Chair=preload("res://saga/chair34.gd")
 var chair:=Chair.new()
+const Draw27=preload("res://saga/draw27.gd")
+var draw27:=Draw27.new()
 const Pack=preload("res://saga/pack34.gd")
 var pack:=Pack.new()
 const Ruata=preload("res://saga/ruata34.gd")
@@ -36,10 +38,11 @@ const Older=preload("res://saga/older34.gd")
 var older:=Older.new()
 const Lilim=preload("res://saga/lilim34.gd")
 var lilim:=Lilim.new()
-const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1,22:0,23:0,24:8,25:0}
-const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки",22:"Слабый свист",23:"Третье кресло",24:"У костра",25:"Ожог Лилим"}
-const MARKS:={24:Pack.STOPS,7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
-const WORDS:={24:Pack.LABELS,15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
+var ribbon=preload("res://saga/ribbon34.gd").new()
+const PLACES:={27:31,1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1,22:0,23:0,24:8,25:0,28:31}
+const OFFER:={27:"Седьмая башня",1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки",22:"Слабый свист",23:"Третье кресло",24:"У костра",25:"Ожог Лилим",28:"Изнанка портрета"}
+const MARKS:={27:Draw27.STOPS,24:Pack.STOPS,7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
+const WORDS:={27:Draw27.LABELS,24:Pack.LABELS,15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
 var bits:=0
 var order:=0
@@ -61,9 +64,11 @@ func reset():
 	watch.reset()
 	ruata.reset()
 	chair.reset()
+	draw27.reset()
 	pack.reset()
 	older.reset()
 	lilim.reset()
+	ribbon.reset()
 	step=0
 	bits=0
 	order=0
@@ -84,9 +89,11 @@ func write(cfg):
 	watch.write(cfg)
 	ruata.write(cfg)
 	chair.write(cfg)
+	draw27.write(cfg)
 	pack.write(cfg)
 	older.write(cfg)
 	lilim.write(cfg)
+	ribbon.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
 func read_save(s,cfg):
@@ -112,9 +119,11 @@ func read_save(s,cfg):
 	watch.read_save(s,cfg)
 	ruata.read_save(s,cfg)
 	chair.read_save(s,cfg)
+	draw27.read_save(s,cfg)
 	pack.read_save(s,cfg)
 	older.read_save(s,cfg)
 	lilim.read_save(s,cfg)
+	ribbon.read_save(s,cfg)
 
 func playing(s)->bool:
 	return step>0 and s.active and not s.receipt and not s.tracing and PLACES.has(s.current())
@@ -126,6 +135,8 @@ func begin(s):
 	if s.current()==25:
 		lilim.install(s.g.locals)
 		s.g.note(lilim.hint(s),3.)
+	if s.current()==28:ribbon.start(s)
+	if s.current()==27:draw27.begin(s)
 	if s.current()==24:pack.begin(s)
 	if s.current()==22:
 		s.g.note(older.hint(s),3.)
@@ -206,6 +217,7 @@ func visible(s,item:Dictionary)->bool:
 	var done:=choice.has(i)
 	if not done and (not playing(s) or s.current()!=i):return false
 	var resolved:int=choice.get(i,-1)
+	if i==27:return draw27.visible(s,item,resolved)
 	if i==24:return pack.visible(s,item,resolved)
 	if i==15:return clasp.visible(s,item,resolved)
 	if i==14:return roar.visible(s,item,resolved)
@@ -260,9 +272,11 @@ func visible(s,item:Dictionary)->bool:
 	return true
 
 func result(i:int)->Array:
+	if i==28:return [ribbon.TITLES[choice[i]],ribbon.LORE[choice[i]]]
 	if i==25:return [Lilim.TITLES[choice[i]],Lilim.LORE[choice[i]]]
 	if i==22:return [Older.TITLES[choice[i]],Older.LORE[choice[i]]]
 	if i==23:return [Chair.TITLES[choice[i]],Chair.LORE[choice[i]]]
+	if i==27:return [Draw27.TITLES[choice[i]],Draw27.LORE[choice[i]]]
 	if i==24:return [Pack.TITLES[choice[i]],Pack.LORE[choice[i]]]
 	if i==18:return [Ruata.TITLES[choice[i]],Ruata.LORE[choice[i]]]
 	if i==17:return [Watch.TITLES[choice[i]],Watch.LORE[choice[i]]]
@@ -298,6 +312,7 @@ func nearby(s)->int:
 
 func next(s)->int:
 	var i:int=s.current()
+	if i==27:return draw27.goal()
 	if i==24:return pack.goal()
 	if i==13:return beaters.goal()
 	if i==12:return taali.goal()
@@ -310,6 +325,7 @@ func next(s)->int:
 	return 2
 
 func target(s)->Vector2:
+	if s.current()==28:return s.g.wild.center(31)+s.g.locals.DOOR
 	if s.current()==25:return lilim.target(s)
 	if s.current()==22:return s.g.wild.center(0)+s.g.locals.DOOR
 	if s.current()==23:return chair.target(s)
@@ -326,14 +342,17 @@ func target(s)->Vector2:
 	var w=s.g.wild
 	var key:=id(i,j)
 	if w.objs.has(key):
+		if i==27:return draw27.target(s,w.objs[key].pos)
 		if i==Erik.INDEX:return erik.goal(w,w.objs[key])
 		return w.objs[key].pos
 	return w.center(PLACES[i])+MARKS[i][j]
 
 func hint(s)->String:
+	if s.current()==28:return ribbon.hint(s)
 	if s.current()==25:return lilim.hint(s)
 	if s.current()==22:return older.hint(s)
 	if s.current()==23:return chair.hint(s)
+	if s.current()==27:return draw27.hint(s)
 	if s.current()==24:return pack.hint(s)
 	if s.current()==18:return ruata.hint(s)
 	if s.current()==17:return watch.hint(s)
@@ -377,11 +396,17 @@ func act(s,a:String):
 	if a=="resume":
 		s.g.panel("")
 		return
+	if s.current()==28:
+		ribbon.act(s,a)
+		return
 	if s.current()==25:
 		lilim.act(s,a)
 		return
 	if s.current()==23:
 		chair.act(s,a)
+		return
+	if s.current()==27:
+		draw27.act(s,a)
 		return
 	if s.current()==24:
 		pack.act(s,a)
@@ -475,6 +500,9 @@ func act(s,a:String):
 
 func draw(h,s,p:Vector2):
 	var i:int=s.current()
+	if i==28:
+		ribbon.draw(h,s,p)
+		return
 	if i==25:
 		lilim.draw(h,s,p)
 		return
@@ -483,6 +511,9 @@ func draw(h,s,p:Vector2):
 		return
 	if i==23:
 		chair.draw(h,s,p)
+		return
+	if i==27:
+		draw27.draw(h,s,p)
 		return
 	if i==24:
 		pack.draw(h,s,p)

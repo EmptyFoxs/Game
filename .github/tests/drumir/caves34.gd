@@ -148,6 +148,10 @@ func arch(id:int,vault:bool):
 	var dest:=Door.mouth(l,id,vault)
 	at_key=("vault" if vault else "depth")+str(id)
 	print("CAVES34 approach ",route_index," ",w.pos()," to ",dest," ",at_key," hp ",g.hp," potions ",g.potions)
+	# Approach the vault from the south landing. A straight bearing
+	# between the twin doors can route back around the entire settlement.
+	if vault and id==27:
+		await _leg(dest+Vector2(0,2.5),.76)
 	await _leg(dest,.88)
 	if not failed.is_empty():return
 	origin=w.pos()
@@ -298,6 +302,9 @@ func expedition():
 		var before:=fights
 		photos=i%6==0
 		fighting_shot=photos
+		if i>0:
+			await rest_at_inn(LOOP[i-1])
+			if not failed.is_empty():return
 		await descend(id)
 		if not failed.is_empty():return
 		await rest_at_inn(id)

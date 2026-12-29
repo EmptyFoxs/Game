@@ -357,9 +357,11 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	_piece("room_"+kind,Vector2.ZERO,0.,1.,true)
 	_site("exit",Vector2(0,5.53),"На улицу")
 	var host:Array=Wards.HOST[kind]
-	_site(kind,Vector2(0,-1.47),Shops.nameplate(region) if kind=="market" else host[0])
+	var service:=_site(kind,Vector2(0,-1.47),Shops.nameplate(region) if kind=="market" else host[0])
 	if kind=="market":_map.title=Shops.sign(region)
-	if kind not in ["house","cellar"]:_actor("producer" if kind=="market" else host[1],Vector2(0,-3.48 if kind!="castle" else -2.47))
+	if kind not in ["house","cellar"]:
+		service.subject34=_actor("producer" if kind=="market" else host[1],Vector2(0,-3.48 if kind!="castle" else -2.47))
+		service.aim34=1.16
 	match kind:
 		"inn":
 			_map.inn_guest=_actor("citizen",Vector2(-2.39,.68),-PI*.563)
@@ -378,6 +380,9 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	for entry in Rooms.layout(kind):
 		var p:=Vector2(entry[1],entry[2])
 		var item:=_piece(entry[0],p,entry[5]*PI*.5,1.,true)
+		if (kind=="house" and entry[0]=="desk") or (kind=="cellar" and entry[0]=="coffer"):
+			service.subject34=item
+			service.aim34=.72
 		if kind=="inn" and region in Halls34.NAMES and entry[0] in ["supper","rug"]:
 			item.set_meta(&"hall34",entry[0])
 		if entry.size()>6:item.name=entry[6]

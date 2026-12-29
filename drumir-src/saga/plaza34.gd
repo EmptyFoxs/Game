@@ -128,6 +128,7 @@ func limit(i:int)->int:
 func write(cfg):cfg.set_value("saga","rubbing34",stages.duplicate())
 
 func live(s)->bool:
+	if s.current()==27 and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 
 func here(s)->bool:
@@ -150,6 +151,7 @@ func decorate(l):
 	var i:=chapter(s,l)
 	var pending:bool=live(s) and i==s.current()
 	var side:int=-1 if pending else s.traces.get(i,s.answers[i] if i>=0 and i<s.answers.size() else -1)
+	if i==27 and s.field.choice.has(27):side=s.field.choice[27]
 	var channel:int=s.answers[269] if i==269 and s.answers.size()==270 else -1
 	var stamp:=Vector3i(i,int(pending),side+4*(channel+1))
 	if site.has("stamp34") and stamp==site.stamp34:return
@@ -166,6 +168,9 @@ func decorate(l):
 		site.title="Окно семьи" if channel==0 else "Карта переходов"
 		site.say="Из глубины комнаты отвечают дважды. На стекле след маленькой ладони." if channel==0 else "Вчера горело всего три огонька. Сегодня дорога тянется до самой воды."
 		if s.traces.has(269):site.say+=" Жетон вернулся в семью Миры." if side==0 else " Твой жетон висит у дороги."
+	elif i==27 and s.field.choice.has(27):
+		site.title=s.field.Draw27.TITLES[side]
+		site.say=s.field.Draw27.LORE[side]
 	elif i==20 and side>=0:
 		site.title="Час прогулки" if side==0 else "Запись в карауле"
 		site.say="Во двор вернулись скамьи. Мальчик с десятой зарубки сидит рядом с матерью." if side==0 else "Часы теперь сверяют двое. В книге смен стоят подписи узника и часового."

@@ -377,7 +377,10 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if current()==27 and field.playing(self):return field.draw27.hint(self)
+	if witness.Cordon.live(self):return witness.Cordon.title(witness,self)
 	if current()==25 and field.playing(self):return field.lilim.hint(self)
+	if current()==28 and field.playing(self):return field.ribbon.hint(self)
 	if current()==24 and field.playing(self):return field.pack.hint(self)
 	if current()==22 and field.playing(self):return field.older.hint(self)
 	if fittings.enabled(self):return fittings.cargo(self)
@@ -396,7 +399,9 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Cordon.live(self):return witness.Cordon.instructions(witness)
 	if current()==26 and not tracing and not oath:return "Подойди к осколку Алтаря в храме Ясного города. Акилум покажет, как снять слепок или натянуть нить."
+	if current()==28 and field.playing(self):return field.ribbon.hint(self)
 	if accounts.live(self):return accounts.hint(self)
 	if current()==22 and field.playing(self):return field.older.hint(self)
 	if plaza.live(self):return "Найди на площади «"+plaza.CASES[current()][1]+"». Осмотри знак и открой главу у памятника."
@@ -448,9 +453,13 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==29 and field.choice.has(28):return witness.Cordon.story(self)
+	if i==30 and witness.history.has(116):
+		return ["Гонец на свободе. В таверне Котов тебя ждёт проводник.","Список уже у судьи. Покажи капитану копию в замке."][answers[29]]
 	if i==27 and witness.history.has(104):
 		return ["На табличке виден оттиск ладони. Сверь его с пропуском.","Над песком дрожит нить. Под ней отпечатались чужие шаги."][witness.history[104][2]]
 	if i==26 and field.choice.has(25):return field.lilim.echo(self)
+	if i==28 and field.choice.has(27):return field.ribbon.echo(self)
 	if i==25 and field.choice.has(24):return field.pack.echo(self)
 	if i==24 and field.choice.has(23):return field.chair.echo(self)
 	if i==269 and accounts.told.has(268):
@@ -603,6 +612,7 @@ func arrive(kind:String,region:int,extra:String):
 func _locate():
 	if current()==23 and g.locals.active:field.chair.install(g.locals)
 	if current()==25 and g.locals.active:field.lilim.install(g.locals)
+	if current()==28 and g.locals.active:field.ribbon.install(g.locals)
 	if g.locals.active:plaza.decorate(g.locals)
 	if current()>=21 and g.locals.active:fittings.install(g.locals)
 	if current()>=17 and g.locals.active:witness.install(g.locals)
@@ -802,7 +812,7 @@ func _chapter_command(action:String):
 		field.act(self,action.trim_prefix("field_"))
 		return
 	if field.playing(self):
-		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22,24,25] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
+		if action=="go" and (current() in [8,9,12,13,14,15,16,17,18,22,24,25,27,28] or current() in field.Briar.IDS or current() in field.Grym.IDS):g.saga_route(goal()[0],goal()[1],detail())
 		return
 	if action=="trace" and decision<0:
 		tracing=not tracing
@@ -876,6 +886,7 @@ func command(cmd:String)->bool:
 							witness.install(g.locals)
 							if current()==22:field.older.install(g.locals)
 							if current()==25:field.lilim.install(g.locals)
+							if current()==28:field.ribbon.install(g.locals)
 							plaza.decorate(g.locals)
 						if current()>=21 and g.locals.active:fittings.install(g.locals)
 						g.save_game()

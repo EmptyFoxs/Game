@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV18 · Костёр Таали, осколок и лесная кромка
+name: Эхо Друмира · 0.34 DEV19 · Турнир, кордон и двери кварталов
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -291,6 +291,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {test: cordon34, count: 54}
+          - {test: counters34, count: 12}
           - {test: woodline34, count: 21}
           - {test: circle34, count: 14}
           - {test: pack34, count: 16}
@@ -414,6 +416,7 @@ jobs:
           ROUTE: ${{ matrix.test }}
           COUNT: ${{ matrix.count }}
           CAVES34_TO: "12"
+          CORDON34_LONG: "1"
           PACK34_LONG: "1"
         run: |
           set -euo pipefail
