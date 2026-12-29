@@ -26,10 +26,13 @@ func refit_sculpt24():
 	profile=q
 	if q>0 and not has_node("Wayside"):
 		_wayside()
+		_portal(Vector3(1.2,0.,-24.86),X,Z,1.73)
+		_portal(Vector3(-9.98,0.,12.),-Z,X,1.03)
 		_finish("Wayside",false)
 	if q==1 and feet.is_empty():
 		for bank in [1,-1]:
 			_blades(bank)
+			_fans(bank)
 			_finish("June" if bank>0 else "October",false)
 	for batch in get_children():
 		batch.visible=q>0 if batch.name=="Wayside" else q==1
@@ -140,3 +143,43 @@ func _wayside():
 		var tip:=bone+_rad(i*.63)*.34
 		_pole(bone,tip,.031,Color("d4bc96"))
 		_pole(tip-X*.053,tip+X*.05,.049,Color("d4bc96"))
+
+# Bark ribs recede inside the otherwise featureless grey tunnel. Stay
+# outside the fixed walk limits on both banks. Reuse the wayside draw.
+func _portal(p:Vector3,side:Vector3,out:Vector3,scale:float):
+	var arch:=[Vector2(-1.22,0.),Vector2(-1.22,1.23),Vector2(-.92,1.88),Vector2(-.48,2.14),
+		Vector2(.41,2.12),Vector2(1.02,1.83),Vector2(1.22,1.19),Vector2(1.22,.0)]
+	for depth:float in [0.,.61]:
+		var col:=Color("644534") if depth==0. else Color("332827")
+		var frame:=PackedVector3Array()
+		for corner in arch:
+			frame.append(p+((side*corner.x+UP*corner.y)*(1.-depth*.24)-out*depth)*scale)
+		_limb(frame,.1*scale,.1*scale,6,col)
+		for i in [1,6]:
+			_pole(frame[i],frame[i]+UP*.42*scale+side*(.52 if i==1 else -.52)*scale,.057*scale,col)
+			_pole(frame[i]-UP*.18*scale,frame[i]-UP*.088*scale,.136*scale,Color("4e463a"))
+	for i in 5:
+		var center:=p+out*(.08-.18*i)*scale+UP*.006
+		var extent:=side*(1.19-i*.069)*scale
+		var c:=Color("604533").darkened(.115*i)
+		_pole(center-extent,center+extent,.089*scale,c)
+	for s:float in [-1.,1.]:
+		var foot:=p+side*s*scale*1.15
+		_pole(foot+UP*.21,foot+UP*.21-out*scale,.051*scale,Color("6c5340"))
+
+# Small fans of hart's tongue and broad sorrel leaves in the medium layer.
+# Their heavier, darker bases interrupt the uniform dry scatter. Each fan
+# points away from the path, including at the orchard branch.
+func _fans(bank:int):
+	for side:int in [-1,1]:
+		for i in (7 if bank<0 else 5):
+			var z:=bank*(7.75+i*2.36+_f(-.53,.53))
+			var x:=Track.center_x(z)+side*_f(2.,4.9)
+			var place:=Vector2(x,z)
+			if Track.distance_m(place)<1.84 or place.distance_squared_to(Vector2(PIT.x,PIT.z))<1.55:continue
+			var stem:=Vector3(x,.008,z)
+			for j in 9:
+				var d:=_rad((2.41*j)+x)
+				if d.x*side<0.:d.x*=-1.
+				var hue:=Color("4e702e").lerp(Color("b9b549"),_f(.03,.72))
+				_leaf(stem+d*.09,d,_f(.37,.72),hue,.61,.35+.21*(j%4))

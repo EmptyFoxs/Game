@@ -174,6 +174,7 @@ func rename(value:String,id:int):
 		message="Не удалось изменить имя"
 		return
 	cfg.set_value("hero","name",name)
+	pocket.stamp(self,id,cfg)
 	if not _write(cfg,path(id)):
 		message="Не удалось записать имя"
 		return
@@ -194,6 +195,7 @@ func import_hero(code:String)->bool:
 	if slot<0:
 		message="Все места заняты"
 		return false
+	pocket.stamp(self,slot,cfg)
 	if not _write(cfg,path(slot)):
 		message="Ошибка записи героя"
 		return false

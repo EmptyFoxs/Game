@@ -49,6 +49,42 @@ func test():
 	disk.data[0]=previous
 	roster.pocket.restore(roster)
 	check(FileAccess.get_sha256(roster.path(0))==fixed,"do not overwrite a local save")
+	# Reproduce the HTTP race. Cold boot may mount the older city snapshot
+	# although the district save is already durable in localStorage.
+	roster.pocket.hosted=true
+	check(roster._activate(0),"activate before stamps")
+	g.save_game()
+	var town:=FileAccess.get_file_as_bytes(path)
+	var stale:String=disk.data[0]
+	var first_cfg=roster.transfer.decode(stale)
+	check(first_cfg!=null and first_cfg.get_value("game","rev34")==1,"first marked hero")
+	g.town.data.silver=92
+	g.save_game()
+	var district:String=disk.data[0]
+	var second_cfg=roster.transfer.decode(district)
+	check(second_cfg!=null and second_cfg.get_value("game","rev34")==2,"next revision")
+	check(first_cfg.get_value("game","line34")==second_cfg.get_value("game","line34"),"same lineage")
+	var file:=FileAccess.open(path,FileAccess.WRITE)
+	file.store_buffer(town)
+	file.close()
+	await restart()
+	roster=g.profiles
+	roster.pocket.hosted=true
+	roster.pocket.store=disk
+	roster.pocket.restore(roster)
+	check(roster._activate(0) and g.town.data.silver==92,"recovered newer transaction")
+	var restored:=FileAccess.get_sha256(path)
+	for older in [stale,previous,"DR34.bad.bad"]:
+		disk.data[0]=older
+		roster.pocket.restore(roster)
+		check(FileAccess.get_sha256(path)==restored,"no rollback or cross-slot replacement")
+	check(roster._activate(1),"second profile remains valid")
+	g.save_game()
+	check(roster.transfer.decode(disk.data[1]).get_value("game","line34")!=second_cfg.get_value("game","line34"),"independent series")
+	for i in 3:g.save_game()
+	disk.data[0]=disk.data[1]
+	roster.pocket.restore(roster)
+	check(FileAccess.get_sha256(path)==restored,"newer, unrelated hero cannot replace the current one")
 	g.queue_free()
 	await frames()
 	for base in [first,path]:

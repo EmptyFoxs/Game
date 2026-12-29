@@ -488,6 +488,7 @@ func save_game():
 		gear.write(config)
 		wild.write(config)
 		for service in [life,lands21,politics,saga,stable,locals,residents,crafting,bag,domain,frontier,hunts14,expedition,elements,retinue,realm,relics,tracker,heirs,watch,legacy20,world26,wheel34]:service.write(config)
+	profiles.pocket.stamp(profiles,profiles.selected,config)
 	var tmp:=save_path+".tmp"
 	if config.save(tmp)==OK:
 		var err:=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(save_path))

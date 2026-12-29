@@ -54,6 +54,12 @@ func verge():
 		verify(mesh.surface_get_array_index_len(0)/3*Patches.CAP[id]<=7500,"all sites capped "+str(id))
 	for mesh in meshes.values():faces+=mesh.surface_get_array_index_len(0)/3
 	verify(faces<22000,"two banks and hearth "+str(faces))
+	var arches:=PackedInt32Array([0,0])
+	for vertex in meshes.Wayside.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if vertex.y<1.65:continue
+		verify(not g.in_bounds(Vector2(vertex.x,vertex.z)),"portal outside play space")
+		arches[int(vertex.z<0.)]+=1
+	verify(arches[0]>20 and arches[1]>20,"two sheltered gates")
 	for p in bank.feet:verify(absf(p.y)>6.5 and Trail.distance_m(p)>=1.119,"dry verge")
 	var low:=999
 	for side in [-1,1]:

@@ -45,7 +45,7 @@ def test(browser, url, offline):
         raise AssertionError((marker, errors[:3], events))
     try:
         p.goto(url,wait_until="domcontentloaded")
-        assert "0.34 DEV10" in p.title()
+        assert "0.34 DEV11" in p.title()
         shot("entry")
         p.locator("#start").tap()
         wait_for("DEV34_FRAME",160)
@@ -105,7 +105,8 @@ def test(browser, url, offline):
         if offline:
             assert p.evaluate("() => window.drumirFile34.readSlot(0).startsWith('DR34.')")
         else:
-            assert p.evaluate("() => !window.drumirFile34")
+            assert p.evaluate("() => !window.drumirFile34 && window.drumirJournal34.readSlot(0).startsWith('DR34.')")
+            city_code = p.evaluate("() => window.drumirJournal34.readSlot(0)")
         events.clear()
         p.reload(wait_until="domcontentloaded")
         p.locator("#start").tap()
@@ -127,6 +128,9 @@ def test(browser, url, offline):
         if offline:
             before = p.evaluate("() => window.drumirFile34.readSlot(0)")
             assert before.startswith("DR34.")
+        else:
+            assert p.evaluate("old => window.drumirJournal34.readSlot(0) !== old && window.drumirJournal34.readSlot(0).startsWith('DR34.')", city_code)
+            report("HTTP mirror advanced on district entry")
         p.wait_for_timeout(2500)
         events.clear()
         if offline:
@@ -173,7 +177,7 @@ with sync_playwright() as pw:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         b = pw.chromium.launch(executable_path=shutil.which("google-chrome"), headless=True,
                args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-dev-shm-usage","--disable-background-timer-throttling"])
-        test(b, (base/"Drumir-0.34-DEV10.html").as_uri(), True)
+        test(b, (base/"Drumir-0.34-DEV11.html").as_uri(), True)
         test(b, f"http://127.0.0.1:{server.server_port}/", False)
         b.close()
         server.shutdown()
