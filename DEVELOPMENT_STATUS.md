@@ -1,5 +1,15 @@
 # Эхо Друмира · Откуда продолжить
 
+## 0.34 · Весь мир и подземелья · действующее решение
+
+29 декабря 2026 года · `feature/drumir-0.34` · [Очередь A0–A11](docs/drumir-0.34/World34.md) · [36 районов](docs/drumir-0.34/Coverage34.md) · [Подземелья](docs/drumir-0.34/Underground34.md) · [№ 8](https://github.com/EmptyFoxs/Game/issues/8)
+
+**Продолжать с A2.** A0 и проверка переправы A1 выполнены в [коде 29c33a6](https://github.com/EmptyFoxs/Game/commit/29c33a6202454b5c537d2ac440dcc2590b5de32e). [Кадры, запуск и ограничения DEV4](docs/drumir-0.34/DEV4.md). Увидеть результат можно через «Пройти долину» от южной развилки до ворот лагеря и обратно на Высокой или Ультра. До полноценной веб-игры остаются A2–A11. В таблице все 36 строк ещё открыты.
+
+1. Начать с теста маршрута через настоящую [world.tscn](drumir-src/world.tscn), [world.gd](drumir-src/world.gd), [abbey.gd](drumir-src/abbey/abbey.gd) и новый тест .github/tests/drumir/world34.gd. Сверить переход next_stage из 0 в 1, spawn_stage, тропу, видимость обоих берегов до и после смены качества, возвращение, перезапуск и сохранение в изолированном профиле. Не включать режим пробы при старте кампании. Сохранять [verge34](.github/tests/drumir/verge34.gd), valley34 и pursuit34 зелёными.
+2. В [outlands.gd](drumir-src/wild/outlands.gd), [scenery.gd](drumir-src/wild/scenery.gd), [botany.gd](drumir-src/wild/botany.gd) и [earth.gdshader](drumir-src/wild/terrain/earth.gdshader) связать фактические дороги с материалом и посадкой растений. Проверить соседние ячейки, возврат и перестройку при смене качества. Затем A3, маршрут Ясного города с обоими этажами и Шлюзами полудня.
+3. Следовать плану до отдельной полной веб-сборки без дополнительных согласований. Сверять на каждом шаге ветку и Actions. Разделы DEV3 и более ранние записи ниже исторические. Задачи и выпуск не дублировать.
+
 ## 0.34 · DEV3 «Переправа» · мобильная веб-проба
 
 29 декабря 2026 года. Ветка `feature/drumir-0.34` · [Код 7ec6783](https://github.com/EmptyFoxs/Game/commit/7ec6783f9364d190d9eb7cab356d2c2a24cd1eab) · [Кадры и проверки](docs/drumir-0.34/DEV3.md) · [Задача № 8](https://github.com/EmptyFoxs/Game/issues/8)
