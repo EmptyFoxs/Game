@@ -774,6 +774,7 @@ func panel(name:String):
 	if page=="trail_case" and name not in ["trail_case","trail_film23"]:trail.voices.close()
 	if page=="trail_film23" and name!="trail_film23":trail.cinema.clear(trail)
 	if page!=name:trail.speech.stop()
+	var lens34:bool=(name=="trail_map" or page=="trail_map") and wild.active and trail.rescue.stage>0
 	var device_view:bool=page=="trail_device" or name=="trail_device"
 	if name!="":wild.harvest.cancel()
 	motion.stop()
@@ -795,6 +796,7 @@ func panel(name:String):
 		elif trail.index<trail.TOTAL:
 			var scene:Dictionary=trail.Story.JOURNEYS[trail.index]
 			trail.speech.say(trail,scene.scene,scene.npc)
+	if lens34:update_camera(1.)
 	if device_view and trail.active and trail.kind in ["weigh","knock"]:update_camera(1.)
 	if name=="district" and locals.guide in ["companion","landmark"]:update_camera(1.)
 	# The journal and full-screen ledgers cover the scene. Avoid drawing
@@ -1984,6 +1986,9 @@ func update_foe(f,dt:float):
 func update_camera(dt:float):
 	var title:=page=="title"
 	var ratio:float=get_viewport().get_visible_rect().size.aspect()
+	if page=="trail_map" and trail.rescue.close_up(trail):
+		trail.rescue.frame34(trail,ratio)
+		return
 	var right:=Vector3(cos(YAW),0,-sin(YAW))
 	var away:=Vector3(sin(YAW),0,cos(YAW))
 	# Only the view eases out for spread groups. Simulation and aim remain unchanged.

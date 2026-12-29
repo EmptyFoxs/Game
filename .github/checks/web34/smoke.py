@@ -106,7 +106,7 @@ with sync_playwright() as pw:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         b = pw.chromium.launch(executable_path=shutil.which("google-chrome"), headless=True,
                args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-dev-shm-usage","--disable-background-timer-throttling"])
-        test(b, (base/"Drumir-0.34-DEV5.html").as_uri(), True)
+        test(b, (base/"Drumir-0.34-DEV6.html").as_uri(), True)
         test(b, f"http://127.0.0.1:{server.server_port}/", False)
         b.close()
         server.shutdown()

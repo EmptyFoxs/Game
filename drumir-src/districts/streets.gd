@@ -11,6 +11,7 @@ const Patterns = preload("res://districts/patterns.gd")
 const Chronicle = preload("res://districts/chronicle.gd")
 const Standard = preload("res://districts/colors.gd")
 const Rooms = preload("res://districts/rooms.gd")
+const Dyes34 = preload("res://districts/dyes34.gd")
 const Paving = preload("res://districts/paving.gd")
 const Places = preload("res://wild/places.gd")
 const Shops = preload("res://market/shops.gd")
@@ -255,6 +256,7 @@ func city(root:Node3D,region:int)->Dictionary:
 	root.add_child(border)
 	if _theme!="ash":_light(Vector2(1.09,1.261),1.683,Color(Patterns.STYLES[region][3]),.651,4.161)
 	Paving.new().lay(root,_map,_theme,"")
+	if region==0:Dyes34.new().install(root,_material._material)
 	_patrol(region)
 	return _map
 
@@ -262,7 +264,9 @@ func _patrol(region:int):
 	_routes.setup(_map)
 	var ward:Array=Wards.LIST[region]
 	_walker("citizen1",ward[5],"citizen",ward[6],["board","market","house","temple"],1.06)
-	_walker("citizen2","Горожанин","citizen","Видал сегодня гонца у таверны. Что-то привезли с большой дороги.",["inn","saga","stable"],.94)
+	var rumour:="Видал сегодня гонца у таверны. Что-то привезли с большой дороги."
+	if region==0:rumour="Сын выстирал белый холст в воде из Колодцев. Повесил сушиться у таверны. Утром весь холст синий, а руки у мальчишки чистые."
+	_walker("citizen2","Горожанин","citizen",rumour,["inn","saga","stable"],.94)
 	_walker("merchant1",Shops.nameplate(region),"producer","Местный товар · "+Shops.LIST[region][4],["stable","forge","market","inn"],.977)
 	_walker("guard1","Дозорный","guard",GUIDES[region%3],["exit","castle","portal"],1.32)
 	_walker("guard2","Стражник","guard",GUIDES[(region+1)%3],["dungeon","board","temple","castle"],1.19)
@@ -354,6 +358,7 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	_light(Vector2(-3.75,-1.65),2.1,Color(accent[3]) if shrine else Color("ffb151"),1.291,6.87)
 	_light(Vector2(3.43,-3.25),2.6,Color(accent[3]),1.213,7.23)
 	Paving.new().lay(root,_map,_theme,kind)
+	if region==0 and kind=="inn":Dyes34.new().install(root,_material._material,true)
 	return _map
 
 func present(state:Dictionary):

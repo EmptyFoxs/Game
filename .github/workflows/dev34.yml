@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV5 · Дороги и первые развилки
+name: Эхо Друмира · 0.34 DEV6 · Квартал Художников и Колодцы
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -171,7 +171,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: 6b82b9158cf5aefa61ad7aae3436f13d6df844d0
+          ref: a0cb29026443147b606796a216fa4129381d86cc
           path: previous
           sparse-checkout: drumir-src
       - name: Godot 4.8
@@ -184,7 +184,7 @@ jobs:
           unzip -q godot.zip
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Ворота, переправа и дороги в DEV4 и DEV5
+      - name: Ворота, переправа и дороги в DEV5 и DEV6
         shell: bash
         run: |
           set -euo pipefail
@@ -270,7 +270,7 @@ jobs:
           grep -q '^SAGA34 verified' "$RUNNER_TEMP/proof/saga34.log"
           godot --headless --path drumir-src --script "$PWD/.github/checks/patterns34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/patterns34.log"
           grep -q '^PATTERNS34 checked' "$RUNNER_TEMP/proof/patterns34.log"
-          for test in roads34 rescue34 wells34 smoke34 walksmoke34 profiles story preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
+          for test in dyes34 sluice34 roads34 rescue34 wells34 smoke34 walksmoke34 profiles story preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
             log="$RUNNER_TEMP/proof/$test.log"
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi

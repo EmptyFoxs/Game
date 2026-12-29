@@ -56,6 +56,7 @@ func apply(g,detail:int):
 		if l.kind=="dungeon" and l.hollows and l.data.has("start"):
 			var layout:="%s/%s"%[l.data.start,l.data.get("gate",Rect2())]
 			_layer(l.root,"crypt",l.hollows._material,g,detail,layout)
+			l.hollows.sluice_detail(detail)
 		else:
 			var facade:ShaderMaterial
 			for node in l.root.get_children():

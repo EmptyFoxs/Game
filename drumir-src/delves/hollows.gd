@@ -25,6 +25,43 @@ var _flame:OmniLight3D
 var _switch:MeshInstance3D
 var _hinges:Array[Dictionary]=[]
 var guardian
+var _water_plan
+var _water_root:Node3D
+var _fixed:MeshInstance3D
+var _drive:MeshInstance3D
+var _profile:=0
+var _released:=false
+var _stroke:=0.
+var _angle:=0.
+
+# The lighting pass calls this after entering a room and on preset changes.
+# Restoring a save may already have unlocked the lever before the first pass.
+func sluice_detail(detail:int):
+	if not _water_plan or not is_instance_valid(_water_root) or detail==_profile:return
+	_profile=detail
+	if detail<=0:
+		if is_instance_valid(_fixed):_fixed.hide()
+		if is_instance_valid(_drive):_drive.hide()
+		return
+	var art=preload("res://delves/sluice34.gd").new()
+	var surface:ArrayMesh=art.sculpture(_water_plan,detail)
+	if not is_instance_valid(_fixed):
+		_fixed=_mesh(_water_root,surface,"Inlay34")
+	else:_fixed.mesh=surface
+	_fixed.show()
+	if art.anchor==Transform3D.IDENTITY:return
+	var shaft:ArrayMesh=art.rotor()
+	if not is_instance_valid(_drive):
+		_drive=_mesh(_water_root,shaft,"Drive34")
+	else:_drive.mesh=shaft
+	_drive.show()
+	_drive.transform=art.anchor.translated_local(Vector3(0,1.68,.203))
+	_angle=[-2.13,PI*.5,PI*.75][art.kind]
+	_turn()
+
+func _turn():
+	if is_instance_valid(_drive):
+		_drive.rotation.z=_angle*smoothstep(0.,1.,_stroke)
 
 func floors(region:int)->int:
 	return Plan.BOOK[region][1].split("|").size()
@@ -45,7 +82,14 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	_lids.clear()
 	_hinges.clear()
 	_traps.clear()
+	_released=false
+	_stroke=0.
+	_profile=0
+	_fixed=null
+	_drive=null
 	var map=Plan.new(region,clampi(level,0,floors(region)-1),layout)
+	_water_plan=map if region==0 and not annex else null
+	_water_root=root if _water_plan else null
 	guardian=preload("res://delves/guardian.gd").new(map.theme,region)
 	_material=ShaderMaterial.new()
 	_material.shader=Surface
@@ -108,6 +152,11 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	return map.result
 
 func unlock(animate:=false):
+	if _water_plan:
+		_released=true
+		if not animate:
+			_stroke=1.
+			_turn()
 	if is_instance_valid(_relic):_relic.show()
 	if is_instance_valid(_portcullis):_portcullis.hide()
 	if is_instance_valid(_switch):
@@ -140,6 +189,9 @@ func disarm(i:int):
 func tick(dt:float,focus:Vector2):
 	if not is_instance_valid(_flame):return
 	_timer+=dt
+	if _released and _stroke<1.:
+		_stroke=minf(1.,_stroke+dt/.84)
+		_turn()
 	if not _hinges.is_empty():_move_hinges(dt)
 	if is_instance_valid(_relic) and _relic.visible:
 		_relic.position.y=1.58+.086*sin(_timer*2.7)

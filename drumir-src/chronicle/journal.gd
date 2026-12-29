@@ -21,6 +21,9 @@ func _clock() -> String:
 	return "%d:%02d:%02d" % [s / 3600, s / 60 % 60, s % 60]
 
 func draw(h):
+	if t.rescue.close_up(t):
+		t.rescue.side34(t,h)
+		return
 	var size: Vector2 = h.size
 	var c := (size * .5).round()
 	var tex := MAP.get_size()
@@ -147,7 +150,7 @@ func _journal(h, c: Vector2, width: float):
 		var place:String="У восточных ворот Ясного города" if t.road.guard() else "За стенами   ·   "+where
 		_lines(h,[lead,place,who+" расскажет, куда ведёт след."],at+Vector2(0,-124),w,23)
 		fit(h,"Поручение ещё не принято",at+Vector2(0,9),28,w,DIM,h.TITLE)
-	fit(h,t.road.goal(),at+Vector2(0,54),22,w,h.HIGHLIGHT,h.BODY)
+	fit(h,"По следам у рельса или через старый проход" if t.rescue.offered(t) else t.road.goal(),at+Vector2(0,54),22,w,h.HIGHLIGHT,h.BODY)
 	var label:String=("Печать памяти" if t.has_seal() else "Развязка") if t.step>=t.parts() else "Этап %d из %d" % [t.step+1,t.parts()]
 	h.words(label, Vector2(x-99, y+104), 18, DIM)
 	for i in t.parts()+1:

@@ -183,8 +183,12 @@ func decorate(item,t):
 		p.start(Vector3(.741,1.56,.32))
 		p.make("thread")
 	elif stage==3:
-		p.start(Vector3(0,0,-.3),0.,.82)
+		p.start(Vector3(0,0,-.78),0.,.90)
 		p.build("set0")
+		p.frame=Transform3D.IDENTITY
+		p._chain(Vector3(-.56,.81,.08),Vector3(.55,1.09,.21),.38)
+		p._chain(Vector3(.54,1.07,.24),Vector3(1.11,.06,-.23),.14)
+		p.rod(Vector3(-1.52,2.31,-.72),Vector3(.10,1.63,-.12),.115,p.BEAM,p.WOOD,9)
 	else:
 		var q:=Vector3(.67,.081,0)
 		for j in range(1,33):
@@ -211,6 +215,28 @@ func decorate(item,t):
 	for child in item.node.get_children():child.hide()
 	item.node.add_child(obj)
 	item.prop34=obj
+	if stage==3:
+		# Both people are part of the same streamed landmark. They are
+		# removed with it and never join the combat pool or NPC schedule.
+		const Resident=preload("res://folk/npc.gd")
+		var mason:=Resident.new()
+		var resident=Resident._resident
+		obj.add_child(mason)
+		Resident._resident=2
+		mason.setup("citizen")
+		Resident._resident=resident
+		mason.name="Master"
+		mason.position=Vector3(-.86,0,.06)
+		mason.rotation.y=-2.65
+		mason.walking(false)
+		var miner:=Node3D.new()
+		obj.add_child(miner)
+		miner.name="Mel"
+		miner.position=Vector3(.81,0,.25)
+		miner.rotation.y=2.48
+		var sculpt:=preload("res://stage23/miner.gd").new()
+		sculpt.part(miner,"ChalkMiner",sculpt.body)
+		sculpt.part(miner,"ChalkFace",sculpt.head).position=Vector3(0,1.27,-.19)
 
 func restore(item):
 	item.title=item.original34
@@ -220,3 +246,45 @@ func restore(item):
 		item.prop34.queue_free()
 		item.erase("prop34")
 		for child in item.node.get_children():child.show()
+
+# Compose the actual encounter in the unobscured part of the playfield.
+# Only the camera moves. The actor, road marker and streamed scene stay live.
+func close_up(t)->bool:
+	return t.g.page=="trail_map" and active(t) and t.parent_page!="title" and t.g.wild.active and t.road.near()
+
+func width34(size:Vector2)->float:
+	return clampf(size.x*.475,584.,726.)
+
+func frame34(t,ratio:float):
+	var g=t.g
+	var actor:Vector3=g.hero.position
+	var marker:Vector3=g.floor_pos(t.road.point())
+	var focus:=marker.lerp(actor,.36)+Vector3.UP*(.52 if stage==5 else 1.02)
+	var axis:=actor-marker
+	axis.y=0.
+	if axis.length_squared()<.04:axis=Vector3.BACK
+	var away:=Vector3.UP.cross(axis).normalized()
+	if away.dot(Vector3(.51,0,.86))<0.:away=-away
+	# Look down at the actual handrail and chain from a clear side of
+	# the pair. On narrow screens leave room for both silhouettes.
+	if stage==3:away=Vector3(-.33,0.,.94).normalized()
+	var ray:=(away+Vector3.UP*(.96 if stage in [1,5] else .58)).normalized()
+	var right:=Vector3.UP.cross(ray).normalized()
+	var width:float=width34(g.hud.size)+36.
+	var pad:=maxf(1.,736./maxf(1.,g.hud.size.x-width))
+	var distance:=pad*(8.45 if stage==3 else 6.55)
+	var shift:float=width/g.hud.size.x*distance*ratio*tan(deg_to_rad(g.camera.fov*.5))
+	var aim:Vector3=focus+right*shift
+	g.camera.position=aim+ray*distance
+	g.camera.look_at(aim)
+
+func side34(t,h):
+	var w:=width34(h.size)
+	var center:=Vector2(h.size.x-w*.5-24.,h.size.y*.5)
+	var rect:=Rect2(center-Vector2(w*.5,312),Vector2(w,624))
+	h.draw_texture_rect(h.vignette,Rect2(Vector2.ZERO,h.size),false,Color(1.,1.,1.,.42))
+	t.journal._frame(h,rect)
+	h.words("ЗА ЗАВАЛОМ    ·    %d / 5"%stage,center+Vector2(0,-262),21,h.GOLD)
+	h.linework(center+Vector2(0,-217),154)
+	draw(t,h,center,w-48.)
+	h.button("trail_back","Осмотреться",Vector2(164,h.size.y-66),264,false,66)

@@ -19,6 +19,19 @@ func field_walk(key:String,n:int):
 		var it=game.wild.objs[t.road.marker()]
 		require(it.node.visible and it.has("prop34")==bool(n%2),"landmark model")
 		if n%2:require(it.prop34.mesh.get_surface_count()==1,"single surface")
+		for who in [game.hero,it.node]:
+			var place:Vector2=game.camera.unproject_position(who.position+Vector3.UP*.86)
+			var size:Vector2=game.hud.size
+			var end:float=size.x-t.rescue.width34(size)-30.
+			require(place.x>36. and place.x<end and place.y>30. and place.y<size.y-64.,"exposed pair "+str(place)+" "+str(size))
+		if n==3:
+			require(it.prop34.has_node("Master") and it.prop34.has_node("Mel"),"both miners")
+		if n==1:
+			var old_pos:Vector3=game.hero.position
+			await tap("trail_back")
+			require(game.page=="" and game.hero.position==old_pos,"look around without advancing")
+			await tap("world_use")
+			require(t.rescue.stage==1 and t.road.near(),"return to inspection")
 	require(game.wild.active and not t.active and t.rescue.stage==n and t.road.near() and game.page=="trail_map" and game.hero.get_instance_id()==id,"walk to "+key)
 
 func outside():
