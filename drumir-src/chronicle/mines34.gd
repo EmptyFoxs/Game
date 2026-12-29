@@ -20,10 +20,15 @@ var rooms={
 	21:preload("res://chronicle/register34.gd").new(),
 	22:preload("res://chronicle/key34.gd").new(),
 	23:preload("res://chronicle/roof34.gd").new(),
+	24:preload("res://chronicle/door34.gd").new(),
+	25:preload("res://chronicle/wheels34.gd").new(),
+	26:preload("res://chronicle/mats34.gd").new(),
+	27:preload("res://chronicle/crypt34.gd").new(),
 }
 var pointer:=-20
 var chapter:=-1
 var traces:=0
+var wagon26:=0
 var room:
 	get:return rooms.get(chapter)
 
@@ -31,13 +36,14 @@ func fresh():
 	pointer=-20
 	chapter=-1
 	traces=0
+	wagon26=0
 	for area in rooms.values():area.reset()
 
 func active(t)->bool:
 	return chapter>=0 and t.index==chapter and t.road.agreed and not t.active and not t.resume_trail
 
 func eligible(t,i:int)->bool:
-	return t.living.new_path(i) or (i>=12 and i<24 and rooms.has(i) and t.living.legacy!=i)
+	return t.living.new_path(i) or (i>=12 and i<28 and rooms.has(i) and t.living.legacy!=i)
 
 func offered(t)->bool:
 	return rooms.has(t.index) and chapter<0 and t.road.agreed and t.step==0 and not t.active and not t.resume_trail and eligible(t,t.index) and t.choice(t.index)<0 and t.parent_page!="title" and t.road.near()
@@ -48,12 +54,15 @@ func remember(t,i:int)->bool:
 func write(cfg:ConfigFile):
 	cfg.set_value("chronicle","mines34_route",chapter)
 	cfg.set_value("chronicle","mines34_trace",traces)
+	cfg.set_value("chronicle","mines34_wagon",wagon26)
 	if chapter>=0:
 		cfg.set_value("chronicle","mines34_stage",room.stage)
 		for k in room.data:cfg.set_value("chronicle","mines34_"+str(chapter)+"_"+k,room.data[k])
 
 func read_save(t,cfg:ConfigFile):
 	fresh()
+	var lane=cfg.get_value("chronicle","mines34_wagon",0)
+	if lane is int and lane in [1,2] and t.choice(25)>=0:wagon26=lane
 	var m=cfg.get_value("chronicle","mines34_trace",0)
 	if m is int and m>=0:
 		for i in rooms:

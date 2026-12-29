@@ -307,6 +307,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	for site in data.sites:sites[site.key]=site
 	if place=="house" and i==0:g.saga.token.install(self)
 	if i==0 and place in ROOMS:g.saga.field.lait.install(self)
+	if i==0 and place in ["market","house","cellar"]:g.saga.field.gunar.install(self)
 	if i in [0,4] and place in ["forge","house","dungeon"]:g.saga.field.grym.install(self)
 	if place in ["inn","castle"]:_house_sites()
 	if place=="city":
@@ -665,6 +666,9 @@ func use(key:String):
 	if key.begins_with("grym34_"):
 		g.saga.field.grym.use(self,key)
 		return
+	if key.begins_with("gunar34_"):
+		g.saga.field.gunar.use(self,key)
+		return
 	if kind=="dungeon" and key.begins_with("r34_"):
 		chamber.reprise.use(self,key)
 		return
@@ -770,11 +774,12 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if g.saga.current()==9 and g.saga.field.playing(g.saga):return g.saga.field.gunar.route(self)
 	if g.saga.current() in [5,6] and g.saga.field.playing(g.saga):
 		return g.saga.field.grym.route(self)
 	if active and g.saga.current() in [1,2] and g.saga.field.playing(g.saga):
 		return g.saga.field.lait.route_key(self)
-	if g.saga.current() in g.saga.field.Briar.IDS and g.saga.field.playing(g.saga):
+	if (g.saga.current()==8 or g.saga.current() in g.saga.field.Briar.IDS) and g.saga.field.playing(g.saga):
 		if w.active:return "forest34"
 		if active and kind!="siege":return "backdoor" if annex else "exit"
 	if g.in_city:return "quarter" if i==0 and event not in FIELD_GOALS else "gate"
@@ -816,7 +821,7 @@ func saga_label()->String:
 func saga_hint()->String:
 	var key:=saga_site()
 	match key:
-		"forest34":return "Зелёный лес · за стенами поселения."
+		"forest34":return g.saga.where()+" · за стенами поселения."
 		"quarter":return "Нажми «Кварталы города» справа."
 		"gate":return "У восточных ворот выбери «Открытый мир»."
 		"door":return "Войди в ворота города · "+g.saga.where()

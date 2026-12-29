@@ -1445,7 +1445,10 @@ func damage_foe(f,amount:float,dir:Vector2,strong:=false,point=null,execution:=f
 	amount=elements.outgoing(f,amount,strong)
 	if trail.active or wild.active or locals.active:amount=trail.ai.hit(f,amount)
 	amount=paths.outgoing(f,amount)
-	if town.data.oath and hp>0:hp=minf(max_hp,hp+3.)
+	if town.data.oath and hp>0 and hp<max_hp:
+		var recovered:=minf(3.,max_hp-hp)
+		hp+=recovered
+		floating.append({"p":xz(hero.position),"text":"+"+str(ceili(recovered)),"life":.57,"color":Color("8beabe")})
 	if counter_time>0:
 		amount*=1.5
 		counter_time=0.

@@ -25,6 +25,7 @@ var _flame:OmniLight3D
 var _switch:MeshInstance3D
 var _hinges:Array[Dictionary]=[]
 var guardian
+var reliquary
 const Gallery=preload("res://delves/gallery34.gd")
 var _terrace_at:=Transform3D.IDENTITY
 const Ruins=preload("res://delves/ruins34.gd")
@@ -45,6 +46,7 @@ var _angle:=0.
 # The lighting pass calls this after entering a room and on preset changes.
 # Restoring a save may already have unlocked the lever before the first pass.
 func sluice_detail(detail:int):
+	if reliquary:reliquary.detail(detail)
 	if not _water_plan or not is_instance_valid(_water_root) or detail==_profile:return
 	var school=Gallery.school(_water_plan.region_id)
 	if _water_plan.region_id==34 and not _traps.is_empty() and (_profile==0 or detail==0):
@@ -103,6 +105,7 @@ func _mesh(root:Node3D,model:ArrayMesh,label:String)->MeshInstance3D:
 	return part
 
 func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
+	reliquary=null
 	_timer=0.
 	_lids.clear()
 	_hinges.clear()

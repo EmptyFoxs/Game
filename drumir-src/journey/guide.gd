@@ -87,6 +87,7 @@ func hud(l,h):
 		if l.kind=="city" and (k.begins_with("citizen") or k.begins_with("guard")) and l._pos().distance_squared_to(entry.pos)>24.:continue
 		if not (l.usable(k) or l.sealed(k)) or l._pos().distance_squared_to(entry.pos)>144.:continue
 		var point:Vector3=g.floor_pos(entry.pos,2.4 if entry.has("node") else 1.58)
+		if l.vault and not l.annex and k=="relic" and l.hollows._profile>0:point.y=2.77
 		if not g.camera.is_position_in_frustum(point):continue
 		var p:Vector2=g.camera.unproject_position(point)
 		var caption:String=("Закрыто  ·  " if l.sealed(k) else "")+entry.title

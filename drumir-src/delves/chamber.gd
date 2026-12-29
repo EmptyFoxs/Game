@@ -6,6 +6,7 @@ const Art=preload("res://delves/annex.gd")
 const Tools=preload("res://delves/stamps34.gd")
 var press
 var reprise
+var reliquary
 const WINDOWS=4.0
 const ZONES=["левая ниша","дальняя ниша","правая ниша"]
 var clock:=false
@@ -73,6 +74,10 @@ func place(l):
 		if not l.vault and l.data.mode>0:
 			reprise=preload("res://delves/reprise34.gd").new()
 			reprise.place(l)
+		if l.vault:
+			reliquary=preload("res://delves/reliquary34.gd").new()
+			reliquary.place(l)
+			l.hollows.reliquary=reliquary
 		return
 	if clock:
 		latch=l.hollows._mesh(l.root,Art.new().heart(),"Пульс")
@@ -283,6 +288,7 @@ func tick(l,dt:float,p:Vector2):
 	elapsed+=dt
 	if not l.annex:
 		if reprise:reprise.tick(l,dt,p)
+		if reliquary:reliquary.tick(l,dt)
 		if latch.visible and p.distance_squared_to(l.sites.draft.pos)<70. and fmod(elapsed,1.35)<dt:
 			l.g.ring(l.sites.draft.pos,.99,Art.ICE,.85)
 		return

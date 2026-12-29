@@ -290,6 +290,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {test: herbs34, count: 15}
+          - {test: heirloom34, count: 18}
+          - {test: tuzik34, count: 8}
+          - {test: gunar34, count: 8}
+          - {test: chapter2534, count: 6}
+          - {test: chapter2634, count: 6}
+          - {test: chapter2734, count: 6}
+          - {test: chapter2834, count: 6}
           - {test: shower34, count: 18}
           - {test: skies34, count: 36}
           - {test: grym34, count: 16}
@@ -380,6 +388,7 @@ jobs:
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
           export TALES34_SHOTS="$RUNNER_TEMP/frames"
           export SHRINES34_SHOTS="$TALES34_SHOTS" PORTS34_SHOTS="$TALES34_SHOTS" CROWNS34_SHOTS="$TALES34_SHOTS"
+          export TUZIK34_SHOTS="$TALES34_SHOTS" GUNAR34_SHOTS="$TALES34_SHOTS"
           export GRYM34_SHOTS="$TALES34_SHOTS" BRIAR34_SHOTS="$TALES34_SHOTS" LAIT34_SHOTS="$TALES34_SHOTS"
           export ERIK34_SHOTS="$TALES34_SHOTS" ALLY34_SHOTS="$TALES34_SHOTS" WHEEL34_SHOTS="$TALES34_SHOTS" PASSES34_SHOTS="$TALES34_SHOTS"
           export HALLS34_SHOTS="$TALES34_SHOTS" FROMGATE34_SHOTS="$TALES34_SHOTS" STREETS34_SHOTS="$TALES34_SHOTS" WORLD34_SHOTS="$TALES34_SHOTS" WELLS34_SHOTS="$TALES34_SHOTS"

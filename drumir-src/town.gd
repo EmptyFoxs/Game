@@ -13,7 +13,9 @@ const GrowthPage=preload("res://progression/panel.gd")
 const START = Vector2(17,0)
 const SCALE = 2.
 const BASE = Vector2(-24,-21)
-const DEFAULTS = {"silver":12,"weapon":0,"armor":0,"bag":0,"courier":0,"patrol":0,
+const Herbs=preload("res://city/herbs34.gd")
+var hand34:=""
+const DEFAULTS = {"die34":1,"braid34":0,"witness34":0,"silver":12,"weapon":0,"armor":0,"bag":0,"courier":0,"patrol":0,
 	"gate33":0,"prayer":0,"souls":0,"oath":0,"xp":0,"legacy_xp":0,"legacy_part":0,"runs":0,"wins":0}
 var g
 var root
@@ -37,6 +39,9 @@ func read_save(cfg:ConfigFile):
 	for key in DEFAULTS:
 		data[key] = maxi(0,int(cfg.get_value("city",key,DEFAULTS[key])))
 
+	data.die34=clampi(data.die34,1,3)
+	data.witness34=mini(data.witness34,1)
+	data.braid34=mini(data.braid34,2)
 	data.gate33=clampi(data.gate33,0,7)
 	if int(cfg.get_value("city","growth",0))<Growth.EDITION:
 		data.legacy_xp=maxi(0,data.xp-Growth.PREVIOUS_TOP)
@@ -148,6 +153,7 @@ func set_area(city:bool):
 	if city:
 		if not can_stand(last_position,.36):last_position=START
 		root.set_focus(last_position)
+		Herbs.refresh(self)
 
 func can_stand(p:Vector2,r:float)->bool:
 	if absf(p.x)>24.-r or absf(p.y)>21.-r:return false
@@ -262,7 +268,7 @@ func mission()->String:
 		"guard":return "Расспросить стража"
 		"herald":return "Получить награду"
 		"smith":return "Отнести сломанную печать"
-		"priest":return "Освятить печать в храме"
+		"priest":return "Проверить трещину в храме"
 		"merchant":return "Вернуться на рынок" if data.courier else "Узнать о заказе"
 		"gravekeeper":return "Показать Камень Душ"
 	return "Выйти на охоту" if data.patrol==3 else "К старой ели"
@@ -345,6 +351,7 @@ func talk(key:String):
 	if not SPOTS.has(key) or g.xz(g.hero.position).distance_to(SPOTS[key])>1.92:return
 	stop()
 	speaker=key
+	hand34=""
 	smith_order=""
 	reply=""
 	g.face=g.xz(g.hero.position).direction_to(SPOTS[key])
@@ -381,7 +388,7 @@ func choices()->Dictionary:
 				actions.append(["seal","Взять печать"])
 			elif data.courier==1:actions.append(["smith","В кузницу"])
 			elif data.courier==2:actions.append(["priest","К жрице"])
-			elif data.courier==3:actions.append(["deliver","Сдать печать"])
+			elif data.courier==3:actions.append(["deliver","Сверить тюки"])
 			if data.bag<2:actions.append(["bag","Пояс +1   ·   8 с."])
 			else:text[1]="На поясе уже пять мест для зелий. Больше не унесёшь."
 			actions.append(["special","Лавка Мирры"])
@@ -389,21 +396,21 @@ func choices()->Dictionary:
 			text=["Закалка действует при смене снаряжения.","Комплект оружия и брони собирается в разделе «Снаряжение»."]
 			if data.courier==1:
 				text=["Знакомое клеймо. В пазах ещё видна храмовая эмаль.","Я спаяю края, а жрица на севере вернёт печати силу."]
-				actions.append(["mend","Починить"])
+				actions.append(["mend","Примерить матрицу"])
 			else:
 				if data.weapon<3:actions.append(["weapon",weapon()])
 				if data.armor<3:actions.append(["armor","Броня"])
 				if actions.is_empty():text=["Лучшей стали во всём городе не найти.","Береги оружие, "+g.build.hero_name+"."]
 		"priest":
 			text=["В храме зажигают свечи за тех, кто ушёл за стены.","Моё благословение снизит входящий урон на 4%."]
-			if data.courier==2:actions.append(["bless","Освятить печать"])
+			if data.courier==2:actions.append(["bless","Проверить трещину"])
 			if not data.prayer:actions.append(["prayer","Помолиться"])
 			else:text[1]="Благословение храма по-прежнему хранит тебя."
 		"gravekeeper":
 			if data.oath:text=["Твой камень лежит под корнями старого тиса.","Если ранят, каждое попадание вернёт часть жизни."]
 			elif data.souls:
 				text=["Я вижу, ты принёс Камень Душ. Не показывай его страже.","Оставь один здесь. Научу тебя Поглощению."]
-				actions.append(["oath","Отдать камень"])
+				actions.append(["oath","К корням тиса"])
 			else:text=["На карте не отмечают тех, кто служит Тьме.","Добудь Камень Душ на тропе к частоколу. Тогда поговорим."]
 		"herald":
 			if data.patrol==2:
@@ -421,9 +428,10 @@ func choices()->Dictionary:
 	if not voice.is_empty() and not text.is_empty():text[0]=voice
 	elif speaker=="guard" and g.trail.road.guard() and g.tracker.pin==g.tracker.Pin.TRAIL:
 		text=["Семеро остались под завалом. Я пересчитал их фонари.","Ты мне скажи, кто тогда стучит восьмым?"]
+	var hint:String=Herbs.inspect(self,actions)
 	var rumor:String=g.world26.compact_news(0)
 	if not rumor.is_empty() and speaker in ["merchant","guard","inn"]:text.append(rumor)
-	return {"text":text,"actions":actions}
+	return {"text":text,"actions":actions,"hint":hint}
 
 # One introductory job per hero. The first edge or lining is an
 # affordable choice before leaving town, even for a brand-new hero.
@@ -482,7 +490,14 @@ func _temper(key:String)->bool:
 	return true
 
 func transact(cmd:String):
-	if not g.in_city or g.page!="talk":return
+	if not g.in_city or g.page!="talk" or not SPOTS.has(speaker) or g.xz(g.hero.position).distance_to(SPOTS[speaker])>1.92:return
+	if not hand34.is_empty():
+		if cmd not in Herbs.available(self):return
+		Herbs.apply(self,cmd)
+		g.hud.zones.clear()
+		g.sound.play("loot" if hand34.is_empty() else "reply")
+		g.save_game()
+		return
 	var valid:=false
 	for a in choices().actions:
 		if a[0]==cmd:valid=true
@@ -503,27 +518,20 @@ func transact(cmd:String):
 			data.patrol=1
 			reply="Выйди за ворота и найди Старую тропу за площадью."
 		"seal":
+			Herbs.reset(self)
 			data.courier=1
 			reply="Сломанная печать в сумке. Отнеси её в кузницу."
-		"mend":
-			data.courier=2
-			reply="Печать цела. Теперь в храм на севере."
-		"bless":
-			data.courier=3
-			reply="Печать освящена. Верни её торговке."
-		"deliver":
-			data.courier=4
-			data.silver+=18
-			earn(50)
-			reply="Поставка спасена. Получено 18 серебра и 50 опыта."
+		"trace":
+			data.witness34=1
+			reply="Под воском проступил знак «%s». Покажи кузнецу."%Herbs.SIGNS[data.die34-1]
+		"mend","bless","deliver","oath":
+			hand34=cmd
+			reply=""
+			g.hud.zones.clear()
+			return
 		"prayer":
 			data.prayer=1
 			reply="Получено благословение храма."
-		"oath":
-			data.oath=1
-			data.souls-=1
-			earn(35)
-			reply="Открыто Поглощение. Каждое попадание вернёт 3 здоровья."
 		"reward":
 			data.patrol=3
 			data.silver+=40

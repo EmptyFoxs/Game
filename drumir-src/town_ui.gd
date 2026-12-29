@@ -105,6 +105,9 @@ func overlay():
 		h.button("journal" if g.in_city else "pause","Назад",Vector2(s.x-84,53),147,false,60)
 		return
 	if g.page=="talk":
+		if not t.hand34.is_empty() and not t.Herbs.available(t).is_empty():
+			t.Herbs.draw(t,h)
+			return
 		if t.speaker=="smith" and t.data.courier!=1:
 			_smith(t,c)
 			return
@@ -120,9 +123,9 @@ func overlay():
 		h.words(t.PLACES[t.speaker].to_upper(),base+Vector2(-447,-141),15,h.GOLD,h.BODY,0.)
 		h.linework(base+Vector2(0,-106),202)
 		for i in info.text.size():h.words(info.text[i],base+Vector2(0,-64+39*i),23,h.IVORY)
-		var msg:String=t.reply
+		var msg:String=t.reply if not t.reply.is_empty() else info.hint
 		if msg=="":msg="Камни Душ    %d     ·     Опыт    %d     ·     Уровень    %d"%[t.data.souls,t.data.xp,t.level()]
-		h.words(msg,base+Vector2(0,40),20,TEAL)
+		g.trail.journal.fit(h,msg,base+Vector2(0,49),20,910.,TEAL,h.BODY)
 		var n:int=info.actions.size()+1
 		var step:=minf(338.,920./n)
 		for i in n:
@@ -172,7 +175,7 @@ func journal(c:Vector2,t,g):
 	h.linework(Vector2(x,c.y-227),191)
 	var quests=[
 		["Один в ответ",["Поговори со стражем","Выйди за восточные ворота","Награда у глашатая","Шахтёры спасены"][t.data.patrol]],
-		["Печать на тюке",["Узнай о заказе на рынке","Кузнец ждёт печать","Посети храм на севере","Вернись к торговке","Заказ доставлен"][t.data.courier]],
+		["Печать на тюке",["Узнай о заказе на рынке","Выбери кузницу или храм","Исследуй трещину в храме","Вернись к торговке","Заказ доставлен"][t.data.courier]],
 		["Тёмное братство","Поглощение изучено" if t.data.oath else ("Иди на кладбище" if t.data.souls else "Нужен Камень Душ")]]
 	if g.wheel34.stage!=g.wheel34.WAIT:
 		var id:int=g.wheel34.outcome

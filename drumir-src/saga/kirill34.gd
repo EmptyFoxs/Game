@@ -10,10 +10,14 @@ const Briar=preload("res://saga/briar34.gd")
 var briar:=Briar.new()
 const Grym=preload("res://saga/grym34.gd")
 var grym:=Grym.new()
-const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4}
-const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла"}
-const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES}
-const WORDS:={6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
+const Tuzik=preload("res://saga/tuzik34.gd")
+var tuzik:=Tuzik.new()
+const Gunar=preload("res://saga/gunar34.gd")
+var gunar:=Gunar.new()
+const PLACES:={1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0}
+const OFFER:={1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара"}
+const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS}
+const WORDS:={8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
 var bits:=0
 var order:=0
@@ -25,6 +29,8 @@ func reset():
 	lait.reset()
 	briar.reset()
 	grym.reset()
+	tuzik.reset()
+	gunar.reset()
 	step=0
 	bits=0
 	order=0
@@ -35,6 +41,8 @@ func write(cfg):
 	lait.write(cfg)
 	briar.write(cfg)
 	grym.write(cfg)
+	tuzik.write(cfg)
+	gunar.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
 func read_save(s,cfg):
@@ -50,6 +58,8 @@ func read_save(s,cfg):
 	lait.read_save(s,cfg)
 	briar.load_path(s,cfg)
 	grym.read_save(s,cfg)
+	tuzik.read_save(s,cfg)
+	gunar.read_save(s,cfg)
 
 func playing(s)->bool:
 	return step>0 and s.active and not s.receipt and not s.tracing and PLACES.has(s.current())
@@ -57,6 +67,9 @@ func playing(s)->bool:
 func begin(s):
 	if step!=0 or not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or (s.oath and s.current()!=5) or s.scout!=0:return
 	step=1
+	if s.current()==9:
+		gunar.install(s.g.locals)
+		s.g.note(gunar.hint(),3.)
 	if s.current() in Grym.IDS:
 		grym.install(s.g.locals)
 		s.g.note(grym.hint(s),3.)
@@ -83,6 +96,7 @@ func install(w,k:Vector2i,region:int):
 			var best:=Vector2.INF
 			for n in 97:
 				var candidate:=origin+Vector2.from_angle(n*2.39996)*sqrt(float(n))*.44
+				if i==8 and j!=0 and (w.cell(candidate)!=k or candidate.distance_to(w.center(1))<26.):continue
 				if not w.valid(candidate,.58) or not w.data.land(candidate):continue
 				var spare:=true
 				for existing in w.objs.values():
@@ -113,6 +127,9 @@ func visible(s,item:Dictionary)->bool:
 	var done:=choice.has(i)
 	if not done and (not playing(s) or s.current()!=i):return false
 	var resolved:int=choice.get(i,-1)
+	if i==8:
+		tuzik.visible(s,item,resolved)
+		return true
 	if i==6:
 		grym.visible(s.g.wild,item,resolved)
 		return true
@@ -152,6 +169,8 @@ func visible(s,item:Dictionary)->bool:
 	return true
 
 func result(i:int)->Array:
+	if i==9:return [Gunar.TITLES[choice[i]],Gunar.LORE[choice[i]]]
+	if i==8:return [Tuzik.TITLES[choice[i]],Tuzik.LORE[choice[i]]]
 	if i in Grym.IDS:return [Grym.TITLES[i][choice[i]],Grym.LORE[i][choice[i]]]
 	if i in Briar.IDS:return [Briar.TITLES[i][choice[i]],Briar.LORE[i][choice[i]]]
 	if i in Lait.IDS:return [Lait.TITLES[i][choice[i]],Lait.WORDS[i][choice[i]]]
@@ -177,6 +196,7 @@ func nearby(s)->int:
 
 func next(s)->int:
 	var i:int=s.current()
+	if i==8:return tuzik.goal()
 	if i in Briar.IDS:return briar.goal(i)
 	if i==Erik.INDEX:return int(erik.phase==Erik.THERE)
 	if i==7:return 0 if bits==0 else 1 if bits==1 else 0
@@ -187,7 +207,7 @@ func next(s)->int:
 func target(s)->Vector2:
 	var i:int=s.current()
 	if i in Grym.IDS:return grym.target(s)
-	if i in Lait.IDS:return s.g.wild.center(0)+s.g.locals.DOOR
+	if i==9 or i in Lait.IDS:return s.g.wild.center(0)+s.g.locals.DOOR
 	var j:=next(s)
 	var w=s.g.wild
 	var key:=id(i,j)
@@ -197,6 +217,8 @@ func target(s)->Vector2:
 	return w.center(PLACES[i])+MARKS[i][j]
 
 func hint(s)->String:
+	if s.current()==9:return gunar.hint()
+	if s.current()==8:return tuzik.hint()
 	if s.current() in Grym.IDS:return grym.hint(s)
 	if s.current() in Briar.IDS:return briar.hint(s.current())
 	if s.current() in Lait.IDS:return lait.hint(s.current())
@@ -231,13 +253,18 @@ func act(s,a:String):
 		s.g.panel("")
 		return
 	if a=="battle":
+		if s.current()==8 and tuzik.started:return
 		reset()
+		if s.current()==9:gunar.install(s.g.locals)
 		if s.current() in Lait.IDS:lait.install(s.g.locals)
 		if s.current() in Grym.IDS:grym.install(s.g.locals)
 		s.g.save_game()
 		return
-	if (s.current() in Briar.IDS or s.current() in Grym.IDS) and a=="map":
+	if (s.current() in [8,9] or s.current() in Briar.IDS or s.current() in Grym.IDS) and a=="map":
 		briar.preview(s)
+		return
+	if s.current()==9:
+		gunar.act(s,a)
 		return
 	if s.current() in Grym.IDS:
 		grym.act(s,a)
@@ -248,6 +275,9 @@ func act(s,a:String):
 	var j:=nearby(s)
 	if j<0:return
 	var i:int=s.current()
+	if i==8:
+		tuzik.act(s,j,a)
+		return
 	if i in Briar.IDS:
 		briar.act(s,j,a)
 		return
@@ -279,6 +309,9 @@ func act(s,a:String):
 
 func draw(h,s,p:Vector2):
 	var i:int=s.current()
+	if i==9:
+		gunar.draw(h,s,p)
+		return
 	if i in Grym.IDS:
 		grym.draw(h,s,p)
 		return
@@ -286,6 +319,9 @@ func draw(h,s,p:Vector2):
 		lait.draw(h,s,p)
 		return
 	var j:=nearby(s)
+	if i==8:
+		tuzik.draw(h,s,p,j)
+		return
 	if i in Briar.IDS:
 		briar.draw(h,s,p,j)
 		return
