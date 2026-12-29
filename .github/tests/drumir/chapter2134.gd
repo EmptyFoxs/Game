@@ -64,8 +64,15 @@ func ember21():
 		var at:Vector2=game.wild.pos()
 		await press5("shop",r.SHOP)
 		if not require(t.road.marker()=="witness21" and at.distance_to(game.wild.pos())>1.5,"walk to Tim"):return
+		var cam=game.camera
+		var site=r.site(t)
+		for key in ["Daughter","Tim","Workshop"]:
+			var anchor21:Vector3=site.get_node(key).global_position
+			var depth:float=-(cam.global_transform.affine_inverse()*anchor21).z
+			if not require(cam.near>5. and depth>cam.near+1. and cam.is_position_in_frustum(anchor21+Vector3.UP),"clear workshop "+key):return
 		await photo21("daughter")
 		await press5("pass",r.END)
+		if not require(is_equal_approx(cam.near,.18),"release workshop lens"):return
 	else:
 		await press5("stove",r.END)
 		await photo21("kettle")

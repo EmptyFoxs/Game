@@ -25,6 +25,7 @@ var rooms={
 	26:preload("res://chronicle/mats34.gd").new(),
 	27:preload("res://chronicle/crypt34.gd").new(),
 }
+var forest_near:=-1.
 var pointer:=-20
 var chapter:=-1
 var traces:=0
@@ -211,6 +212,11 @@ func _restore(item):
 	item.erase("prop34")
 	for child in item.node.get_children():child.show()
 
+func release_lens(g):
+	if forest_near<0.:return
+	g.camera.near=forest_near
+	forest_near=-1.
+
 func frame34(t,ratio:float):
 	var g=t.g
 	var view:Array=room.camera(t)
@@ -219,6 +225,13 @@ func frame34(t,ratio:float):
 	var w:float=t.rescue.width34(g.hud.size)+36.
 	var dist:float=view[2]*maxf(1.,728./maxf(1.,g.hud.size.x-w))
 	var aim:Vector3=focus+Vector3.UP.cross(ray).normalized()*(w/g.hud.size.x*dist*ratio*tan(deg_to_rad(g.camera.fov*.5)))
+	# In the low views at Tim's and at the clerk's a foreground oak
+	# can hide a witness. Leave clear space for the porch and people.
+	# A slightly deeper volume keeps the reflecting pool in frame.
+	if (chapter==20 and room.stage==room.SHOP) or (chapter==21 and room.stage!=room.PAGES):
+		if forest_near<0.:forest_near=g.camera.near
+		g.camera.near=maxf(.18,dist-(2.32 if chapter==20 else 2.52))
+	else:release_lens(g)
 	g.camera.position=aim+ray*dist
 	g.camera.look_at(aim)
 

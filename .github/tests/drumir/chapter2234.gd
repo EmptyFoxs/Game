@@ -15,6 +15,7 @@ func candle22():
 	await scene5(r.DESK)
 	var spot:Vector2=game.wild.pos()
 	await press5("wait",r.WINDOW)
+	if not require(game.camera.near>5.,"foreground at the windows"):return
 	if not require(game.watch.night() and r.data.detour==1-path22 and r.site(t).has_node("Candle"),"evening shift"):return
 	await press5("pane1",r.WINDOW)
 	if not require(r.note!="" and t.house.ledger==0,"steady light"):return
@@ -28,8 +29,10 @@ func candle22():
 	if path22:await photo22("shutters")
 	await press5("pane1" if path22 else "pane0",r.TREASURY)
 	if not require(spot.distance_to(game.wild.pos())<3.7 and t.house.ledger==0,"clerk followed back"):return
+	if not require(game.camera.near>5. and game.camera.is_position_in_frustum(r.site(t).get_node("Treasurer").global_position+Vector3.UP),"treasurer in frame"):return
 	if path22:await photo22("treasurer")
 	await press5("pay" if path22 else "ask",r.PAGES)
+	if not require(is_equal_approx(game.camera.near,.18),"release forest lens"):return
 	await turn9([r.MARKS[1]])
 	if not require(r.note!="" and r.data.proof==0,"dismiss coins"):return
 	var i:=3 if path22 else 0

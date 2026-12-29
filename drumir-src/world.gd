@@ -774,6 +774,7 @@ func spawn_stage(index:int,city:=false,journey:=false,roam:=false):
 	sync_lighting22.call_deferred(hero)
 
 func panel(name:String):
+	if page=="trail_map" and name!="trail_map":trail.mines.release_lens(self)
 	if page=="talk" and name!="talk":town.hearing.close(self)
 	if page=="trail_case" and name not in ["trail_case","trail_film23"]:trail.voices.close()
 	if page=="trail_film23" and name!="trail_film23":trail.cinema.clear(trail)
