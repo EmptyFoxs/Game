@@ -43,9 +43,7 @@ func compose(plan,detail:int)->ArrayMesh:
 	sides=[0,6,9,12][grade]
 	rng.seed=341781+plan.seed_value
 	crust=plan.natural or plan.mine
-	var group:=W3.find(region)
-	worn=[SLATE,SHALE,CHALK,SEASHELL,BLUED,BONE_ASH][group]
-	pigment=[SILVER,AURUM,LAKE,PATINA,SPINEL,MARROW][group]
+	_palette()
 	var lever:=Vector2.ZERO
 	for obj in plan.result.sites:
 		if obj.key=="secret":lever=obj.pos
@@ -71,6 +69,11 @@ func compose(plan,detail:int)->ArrayMesh:
 	_spoor(plan)
 	_margin(plan)
 	return finish()
+
+func _palette():
+	var group:=W3.find(region)
+	worn=[SLATE,SHALE,CHALK,SEASHELL,BLUED,BONE_ASH][group]
+	pigment=[SILVER,AURUM,LAKE,PATINA,SPINEL,MARROW][group]
 
 func _obelisk(p:Vector3,h:float,r:float,c:Color):
 	var v:=p+U*h
@@ -556,14 +559,21 @@ func _margin(plan):
 				12:rod(chip,chip+Vector3(.124,.066,.121),.065,c,METAL,5,.072)
 				14:face([chip,chip+X*.171,chip+Z*.149],c,TILE)
 				17:rod(chip,chip+Vector3(-.082,h,.129),.048,MARROW,CLOTH,5,.004)
+				_:_rubble_at(chip,h,c,i+j)
 
-func moving()->ArrayMesh:
+func _rubble_at(chip:Vector3,h:float,c:Color,_i:int):
+	rod(chip,chip+Vector3(.042,.331*h,.04),.076,c,TILE,4,.023)
+
+func _clear_surface():
 	frame=Transform3D.IDENTITY
 	_vert.clear()
 	_norm.clear()
 	_tint.clear()
 	_uv.clear()
 	_idx.clear()
+
+func moving()->ArrayMesh:
+	_clear_surface()
 	travel=U*(.741 if stage%2==0 else -.672)
 	var p:=Vector3(0,1.422,.311)
 	match region:

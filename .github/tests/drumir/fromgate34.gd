@@ -188,7 +188,7 @@ func venue(key:String):
 		if l.trail.is_empty() and l.target=="":break
 	g.update_camera(1.)
 	await process_frame
-	var outside:bool=key=="exit" and w.active and not l.active
+	var outside:bool=key=="exit" and (w.active or g.in_city) and not l.active
 	var crossed:bool=l.active and l.root.get_instance_id()!=before
 	ok(outside or crossed or (l.active and l.near(key) and g.page!=""),"activation "+key)
 	print("FROMGATE34 local ",key," ",l.kind," ",g.page," pos ",l._pos())

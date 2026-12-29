@@ -298,6 +298,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 			if not vault and not annex and at!="draft" and g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
 	else:
 		streets=load("res://districts/streets.gd").new()
+		if i>=21 and i<=26 and place in ["city","inn"]:streets.harbour(w.tales.voyage)
 		data=streets.city(root,i) if place=="city" else streets.interior(root,i,place)
 		streets.present(g.politics.presentation(i))
 		if place=="house":g.life.decorate()
@@ -823,6 +824,7 @@ func _live_resource()->bool:
 # A different pinned job neither deploys this party nor changes its path.
 func scout_saga(force:=false):
 	var s=g.saga
+	if s.field.playing(s):return
 	if not s.active or s.finished() or s.receipt or s.ready():return
 	if g.tracker.active()!=g.tracker.Pin.SAGA or g.page!="" or g.hp<=0:return
 	var task:Array=s.goal()
@@ -846,6 +848,7 @@ func scout_saga(force:=false):
 
 func saga_world_point():
 	var s=g.saga
+	if s.field.playing(s):return s.field.target(s)
 	if s.finished() or s.receipt or s.ready():return null
 	var event:String=s.goal()[0]
 	var i:int=s.goal()[1]

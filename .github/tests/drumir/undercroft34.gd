@@ -83,7 +83,7 @@ func route_w2(id:int):
 	l=g.locals
 	for key in ["class1","next","next","enter","pause","settings16","settings16_reset","settings16_auto","quality","quality","shadows","settings16_back","resume"]:
 		await button(key)
-	var goal:int=w.level(id)+4
+	var goal:int=mini(w.level(id)+4,g.town.Growth.LIMIT)
 	var xp:int=g.town.Growth.threshold(goal)-g.town.data.xp
 	w.gain(xp,0,[])
 	preparation.append([id,xp,goal])

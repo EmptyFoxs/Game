@@ -25,7 +25,7 @@ var _flame:OmniLight3D
 var _switch:MeshInstance3D
 var _hinges:Array[Dictionary]=[]
 var guardian
-const Terraces=preload("res://delves/terraces34.gd")
+const Gallery=preload("res://delves/gallery34.gd")
 var _terrace_at:=Transform3D.IDENTITY
 const Ruins=preload("res://delves/ruins34.gd")
 const Depths=preload("res://delves/depths34.gd")
@@ -35,6 +35,8 @@ var _water_plan
 var _water_root:Node3D
 var _fixed:MeshInstance3D
 var _drive:MeshInstance3D
+var _retro_spikes:ArrayMesh
+var _oath_spikes:ArrayMesh
 var _profile:=0
 var _released:=false
 var _stroke:=0.
@@ -44,8 +46,13 @@ var _angle:=0.
 # Restoring a save may already have unlocked the lever before the first pass.
 func sluice_detail(detail:int):
 	if not _water_plan or not is_instance_valid(_water_root) or detail==_profile:return
+	var school=Gallery.school(_water_plan.region_id)
+	if _water_plan.region_id==34 and not _traps.is_empty() and (_profile==0 or detail==0):
+		if not _retro_spikes:_retro_spikes=_traps[0].mesh
+		if not _oath_spikes:_oath_spikes=school.new().hazard()
+		for trap in _traps:trap.mesh=_oath_spikes if detail>0 else _retro_spikes
 	_profile=detail
-	if _water_plan.region_id in Terraces.W3:_material.set_shader_parameter("terrace_art",detail>0 and _terrace_at!=Transform3D.IDENTITY)
+	if school!=null:_material.set_shader_parameter("terrace_art",detail>0 and _terrace_at!=Transform3D.IDENTITY)
 	if detail<=0:
 		if is_instance_valid(_fixed):_fixed.hide()
 		if is_instance_valid(_drive):_drive.hide()
@@ -53,8 +60,8 @@ func sluice_detail(detail:int):
 	var wells:bool=_water_plan.region_id==0
 	var art
 	if wells:art=preload("res://delves/sluice34.gd").new()
-	elif _water_plan.region_id in Terraces.W3:
-		art=Terraces.new()
+	elif school!=null:
+		art=school.new()
 		art.fixture=_terrace_at
 	elif _water_plan.region_id in Ruins.W2:art=Ruins.new()
 	else:art=Depths.new()
@@ -100,13 +107,15 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	_lids.clear()
 	_hinges.clear()
 	_traps.clear()
+	_retro_spikes=null
+	_oath_spikes=null
 	_released=false
 	_stroke=0.
 	_profile=0
 	_fixed=null
 	_drive=null
 	var map=Plan.new(region,clampi(level,0,floors(region)-1),layout)
-	_water_plan=map if (region==0 or region in Depths.REGIONS or region in Ruins.W2 or region in Terraces.W3) and not annex else null
+	_water_plan=map if (region==0 or region in Depths.REGIONS or region in Ruins.W2 or Gallery.school(region)!=null) and not annex else null
 	_water_root=root if _water_plan else null
 	guardian=preload("res://delves/guardian.gd").new(map.theme,region)
 	_material=ShaderMaterial.new()
@@ -122,7 +131,7 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	var builder=preload("res://delves/annex.gd").new() if annex else Landmarks.new()
 	if annex:builder.carve(map,region==20 and layout==Plan.Vault.ID)
 	builder.draw(map)
-	_terrace_at=builder.terrace_fixture if _water_plan and region in Terraces.W3 else Transform3D.IDENTITY
+	_terrace_at=builder.terrace_fixture if _water_plan and Gallery.school(region)!=null else Transform3D.IDENTITY
 	if not _grain:
 		var noise:=FastNoiseLite.new()
 		noise.seed=4759

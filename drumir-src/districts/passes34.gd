@@ -33,13 +33,7 @@ func build(hall:Node3D)->ArrayMesh:
 		_frieze(id)
 		for j in hall.bays.size():
 			frame=hall.bays[j]
-			match id:
-				11:_winter(j)
-				12:_pit(j)
-				13:_fault(j)
-				14:_teahouse(j)
-				16:_silk(j)
-				17:_cradle(j)
+			_bay(id,j)
 	else:
 		frame=hall.get_parent().get_node("Landmark").transform
 		frame.origin+=U*.29
@@ -48,6 +42,15 @@ func build(hall:Node3D)->ArrayMesh:
 		start(Vector3(0,3.49,2.65))
 		_lintel(id)
 	return finish()
+
+func _bay(id:int,j:int):
+	match id:
+		11:_winter(j)
+		12:_pit(j)
+		13:_fault(j)
+		14:_teahouse(j)
+		16:_silk(j)
+		17:_cradle(j)
 
 # Smaller scales are baked into the same mesh, including the signs.
 func _lathe(p:Vector3,outline:Array,colors:Array,surface:int,n:=12):

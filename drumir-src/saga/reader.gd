@@ -152,7 +152,10 @@ func _objective(h,saga,p:Vector2):
 	_fit(h,saga.next_step(),p.x+329,p.y+329,590,GOLDEN,h.BODY,20)
 	if saga.assisted():
 		h.words(saga.assistance(),p+Vector2(329,355),19,JADE)
-	h.button("saga_go",saga.route_label(),p+Vector2(329,414),476,true,69)
+	if saga.field.PLACES.has(saga.current()) and not saga.tracing and not saga.oath and saga.scout==0:
+		h.button("saga_go",saga.route_label(),p+Vector2(165,414),277,false,69)
+		h.button("saga_field_begin","Сплести петлю" if saga.current()==7 else "Читать следы",p+Vector2(482,414),310,true,69)
+	else:h.button("saga_go",saga.route_label(),p+Vector2(329,414),476,true,69)
 
 func _trace(h,saga,i:int,p:Vector2):
 	if i==0 and saga.token.visited and (not saga.token.compared or not saga.token.here(saga)):
@@ -178,6 +181,10 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	if saga.field.choice.has(i):
+		var result:=saga.field.result(i) as Array
+		head=result[0]
+		body=result[1]
 	if saga.deeds.has(i):
 		var decision:Array=saga.DEEDS[i]
 		var side:int=saga.deeds[i]
@@ -337,11 +344,13 @@ func _chapter(h,saga,p:Vector2):
 	var right:=p+Vector2(584,122)
 	_plate(h,Rect2(right,Vector2(658,468)),_accent(b))
 	if history or saga.receipt:_result(h,saga,i,right,history)
+	elif saga.field.playing(saga):saga.field.draw(h,saga,right)
 	elif not saga.ready():_objective(h,saga,right)
 	elif saga.tracing:_trace(h,saga,i,right)
 	else:_encounter(h,saga,right)
 	_footer(h,saga,p)
 	if history:h.words("Записи разведчика",p+Vector2(1045,654),24,h.GOLD)
+	elif saga.field.playing(saga):_fit(h,"Полевой путь · "+saga.where(),p.x+1019,p.y+654,422,JADE,h.BODY,20)
 	elif not saga.receipt and saga.decision<0:
 		var caption:String="К основной главе" if saga.tracing else "По следу  ·  "+saga.lead(i)[1]
 		h.button("saga_trace",caption,p+Vector2(1019,654),421,not saga.tracing,67)

@@ -21,6 +21,9 @@ func _clock() -> String:
 	return "%d:%02d:%02d" % [s / 3600, s / 60 % 60, s % 60]
 
 func draw(h):
+	if t.mines.close_up(t):
+		t.mines.side34(t,h)
+		return
 	if t.court.close_up(t):
 		t.court.side34(t,h)
 		return
@@ -110,6 +113,9 @@ func _route(h, rect: Rect2):
 	if t.court.active(t):
 		active=3 if t.court.stage==t.court.END else 2
 		details[2]=t.court.title(t)
+	if t.mines.active(t):
+		active=3 if t.mines.room.stage==t.mines.room.END else 2
+		details[2]=t.mines.room.title(t)
 	for i in 4:
 		var dot:=Vector2(x,c.y-155+i*76)
 		var color:Color=h.HIGHLIGHT if active==i else TEAL if i<active else DIM
@@ -138,6 +144,8 @@ func introduction(path)->Array:
 	if path.index==3 and path.copper.after:
 		return [Story.JOURNEYS[2].answers[path.choice(2)][2],"Родные караулят ворота. Страж ждёт за углом." if path.choice(2)==0 else "Ключ открывает проход. У спуска ждёт страж.", "Для открытого суда понадобятся два показания."]
 	if path.index==4 and path.court.after:return path.court.next_story(path)
+	if path.index in [5,6,7,8] and path.mines.remember(path,path.index-1):
+		return [Story.JOURNEYS[path.index-1].answers[path.choice(path.index-1)][2]]+Story.JOURNEYS[path.index].intro.slice(1)
 	if path.index==13 and path.imprint.lamp.custody!=0:
 		return [path.imprint.result(path,12),path.imprint.post(path),"За серебряной дверью ждёт свидетель сделки."]
 	if path.index==16 and path.imprint.entry>0:
@@ -157,6 +165,9 @@ func _journal(h, c: Vector2, width: float):
 	h.words("%s    ·    %02d    ·    %s" % [Story.REGIONS[t.index/4].to_upper(),t.index-t.first()+1,NPC[q.npc].to_upper()], at+Vector2(0,-275), 17, h.GOLD)
 	fit(h,q.name,at+Vector2(0,-220),48,w,h.IVORY,h.TITLE)
 	h.linework(at+Vector2(0,-172), 173)
+	if t.mines.active(t):
+		t.mines.draw(t,h,at,w)
+		return
 	if t.court.active(t):
 		t.court.draw(t,h,at,w)
 		return
@@ -183,6 +194,7 @@ func _journal(h, c: Vector2, width: float):
 	var approach:String=t.road.goal()
 	if t.rescue.offered(t):approach="По следам у рельса или через старый проход"
 	if t.weigh.offered(t):approach="На весовой снаружи или через старый проход"
+	if t.mines.offered(t):approach=t.mines.rooms[t.index].INTRO
 	if t.court.offered(t):approach="Суд у кассы или старый проход"
 	if t.copper.offered(t):approach="По следу клейма или через старый проход"
 	fit(h,approach,at+Vector2(0,54),22,w,h.HIGHLIGHT,h.BODY)
@@ -205,6 +217,8 @@ func _journal(h, c: Vector2, width: float):
 		h.button("trail_copper34","Найти мастера в городе",Vector2(x,y+181),w,true,67)
 	elif t.court.offered(t):
 		h.button("trail_court34","Открыть суд у кассы",Vector2(x,y+181),w,true,67)
+	elif t.mines.offered(t):
+		h.button("trail_mines34",t.mines.rooms[t.index].OFFER,Vector2(x,y+181),w,true,67)
 	else:_gift(h, Rect2(x-w*.5, y+142, w, 78))
 	h.button("company23","Спутники",Vector2(x-w*.5+68,y+267),136,false,60)
 	h.button("trail_begin", t.road.label(), Vector2(x, y+267), minf(357,w-290), true, 66)

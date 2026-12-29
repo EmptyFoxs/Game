@@ -6,6 +6,8 @@ const Terraces=preload("res://delves/terraces34.gd")
 var bases:=[]
 var art_count:=0
 
+func sculpture():return Terraces.new()
+
 func laboratory(id:int,floor_id:int,layout:int):
 	var p=Plan.new(id,floor_id,layout)
 	var label:="%d/%d/%d "%[id,floor_id,layout]
@@ -22,7 +24,7 @@ func laboratory(id:int,floor_id:int,layout:int):
 	verify(not nav.plan(p.result.start,sites.secret).is_empty(),label+" switch reachable")
 	verify(nav.plan(p.result.start,sites.relic).is_empty(),label+" bars closed")
 	for quality in [1,2,3]:
-		var d=Terraces.new()
+		var d=sculpture()
 		var fixed=d.compose(p,quality)
 		var action=d.moving()
 		var tris:=inspect(fixed,label)+inspect(action,label)
@@ -49,14 +51,14 @@ func laboratory(id:int,floor_id:int,layout:int):
 		released.position+=d.travel
 		verify(d.travel.length()>.3 and released.end.y<4.1 and released.position.y>.07,label+" stroke stays in niche")
 		if quality==3 and layout in [0,13]:
-			print("TERRACES34 ",label,p.result.title," ",tris," triangles")
+			print("GALLERY ",label,p.result.title," ",tris," triangles")
 			var signature:=hash(action.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 			verify(signature not in samples,label+" unique moving silhouette")
 			samples.append(signature)
 			var second:int=d.signature
 			verify(second not in bases,label+" unique sculpture")
 			bases.append(second)
-			var replay=Terraces.new()
+			var replay=sculpture()
 			verify(replay.compose(p,quality).surface_get_arrays(0)==fixed.surface_get_arrays(0),label+" reproducible")
 		art_count+=1
 	verify(p.cells==cells and p.result==before and seed_state==p.rng.state,label+" routes and state")
@@ -76,21 +78,22 @@ func scene(id:int,floor_id:int,vault:bool):
 	g.quality=3
 	g.tune_rendering()
 
-func run():
+func catalogue(tag:String,areas:Array,expected:int):
 	if DisplayServer.get_name()=="headless":root.size=Vector2i(844,390)
 	root.disable_3d=true
-	for id in Terraces.W3:
+	for id in areas:
 		for level in Plan.BOOK[id][1].split("|").size():
 			for layout in range(14 if level==0 else 13):
 				laboratory(id,level,layout)
-	print("TERRACES34 ",maps," x3, peaks ",peaks," unique ",samples.size())
-	verify(maps==253 and samples.size()==25 and bases.size()==25 and art_count==759,"all floors, replays and vaults")
+	print(tag," ",maps," x3, peaks ",peaks," unique ",samples.size())
+	var plans:int=(expected-areas.size())*13+areas.size()
+	verify(maps==plans and samples.size()==expected and bases.size()==expected and art_count==plans*3,"all floors, replays and vaults")
 	if failures.is_empty():
-		path="user://terraces34_%d.cfg"%Time.get_ticks_usec()
+		path="user://%s_%d.cfg"%[tag,Time.get_ticks_usec()]
 		await start()
 		for key in ["class1","next","next","enter"]:await button(key)
 		g.display16.adaptive=false
-		for id in Terraces.W3:
+		for id in areas:
 			for level in Plan.BOOK[id][1].split("|").size():
 				await scene(id,level,false)
 			await scene(id,0,true)
@@ -98,6 +101,10 @@ func run():
 			verify(g.locals.annex and not g.locals.hollows._fixed,str(id)+" annex unchanged")
 		await finish()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	verify(live==25,"25 live assemblies")
-	print("TERRACES34 ",checks," checks, ",maps," plans, ",live," rooms, failures ",failures.slice(0,10))
+	verify(live==expected,"live assemblies")
+	if not shots.is_empty() and DisplayServer.get_name()!="headless":verify(captured==expected,"capture count")
+	print(tag," ",checks," checks, ",maps," plans, ",live," rooms, failures ",failures.slice(0,10))
 	quit(0 if failures.is_empty() else 1)
+
+func run():
+	await catalogue("TERRACES34",Terraces.W3,25)

@@ -31,6 +31,7 @@ func overall()->int:
 func route_name(i:int)->String:
 	return "Цена имени" if i==0 else Story.REGIONS[i+8]
 
+var mines=preload("res://chronicle/mines34.gd").new()
 var court=preload("res://chronicle/court34.gd").new()
 var copper=preload("res://chronicle/copper34.gd").new()
 var weigh=preload("res://chronicle/weigh34.gd").new()
@@ -120,15 +121,17 @@ var light_clock:=0.
 var protection:=false
 
 func close_up34()->bool:
-	return court.close_up(self) or copper.close_up(self) or weigh.close_up(self) or rescue.close_up(self)
+	return mines.close_up(self) or court.close_up(self) or copper.close_up(self) or weigh.close_up(self) or rescue.close_up(self)
 
 func frame34(ratio:float):
-	if court.active(self):court.art.frame34(self,ratio)
+	if mines.active(self):mines.frame34(self,ratio)
+	elif court.active(self):court.art.frame34(self,ratio)
 	elif copper.active(self):copper.art.frame34(self,ratio)
 	elif weigh.active(self):weigh.frame34(self,ratio)
 	else:rescue.frame34(self,ratio)
 
 func fresh():
+	mines.fresh()
 	court.fresh()
 	copper.fresh()
 	weigh.fresh()
@@ -213,6 +216,7 @@ func read_save(cfg:ConfigFile):
 	weigh.read_save(self,cfg)
 	copper.read_save(self,cfg)
 	court.read_save(self,cfg)
+	mines.read_save(self,cfg)
 	company.read_save(cfg)
 	letters.read_save(cfg)
 	marsh32.read_save(cfg)
@@ -226,6 +230,7 @@ func write(cfg:ConfigFile):
 	weigh.write(cfg)
 	copper.write(cfg)
 	court.write(cfg)
+	mines.write(cfg)
 	living.write(cfg)
 	imprint.write(cfg)
 	ford.write(cfg)
@@ -323,7 +328,7 @@ func meeting():
 		g.panel("trail_case")
 
 func command(cmd:String)->bool:
-	if rescue.command(self,cmd) or weigh.command(self,cmd) or copper.command(self,cmd) or court.command(self,cmd):return true
+	if rescue.command(self,cmd) or weigh.command(self,cmd) or copper.command(self,cmd) or court.command(self,cmd) or mines.command(self,cmd):return true
 	if name27.command(self,cmd) or links27.command(self,cmd):return true
 	if house.command(self,cmd):return true
 	if ford.command(self,cmd):return true
@@ -418,6 +423,7 @@ func command(cmd:String)->bool:
 			weigh.greet(self)
 			copper.greet(self)
 			court.greet(self)
+			mines.greet(self)
 		"trail_gift":
 			if g.page=="trail_map":
 				gift=(gift+1)%3
@@ -434,7 +440,8 @@ func command(cmd:String)->bool:
 				var outdoor_weigh:bool=weigh.active(self)
 				var outdoor_copper:bool=copper.active(self)
 				var outdoor_court:bool=court.active(self)
-				var field:bool=rescue.active(self) or outdoor_weigh or outdoor_copper or outdoor_court
+				var outdoor_mines:bool=mines.active(self)
+				var field:bool=rescue.active(self) or outdoor_weigh or outdoor_copper or outdoor_court or outdoor_mines
 				if field:
 					if not road.near():return true
 					if outdoor_weigh:
@@ -443,6 +450,8 @@ func command(cmd:String)->bool:
 						if copper.stage!=copper.END or choice(2)<0:return true
 					elif outdoor_court:
 						if court.stage!=court.END or choice(3)<0 or not court.on_site(self):return true
+					elif outdoor_mines:
+						if not mines.ready(self):return true
 					elif rescue.stage!=5:return true
 				marsh32.complete(self)
 				forge32.complete(self)
@@ -467,6 +476,7 @@ func command(cmd:String)->bool:
 					elif outdoor_court:
 						court.fresh()
 						court.after=true
+					elif outdoor_mines:mines.claim()
 					else:rescue.fresh()
 					road.ingress=Vector2.INF
 					g.panel("")

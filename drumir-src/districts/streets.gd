@@ -25,6 +25,10 @@ const GUIDES = [
 	"Проверь снаряжение до спуска. Вернуться из подземелья бывает сложнее, чем попасть туда.",
 	"В городе есть летописец. Спроси его о тех, кто пришёл сюда до тебя."
 ]
+var _sea:Dictionary={}
+func harbour(voyage):
+	_sea={"lights":voyage.lit_mask,"rope":voyage.rescue,"ending":voyage.outcome}
+
 var _motion:=[]
 var _clock:=0.
 var _parent:Node3D
@@ -35,6 +39,7 @@ var _kind:String
 var _castle:Transform3D
 var _board:Vector2
 var _signs:Signs34
+var _hall:Halls34
 var _standard:MeshInstance3D
 var _livery:Dictionary
 var _theme:String
@@ -50,6 +55,7 @@ func _init_map(parent:Node3D,region:int,title:String,half:Vector2,start:Vector2)
 	_province=region
 	_livery={}
 	_signs=null
+	_hall=null
 	_standard=null
 	_veil=null
 	_models={}
@@ -267,7 +273,9 @@ func city(root:Node3D,region:int)->Dictionary:
 
 func _signboard(region:int,inside:bool):
 	if region in Halls34.NAMES:
-		Halls34.new().install(_parent,region,_material._material,inside,_map)
+		if region in Halls34.Ports.NAMES:_map.sea34=_sea
+		_hall=Halls34.new()
+		_hall.install(_parent,region,_material._material,inside,_map)
 		return
 	if not Signs34.VOICES.has(region):return
 	_signs=Signs34.new()
@@ -357,7 +365,7 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 				var reply:Array=Halls34.REPLY[region]
 				var talk:=_site("citizen_tale",Vector2(patron.position.x,patron.position.z),reply[0])
 				talk.node=patron
-				talk.say=reply[1]
+				talk.say=Halls34.Ports.reply(region,_sea) if region in Halls34.Ports.NAMES else reply[1]
 		"market":
 			_actor("merchant",Vector2(-6.48,2.13),PI*.539)
 			_actor("citizen",Vector2(3.66,-1.11),PI*.53)
@@ -384,6 +392,7 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 
 func present(state:Dictionary):
 	if is_instance_valid(_signs):_signs.present(state)
+	if is_instance_valid(_hall):_hall.present(state)
 	if _kind not in ["city","castle"] or not is_instance_valid(_parent):return
 	if is_instance_valid(_standard) and _livery==state:return
 	if not is_instance_valid(_standard):

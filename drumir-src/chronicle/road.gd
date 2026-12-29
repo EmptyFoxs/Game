@@ -40,6 +40,7 @@ func anchors(i:int,c:Vector2,spec:Array,things:Array):
 				"model":role,"pos":c+off})
 
 func marker()->String:
+	if t.mines.active(t):return t.mines.room.marker()
 	if t.copper.active(t):return t.copper.marker(t)
 	if t.weigh.active(t):return t.weigh.marker(t)
 	return t.rescue.KEYS[t.rescue.stage] if t.rescue.active(t) else key(t.index,not agreed)
@@ -48,6 +49,9 @@ func visible(item)->bool:
 	var copper=t.copper
 	copper.art.revisit(item,t)
 	t.court.art.revisit(item,t)
+	t.mines.mark(t,item)
+	if t.mines.visible(t,item):return true
+	if t.mines.active(t):return false
 	if t.court.active(t) and item.key==t.court.TOLL:
 		t.court.art.sync(item,t)
 		return true
@@ -82,6 +86,9 @@ func point():
 	if t.index>=t.limit():return null
 	var c:Vector2=t.g.wild.center(t.index/4)
 	if guard():return c
+	if t.mines.active(t):
+		var id:=marker()
+		return c+(CONTACT if id.begins_with("witness") else ENTRY)[int(id.right(1))%4]
 	if t.weigh.active(t) or t.copper.active(t):
 		var id:=marker()
 		return c+(CONTACT if id.begins_with("witness") else ENTRY)[int(id.right(1))]
@@ -109,6 +116,7 @@ func goal()->String:
 	if t.weigh.active(t):return t.weigh.title(t)
 	if t.copper.active(t):return t.copper.title(t)
 	if t.court.active(t):return t.court.title(t)
+	if t.mines.active(t):return t.mines.room.title(t)
 	if near():return label()
 	return ("Вход" if agreed else Journal.NPC[Story.JOURNEYS[t.index].npc])+" · "+g.wild.hub_name(t.index/4)
 
@@ -119,6 +127,7 @@ func label()->String:
 		if t.weigh.active(t):return t.weigh.title(t)
 		if t.copper.active(t):return t.copper.title(t)
 		if t.court.active(t):return t.court.title(t)
+		if t.mines.active(t):return t.mines.room.title(t)
 		if not agreed:return "Принять поручение"
 		return "Продолжить путь" if t.step>0 else "Войти в проход"
 	if t.g.in_city:return "Идти к стражу" if guard() else "Идти к воротам"
@@ -133,6 +142,7 @@ func hint()->String:
 	if t.weigh.active(t):return t.weigh.hint(t)
 	if t.copper.active(t):return t.copper.hint(t)
 	if t.court.active(t):return t.court.hint()
+	if t.mines.active(t):return t.mines.room.hint()
 	var area:String=g.wild.hub_name(t.index/4)
 	var who:String=Journal.NPC[Story.JOURNEYS[t.index].npc]
 	if agreed:return "Найди золотой фонарь и подтверди вход. После вылазки ты вернёшься к нему. Область — "+area+"."
@@ -152,7 +162,7 @@ func depart():
 		return
 	g.tracker.pin=g.tracker.Pin.TRAIL
 	if near():
-		if t.rescue.active(t) or t.weigh.active(t) or t.copper.active(t) or t.court.active(t):return
+		if t.rescue.active(t) or t.weigh.active(t) or t.copper.active(t) or t.court.active(t) or t.mines.active(t):return
 		if agreed:
 			ingress=w.pos()
 			t.begin()

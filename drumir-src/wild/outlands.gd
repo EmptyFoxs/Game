@@ -358,6 +358,7 @@ func build_chunk(k:Vector2i):
 	wander.village.plant(self,k,section,empty)
 	wander.pier.plant(self,k,section,empty)
 	scenery.plant34(section,seed_id,spec,empty)
+	if hub and i in [1,4]:g.saga.field.install(self,k,i)
 func spawn_site(k:Vector2i,item:Dictionary):
 	var key:String=item.key
 	var holder:=Node3D.new()
@@ -379,12 +380,13 @@ func spawn_site(k:Vector2i,item:Dictionary):
 		item.port=region(item.pos)
 		places.beacon(holder,item.port)
 		places.set_lit(holder,tales.lit(item.port))
-	elif kind not in ["city","road18","log28","pier28"]:places.prop("lamp" if kind=="legacy" else kind,holder)
+	elif kind not in ["city","road18","log28","pier28","kirill34"]:places.prop("lamp" if kind=="legacy" else kind,holder)
 	item.node=holder
 	objs[key]=item
 	tile.ids.append(key)
 	holder.visible=available(item)
 func available(item)->bool:
+	if item.kind=="kirill34":return g.saga.field.visible(g.saga,item)
 	if item.kind=="road18":
 		if not g.trail.road.visible(item):return false
 		if item.node.get_child_count()==0:
@@ -458,6 +460,7 @@ func use(selected:=""):
 	var s:Dictionary=objs[focus]
 	if s.kind=="salt29":saltworks.use(self,s.site)
 	elif s.kind in ["ferry28","grotto28","log28","pier28"]:wander.arrive(s.site)
+	elif s.kind=="kirill34":g.saga.field.use(g.saga,s)
 	elif s.kind=="road18":g.command("trail_map")
 	elif s.kind=="vault":g.locals.enter_vault(s.area)
 	elif s.kind in ["door","depth"]:

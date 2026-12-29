@@ -3,8 +3,10 @@ extends Node3D
 # The counter, guest, door and all collision rectangles belong to Streets.
 # Fit the new furniture to those same four supper rectangles. Do not move a
 # chair, guest, interactable or path when the graphics profile changes.
+const Crowns=preload("res://districts/crowns34.gd")
+const Ports=preload("res://districts/ports34.gd")
 const Passes=preload("res://districts/passes34.gd")
-const NAMES={
+static var NAMES:Dictionary={
 	2:"Под белыми рёбрами",3:"Двор мака",5:"Улей на дубе",
 	6:"Восьмой огонь",8:"Берлога",9:"Соляная ладья",
 	11:"Тёплый звон",12:"Смена на вес",13:"Две тени",
@@ -13,7 +15,7 @@ const NAMES={
 const Paving=preload("res://districts/paving.gd")
 # Existing paving and both existing point lights. A cold light at a basin
 # uses the same energy as the old lantern and never adds a shadow pass.
-const FINISH={
+static var FINISH:Dictionary={
 	2:[Paving.TILES,Paving.TILES_N,Color("a4988f"),Color("ed9447"),Color("e6b27e")],
 	3:[Paving.STONE,Paving.STONE_N,Color("d8c6ac"),Color("c6e8de"),Color("fde8b3")],
 	5:[Paving.WOOD,Paving.WOOD_N,Color("aa8962"),Color("d3dc85"),Color("f7bd65")],
@@ -27,7 +29,7 @@ const FINISH={
 	16:[Paving.TILES,Paving.TILES_N,Color("765b8b"),Color("c98cea"),Color("ffac8a")],
 	17:[Paving.WOOD,Paving.WOOD_N,Color("73685b"),Color("b8c581"),Color("ff994a")]
 }
-const SAY={
+static var SAY:Dictionary={
 	2:"Кост вырезал со свистом даже ложки. Вчера к ужину завыл весь стол. Дозор решил, что летят стрелы.",
 	3:"Фрея подняла осколок со дна фонтана. Спереди лепесток мака, сзади поворот на старую дорогу. Ищи второй у портика.",
 	5:"Эрлан обвил арену медовой лозой. Теперь, когда бойцы кланяются, им на плечи садятся пчёлы.",
@@ -43,7 +45,7 @@ const SAY={
 }
 # The patron on the right answers the question from the street. Leave the
 # guest on the left available to House without an Address.
-const REPLY={
+static var REPLY:Dictionary={
 	11:["Звонарь","Я отдал жетон белому вожаку. Это звенит пряжка его ошейника. Каждую зиму меняю подкладку. Он сам приходит за ней."],
 	12:["Весовщик","Весы показали шестьдесят три пуда. Столько весила вся последняя смена. Имена ещё на доске. Плату разнесём семьям."],
 	13:["Смотритель","Под парусиной глянь в воду. Видишь синий шов? Таль расколол камень надвое. Вторую половину унесли под землю. Они светятся вместе."],
@@ -52,6 +54,23 @@ const REPLY={
 	17:["Сторож","Под башней вьюга. Это мы перенесли кладку сюда. Наверху лежат белые камни. Слышишь? В первом уже стучит клюв."]
 }
 
+# Each set declares its own text, light settings and one mesh builder.
+# Merge once. No room geometry is loaded for inactive settlements.
+static var builders:Dictionary={}
+static func _static_init():
+	for area_id in REPLY:builders[area_id]=Passes
+	for region_set in [
+		preload("res://districts/shrines34.gd"),Ports,Crowns
+	]:
+		NAMES.merge(region_set.NAMES)
+		REPLY.merge(region_set.REPLY)
+		SAY.merge(region_set.SAY)
+		FINISH.merge(region_set.FINISH)
+		for area_id in region_set.NAMES:builders[area_id]=region_set
+
+var alarm:=false
+var witness:Dictionary={}
+var sea:Dictionary={}
 var area:int
 var indoor:bool
 var original:Array[MeshInstance3D]=[]
@@ -66,6 +85,7 @@ var bays:Array[Transform3D]=[]
 
 func install(parent:Node3D,id:int,surface:ShaderMaterial,inside:bool,data:Dictionary):
 	area=id
+	sea=data.get("sea34",{})
 	name="Halls34"
 	material=surface
 	indoor=inside
@@ -84,12 +104,24 @@ func install(parent:Node3D,id:int,surface:ShaderMaterial,inside:bool,data:Dictio
 			else:bays.append(part.transform)
 	else:
 		for site in data.sites:
-			if site.key=="citizen2":site.say=SAY[area]
+			if site.key=="citizen2":
+				witness=site
+				site.say=SAY[area]
 	parent.add_child(self)
 
 func _ready():
 	add_to_group(&"sculpt24")
 	refit_sculpt24()
+
+func present(state:Dictionary):
+	if area not in Crowns.NAMES:return
+	var current:=bool(state.get("siege",false))
+	if current==alarm:return
+	alarm=current
+	if not witness.is_empty():witness.say=Crowns.ALARM[area] if alarm else SAY[area]
+	if batch:
+		batch.mesh=null
+		refit_sculpt24()
 
 func refit_sculpt24():
 	visible=int(get_tree().get_meta(&"sculpt24",1))>=2
@@ -98,8 +130,9 @@ func refit_sculpt24():
 		batch.name="Carving"
 		batch.material_override=material
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		batch.mesh=Passes.new().build(self) if area in REPLY else Joiner.new().build(self)
 		add_child(batch)
+	if visible and not batch.mesh:
+		batch.mesh=builders[area].new().build(self) if area in builders else Joiner.new().build(self)
 	for part in original:part.visible=not visible
 	if indoor:
 		var look:Array=FINISH[area]

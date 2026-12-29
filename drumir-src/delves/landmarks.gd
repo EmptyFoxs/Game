@@ -26,7 +26,7 @@ const CRAFT:=[
 var accent:Color
 var arch:String
 var index:=0
-const Terraces=preload("res://delves/terraces34.gd")
+const Gallery=preload("res://delves/gallery34.gd")
 var terrace_fixture:=Transform3D.IDENTITY
 var landmarks:=0
 var vault:=false
@@ -57,7 +57,7 @@ func _fixture(entry:bool,amount:int):
 		frame=old
 		# Keep the original triangles for live changes to Retro. UV.y is
 		# unused on static props. Preserve the lighting bake and RNG.
-		if entry and index in Terraces.W3:
+		if entry and Gallery.school(index)!=null:
 			terrace_fixture=frame
 			for i in range(begin,_uv.size()):_uv[i]=Vector2(_uv[i].x,-1.)
 		_hot(Vector3(.0,1.42,.09),accent,5.05 if entry else 3.45)

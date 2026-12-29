@@ -1,0 +1,227 @@
+extends RefCounted
+
+# Kirill's two field paths. Use independent field state: neither counting an
+# arbitrary kill nor changing the tracked job moves the rope or a footprint.
+const PLACES:={7:4,10:1}
+const MARKS:={7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)]}
+const WORDS:={7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
+var step:=0
+var bits:=0
+var order:=0
+var choice:={}
+var note:=""
+
+func reset():
+	step=0
+	bits=0
+	order=0
+	note=""
+
+func write(cfg):
+	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
+
+func read_save(s,cfg):
+	var a=cfg.get_value("saga","kirill34",[])
+	if not a is Array or a.size()!=4 or not a[3] is Dictionary:return
+	for i in PLACES:
+		if i<s.answers.size() and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
+	if s.receipt or not PLACES.has(s.current()):return
+	if a[0] is int and a[0] in [1,2,3] and not s.oath and s.scout==0:step=a[0]
+	if a[1] is int and a[1] in range(4 if s.current()==7 else 8):bits=a[1]
+	if a[2] is int and a[2] in [0,1,2]:order=a[2]
+
+func playing(s)->bool:
+	return step>0 and s.active and not s.receipt and not s.tracing and PLACES.has(s.current())
+
+func begin(s):
+	if not PLACES.has(s.current()) or s.tracing or s.receipt or s.ready() or s.oath or s.scout!=0:return
+	step=1
+	s.g.save_game()
+	s.g.panel("")
+
+func id(i:int,j:int)->String:
+	return "kirill%d_%d"%[i,j]
+
+func install(w,k:Vector2i,region:int):
+	for i in PLACES:
+		if PLACES[i]!=region:continue
+		for j in MARKS[i].size():
+			# Resolve a collision-free place on the same roadside after
+			# buildings, resources and rocks have been created. No RNG.
+			var origin:Vector2=w.center(region)+MARKS[i][j]
+			var best:=Vector2.INF
+			for n in 97:
+				var candidate:=origin+Vector2.from_angle(n*2.39996)*sqrt(float(n))*.44
+				if not w.valid(candidate,.58) or not w.data.land(candidate):continue
+				var spare:=true
+				for existing in w.objs.values():
+					if existing.pos.distance_squared_to(candidate)<8.42:
+						spare=false
+						break
+				if spare:
+					best=candidate
+					break
+			if not best.is_finite():continue
+			w.spawn_site(k,{"key":id(i,j),"kind":"kirill34","pos":best,"title":WORDS[i][j],"chapter":i,"mark":j})
+
+func _beam(root:Node3D,a:Vector3,b:Vector3,width:float,tone:Color):
+	var n:=MeshInstance3D.new()
+	var box:=BoxMesh.new()
+	box.size=Vector3(width,width,a.distance_to(b))
+	var mat:=StandardMaterial3D.new()
+	mat.albedo_color=tone
+	box.material=mat
+	n.mesh=box
+	root.add_child(n)
+	n.position=(a+b)*.5
+	n.look_at(root.to_global(b),Vector3.FORWARD if absf((b-a).normalized().y)>.96 else Vector3.UP)
+
+func visible(s,item:Dictionary)->bool:
+	var i:int=item.chapter
+	var j:int=item.mark
+	var done:=choice.has(i)
+	if not done and (not playing(s) or s.current()!=i):return false
+	var resolved:int=choice.get(i,-1)
+	if item.get("revision",-2)==resolved:return true
+	item.revision=resolved
+	var root:Node3D=item.node
+	for child in root.get_children():child.free()
+	var pole:=Vector3(.07,1.1,0.)
+	var left:=Vector3(-.19,.04,-.1)
+	var wood:=Color("78422b")
+	var shade:=Color("eca642") if not done else Color("56b6b7") if resolved==0 else Color("a63d25")
+	_beam(root,left,pole,.095,wood)
+	_beam(root,pole,pole+Vector3(.42,-.17,.15),.18,shade)
+	if i==7:
+		if j==0 and not done:
+			var unit=s.g.wild.Npc.new()
+			root.add_child(unit)
+			unit.position.x=-.53
+			unit.setup("citizen")
+			unit.walking(false)
+		if j==1 or done:
+			var far:=Vector3(.53,.61,.19)
+			_beam(root,Vector3(.6,0.,.23),far,.112,wood)
+			_beam(root,pole*.56,far,.047,shade)
+			if done and resolved==0:_beam(root,pole*.87,far,.046,shade)
+	else:
+		for n in 4:
+			var a:=Vector3((n%2)*.32-.28,.069,n*.29-.44)
+			_beam(root,a,a+Vector3(.04,.03,.18),.122,shade if j==2 else wood)
+	item.title=WORDS[i][j] if not done else result(i)[0]
+	return true
+
+func result(i:int)->Array:
+	if i==7:
+		return ["Верёвка на откосе","Кирилл спустил верёвку следующему беглецу. У лагеря её теперь держат двое."] if choice[i]==0 else ["Растяжка","Дозорные перехватили стаю у просеки. Соскользнувшая петля оставила на руке Кирилла белый шрам."]
+	return ["След Медведя","Тузик увёл погоню в чащу. На ветке осталась синяя лента Кирилла."] if choice[i]==0 else ["Ложный след","На тропе растянули красную шерсть. Гнолы ушли за пустой телегой, оставив тайник открытым."]
+
+func nearby(s)->int:
+	var w=s.g.wild
+	if not playing(s) or not w.active or w.sail():return -1
+	var i:int=s.current()
+	var limit:float=w.DIST
+	var selected:=-1
+	for j in MARKS[i].size():
+		if not w.objs.has(id(i,j)):continue
+		var dist:float=w.objs[id(i,j)].pos.distance_to(w.pos())
+		if dist<=limit:
+			limit=dist
+			selected=j
+	return selected
+
+func next(s)->int:
+	var i:int=s.current()
+	if i==7:return 0 if bits==0 else 1 if bits==1 else 0
+	for j in 3:
+		if (bits&(1<<j))==0:return j
+	return 2
+
+func target(s)->Vector2:
+	var i:int=s.current()
+	var j:=next(s)
+	var w=s.g.wild
+	var key:=id(i,j)
+	if w.objs.has(key):return w.objs[key].pos
+	return w.center(PLACES[i])+MARKS[i][j]
+
+func hint(s)->String:
+	var i:int=s.current()
+	if i==7:
+		if bits==3:return "Вернись к Кириллу и натяни петлю"
+		if bits==2:return "Проверь второй конец у Кирилла"
+		if bits==1:return "Закрепи петлю у корня на востоке"
+		return "Свяжи откос и корень в Зелёном лесу"
+	if bits==7:return "Сверь следы у норы на востоке"
+	return "Холм Гнолов · следы %d/3"%((bits&1)+((bits>>1)&1)+((bits>>2)&1))
+
+func use(s,item:Dictionary):
+	if choice.has(item.chapter):
+		s.g.note(result(item.chapter)[1],5.)
+		return
+	if nearby(s)!=item.mark:return
+	var i:int=s.current()
+	if bits==0:order=item.mark
+	bits|=1<<int(item.mark)
+	note=""
+	s.g.save_game()
+	s.open()
+
+func act(s,a:String):
+	if a=="begin":
+		begin(s)
+		return
+	if not playing(s):return
+	if a=="resume":
+		s.g.panel("")
+		return
+	if a=="battle":
+		reset()
+		s.g.save_game()
+		return
+	var j:=nearby(s)
+	if j<0:return
+	var i:int=s.current()
+	var side:=-1
+	if i==7:
+		if bits!=3 or j!=0:return
+		if a=="pull":step=mini(3,step+1)
+		elif a=="slack":step=maxi(1,step-1)
+		elif a=="rope":
+			if step==1:note="Провиснет до земли. Выбери слабину."
+			else:side=step-2
+	elif bits==7 and j==2:
+		if a=="wheel":note="На ободе старая грязь. Свежая шерсть зацепилась за корень."
+		elif a=="bear":side=0
+		elif a=="bait":side=1
+	if side>=0:
+		choice[i]=side
+		reset()
+		s._resolve()
+		s.g.wild.refresh()
+	else:s.g.save_game()
+
+func draw(h,s,p:Vector2):
+	var i:int=s.current()
+	var j:=nearby(s)
+	var m:=p+Vector2(329,0)
+	h.words("Кирилл · "+("Петля" if i==7 else "След Тузика"),m+Vector2(0,44),31,h.HIGHLIGHT,h.TITLE)
+	s.reader._fit(h,hint(s),m.x,m.y+96,606,Color("89dece"),h.BODY,23)
+	var line:="За стенами ищи жёлтые лоскуты. Сперва выбери любой из них. У каждого есть действие."
+	if j>=0 and bits&(1<<j):
+		if i==7:
+			line="«Не за пояс! Вчера так вытащили одного. Ноги остались внизу»." if j==0 else "Корень крепче веток. Кирилл подаёт второй конец с западного откоса."
+			if bits==3 and j==0:
+				line="Удержи одно деление, чтобы поднять Кирилла. Два — чтобы петля перехватила стаю."
+				for n in 3:
+					var a:=m+Vector2((n-1)*89,216)
+					h.draw_rect(Rect2(a-Vector2(34,6),Vector2(68,12)),h.GOLD if n<step-1 else Color("324350"))
+				for n in 3:h.button("saga_field_"+["slack","rope","pull"][n],["Ослабить","Держать","Натянуть"][n],m+Vector2((n-1)*196,280),184,n==1,61)
+		else:
+			line=["Мох примят к лесу. Лапа шире ладони.","Следы колеса старше дождя. Вода заполнила колею.","Красная шерсть на корне ещё тёплая. Тузик тянет к лесу."][j]
+			if bits==7 and j==2:
+				for n in 3:h.button("saga_field_"+["wheel","bear","bait"][n],["К телеге","За лапой","Подменить след"][n],m+Vector2((n-1)*198,274),191,n==1,67)
+	s.reader._paragraph(h,line,p+Vector2(36,121),586,86)
+	if note!="":s.reader._fit(h,note,m.x,m.y+345,613,h.GOLD,h.BODY,19)
+	h.button("saga_field_resume","Продолжить пешком",m+Vector2(-129,412),334,true,64)
+	h.button("saga_field_battle","Вернуть бой",m+Vector2(177,412),226,false,64)

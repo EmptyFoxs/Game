@@ -8,6 +8,7 @@ const NOTES=preload("res://chapters/letters.gd").NOTES
 const BOND=BOOK.STEPS
 const TOTAL=9*BOOK.STEPS
 var g
+var field=preload("res://saga/kirill34.gd").new()
 var token=preload("res://saga/token34.gd").new()
 var reader=preload("res://saga/reader.gd").new()
 var trials=preload("res://saga/trials.gd").new()
@@ -73,6 +74,8 @@ func setup(game):
 
 func fresh():
 	token.reset()
+	field.reset()
+	field.choice.clear()
 	answers=[]
 	paid=0
 	imported.clear()
@@ -98,6 +101,7 @@ func fresh():
 
 func write(cfg:ConfigFile):
 	token.write(cfg)
+	field.write(cfg)
 	cfg.set_value("saga","edition",19)
 	cfg.set_value("saga","oath",oath)
 	cfg.set_value("saga","oath_count",oath_count)
@@ -221,6 +225,8 @@ func read_save(cfg:ConfigFile):
 		if trace_count==trace_needed() and selected_decision is int and selected_decision in [0,1]:
 			decision=selected_decision
 		tracing=decision<0 and is_same(cfg.get_value("saga","tracing",false),true)
+
+	field.read_save(self,cfg)
 
 func finished()->bool:
 	return answers.size()>=TOTAL
@@ -395,6 +401,7 @@ func short_goal()->String:
 	if not active:return ""
 	if receipt:return "Книги · Итог главы"
 	if finished():return ""
+	if field.playing(self):return field.hint(self)
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	match goal()[0]:
 		"kill":return "Книги · Враги %d/%d"%[count,needed()]
@@ -480,6 +487,7 @@ func _clear_tip():
 	suggested=-1
 
 func _prepare():
+	field.reset()
 	_reset_paths()
 	_reset_trace()
 	count=0
@@ -531,6 +539,7 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if field.playing(self):return
 	if not active or receipt or finished():return
 	if kind=="expedition":
 		if decision<0 and ((current()==WINGS and extra=="dragon") or (current()==RIFT and extra in ["beacon","cache"])):
@@ -668,6 +677,10 @@ func _chapter_command(action:String):
 			g.save_game()
 		return
 	if finished() or not active:return
+	if action.begins_with("field_"):
+		field.act(self,action.trim_prefix("field_"))
+		return
+	if field.playing(self):return
 	if action=="trace" and decision<0:
 		tracing=not tracing
 		if tracing and _expedition_credit():trace_count=trace_needed()
