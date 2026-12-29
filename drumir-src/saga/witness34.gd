@@ -2,6 +2,9 @@ extends RefCounted
 
 # Entering a venue and handling its evidence are different game events.
 # Each book keeps a distinct workspace for the lead, promise and reconnaissance.
+const Durin=preload("res://saga/durin34.gd")
+const Throne=preload("res://saga/throne34.gd")
+const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
 const Night=preload("res://saga/night34.gd")
@@ -32,12 +35,16 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Durin.ID and entry not in [[17,"forge",0],[17,"forge",1]]:continue
 			if k is int and k>=68 and k<1080 and entry is Array and entry.size()==3 and entry[0] is int and entry[0] in range(36) and entry[1] is String and LABEL.has(entry[1]) and entry[2] is int and entry[2] in [0,1]:history[k]=entry
 
 func key(s)->int:
 	return 4*s.current()+(1 if s.tracing else (2 if s.oath else (3 if s.scout else 0)))
 
 func venue(s)->String:
+	if s.current()==57 and s.field.playing(s):return ""
+	if s.current()==60 and s.field.playing(s):return ""
+	if s.current()==61 and s.field.playing(s):return ""
 	if s.current()==50 and s.field.playing(s):return ""
 	if s.current()==42 and s.field.playing(s):return ""
 	if s.current()==45 and s.field.playing(s) and not s.field.fang.finished:return ""
@@ -93,19 +100,32 @@ func install(l):
 			if l.kind in ["city","inn","market" if outcome==0 else "castle"]:
 				id=Cordon.CASE
 				result=outcome
+		if l.region==17 and s.current()==53 and not s.receipt:
+			if l.kind=="cellar" and s.main_count and history.has(Freight.DEPOT):
+				id=Freight.DEPOT
+				result=history[id][2]
+			if l.kind=="market" and s.decision>=0 and history.has(Freight.FAIR):
+				id=Freight.FAIR
+				result=s.decision
 	if l.sites.has(SITE):
 		var old:Dictionary=l.sites[SITE]
 		if id==old.case_id and result==old.result:return
 		notice=""
+		if old.case_id in Freight.KEYS and l.target==SITE:l.stop()
 		old.node.free()
 		l.sites.erase(SITE)
 	if id<0:return
-	var at:=spot(l)
+	var at:=Freight.site(self,s,id,result) if id in Freight.KEYS else spot(l)
+	if id==Throne.CASE:at=Throne.STONE
 	var prop:=MeshInstance3D.new()
 	prop.name="Evidence34"
-	if id==145:prop.mesh=s.field.Wardrobe.Art.new().build("mitten",result,0)
+	if id in Freight.KEYS:prop.mesh=Freight.Art.new().exhibit(id,Freight.phase(self),result)
+	elif id==Throne.CASE:prop.mesh=Throne.Art.new().veil(result)
+	elif id==145:prop.mesh=s.field.Wardrobe.Art.new().build("mitten",result,0)
 	elif id==189:prop.mesh=s.field.Promise47.Art.new().duct(result)
+	elif id==Durin.ID:prop.mesh=Durin.Stand.new().build(result)
 	elif id==217:prop.mesh=s.field.Lena.Art.new().tray(result)
+	elif id==229:prop.mesh=s.field.Doc.Art.new().tower(result,s.field.doc.setup(self))
 	elif id==169:prop.mesh=s.field.Claw.Art.new().pin(result)
 	elif id in Shadows.TITLE:prop.mesh=Shadows.Art.new().bench(id,result)
 	elif id in Dust.TITLE:prop.mesh=Dust.Exhibit.new().build(id,result)
@@ -118,9 +138,17 @@ func install(l):
 	l.root.add_child(prop)
 	var title:String=LABEL[l.kind] if doing else ("Укрытие свидетеля" if result==0 else "Выписка дозора")
 	if id==Cordon.CASE:title=Cordon.PLACES[l.kind] if doing else Cordon.NAMES[result]
+	if id in Freight.KEYS:
+		Freight.decorate(self,l,prop,id,result)
+		title=Freight.label(self,id) if doing else Freight.AFTER[id][result]
+	if id==Throne.CASE:
+		Throne.add(self,l,prop,result)
+		title="Ткань на месте трона" if doing else Throne.END[s.answers[58]]
 	if id==145:title="Детская рукавица" if doing else "Отложено для сестры"
 	if id==189:title="Полая кладка" if doing else s.field.Promise47.TRACE[result]
+	if id==Durin.ID:title=Durin.NAME if doing else Durin.AFTER[result]
 	if id==217:title="Три чаши" if doing else s.field.Lena.TRACE[result]
+	if id==229:title="Башня Доминошки" if doing else s.field.Doc.AFTER[result]
 	if id==169:title="Треснувшая ось" if doing else s.field.Claw.PIN[result]
 	if id==180 and result>=0 and s.field.choice.has(45):title=s.field.Fang.TITLES[45][s.field.choice[45]]
 	if id in Shadows.TITLE:title=Shadows.TITLE[id] if doing else Shadows.AFTER[id][result]
@@ -136,8 +164,12 @@ func use(l):
 	if d.result>=0:
 		var n:=floori(d.case_id/4.)
 		var text:String=s.BOOK.CHAPTERS[n][0]
-		if d.case_id==145:text=s.field.Wardrobe.CUFF[d.result]
+		if d.case_id in Freight.KEYS:text=Freight.LORE[d.case_id][d.result]
+		elif d.case_id==Throne.CASE:text=Throne.AFTER[s.answers[58]]
+		elif d.case_id==145:text=s.field.Wardrobe.CUFF[d.result]
+		elif d.case_id==Durin.ID:text=Durin.STORY[d.result]
 		elif d.case_id==217:text=s.field.Lena.ECHO[d.result]
+		elif d.case_id==229:text=s.field.Doc.RETURN[d.result]
 		elif d.case_id==169:text=s.field.Claw.PIN[d.result]
 		elif d.case_id==180 and s.field.choice.has(45):text=s.field.Fang.LORE[45][s.field.choice[45]]
 		elif d.case_id in Shadows.TITLE:text=Shadows.RETURN[d.case_id][d.result]
@@ -153,6 +185,8 @@ func use(l):
 	elif here(s):
 		notice=""
 		s.open()
+		if d.case_id==Throne.CASE and Throne.read(self)==0:l.g.trail.speech.say(l.g.trail,Throne.SAY,"Руата")
+		if d.case_id==Freight.DEPOT and Freight.phase(self)==0:l.g.trail.speech.say(l.g.trail,Freight.SPOKEN,"Бэрримор")
 		if d.case_id==Cordon.CASE and l.kind=="inn":l.g.trail.speech.say(l.g.trail,Cordon.TAALI,"Таали")
 		if d.case_id==Circle.CASE:l.g.trail.speech.say(l.g.trail,Circle.TALK,"Акилум")
 
@@ -163,7 +197,8 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES]:history[id][2]=s.decision
+		elif id==Durin.ID:continue
+		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 
 func phase(s)->int:
@@ -181,11 +216,23 @@ func seed_for(s)->int:
 
 func act(s,cmd:String):
 	if not here(s):return
+	if key(s)==Durin.ID:
+		Durin.act(self,s,cmd)
+		return
+	if key(s)==Throne.CASE:
+		Throne.act(self,s,cmd)
+		return
+	if key(s) in Freight.KEYS:
+		Freight.act(self,s,cmd)
+		return
 	if key(s)==145:
 		s.field.wardrobe.stitch(self,s,cmd)
 		return
 	if key(s)==217:
 		s.field.lena.inspect_act(self,s,cmd)
+		return
+	if key(s)==229:
+		s.field.doc.lift(self,s,cmd)
 		return
 	if key(s)==189:
 		s.field.promise47.inspect_act(self,s,cmd)
@@ -303,11 +350,23 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 	h.button("saga_sign_"+key_name,label,m+Vector2(x,y),w,active,66)
 
 func draw(h,s,p:Vector2):
+	if key(s)==Durin.ID:
+		Durin.draw(self,h,s,p)
+		return
+	if key(s)==Throne.CASE:
+		Throne.draw(self,h,s,p)
+		return
+	if key(s) in Freight.KEYS:
+		Freight.draw(self,h,s,p)
+		return
 	if key(s)==145:
 		s.field.wardrobe.seam(self,h,s,p)
 		return
 	if key(s)==217:
 		s.field.lena.inspect_draw(self,h,s,p)
+		return
+	if key(s)==229:
+		s.field.doc.tower_view(self,h,s,p)
 		return
 	if key(s)==189:
 		s.field.promise47.inspect_draw(self,h,s,p)

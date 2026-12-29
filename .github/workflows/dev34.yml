@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 Проверка перед DEV23 · Лена и Драконица
+name: Эхо Друмира · 0.34 DEV23 · От рудников до паутины
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -310,6 +310,14 @@ jobs:
           - {test: lena34, count: 12}
           - {test: heart34, count: 12}
           - {test: wing34, count: 12}
+          - {test: assay34, count: 12}
+          - {test: durin34, count: 12}
+          - {test: freight34, count: 16}
+          - {test: doc34, count: 12}
+          - {test: throne34, count: 16}
+          - {test: loom34, count: 12}
+          - {test: silk34, count: 12}
+          - {test: needle34, count: 16}
           - {test: night34, count: 18}
           - {test: drop34, count: 18}
           - {test: scree34, count: 20}
@@ -459,6 +467,14 @@ jobs:
           export LENA34_SHOTS="$TALES34_SHOTS"
           export HEART34_SHOTS="$TALES34_SHOTS"
           export WING34_SHOTS="$TALES34_SHOTS"
+          export ASSAY34_SHOTS="$TALES34_SHOTS"
+          export DURIN34_SHOTS="$TALES34_SHOTS"
+          export FREIGHT34_SHOTS="$TALES34_SHOTS"
+          export DOC34_SHOTS="$TALES34_SHOTS"
+          export THRONE34_SHOTS="$TALES34_SHOTS"
+          export LOOM34_SHOTS="$TALES34_SHOTS"
+          export SILK34_SHOTS="$TALES34_SHOTS"
+          export NEEDLE34_SHOTS="$TALES34_SHOTS"
           export SHRINES34_SHOTS="$TALES34_SHOTS" PORTS34_SHOTS="$TALES34_SHOTS" CROWNS34_SHOTS="$TALES34_SHOTS"
           export WATCH16_SHOTS="$TALES34_SHOTS" CLASP34_SHOTS="$TALES34_SHOTS" ROAR34_SHOTS="$TALES34_SHOTS"
           export TAALI34_SHOTS="$TALES34_SHOTS" TUZIK34_SHOTS="$TALES34_SHOTS" GUNAR34_SHOTS="$TALES34_SHOTS"

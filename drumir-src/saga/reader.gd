@@ -157,7 +157,7 @@ func _objective(h,saga,p:Vector2):
 	_fit(h,saga.next_step(),p.x+329,p.y+329,590,GOLDEN,h.BODY,20)
 	if saga.assisted():
 		h.words(saga.assistance(),p+Vector2(329,355),19,JADE)
-	if saga.current()!=36 and saga.field.PLACES.has(saga.current()) and not saga.tracing and (not saga.oath or saga.current() in [5,14]) and saga.scout==0:
+	if saga.current()!=36 and saga.field.PLACES.has(saga.current()) and not saga.tracing and (not saga.oath or saga.current() in [5,14,61]) and saga.scout==0:
 		h.button("saga_go",saga.route_label(),p+Vector2(165,414),277,false,69)
 		h.button("saga_field_begin",saga.field.OFFER[saga.current()],p+Vector2(482,414),310,true,69)
 	else:h.button("saga_go",saga.route_label(),p+Vector2(329,414),476,true,69)
@@ -186,6 +186,18 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	if i==52 and saga.witness.history.has(208):
+		var tool:int=saga.witness.history[208][2]
+		head=saga.witness.Durin.AFTER[tool]
+		body=saga.witness.Durin.STORY[tool]
+	if i==58 and saga.witness.history.has(saga.witness.Throne.CASE):
+		var plan:int=saga.witness.history[saga.witness.Throne.CASE][2]
+		body=("Обод уловил голос Ллос. " if plan==0 else "На воске имя Лаита. ")+body
+	if i==53 and saga.witness.history.has(saga.witness.Freight.DEPOT):
+		var freight:int=saga.witness.Freight.DEPOT
+		var work:int=saga.witness.history[freight][2]
+		head=saga.witness.Freight.AFTER[freight][work]
+		body=saga.witness.Freight.LORE[freight][work]+" "+body
 	if i==35 and saga.witness.history.has(140):
 		var dest:int=saga.witness.history[140][2]
 		head=saga.witness.Night.AFTER[140][dest]
@@ -315,7 +327,9 @@ func _encounter(h,saga,p:Vector2):
 		return
 	h.words("Донесение разведки" if saga.scout==2 else SUBTITLES[kind],p+Vector2(329,38),31,h.HIGHLIGHT,h.TITLE)
 	if kind=="vow":
-		if not saga.rewarded(saga.current()):h.words("Решение повлияет на земли и отношения кланов",p+Vector2(329,83),18,DIM)
+		if saga.current()==58 and saga.witness.history.has(saga.witness.Throne.CASE):
+			_fit(h,saga.witness.Throne.PRICE,p.x+329,p.y+93,597,JADE,h.BODY,22)
+		elif not saga.rewarded(saga.current()):h.words("Решение повлияет на земли и отношения кланов",p+Vector2(329,83),18,DIM)
 		for n in 2:
 			var at:=p+Vector2(329,137+166*n)
 			var line:="Забота   ·   2 льна" if n==0 else "Дозор   ·   1 кристалл"
@@ -373,7 +387,7 @@ func _chapter(h,saga,p:Vector2):
 	else:_encounter(h,saga,right)
 	_footer(h,saga,p)
 	if history:h.words("Записи разведчика",p+Vector2(1045,654),24,h.GOLD)
-	elif saga.field.playing(saga) and (i not in [30,31,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,54,55,56] or saga.decision>=0):_fit(h,"Полевой путь · "+saga.where(),p.x+1019,p.y+654,422,JADE,h.BODY,20)
+	elif saga.field.playing(saga) and (i not in [30,31,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,54,55,56,57,59,60,61] or saga.decision>=0):_fit(h,"Полевой путь · "+saga.where(),p.x+1019,p.y+654,422,JADE,h.BODY,20)
 	elif not saga.receipt and saga.decision<0:
 		var caption:String="К основной главе" if saga.tracing else "По следу  ·  "+saga.lead(i)[1]
 		h.button("saga_trace",caption,p+Vector2(1019,654),421,not saga.tracing,67)

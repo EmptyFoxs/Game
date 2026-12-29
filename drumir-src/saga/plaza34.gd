@@ -82,6 +82,18 @@ func cancel():
 	arrow=Vector2.ZERO
 
 func grab(s,id:int,pos:Vector2)->bool:
+	if s.current()==57 and s.view=="chapter" and s.field.doc.grab(s,pos):
+		if pointer==-20:
+			working=57
+			start=pos
+			pointer=id
+		return true
+	if s.current()==51 and s.view=="chapter" and s.field.playing(s) and s.field.assay.grab(s,pos):
+		if pointer==-20:
+			working=51
+			start=pos
+			pointer=id
+		return true
 	if s.current()==50 and s.view=="chapter" and s.field.playing(s) and s.field.makaria.pad.has_point(pos) and s.field.makaria.near(s):
 		if pointer==-20:
 			working=50
@@ -105,6 +117,12 @@ func drop(s,id:int,canceled:bool)->bool:
 	var delta:=arrow
 	var i:=working
 	cancel()
+	if i==57:
+		if not canceled and s.current()==57 and s.view=="chapter":s.field.doc.release(s,start,delta)
+		return true
+	if i==51:
+		if not canceled and s.current()==51 and s.view=="chapter":s.field.assay.release(s,start,delta)
+		return true
 	if i==50:
 		if not canceled:s.field.makaria.stroke(s,start,delta)
 		return true
@@ -184,6 +202,9 @@ func decorate(l):
 	elif i==47 and s.field.choice.has(47):
 		site.title=s.field.Promise47.TITLES[side]
 		site.say=s.field.Promise47.LORE[side]
+	elif i==58 and side>=0:
+		site.title=s.witness.Throne.TRACE[side]
+		site.say=s.witness.Throne.RETOLD[side]
 	elif i==48 and s.field.choice.has(48):
 		site.title=s.field.Keep.TITLES[side]
 		site.say=s.field.Keep.LORE[side]
@@ -206,6 +227,7 @@ func decorate(l):
 	var piece:=MeshInstance3D.new()
 	piece.name="Plaza34"
 	if i==48:piece.mesh=s.field.keep.seal(s,pending)
+	elif i==58:piece.mesh=s.witness.Throne.Art.new().stone(pending,side)
 	elif channel>=0:piece.mesh=Carver.new().window(channel,side if s.traces.has(269) else -1)
 	else:piece.mesh=Carver.new().front(CASES[i][0],pending,side,i)
 	piece.material_override=l.streets._material._material

@@ -30,8 +30,15 @@ void fragment(){
 	float trail = 1.-smoothstep(.97,2.86,UV.x + noise*5.5 + (dust.r-.22)*1.35);
 	// Metre distances from the same polyline as the vegetation. Keep the
 	// ripple much smaller than the width of the grass shoulder.
-	float verge = UV2.x + .46*noise + .21*(mid-.5) + .17*(grit-.5);
-	if(craft24>0)trail=1.-smoothstep(.80,1.52,verge);
+	float verge = UV2.x + .31*noise + .13*(mid-.5) + .10*(grit-.5);
+	float roots = 0.;
+	if(craft24>0){
+		trail=1.-smoothstep(.77,1.60,verge);
+		// Keep shade under the bending runners. Use the same track
+		// distance as the meshes, even where the orchard path forks.
+		roots=1.-smoothstep(.0,.49,abs(verge-1.31));
+		grass*=vec3(.95,.83,.91)*(1.-.16*roots);
+	}
 	float fall = smoothstep(.015,.24,noise + (litter.r-.24)*.33 + .19*trail + .06*UV.y);
 	fall *= 1.-trail*.68;
 	float edge = smoothstep(.07,1.,UV.y);
@@ -50,10 +57,10 @@ void fragment(){
 		float tread=trail;
 		float opening=smoothstep(.37,.71,mid*.48+grit*.25+.27*macro+.058*tread);
 		float shade=mix(.62,1.,opening)*mix(.71,.97,tread);
-		float green=smoothstep(.26,.66,.50*grit+.29*mid+.21*macro+.06*step(0.,p.y));
-		vec3 compost=mix(litter*vec3(.63,.78,.57),grass*vec3(.81,.94,.56),green);
+		float green=smoothstep(.23,.70,.50*grit+.29*mid+.21*macro+.06*smoothstep(-1.,1.,p.y));
+		vec3 compost=mix(litter*vec3(.67,.74,.61),grass*vec3(.93,.91,.76),green)*.86;
 		// Low shaded roots along the worn edge, never painted across the road.
-		compost*=1.-.18*(1.-smoothstep(.0,.63,abs(verge-1.62)));
+		compost*=1.-.13*roots;
 		// Foot traffic compresses fine silt and leaves broken fragments on
 		// the outer ruts. Smooth the worn center without losing their relief.
 		vec3 fine=texture(path,uv2*.42+.67).rgb;

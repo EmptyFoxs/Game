@@ -14,11 +14,31 @@ func grade(q:int):
 	g.tune_rendering()
 	verify(g.detail_quality()==q and g.sun.shadow_enabled,"constant shadows")
 
+func shoulders(simple,detail):
+	verify(simple.runners==detail.runners,"same runners across all profiles")
+	var counts:=PackedInt32Array([0,0,0,0])
+	var previous:=[6.99,6.99]
+	var gap:=0.
+	for p:Vector2 in simple.runners:
+		var dx:=p.x-Trail.center_x(p.y)
+		var edge:=int(dx>0.)
+		verify(absf(dx)>=1.179 and absf(dx)<=1.461 and Trail.distance_m(p)>=1.08,"roots outside every walking lane")
+		verify(p.distance_squared_to(Vector2(simple.PIT.x,simple.PIT.z))>=simple.PIT_GAP_SQ,"clear of campfire")
+		counts[edge+2*int(p.y<0.)]+=1
+		if p.y<0.:
+			gap=maxf(gap,-p.y-previous[edge])
+			previous[edge]=-p.y
+	for count in counts:verify(count>25,"two planted edges per bank")
+	for stop:float in previous:gap=maxf(gap,23.09-stop)
+	verify(gap<.28,"no bare strip on the northern approach")
+	print("WOODLINE34 runners ",counts," maximum north interval ",gap)
+
 func edges():
 	var detail=g.abbey.get_node("Riverbank34")
 	var simple=g.abbey.get_node("Brink34")
 	grade(3)
 	grade(1)
+	shoulders(simple,detail)
 	verify(simple.woodline==detail.woodline and simple.woodline.size()==46,"same fringe across all profiles")
 	var n:=0
 	for p in simple.woodline:
@@ -89,6 +109,9 @@ func count_scene(tier:int,province:int)->Vector3i:
 			if in_shot(Vector3(p.x,0.,p.y)):tally.x+=1
 		for p in simple.woodline:
 			if in_shot(Vector3(p.x,0.,p.y)):tally.y+=1
+		for p in simple.runners:
+			if in_shot(Vector3(p.x,.16,p.y)):tally.z+=1
+		verify(tally.z>0,"shoulder in campaign view")
 		return tally
 	for k in w.chunks:
 		var key:int=w.SEED+(k.x+27)*901+(k.y+27)*82117
@@ -129,7 +152,7 @@ func compare(tag:String,province:int,clean:bool):
 		await photo("woodline-"+tag+"-"+str(tier))
 		verify(w.pos()==foot and g.camera.global_transform==pose,"fixed actor and view "+tag)
 	g.hud.show()
-	print("WOODLINE34 ",tag," here ",foot," HUD ",not clean," frustum (base, colonies, 0) or (all, extra, beyond 6m) ",lenses)
+	print("WOODLINE34 ",tag," here ",foot," HUD ",not clean," frustum (base, colonies, runners) or (all, extra, beyond 6m) ",lenses)
 	triplets+=1
 	grade(1)
 

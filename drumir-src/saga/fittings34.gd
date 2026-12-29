@@ -49,7 +49,7 @@ func read_save(cfg):
 			if k is int and k>=42 and k<540 and saved[k] is int and saved[k] in range(6):archive[k]=saved[k]
 
 func enabled(s)->bool:
-	if s.current() in [33,36,55] and s.field.playing(s):return false
+	if s.current() in [33,36,55,61] and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and s.current()>=21 and not s.ready() and s.goal()[0] in ["secret","chest"]
 
 func key(s)->int:return 2*s.current()+int(s.tracing)
@@ -127,7 +127,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	var obj:MeshInstance3D=Hound.new() if kind==HOUND else MeshInstance3D.new()
 	obj.name=label
 	obj.position=Vector3(at.x,0.,at.y)
-	obj.mesh=Art.new().build(kind,result)
+	if id==103 and label!=PASS and (l.g.saga.field.step>0 and l.g.saga.current()==51 or l.g.saga.field.choice.has(51)):
+		obj.mesh=l.g.saga.field.Assay.Art.new().core(result if label==MARK else -1)
+	else:obj.mesh=Art.new().build(kind,result)
 	obj.material_override=l.hollows._material
 	obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if kind==HOUND:
@@ -248,6 +250,9 @@ func act(s,cmd:String):
 	var n:int=a[1]
 	var success:=false
 	notice=""
+	if key(s)==103 and s.field.step>0 and where==PLACE and access(s,l):
+		s.field.assay.split(self,s,a,cmd)
+		return
 	if cmd=="reset":
 		if where==PASS:a[0]=0
 		else:
@@ -355,6 +360,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 	h.button("saga_fit_"+id,text,m+Vector2((i-(count-1)*.5)*step,y),minf(484.,step-13),false,65)
 
 func draw(h,s,p:Vector2):
+	if key(s)==103 and s.field.step>0 and where==PLACE and access(s,s.g.locals):
+		s.field.assay.draw_core(self,h,s,p)
+		return
 	var l=s.g.locals
 	var r=s.reader
 	var m:=p+Vector2(329,0)

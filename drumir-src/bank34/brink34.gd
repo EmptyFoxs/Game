@@ -11,6 +11,7 @@ const PIT:=Vector3(-2.58,0.,-20.36)
 const PIT_GAP_SQ:=1.23
 const CART:=Vector3(-6.57,0.,14.99)
 var woodline:=PackedVector2Array()
+var runners:=PackedVector2Array()
 var feet:=PackedVector2Array()
 var profile:=-1
 
@@ -61,7 +62,9 @@ func _blades(bank:int):
 			var dye:=Color("769740") if bank>0 else Color("66762c")
 			dye=dye.lerp(Color("cca358"),gold*(.57 if bank>0 else .87))
 			feet.append(p)
-			# Six thin blades per clump. Two of them bend at a stiff knee.
+			# Spend the second bend from occasional distant clumps
+			# on a curled leaf at every path edge, where it reads better.
+			var bends:=1 if d>2.45 and (i+2*j)%4==0 else 2
 			for k in 6:
 				var dir:=_rad(k*2.4+x*3.)
 				var across:=dir.cross(UP)
@@ -72,7 +75,7 @@ func _blades(bank:int):
 				var normal2:=(UP-dir*.56).normalized()
 				_v(base-w2,normal2,dye.darkened(.56))
 				_v(base+w2,normal2,dye.darkened(.48))
-				if k<2:
+				if k<bends:
 					var mid:=base.lerp(edge,.48)+UP*(.19*h)
 					_v(mid+w2*.76,normal2,dye)
 					_v(mid-w2*.76,normal2,dye.darkened(.09))
@@ -188,11 +191,48 @@ func _fans(bank:int):
 				var hue:=Color("4e702e").lerp(Color("b9b549"),_f(.03,.72))
 				_leaf(stem+d*.09,d,_f(.37,.72),hue,.61,.35+.21*(j%4))
 
+# Keep the approach sparse where the orchard fork and the cart track cross.
+# A runner is rooted in the same spot and bends in the same wind on every
+# phone. Its second leaf leans back across the first on the richer profiles.
+static func _runners(mesh,bank:int,rich:bool):
+	var n:=48 if bank>0 else 60
+	var depth:=12.5 if bank>0 else 16.1
+	var green:=Color("527132") if bank>0 else Color("555931")
+	var ripe:=Color("a0a854") if bank>0 else Color("bb8f47")
+	for sign_x:int in [-1,1]:
+		for j in n:
+			var z:=bank*(6.99+(j+.45)*depth/n)
+			var x:=Track.center_x(z)+sign_x*(1.32+sin(z*2.17+sign_x*1.71)*.14)
+			var p:=Vector2(x,z)
+			if Track.distance_m(p)<1.08 or p.distance_squared_to(Vector2(PIT.x,PIT.z))<PIT_GAP_SQ:continue
+			mesh.runners.append(p)
+			var foot:=Vector3(x,-.012,z)
+			var mass:=.48+.33*sin(1.53*z+.76*x)+.16*cos(4.34*z-2.78*x)
+			var dye:=green.lerp(ripe,mass)
+			for k in (2 if rich else 1):
+				var lean:=.64+.47*sin(j*2.387+sign_x+k*1.33)
+				var axis:=Vector3(sign_x*lean,0.,(1. if k==0 else -1.)*bank).normalized()
+				var width:=axis.cross(UP)*(.033+.013*mass)
+				var h:=(.175+.134*mass+.044*lean)*(1.-.19*k)
+				var curl:=foot+(UP*.89+axis*.39)*h
+				var tip:=foot+(UP*(.66-.21*lean)+axis*.89)*h
+				var shade:=(UP-axis*.72).normalized()
+				var first:int=mesh.point.size()
+				mesh._v(foot-width,shade,dye.darkened(.63))
+				mesh._v(foot+width,shade,dye.darkened(.55))
+				mesh._v(curl-width*.71,UP,dye.darkened(.073),Vector2(0.,h*.43))
+				mesh._v(curl+width*.71,UP,dye,Vector2(0.,h*.43))
+				mesh._v(tip,(UP+axis*.48).normalized(),dye.lightened(.135),Vector2(0.,h))
+				mesh._face(first,first+2,first+1)
+				mesh._face(first+1,first+2,first+3)
+				mesh._face(first+2,first+4,first+3)
+
 # Break the straight edge where the flat turf meets the scree. One
 # compact fan per two metres of margin, skipping the village gate, the
 # den and the torch bases. Use the same anchors and colour drift for
 # every phone profile. Nothing is planted on the deck or over a gate.
 static func skirt(mesh,bank:int,rich:bool):
+	_runners(mesh,bank,rich)
 	var south:=bank>0
 	var rim:=9.12 if south else 11.13
 	var depth:=20.1 if south else 24.1

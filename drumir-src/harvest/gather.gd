@@ -27,6 +27,7 @@ var recovery:=0.
 var failed:=0
 var perfect:=0
 var final:=false
+var assay:=false
 var feedback:=""
 var tone:=JADE
 var skill:=[0,0,0,0,0,0]
@@ -53,6 +54,7 @@ func clear():
 	if active():tools.clear()
 	key=""
 	final=false
+	assay=false
 func cancel(text:=""):
 	if not active():return
 	var complete:=final
@@ -83,6 +85,7 @@ func begin(site:Dictionary):
 		g.aim(g.hero,dir)
 	key=site.key
 	item=site.slot
+	assay=item==0 and w.region(site.pos)==12 and g.saga.current()==51 and g.saga.field.playing(g.saga) and g.saga.field.assay.accepts(key)
 	rounds=2 if key.begins_with("starter") else STAGES[item]
 	width=(.173 if key.begins_with("starter") else .155-.017*(rounds-2))+.008*(rank()-1)+.001*mini(15,w.trade.points[2])
 	stage=0
@@ -114,6 +117,11 @@ func tick(dt:float):
 	recovery=maxf(0.,recovery-dt)
 	if final:
 		if recovery<=0.:clear()
+	elif assay:
+		# Erik steadies a chisel against the shoulder of the mark. Normal ore,
+		# no perfect strike bonus and no expiry while the player stands still.
+		if recovery<=0. and absf(cursor()-center)>width*.67:
+			phase=move_toward(phase,center,dt*rate)
 	elif time>limit:cancel("Время вышло. Начни сбор заново.")
 	elif recovery<=0.:phase+=dt*rate
 
@@ -125,7 +133,8 @@ func hit():
 	var s:Dictionary=w.objs[key]
 	var gap:=absf(cursor()-center)
 	var good:=gap<=width
-	var exact:=gap<=width*.38
+	if assay and not good:return
+	var exact:=not assay and gap<=width*.38
 	tools.strike(good,exact)
 	recovery=.34
 	if not good:
@@ -185,8 +194,9 @@ func draw(h):
 		h.gem(q,10,GOLD if i<stage else Color("566262"))
 		if i>=stage:h.gem(q,7,Color("162023"))
 	var remain:=maxi(0,ceili(limit-time))
-	h.words("Ошибки  %d / 2    ·    %d с"%[failed,remain],c+Vector2(124,-49),19,ALERT if failed>0 or remain<=3 else h.IVORY)
+	h.words("Упор Эрика" if assay else "Ошибки  %d / 2    ·    %d с"%[failed,remain],c+Vector2(124,-49),19,JADE if assay else ALERT if failed>0 or remain<=3 else h.IVORY)
 	var label:=feedback if recovery>0. and feedback!="" else "Попади в бирюзовую зону. Все удары в центр дают +1."
+	if assay and (recovery<=0. or feedback==""):label="Кирка на упоре. Ударь." if absf(cursor()-center)<=width*.67 else "Дождись упора в бирюзовой полосе."
 	h.words(label,c+Vector2(-93,54),21,tone if recovery>0. and feedback!="" else h.IVORY)
 	var rail:=Rect2(c+Vector2(-415,-8),Vector2(640,25))
 	h.draw_rect(rail.grow(4),Color("040c12"))

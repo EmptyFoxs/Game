@@ -1,4 +1,4 @@
-extends "makaria34.gd"
+extends "freight34.gd"
 # Only 000–053 history is preloaded. Progress in the tower district, the
 # bowls and the messenger's route uses HUD inputs and ordinary DR34 files.
 var shots54:=0

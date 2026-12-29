@@ -4,6 +4,7 @@ extends "res://abbey/trees.gd"
 # Share the hill's mesh builder, wind texture and imported surface maps.
 const Border=preload("res://bank34/brink34.gd")
 var woodline:=PackedVector2Array()
+var runners:=PackedVector2Array()
 const Trail = preload("res://bank34/trail.gd")
 const ROCK = preload("res://bank34/ledge.gdshader")
 const AUTUMN = preload("res://bank34/foliage.gdshader")
