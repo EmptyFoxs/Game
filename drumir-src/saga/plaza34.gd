@@ -74,11 +74,15 @@ var track_area:=Rect2()
 var pointer:=-20
 var start:=Vector2.ZERO
 var arrow:=Vector2.ZERO
+# A field tool and a rubbing can belong to the same chapter. Capture
+# ownership on touch-down, never infer it from the chapter on release.
+var rubbing:=false
 var working:=-1
 
 func cancel():
 	pointer=-20
 	working=-1
+	rubbing=false
 	arrow=Vector2.ZERO
 
 func grab(s,id:int,pos:Vector2)->bool:
@@ -120,6 +124,7 @@ func grab(s,id:int,pos:Vector2)->bool:
 		return true
 	if s.view!="chapter" or not track_area.has_point(pos) or not here(s) or CASES[s.current()][0]!=TRACK:return false
 	if pointer==-20:
+		rubbing=true
 		working=s.current()
 		start=pos
 		pointer=id
@@ -134,7 +139,13 @@ func drop(s,id:int,canceled:bool)->bool:
 	if id!=pointer:return false
 	var delta:=arrow
 	var i:=working
+	var trace:=rubbing
 	cancel()
+	if trace:
+		if not canceled and s.view=="chapter" and i==s.current() and delta.length()>34. and here(s):
+			var pick:=(1 if delta.x>0 else 3) if absf(delta.x)>absf(delta.y) else (2 if delta.y>0 else 0)
+			step(s,str(pick))
+		return true
 	if i==62:
 		if not canceled and s.current()==62 and s.view=="chapter":s.field.blade.release(s,start,delta)
 		return true
@@ -153,9 +164,7 @@ func drop(s,id:int,canceled:bool)->bool:
 	if i==50:
 		if not canceled:s.field.makaria.stroke(s,start,delta)
 		return true
-	if not canceled and s.view=="chapter" and i==s.current() and delta.length()>34. and here(s):
-		var pick:=(1 if delta.x>0 else 3) if absf(delta.x)>absf(delta.y) else (2 if delta.y>0 else 0)
-		step(s,str(pick))
+
 	return true
 
 

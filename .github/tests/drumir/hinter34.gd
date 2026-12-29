@@ -16,7 +16,7 @@ class Snapshot extends Beds:
 		before[s._world]=[draw,fill.duplicate()]
 		var start:=Time.get_ticks_usec()
 		var current:=super.advance(draw,fill,s,cover,special,blocks,bridges)
-		if s._area in OPEN:micros.append(Time.get_ticks_usec()-start)
+		micros.append(Time.get_ticks_usec()-start)
 		return current
 
 	func previous(id:int,q:int)->ArrayMesh:
@@ -51,6 +51,12 @@ class Snapshot extends Beds:
 		return _s.commit()
 
 var probe:=Snapshot.new()
+var regions:=AREAS
+var caption:="HINTER34"
+var stamp:="hinter"
+var soil_switch:="hinter34"
+var projection_gain:=1.3
+var extra_views:=[1,9]
 var old_mesh:={}
 var restored34:=Vector3i.ZERO
 var total34:=0
@@ -76,7 +82,7 @@ func _area(mesh:ArrayMesh)->float:
 	return a
 
 func _meshes():
-	for id in AREAS:
+	for id in regions:
 		for q in [1,2,3]:
 			var old:=probe.previous(id,q)
 			old_mesh[id*4+q]=old
@@ -84,7 +90,7 @@ func _meshes():
 			var then:=old.surface_get_array_index_len(0)/3
 			var now:=after.surface_get_array_index_len(0)/3
 			verify(now<=then and now*Beds.CAP[id]<=7500,"same or lower triangle count "+str([id,q,then,now]))
-			verify(_area(after)>1.3*_area(old),"larger projected leaves "+str([id,q]))
+			verify(_area(after)>projection_gain*_area(old),"larger projected leaves "+str([id,q]))
 			projected[q]+=_area(after)
 			projected_then[q]+=_area(old)
 			original_cost[q]+=then
@@ -92,7 +98,7 @@ func _meshes():
 			var radius:=0.
 			for pt:Vector3 in after.get_faces():radius=maxf(radius,Vector2(pt.x,pt.z).length())
 			verify(radius<.57,"footprint "+str([id,q,radius]))
-	print("HINTER34 triangles for seven patches ",original_cost," -> ",now_cost," projection excluding occlusion ",projected_then," -> ",projected)
+	print(caption," triangles for ",regions.size()," patches ",original_cost," -> ",now_cost," projection excluding occlusion ",projected_then," -> ",projected)
 
 
 func _slot(at:Vector3)->int:
@@ -112,7 +118,7 @@ func _dots(draw:Dictionary,fill:Array,offset:=Vector3.ZERO)->PackedInt32Array:
 func _measure(k:Vector2i,entry:Dictionary):
 	var data:Array=entry.key
 	var id:int=data[3]
-	if id not in AREAS:return
+	if id not in regions:return
 	if not census.has(id):
 		census[id]=0
 		plain[id]=0
@@ -161,6 +167,11 @@ func _measure(k:Vector2i,entry:Dictionary):
 			if not prior[code]&(1<<q):empty[id][q]+=1
 			if not marks34[code]&(1<<q):blind[id][q]+=1
 
+func _verify_totals():
+	verify(full_count>=130 and field_count>=95 and total34>21000 and restored34.x>1700,"large far-field sample")
+	verify(offgrid_count>18000 and offgrid_now.x<20 and offgrid_now.y<10 and offgrid_now.z<5,"staggered windows")
+	verify(probe_count>18000 and left_now.x*4<left_then.x*3 and left_now.y<left_then.y and left_now.z<=left_then.z,"independent stagger")
+
 func _sweep():
 	for old in w.chunks.values():
 		for id in old.ids:w.objs.erase(id)
@@ -173,7 +184,7 @@ func _sweep():
 	for z in range(low.y,high.y+1):
 		for x in range(low.x,high.x+1):
 			var k:=Vector2i(x,z)
-			if w.data.region(Vector2(k)*48.) in AREAS:cells[k]=true
+			if w.data.region(Vector2(k)*48.) in regions:cells[k]=true
 	for k in cells:
 		w.scenery.pasture.recent.clear()
 		probe.before.clear()
@@ -182,8 +193,8 @@ func _sweep():
 		for id in w.chunks[k].ids:w.objs.erase(id)
 		w.chunks[k].root.free()
 		w.chunks.erase(k)
-	for id in AREAS:
-		print("HINTER34 id ",id," cells ",census[id]," without roads ",plain[id]," at >9m ",opened[id]," empty ",empty[id]," -> ",blind[id])
+	for id in regions:
+		print(caption," id ",id," cells ",census[id]," without roads ",plain[id]," at >9m ",opened[id]," empty ",empty[id]," -> ",blind[id])
 		restored34+=empty[id]-blind[id]
 		total34+=opened[id]
 		full_count+=census[id]
@@ -191,21 +202,21 @@ func _sweep():
 		verify(blind[id]==Vector3i.ZERO and empty[id].x>0,"no vacant open square "+str(id))
 	var us:=probe.micros
 	us.sort()
-	verify(full_count>=130 and field_count>=95 and total34>21000 and restored34.x>1700,"large far-field sample")
-	verify(offgrid_count>18000 and offgrid_now.x<20 and offgrid_now.y<10 and offgrid_now.z<5,"staggered windows")
-	verify(probe_count>18000 and left_now.x*4<left_then.x*3 and left_now.y<left_then.y and left_now.z<=left_then.z,"independent stagger")
-	print("HINTER34 ",field_metres," m in seven separate approaches")
-	print("HINTER34 alternate ",probe_count," ",left_then," -> ",left_now)
-	print("HINTER34 staggered ",offgrid_count," ",offgrid_before," -> ",offgrid_now)
-	print("HINTER34 ",full_count," dry and wet cells, ",field_count," roadless. ",total34," open squares. Regained ",restored34,". Planner µs p50/p95 ",us[us.size()/2]," / ",us[floori(.95*us.size())])
+	_verify_totals()
+	print(caption," ",field_metres," m in ",lenses.size()," separate approaches")
+	print(caption," alternate ",probe_count," ",left_then," -> ",left_now)
+	print(caption," staggered ",offgrid_count," ",offgrid_before," -> ",offgrid_now)
+	print(caption," ",full_count," dry and wet cells, ",field_count," roadless. ",total34," open squares. Regained ",restored34,". Planner µs p50/p95 ",us[us.size()/2]," / ",us[floori(.95*us.size())])
 
 # Each site is a separate stream fixture. The stick and collision checks
 # control the last 20 steps. The two photos use a single live field clock.
 const FIELDS:={1:Vector2(344,91),6:Vector2(138,-237),7:Vector2(49,255),
 	9:Vector2(-292,194),10:Vector2(485,263),21:Vector2(-447,229),28:Vector2(91,93)}
 
+var lenses:=FIELDS
+
 func _showcase(id:int):
-	var target:Vector2=FIELDS[id]
+	var target:Vector2=lenses[id]
 	w.enter(target)
 	await process_frame
 	for j in posmod(4-g.zoom_mode,g.ZOOM.size()):g.command("zoom")
@@ -233,7 +244,7 @@ func _showcase(id:int):
 	var chunk_data:Dictionary=w.scenery.pasture.recent[w.SEED+(key.x+27)*901+(key.y+27)*82117]
 	var r:Array=chunk_data.key
 	var d:=Road.distance(start_at-r[2],r[7],r[8],r[5])
-	print("HINTER34 lens ",id," point ",start_at," area ",r[3]," road ",d," links ",r[7]," metres ",dist)
+	print(caption," lens ",id," point ",start_at," area ",r[3]," road ",d," links ",r[7]," metres ",dist)
 	verify(d>=9. and r[3]==id,"far start "+str(id))
 	g.hud.visible=false
 	for q in [0,1,2,3]:
@@ -247,7 +258,7 @@ func _showcase(id:int):
 			if not w.scenery.pasture.recent.has(record):continue
 			var pack:Dictionary=w.scenery.pasture.recent[record]
 			var district:int=pack.key[3]
-			if district not in AREAS:continue
+			if district not in regions:continue
 			var old:Array=probe.before[pack.key[2]]
 			var top:Node3D=w.chunks[k].root
 			var soil=top.get_node("Soil").material_override
@@ -271,9 +282,9 @@ func _showcase(id:int):
 					sites+=1
 					if length34>=6.:far_sites+=1
 		if q==0:continue
-		print("HINTER34 shot ",id," q ",q," live patches ",sites," beyond 6 m ",far_sites)
+		print(caption," shot ",id," q ",q," live patches ",sites," beyond 6 m ",far_sites)
 		verify(sites>=2 and far_sites>0,"patches in view "+str([id,q,sites,far_sites]))
-		if q!=1 and (q!=3 or id not in [1,9]):continue
+		if q!=1 and (q!=3 or id not in extra_views):continue
 		var pose:Transform3D=g.camera.global_transform
 		var clock_before:float=w.travel_time
 		for prev in [true,false]:
@@ -282,8 +293,8 @@ func _showcase(id:int):
 				buf.mesh=row[4] if prev else row[3]
 				var arr:Array=row[1] if prev else row[2]
 				for j in arr.size():buf.set_instance_transform(j,arr[j])
-			for soil in earth:soil.set_shader_parameter("hinter34",not prev)
-			await photo("hinter-%02d-q%d-"%[id,q]+("before" if prev else "after"))
+			for soil in earth:soil.set_shader_parameter(soil_switch,not prev)
+			await photo(stamp+"-%02d-q%d-"%[id,q]+("before" if prev else "after"))
 		verify(g.camera.global_transform==pose and w.pos()==start_at and clock_before==w.travel_time,"fixed comparison")
 		pair_count+=1
 	g.hud.visible=true
@@ -291,7 +302,7 @@ func _showcase(id:int):
 func run():
 	root.disable_3d=true
 	if DisplayServer.get_name()=="headless":root.size=Vector2i(844,390)
-	path="user://hinter34_%d.cfg"%Time.get_ticks_usec()
+	path="user://"+stamp+"34_%d.cfg"%Time.get_ticks_usec()
 	await start()
 	for key in ["class0","next","next","enter","world_open"]:await press(key)
 	g.muted=true
@@ -300,12 +311,12 @@ func run():
 	w.scenery.pasture.patches=probe
 	w.scenery.pasture.recent.clear()
 	g.display16.adaptive=false
-	for id in AREAS:await _showcase(id)
-	verify(pair_count==9 and field_metres>6.,"all seven views")
+	for id in lenses:await _showcase(id)
+	verify(pair_count==lenses.size()+extra_views.size() and field_metres>6.,"all views")
 	if not OS.get_environment("TALES34_SHOTS").is_empty() and DisplayServer.get_name()!="headless":
-		verify(pictures==18,"nine complete pairs")
+		verify(pictures==2*pair_count,"complete pairs")
 	_sweep()
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	print("HINTER34 ",checks," checks ",pictures," shots ",failures.size()," failures")
+	print(caption," ",checks," checks ",pictures," shots ",failures.size()," failures")
 	quit(int(not failures.is_empty()))

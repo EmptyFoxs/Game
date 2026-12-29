@@ -24,13 +24,13 @@ func swipe(key:int,undo:bool):
 	event.index=7
 	event.position=at+motion
 	h._input(event)
-	check(s.plaza.pointer==7,"track touch")
+	check(s.plaza.pointer==7 and s.plaza.rubbing and s.plaza.working==s.current(),"plaza owns track touch, including 066 scales fallback")
 	down.pressed=false
 	down.position=event.position
 	down.canceled=undo
 	h._input(down)
 	swipes+=1
-	check(s.plaza.pointer==-20,"release")
+	check(s.plaza.pointer==-20 and not s.plaza.rubbing,"release")
 
 func trial(i:int,extra:bool):
 	s.fresh()

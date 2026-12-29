@@ -34,6 +34,7 @@ uniform vec2 wash_center;
 uniform int craft24=0;
 uniform bool drift34=true;
 uniform bool hinter34=true;
+uniform bool coppice34=true;
 uniform float road_cover = 1.;
 uniform float rainfall = 0.;
 varying float beach;
@@ -442,6 +443,42 @@ void fragment(){
                 (province34==16?vec3(.72,.53,.88):vec3(.79,.88,.92));
             vec3 alluvium34=slate*flint34*(.66+.61*mid+.19*fleck34);
             bed=mix(bed,alluvium34,(.42*pool34+.28*chalk34)*strength34);
+        }
+        // Edge-safe deposits using the existing soil samples. Keep the
+        // temperature and shine of lava, snow and exposed water independent.
+        if(coppice34 && province34==30){
+            // Cooled hollows in clinker, oxidised rims over dark vents.
+            float vent34=abs(mid*.41+broad*.19+grit*.24+soil.r*.16-.458);
+            float coast34=strength34*(1.-smoothstep(.0,.075,beach))*(1.-settlement);
+            float slag34=(1.-smoothstep(.039,.143,vent34))*coast34;
+            float rust34=(1.-smoothstep(.012,.05,abs(vent34-.101)))*coast34;
+            bed=mix(bed,slate*vec3(.37,.31,.35),.67*slag34);
+            bed=mix(bed,soil*vec3(1.04,.61,.37),.43*rust34);
+            glow*=1.-.61*slag34;
+            n+=vec2(grit-.44,mid-.53)*.23*slag34;
+        }else if(coppice34 && (province34==11 || province34==25)){
+            // Snow combed downslope around the foot of the young pines.
+            float gust34=dot(p,vec2(.138,.312))+.28*grit+.73*mid+.88*broad;
+            float comb34=1.-smoothstep(.04,.23,abs(fract(gust34)-.49));
+            float cover34=comb34*strength34*(1.-settlement)*snow*(1.-smoothstep(.0,.07,beach));
+            vec3 frost34=province34==11?vec3(.35,.48,.66):vec3(.24,.43,.61);
+            bed=mix(bed,frost34*(.59+.67*grit),.39*cover34);
+            n+=vec2(.043,.079)*cover34;
+        }else if(coppice34 && (province34==5 || province34==8 || province34==18 || province34==32)){
+            // Copper leaf litter under the cedars, with pockets of moss.
+            float moss34=smoothstep(.31,.68,grit*.23+mid*.39+broad*.38);
+            vec3 mulch34=province34==8?vec3(.88,.63,.47):vec3(.89,.75,.51);
+            vec3 mantle34=mix(leaves*mulch34,grass*vec3(.45,.73,.37),moss34);
+            float canopy34=strength34*(1.-settlement)*(1.-smoothstep(.0,.053,beach));
+            bed=mix(bed,mantle34,canopy34*(.22+.39*pool34));
+            rough=mix(rough,.67,moss34*canopy34);
+        }else if(coppice34 && (province34==20 || province34==29 || province34==35)){
+            // Bright lichen settles around the buried slab corners.
+            float joint34=1.-smoothstep(.02,.082,abs(veins34-.54+.081*grit));
+            float mat34=joint34*strength34*(1.-settlement)*(1.-smoothstep(.0,.044,beach));
+            vec3 tone34=province34==20?vec3(.77,.71,.38):vec3(.54,.72,.46);
+            bed=mix(bed,leaves*tone34+grass*.16,mat34*(.39+.29*fleck34));
+            n+=vec2(.068,-.043)*mat34;
         }
     }
     // A wet road remains darker after the shower passes. Reuse the grain

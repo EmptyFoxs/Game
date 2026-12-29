@@ -141,7 +141,7 @@ func slide66(from:int,to:int,cancel:=false):
 	thumb.position=center+Vector2(44*from,0.)
 	thumb.pressed=true
 	g.hud._input(thumb)
-	if not ok(g.saga.plaza.pointer==9,"weight grab"):return
+	if not ok(g.saga.plaza.pointer==9 and not g.saga.plaza.rubbing,"scales own this gesture"):return
 	var motion:=InputEventScreenDrag.new()
 	motion.index=9
 	motion.position=center+Vector2(44*to,0.)

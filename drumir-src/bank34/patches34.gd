@@ -1,4 +1,4 @@
-extends "res://bank34/meadow34.gd"
+extends "res://bank34/coppice34.gd"
 
 # Supplemental understory and exposed rock. A 1.6 m cell touching an
 # existing planted root is left alone. No extra random numbers in the road
@@ -90,12 +90,6 @@ func _bed(id:int,q:int)->ArrayMesh:
 	_s=SurfaceTool.new()
 	_s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	match id:
-		2:
-			for i in q:_berry(i,true)
-			_flake(0)
-		3:
-			for i in q+1:_leaf(i,false)
-			_poppy(0)
 		7:
 			var a:=BED+UP*.318+Vector3.RIGHT*.074
 			_pad(BED,a,.129,Color("678752"))
@@ -106,30 +100,8 @@ func _bed(id:int,q:int)->ArrayMesh:
 		10:
 			for i in q:_flake(i,true)
 			for i in q+1:_spear(i,1.18)
-		11:
-			for i in mini(q,2):_wood(i,"dwarf_pine")
-			if q==3:_flake(0)
-			_flake(1)
-		13:
-			_flake(0)
-			for i in q+1:_disk(i,"saxifrage")
-		18:
-			for i in mini(q,2):_spire(i,"lily")
-			if q==3:_leaf(4,false)
-			for i in 3:_leaf(i,false)
-		23:
-			for i in q+2:_reed(i,"glassgrass")
-			_flake(1)
-		25:
-			_flake(0)
-			for i in mini(q,2):_pillow(i,"reindeer")
-			if q==3:_flake(2)
-		30:
-			for i in mini(q,2):_wood(i,"emberroot")
-			if q==3:_flake(0)
-			_flake(1)
 		_:
-			_understory(id,q)
+			_copse(id,q)
 	_s.index()
 	return _s.commit()
 
@@ -172,7 +144,7 @@ func _reserved(p:Vector3,cover,s)->bool:
 		(absf(p.z)>=8. and cover.bits&(1<<z) and cover._slot(p.z,p.x,z)>=0)
 
 func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridges:Array)->Dictionary:
-	if s._area not in OPEN:return draw
+	if s._area<0 or draw.is_empty():return draw
 	var grid:=PackedInt32Array()
 	var seams:=PackedInt32Array()
 	grid.resize(256)
@@ -183,8 +155,9 @@ func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridg
 		var list:Array=fill if kind=="" else draw[kind]
 		var cut:=ceili(list.size()*(.5 if kind=="" else .34))
 		for i in cut:
-			grid[_cell(list[i].origin,24.)]+=1
-			seams[_cell(list[i].origin,25.6)]+=1
+			var at:Vector3=list[i].origin
+			grid[floori((at.z+24.)/3.2)*16+floori((at.x+24.)/3.2)]+=1
+			seams[floori((at.z+25.6)/3.2)*16+floori((at.x+25.6)/3.2)]+=1
 	# Leave the road planner's eight bands, including leaders promoted from
 	# a higher tier, untouched. Also avoid the urban plaza and banks.
 	var visible:=draw.duplicate()
@@ -203,17 +176,23 @@ func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridg
 			elif not alive[key] and cover.bits:
 				var p:=Vector2(x,y)*3.2-Vector2.ONE*(offset-1.6)
 				if Roads.distance(p,cover.bits,s.road_edges,s._hub)<9.:alive[key]=-256
+		if alive.find(0)<0:continue
 		var cursor:=-1
 		for kind in groups:
 			var list:Array=fill if kind=="" else visible[kind]
 			var cut:=ceili(list.size()*(.5 if kind=="" else .34))
 			cursor=cut-1
 			for i in range(cut,list.size()):
-				var target:=_cell(list[i].origin,offset)
+				var pick:Vector3=list[i].origin
+				var target:=floori((pick.z+offset)/3.2)*16+floori((pick.x+offset)/3.2)
 				if alive[target]:continue
 				while cursor>=0:
 					var at:Vector3=list[cursor].origin
-					if alive[_cell(at,offset)]>1 and locked[_cell(at,other)]>1 and not _reserved(at,cover,s):break
+					# The shifted grid ignores its outermost half squares.
+					# A duplicate on those slivers can also cover a cape.
+					var peer:=_cell(at,other)
+					var margin:bool=not second and s._coast and s._area not in OPEN and (peer%16 in [0,15] or peer/16 in [0,15])
+					if alive[_cell(at,offset)]>1 and (margin or locked[peer]>1) and not _reserved(at,cover,s):break
 					cursor-=1
 				if cursor<0:break
 				if kind!="" and is_same(list,draw[kind]):
@@ -227,8 +206,9 @@ func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridg
 				list[cursor]=list[i]
 				list[i]=old
 				cursor-=1
-		if s._area not in [7,10]:continue
-		# On dunes and the canyon floor, even the full layout can miss
+			if alive.find(0)<0:break
+		if s._area not in [7,10,11,18,30]:continue
+		# On dunes and exposed ground, even the full layout can miss
 		# every seed in a bare square. Replant one redundant secondary tuft
 		# in an unused bed. Never claim an occupied 1.6 m slot or an edge.
 		for key in 256:

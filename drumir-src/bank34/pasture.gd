@@ -44,7 +44,7 @@ func detail(batch:MultiMeshInstance3D,q:int):
 	if not meshes.has(key):meshes[key]=maker.make(kind,q) if kind==local else maker.create(local,q)
 	batch.multimesh.mesh=meshes[key]
 	batch.multimesh.visible_instance_count=ceili(batch.multimesh.instance_count*[0.,.34,.73,1.][q])
-	batch.visibility_range_end=[0.,37.,48.,57.][q]
+	batch.visibility_range_end=0. if batch.has_meta("cape34") else [0.,37.,48.,57.][q]
 	batch.extra_cull_margin=.43
 	if batch.get_child_count():patches.refresh(batch,q)
 
@@ -58,6 +58,12 @@ func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->
 		recent.erase(seed_id)
 		if recent.size()>=CACHE_SIZE:recent.erase(recent.keys()[0])
 		var fill:=patches.placements(s._area,s._relief_tile,s._world)
+		# A coast may leave just an isolated supplemental root. The
+		# supplemental batch normally hangs off a primary one. Keep its
+		# location as the local species when there is no primary parent.
+		if groups.is_empty() and not fill.is_empty():
+			groups[Sprig.BANKS[s._area][0]]=fill
+			fill=[]
 		cover.prepare(s.road_bits,s.road_edges,s._hub)
 		var draw:=cover.order(groups,fill,patches,s,special,blocks,bridges)
 		draw=patches.advance(draw,fill,s,cover,special,blocks,bridges)
@@ -185,6 +191,7 @@ func _emit(s,parent:Node3D,groups:Dictionary,fill:Array):
 		var batch:=MultiMeshInstance3D.new()
 		batch.name="Road34_"+kind
 		batch.set_meta("area34",s._area)
+		if groups.size()==1 and points.size()<4:batch.set_meta("cape34",true)
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		batch.material_override=s._style(false)
 		var buffer:=MultiMesh.new()
