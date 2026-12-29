@@ -102,6 +102,8 @@ def test(browser, url, offline):
         shot("city")
         if offline:
             assert p.evaluate("() => window.drumirFile34.readSlot(0).startsWith('DR34.')")
+        else:
+            assert p.evaluate("() => !window.drumirFile34")
         events.clear()
         p.reload(wait_until="domcontentloaded")
         p.locator("#start").tap()

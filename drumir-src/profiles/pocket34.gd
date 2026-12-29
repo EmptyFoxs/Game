@@ -6,8 +6,11 @@ var last:={}
 var warned:=false
 
 func open():
-	if OS.has_feature("web"):
-		store=JavaScriptBridge.get_interface("drumirFile34")
+	store=null
+	if not OS.has_feature("web"):return
+	var browser=JavaScriptBridge.get_interface("window")
+	if browser!=null and str(browser.location.protocol) in ["file:","content:"]:
+		store=browser.drumirFile34
 
 func _warn(roster):
 	if warned:return
