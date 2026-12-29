@@ -81,12 +81,14 @@ void fragment(){
     float radius = length(local);
     float settlement = town ? 1.-smoothstep(15.,22.8,radius+wear*3.) : 0.;
     float road = 0.;
+    float tread34 = 0.;
     if(craft24>0 && (town || links34!=0)) {
         float d=path34(local);
         float fray=.78*wear+.23*(grit-.5);
         float lane=1.-smoothstep(.83,1.49,d+fray);
         float verge=smoothstep(.99,1.52,d+fray)*(1.-smoothstep(1.6,3.44,d+fray));
         float rut=1.-smoothstep(.032,.155,abs(d-.61+.14*wear));
+        tread34=rut;
         float yard=town ? 1.-smoothstep(7.,15.,radius) : 0.;
         float crush=smoothstep(.34,.71,mid+.17*wear);
         vec3 dust=mix(soil*vec3(1.37,1.12,.86),slate*.92,stone*.33+crush*.13);
@@ -179,7 +181,7 @@ void fragment(){
         vec3 powder = mix(vec3(.45,.58,.72),vec3(.85,.91,.98),.43*grit+.57*drift);
         vec3 ice = mix(vec3(.037,.135,.21),vec3(.143,.359,.441),mid)+slate*.108;
         // Even on the packed paths, banks of snow survive away from cart tracks.
-        float tracks = 1.-smoothstep(.06,.32,abs(min(abs(local.x),abs(local.y))-1.11+.17*wear));
+        float tracks = craft24>0 ? tread34 : 1.-smoothstep(.06,.32,abs(min(abs(local.x),abs(local.y))-1.11+.17*wear));
         float cap = snow*(1.-(.34+tracks*.40)*road);
         bed = mix(bed, mix(powder*(.76+.26*mid),ice,shelf),cap);
         glow += vec3(.076,.226,.312)*fault*cap*shelf;
@@ -192,7 +194,7 @@ void fragment(){
     float exposure = smoothstep(.08,.5,slope + .114*wear);
     float talus = exposure*geology.z*(1.-wet)*(1.-snow)*(1.-lava);
     bed=mix(bed,slate*COLOR.rgb*vec3(1.1,1.04,1.),.77*talus);
-    float worn=1.-.56*road;
+    float worn=1.-(.56+.19*tread34)*road;
     if(dune>.001){
         // Ripples perpendicular to the prevailing wind. Crests reflect
         // ochre sunlight. The shaded slip face collects a cooler red dust.
@@ -204,6 +206,11 @@ void fragment(){
         sand=mix(sand,vec3(1.,.778,.437),.44*crest);
         float fleck=texture(dry_soil,p*.64).r;
         sand*=.688+mid*.168+.19*wear+.071*grit+.036*ripple+.149*fleck;
+        // Windblown sediment softens the shoulders but not the ruts.
+        if (craft24>0) {
+            sand*=1.-road*(.07+.15*tread34);
+            sand=mix(sand,sand*vec3(.91,.77,.67),.31*road*smoothstep(.34,.72,fleck));
+        }
         bed=mix(bed,sand,dune*worn);
         n=mix(n,vec2(.049,.078)*cos(ridge)+vec2(soil.r-.32,grit-.54)*.134,dune);
         rough=.97;

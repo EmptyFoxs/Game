@@ -6,6 +6,14 @@ const BED:=Vector3(0.,-.02,0.)
 const STEP:=2.39996323
 var _s:SurfaceTool
 
+# Swap one existing batch, keeping wind, anchors, draw count and profile order.
+const BANKS:={0:["bloom","clover"],1:["dry","feather"],4:["bloom","linden"],
+	7:["shard","sand"],10:["dry","yucca"],15:["dry","caps"]}
+
+static func motif(area:int,kind:String)->String:
+	if BANKS.has(area) and BANKS[area][0]==kind:return BANKS[area][1]
+	return kind
+
 func make(key:String,detail:int)->ArrayMesh:
 	var tier:=clampi(detail,1,3)-1
 	_s=SurfaceTool.new()
@@ -23,6 +31,22 @@ func make(key:String,detail:int)->ArrayMesh:
 			for i in [3,4,5][tier]:_frond(i,tier+2)
 		"dry":
 			for i in [3,5,8][tier]:_thorn(i)
+		"clover":
+			for i in tier+2:_leaf(i,true)
+			_flower(1)
+		"linden":
+			for i in [4,7,10][tier]:_leaf(i,false)
+			for i in tier+1:_grass(i,true)
+		"feather":
+			for i in [3,5,7][tier]:_plume(i)
+		"yucca":
+			for i in [7,12,17][tier]:_spear(i)
+		"caps":
+			for i in tier+1:_cap(i)
+			for i in tier+2:_grass(i,true)
+		"sand":
+			for i in [2,3,5][tier]:_flake(i,true)
+			for i in [3,4,6][tier]:_spear(i,.48)
 		"shard":
 			for i in [3,5,8][tier]:_flake(i)
 		_:
@@ -147,13 +171,15 @@ func _thorn(i:int):
 		_tri(point-width*.93,point+width*.93,point+UP*.048+d*.027,Color("d4a561"))
 	_tri(tip-width*1.46,tip+width*1.46,tip+d*.072+UP*.027,Color("d6b968"))
 
-func _flake(i:int):
+func _flake(i:int,sand:=false):
 	# Split top and two uneven lips over a buried four-point footprint.
 	var d:=_d(STEP*i+.33)
 	var w:=d.cross(UP)
 	var p:=BED+d*(.048 if i==0 else (.306+.024*cos(i*5.)))
 	var r:=.196 if i==0 else (.083+.032*sin(i*2.1))
-	var cap:=p+UP*r*.95
+	var stone:=13 if sand else 1
+	if sand:r*=.84
+	var cap:=p+UP*r*(.59 if sand else .95)
 	var left:=p-w*r*.61
 	var right:=p+w*r*.86
 	var front:=p+d*r
@@ -162,11 +188,75 @@ func _flake(i:int):
 	var b:=cap+d*r*.59-UP*r*.34
 	var c:=cap-w*r*.36-UP*r*.15
 	var tint:=Color("938579").lerp(Color("cdb08a"),.47+.4*sin(i*3.4))
-	_tri(back,right,a,tint.darkened(.29),1)
-	_tri(a,right,b,tint.darkened(.12),1)
-	_tri(b,right,front,tint.darkened(.21),1)
-	_tri(front,left,b,tint.darkened(.26),1)
-	_tri(left,c,b,tint.darkened(.11),1)
-	_tri(c,left,back,tint.darkened(.32),1)
-	_tri(back,a,c,tint.darkened(.09),1)
-	_tri(a,b,c,tint.lightened(.12),1)
+	if sand:tint=Color("b57443").lerp(Color("efc371"),.57+.31*cos(i*2.))
+	_tri(back,right,a,tint.darkened(.29),stone)
+	_tri(a,right,b,tint.darkened(.12),stone)
+	_tri(b,right,front,tint.darkened(.21),stone)
+	_tri(front,left,b,tint.darkened(.26),stone)
+	_tri(left,c,b,tint.darkened(.11),stone)
+	_tri(c,left,back,tint.darkened(.32),stone)
+	_tri(back,a,c,tint.darkened(.09),stone)
+	_tri(a,b,c,tint.lightened(.12),stone)
+
+# Fold each leaflet around the midrib. Lime leaves lie in a low layer
+# with a long tip, clover puts three notched blades on a raised petiole.
+func _leaf(i:int,clover:bool):
+	var d:=_d(STEP*i)
+	var w:=d.cross(UP)
+	var origin:=BED+d*(.083+.041*i if clover else .103+.025*i)
+	var tip:=origin+UP*(.169+.05*cos(5.*i) if clover else .053+.013*sin(i))+d*.063
+	var hue:=Color("87c668") if clover else Color("996137").lerp(Color("d8bc57"),.48+.42*sin(i*4.))
+	_tri(origin-w*.012,origin+w*.012,tip,hue.darkened(.26),10 if clover else 12)
+	var count:=3 if clover else 1
+	for j in count:
+		var axis:=_d(i*STEP+j*TAU/3.)
+		var side:=axis.cross(UP)
+		var outer:=tip+axis*(.071 if clover else .174)+UP*(.027 if clover else .002)
+		var ridge:=tip.lerp(outer,.53)+UP*.009
+		for k:float in [-1.,1.]:
+			var rim:=tip+axis*(.066 if clover else .064)+side*k*(.049 if clover else .066)+UP*(.045 if clover else .012)
+			var color:=hue.darkened(.064+.056*k)
+			_tri(tip,rim,ridge,color,10 if clover else 12)
+			_tri(outer,ridge,rim,color.lightened(.12),10 if clover else 12)
+
+func _plume(i:int):
+	var axis:=_d(STEP*i+.43)
+	var side:=axis.cross(UP)
+	var p:=BED+axis*(.039+.017*i)
+	var neck:=p+axis*.094+UP*(.318+.083*sin(i*4.))
+	var crown:=neck+axis*.139+UP*.087
+	_blade(p,neck,crown,side*.017,side*.008,Color("c39953"))
+	for signum:float in [-1.,1.]:
+		var crest:=neck.lerp(crown,.59)+UP*.026+side*signum*.027
+		_tri(neck,crown,crest,Color("ebb975"),12)
+		_tri(crest,crown,crown+axis*.087+side*.021*signum-UP*.026,Color("ffe1a3"),12)
+	_tri(p-side*.014,p+side*.014,p+axis*.205+UP*.159,Color("9b6f39"),12)
+
+func _spear(i:int,scale:=1.):
+	var axis:=_d(STEP*i)
+	var edge:=axis.cross(UP)*scale
+	var t:=.5+.5*sin(i*4.7+.91)
+	var p:=BED+axis*.038*scale
+	var length:=.14+.25*t
+	var elbow:=p+(axis*length*.51+UP*(.25-.104*t))*scale
+	var point:=p+(axis*length+UP*(.52-.34*t))*scale
+	var hue:=Color("538461").lerp(Color("bec477"),t)
+	_blade(p,elbow,point,edge*.028,edge*.046,hue)
+	if i%2==0:
+		_tri(point-edge*.011,point+edge*.011,point+(point-elbow)*.29,Color("d99844"),12)
+
+func _cap(i:int):
+	var axis:=_d(STEP*i)
+	var side:=axis.cross(UP)
+	var p:=BED+axis*(.061+.085*i)
+	var crown:=p+UP*(.193-.033*i)+axis*.032
+	var r:=.129-.019*i
+	var stem:=Color("a4ae85")
+	_tri(p-side*.025,p+side*.025,crown,stem,12)
+	_tri(p-axis*.022,p+axis*.022,crown,stem,12)
+	var tint:=Color("498b8d").lerp(Color("9ed2a8"),.28*i)
+	for j in 6:
+		var a:=crown+_d(TAU*j/6.)*r-UP*(.041+.009*cos(j*3.))
+		var b:=crown+_d(TAU*(j+1)/6.)*r-UP*(.041+.009*cos(((j+1)%6)*3.))
+		_tri(crown,a,b,tint.lightened(.08*(j%3)),12)
+		_tri(a,b,crown-UP*.073,Color("b7d1a9"),12)

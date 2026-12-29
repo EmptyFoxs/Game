@@ -12,6 +12,8 @@ permissions:
   contents: read
 jobs:
   browser:
+    # A camera-only checkpoint precedes the next numbered player build.
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[art-check]')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:

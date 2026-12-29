@@ -11,6 +11,7 @@ const Patterns = preload("res://districts/patterns.gd")
 const Chronicle = preload("res://districts/chronicle.gd")
 const Standard = preload("res://districts/colors.gd")
 const Rooms = preload("res://districts/rooms.gd")
+const Signs34 = preload("res://districts/signs34.gd")
 const Dyes34 = preload("res://districts/dyes34.gd")
 const Paving = preload("res://districts/paving.gd")
 const Places = preload("res://wild/places.gd")
@@ -32,6 +33,7 @@ var _province:int
 var _kind:String
 var _castle:Transform3D
 var _board:Vector2
+var _signs:Signs34
 var _standard:MeshInstance3D
 var _livery:Dictionary
 var _theme:String
@@ -46,6 +48,7 @@ func _init_map(parent:Node3D,region:int,title:String,half:Vector2,start:Vector2)
 	_parent=parent
 	_province=region
 	_livery={}
+	_signs=null
 	_standard=null
 	_veil=null
 	_models={}
@@ -258,7 +261,13 @@ func city(root:Node3D,region:int)->Dictionary:
 	Paving.new().lay(root,_map,_theme,"")
 	if region==0:Dyes34.new().install(root,_material._material)
 	_patrol(region)
+	_signboard(region,false)
 	return _map
+
+func _signboard(region:int,inside:bool):
+	if not Signs34.VOICES.has(region):return
+	_signs=Signs34.new()
+	_signs.install(_parent,region,_material._material,inside,_map.sites)
 
 func _patrol(region:int):
 	_routes.setup(_map)
@@ -359,9 +368,11 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	_light(Vector2(3.43,-3.25),2.6,Color(accent[3]),1.213,7.23)
 	Paving.new().lay(root,_map,_theme,kind)
 	if region==0 and kind=="inn":Dyes34.new().install(root,_material._material,true)
+	if kind=="inn":_signboard(region,true)
 	return _map
 
 func present(state:Dictionary):
+	if is_instance_valid(_signs):_signs.present(state)
 	if _kind not in ["city","castle"] or not is_instance_valid(_parent):return
 	if is_instance_valid(_standard) and _livery==state:return
 	if not is_instance_valid(_standard):

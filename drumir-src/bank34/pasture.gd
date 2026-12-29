@@ -2,6 +2,7 @@ extends RefCounted
 
 # Density tiers select nested prefixes of a single deterministic set. The
 # same ground hit serves all profiles, including a switch in a loaded cell.
+const Relief=preload("res://wild/terrain/relief.gd")
 const Sprig=preload("res://bank34/sprigs.gd")
 const Roads=preload("res://bank34/roads.gd")
 const Workshop=preload("res://wander28/log_site.gd")
@@ -14,13 +15,27 @@ const FORMS:=[
 const RATES:=[.87,.54,.41,.46,.92,.87,.78,.32,.94,.66,.31,.35]
 var meshes:={}
 var maker:=Sprig.new()
+const CACHE_SIZE:=12
+var recent:={}
+
+# Index in 4 m bins. Keep radius squared as a float (not Vector3.z)
+# so points exactly on a footprint keep the same strict comparison.
+func _index(bins:Array,center:Vector2,r:float,r2:float):
+	var a:=(center+Vector2.ONE*(24.-r-.001))*.25
+	var b:=(center+Vector2.ONE*(24.+r+.001))*.25
+	for y in range(maxi(floori(a.y),0),mini(floori(b.y)+1,12)):
+		for x in range(maxi(floori(a.x),0),mini(floori(b.x)+1,12)):
+			var slot:int=y*12+x
+			if bins[slot]==null:bins[slot]=[]
+			bins[slot].append(center)
+			bins[slot].append(r2)
 
 func detail(batch:MultiMeshInstance3D,q:int):
 	batch.visible=q>0
 	batch.material_override.set_shader_parameter("craft24",q)
 	batch.material_override.set_shader_parameter("ultra_foliage",q>0)
 	if not batch.visible:return
-	var kind:=String(batch.name).trim_prefix("Road34_")
+	var kind:=Sprig.motif(int(batch.get_meta("area34",-1)),String(batch.name).trim_prefix("Road34_"))
 	var key:=kind+str(q)
 	if not meshes.has(key):meshes[key]=maker.make(kind,q)
 	batch.multimesh.mesh=meshes[key]
@@ -29,17 +44,43 @@ func detail(batch:MultiMeshInstance3D,q:int):
 	batch.extra_cull_margin=.43
 
 func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->void:
+	# Keep a small ring of recently streamed CPU layouts. The key uses
+	# exact geometry, including quest sites and changing building footprints.
+	var key:=[seed_id,s._relief_tile,s._world,s._area,s._zone,s._hub,s._coast,s.road_bits,s.road_edges,special,blocks,bridges]
+	var groups:Dictionary
+	if recent.has(seed_id) and recent[seed_id].key==key:
+		groups=recent[seed_id].layout
+	else:
+		groups=_layout(s,seed_id,special,blocks,bridges)
+		recent.erase(seed_id)
+		if recent.size()>=CACHE_SIZE:recent.erase(recent.keys()[0])
+		recent[seed_id]={"key":key.duplicate(true),"layout":groups}
+	_emit(s,parent,groups)
+
+func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=seed_id*3853+3419
 	var groups:={}
 	var forms:Array=FORMS[s._zone]
 	var dry:bool=s._area in [7,10,19,25,26,30] or s._zone==11
 	var lush:bool=not dry and s._zone in [0,4,5,6,8,9]
-	var tile=s._relief_tile
+	var tile:Relief.Tile=s._relief_tile
 	var origin:Vector2=s._world
 	var edge:Vector4=s.road_edges
 	var bits:int=s.road_bits
 	var town:bool=s._hub
+	var bins:=[]
+	bins.resize(144)
+	for pt:Vector2 in special:_index(bins,pt,1.1,1.21)
+	for rock:Vector3 in blocks:
+		var r:=rock.z+.23
+		_index(bins,Vector2(rock.x,rock.y),r,r*r)
+	var workshop:=origin.distance_squared_to(Workshop.HOME)<42.*42.
+	var pier:=origin.distance_squared_to(Vector2(-239.,8.))<51.*51.
+	var coast:bool=s._coast
+	var canyon:bool=s._area==10
+	var rate:float=RATES[s._zone]
+	var river_width:=3.85 if s._zone==9 else 1.88
 	var cuts:=[]
 	for b in bridges:cuts.append(b.affine_inverse())
 	# An independent offset in each 80 cm square keeps distant coverage
@@ -47,30 +88,32 @@ func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->
 	for i in 3600:
 		var n:=(i*1571+seed_id)%3600
 		var p:=Vector2(n%60+rng.randf_range(.04,.96),floori(n/60.)+rng.randf_range(.04,.96))*.8-Vector2(24,24)
-		var d:=Roads.distance(p,bits,edge,town)
+		# Beyond both 8.5 m bands there can be no shoulder or scale
+		# adjustment. Maximum bend is 2.68+.76+.81, shoulder ends at
+		# 3.92 and the widest town centre clears at 5.8+3.92.
+		var d:=99.
+		if (town or bits!=0) and (absf(p.x)<8.5 or absf(p.y)<8.5):
+			d=Roads.distance(p,bits,edge,town)
 		if d<1.34:continue
 		var world:Vector2=origin+p
 		var sweep:=sin(.53*world.x+.27*world.y)+cos(.36*world.y-.12*world.x)+.5*sin(world.x*.88-world.y*.66)
 		var shoulder:=1.-smoothstep(1.72,3.92,d)
-		if rng.randf()>lerpf(RATES[s._zone]*(.78+.21*sweep),.97 if lush else .61,shoulder):continue
-		if s._coast and (not s.is_land.call(world) or not s.is_land.call(world+Vector2(.23,.23))):continue
-		if Workshop.clip_grass(world) or Pier.clear_at(world):continue
-		if s._area==10:
+		if rng.randf()>lerpf(rate*(.78+.21*sweep),.97 if lush else .61,shoulder):continue
+		if coast and (not s.is_land.call(world) or not s.is_land.call(world+Vector2(.23,.23))):continue
+		if (workshop and Workshop.clip_grass(world)) or (pier and Pier.clear_at(world)):continue
+		if canyon:
 			var rel:Vector2=world-s.relief.geo.anchors[10]
 			if absf(rel.y-s.relief.channel(rel.x))<1.73:continue
-		if lush and (not town or p.length()>17.) and absf(p.y-s._river(p.x))<(3.85 if s._zone==9 else 1.88):continue
+		if lush and (not town or p.length()>17.) and absf(p.y-s._river(p.x))<river_width:continue
 		var clear:=true
-		for point:Vector2 in special:
-			if point.distance_squared_to(p)<1.21:
-				clear=false
-				break
-		if not clear:continue
-		for rock:Vector3 in blocks:
-			var r:=rock.z+.23
-			if p.distance_squared_to(Vector2(rock.x,rock.y))<r*r:
-				clear=false
-				break
-		if not clear:continue
+		# Each bin contains exactly five complete sample squares per axis.
+		var bin=bins[floori(n/300.)*12+floori((n%60)*.2)]
+		if bin!=null:
+			for j in range(0,bin.size(),2):
+				if p.distance_squared_to(bin[j])<bin[j+1]:
+					clear=false
+					break
+			if not clear:continue
 		for inv:Transform3D in cuts:
 			var local:=inv*Vector3(p.x,0.,p.y)
 			if absf(local.x)<1.37 and absf(local.z)<3.77:
@@ -88,10 +131,14 @@ func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->
 		var basis:=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,rng.randf_range(-PI,PI))
 		var y:float=tile.sample(world)
 		groups[kind].append(Transform3D(basis.scaled_local(Vector3(scale,height,scale)),Vector3(p.x,y,p.y)))
+	return groups
+
+func _emit(s,parent:Node3D,groups:Dictionary):
 	for kind in groups:
 		var points:Array=groups[kind]
 		var batch:=MultiMeshInstance3D.new()
 		batch.name="Road34_"+kind
+		batch.set_meta("area34",s._area)
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		batch.material_override=s._style(false)
 		var buffer:=MultiMesh.new()

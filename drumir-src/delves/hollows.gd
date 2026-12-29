@@ -25,6 +25,9 @@ var _flame:OmniLight3D
 var _switch:MeshInstance3D
 var _hinges:Array[Dictionary]=[]
 var guardian
+const Depths=preload("res://delves/depths34.gd")
+var _travel:=Vector3.ZERO
+var _mount:=Transform3D.IDENTITY
 var _water_plan
 var _water_root:Node3D
 var _fixed:MeshInstance3D
@@ -43,25 +46,30 @@ func sluice_detail(detail:int):
 		if is_instance_valid(_fixed):_fixed.hide()
 		if is_instance_valid(_drive):_drive.hide()
 		return
-	var art=preload("res://delves/sluice34.gd").new()
-	var surface:ArrayMesh=art.sculpture(_water_plan,detail)
+	var wells:bool=_water_plan.region_id==0
+	var art=preload("res://delves/sluice34.gd").new() if wells else Depths.new()
+	var surface:ArrayMesh=art.sculpture(_water_plan,detail) if wells else art.compose(_water_plan,detail)
 	if not is_instance_valid(_fixed):
 		_fixed=_mesh(_water_root,surface,"Inlay34")
 	else:_fixed.mesh=surface
 	_fixed.show()
-	if art.anchor==Transform3D.IDENTITY:return
-	var shaft:ArrayMesh=art.rotor()
+	if (art.anchor if wells else art.backing)==Transform3D.IDENTITY:return
+	var shaft:ArrayMesh=art.rotor() if wells else art.moving()
 	if not is_instance_valid(_drive):
 		_drive=_mesh(_water_root,shaft,"Drive34")
 	else:_drive.mesh=shaft
 	_drive.show()
-	_drive.transform=art.anchor.translated_local(Vector3(0,1.68,.203))
-	_angle=[-2.13,PI*.5,PI*.75][art.kind]
+	_mount=art.anchor.translated_local(Vector3(0,1.68,.203)) if wells else art.backing
+	_drive.transform=_mount
+	_travel=Vector3.ZERO if wells else art.travel
+	_angle=[-2.13,PI*.5,PI*.75][art.kind] if wells else 0.
 	_turn()
 
 func _turn():
 	if is_instance_valid(_drive):
-		_drive.rotation.z=_angle*smoothstep(0.,1.,_stroke)
+		var offset:=smoothstep(0.,1.,_stroke)
+		if _travel==Vector3.ZERO:_drive.rotation.z=_angle*offset
+		else:_drive.transform=_mount.translated_local(_travel*offset)
 
 func floors(region:int)->int:
 	return Plan.BOOK[region][1].split("|").size()
@@ -88,7 +96,7 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	_fixed=null
 	_drive=null
 	var map=Plan.new(region,clampi(level,0,floors(region)-1),layout)
-	_water_plan=map if region==0 and not annex else null
+	_water_plan=map if (region==0 or region in Depths.REGIONS) and not annex else null
 	_water_root=root if _water_plan else null
 	guardian=preload("res://delves/guardian.gd").new(map.theme,region)
 	_material=ShaderMaterial.new()

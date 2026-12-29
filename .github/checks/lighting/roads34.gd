@@ -1,6 +1,8 @@
 extends SceneTree
 # Fixed inspection points, distinct from the traversal tests.
-func _initialize():run.call_deferred()
+func _initialize():
+	OS.set_environment("ECHO_QA","1")
+	run.call_deferred()
 
 func run():
 	var g=load("res://world.tscn").instantiate()
@@ -17,7 +19,7 @@ func run():
 	g.display16.shadow_mode=2
 	g.tune_rendering()
 	var failed:=false
-	for pair in [["market",0,15.],["border",0,24.],["woods",4,16.],["frontier",7,18.]]:
+	for pair in [["market",0,15.],["border",0,24.],["woods",4,16.],["frontier",7,-18.],["hill",1,-18.],["canyon",10,18.],["dark",15,18.]]:
 		var target:Vector2=g.wild.center(pair[1])+Vector2(0.,pair[2])
 		g.wild.enter(target)
 		g.update_camera(1.)
