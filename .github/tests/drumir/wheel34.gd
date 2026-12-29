@@ -130,7 +130,7 @@ func incident(id:int,job:int):
 			await press("continue")
 			event=g.wheel34
 			verify(event.nicked and event.prep==1 and event.active(g),"resume halfway")
-			await go("fire",Wheel.FUSE)
+			verify(w.pos().distance_to(Wheel.FUSE)<.18,"same board after reload")
 			await hit("cut")
 			await go("winch",Wheel.WINCH)
 			for n in 3:await hit("crank")

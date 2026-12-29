@@ -53,6 +53,7 @@ var stride:=STRIDE
 var glance:=0.
 var exchange:=false
 var station:=""
+var point34:=0.
 var _last_yaw:=0.
 var _bank:=0.
 var _advance:=0.
@@ -357,6 +358,12 @@ func _pose() -> void:
         pitch+=.047*listen*sin(t*3.87)
         yaw+=.075*listen
         if role=="citizen" and not _basket:hand_l-=.11*listen
+    if point34>0. and role=="merchant":
+        # Shoulder leads, elbow straightens later. Hands relax on the way down.
+        arm_r=lerpf(arm_r,-1.256+.04*breath,point34)
+        hand_r=lerpf(hand_r,-.238-.036*breath,smoothstep(.18,1.,point34))
+        yaw*=1.-point34
+        _add(1,-.072*point34,.138*point34)
     _rot(2,pitch,yaw+.046*swing,.032*second)
     _rot(3,arm_r)
     _rot(4,hand_r)

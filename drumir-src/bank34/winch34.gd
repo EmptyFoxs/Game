@@ -66,7 +66,7 @@ func install(g,e):
 		cask=_add(e.BARREL,Timber.new().make("cask"),g.floor_pos(e.KEG))
 		cask.visible=not e.water
 		skiff=_add("Boat",Timber.new().make("boat"))
-		refugee=_person(skiff,"herald",Vector3(.317,.227,.052),-1.487)
+		refugee=_person(skiff,"merchant",Vector3(.317,.227,.052),-1.487)
 		line=_add("Hauser",Timber.new().make("rope"))
 		flame=_add("SlowMatch",Timber.new().make("flame"),g.floor_pos(e.FUSE))
 		flame.visible=e.underway() and not e.fire
@@ -92,6 +92,7 @@ func quality(g,e,tier:int):
 	if low:low.visible=tier<2
 
 func aftermath(g,e):
+	miller.point34=0.
 	for n in [skiff,flame,cask,line]:
 		if is_instance_valid(n):n.hide()
 	quality(g,e,g.detail_quality())
@@ -129,8 +130,13 @@ func animate(g,e,dt:float):
 		line.look_at(tip)
 		line.scale.z=end.distance_to(tip)
 		flame.scale.y=(.935+.189*sin(e.clock*6.57))*(.611 if e.nicked else 1.)
-		refugee.rotation.y=lerpf(-1.517,-2.889,t)
-		miller.rotation.y=lerpf(-1.524,-2.91,t)
+		# Aim relative to the turning skiff. Facing +Z in the resident rig.
+		var to_match:Vector3=skiff.to_local(flame.global_position)-refugee.position
+		var to_post:Vector3=crank.position-miller.position
+		refugee.rotation.y=lerp_angle(-1.517,atan2(to_match.x,to_match.z),t)
+		miller.rotation.y=lerp_angle(-1.524,atan2(to_post.x,to_post.z),t)
+		miller.point34=0. if e.boat else smoothstep(.06,.53,t)
+		refugee.point34=0. if e.fire else smoothstep(.46,.99,t)
 	elif convoy:
 		travel+=dt
 		if e.outcome==e.PEOPLE:

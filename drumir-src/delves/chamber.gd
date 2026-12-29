@@ -4,9 +4,11 @@ extends RefCounted
 # on reload, so a suspended attempt never expires while the game is closed.
 const Art=preload("res://delves/annex.gd")
 const Tools=preload("res://delves/stamps34.gd")
+const Egress=preload("res://delves/egress34.gd")
 var press
 var reprise
 var reliquary
+var completed_gate:=false
 const WINDOWS=4.0
 const ZONES=["левая ниша","дальняя ниша","правая ниша"]
 var clock:=false
@@ -66,6 +68,12 @@ func _threshold(l)->Vector2:
 func place(l):
 	clock=l.vault and l.region==20
 	if not l.annex:
+		Egress.label(l)
+		if l.level==0:
+			completed_gate=Egress.conquered(l,l.region,l.vault)
+			var emblem:=Egress.new().emblem(l.region,l.vault,completed_gate)
+			l.hollows.threshold=Egress.fix(l.root,emblem,l.hollows._material,l.g.detail_quality(),0.)
+			l.hollows.threshold.position=l.g.floor_pos(l.sites.exit.pos-Vector2(0,1.04))
 		var at:=_threshold(l)
 		l.sites["draft"]={"key":"draft","title":"Сердце Хроноса" if clock else "Сквозняк","pos":at}
 		latch=l.hollows._mesh(l.root,Art.new().hatch(),"Лаз")
@@ -287,6 +295,9 @@ func _finish(l):
 func tick(l,dt:float,p:Vector2):
 	elapsed+=dt
 	if not l.annex:
+		if l.level==0 and not completed_gate and l.done("relic" if l.vault else "boss") and Egress.conquered(l,l.region,l.vault):
+			completed_gate=true
+			l.hollows.threshold.mesh=Egress.new().emblem(l.region,l.vault,true)
 		if reprise:reprise.tick(l,dt,p)
 		if reliquary:reliquary.tick(l,dt)
 		if latch.visible and p.distance_squared_to(l.sites.draft.pos)<70. and fmod(elapsed,1.35)<dt:

@@ -7,6 +7,7 @@ const Bestiary=preload("res://wild/packs/bestiary.gd")
 const ROOMS=["inn","market","forge","castle","temple","house","cellar"]
 const DOOR=Vector2(8.6,0)
 const DEPTH=Vector2(-8.6,0)
+const Egress=preload("res://delves/egress34.gd")
 var g
 var w
 var active:=false
@@ -257,7 +258,9 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	if place=="estate" and g.domain.home!=i:place="city"
 	if not resume:
 		if not active or i!=region:origin="town" if g.in_city and i==0 else "world"
-		if place=="dungeon" and not hostile():under_city=active and kind=="city"
+		if place=="dungeon" and not hostile():
+			under_city=active and kind=="city"
+			if w.active:Egress.remember(self,i,expedition)
 		_capture()
 	g.spawn_stage(0,false,false,true)
 	active=true
@@ -295,6 +298,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		data=hollows.build(root,i,level,Vault.ID if vault else layouts.get(i,0),annex)
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
+			if k=="chest" and g.saga.current()==12 and g.saga.field.playing(g.saga) and g.saga.field.taali.string_taken:continue
 			if not vault and not annex and at!="draft" and g.saga.targets(k,i) and (level==0 or k=="boss"):marks.erase(_tag(k))
 	else:
 		streets=load("res://districts/streets.gd").new()
@@ -407,8 +411,8 @@ func _leave():
 		w.last_hp=health
 		w.last_mp=energy
 		w.remaining=bottles
-		var outside:=DEPTH+Vector2(0,4.3) if vault else (DEPTH if hostile() else DOOR)*.85
-		w.enter(w.center(region)+outside,true)
+		var destination:Vector2=Egress.return_to(self) if hostile() else w.center(region)+DOOR*.85
+		w.enter(destination,true)
 func _enemy(key:String,p:Vector2,role:String):
 	if done(key):return
 	var boss:=key=="boss"
@@ -779,7 +783,7 @@ func _saga_site(event:String,i:int,detail:String)->String:
 		return g.saga.field.grym.route(self)
 	if active and g.saga.current() in [1,2] and g.saga.field.playing(g.saga):
 		return g.saga.field.lait.route_key(self)
-	if (g.saga.current()==8 or g.saga.current() in g.saga.field.Briar.IDS) and g.saga.field.playing(g.saga):
+	if (g.saga.current() in [8,10,11] or (g.saga.current()==12 and g.saga.field.taali.string_taken) or g.saga.current() in g.saga.field.Briar.IDS) and g.saga.field.playing(g.saga):
 		if w.active:return "forest34"
 		if active and kind!="siege":return "backdoor" if annex else "exit"
 	if g.in_city:return "quarter" if i==0 and event not in FIELD_GOALS else "gate"

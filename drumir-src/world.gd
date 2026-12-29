@@ -482,6 +482,7 @@ func save_game():
 	config.set_value("game","shadow",shadows)
 	if has_save:
 		if in_city and is_instance_valid(hero):town.last_position=xz(hero.position)
+		wheel34.checkpoint(self)
 		town.write(config)
 		trail.write(config)
 		paths.write(config)
@@ -961,6 +962,8 @@ func command(cmd:String,skill_axis:=Vector2.ZERO):
 			if not has_save:return
 			gift=saved_gift
 			spawn_stage(checkpoint,cmd=="continue" and town.last_home)
+			if cmd=="continue" and wheel34.active(self):
+				hero.position=floor_pos(wheel34.station)
 			panel("")
 			update_camera(1.0)
 			if OS.has_feature("web"):print("DEV34_RESUMED ",in_city)

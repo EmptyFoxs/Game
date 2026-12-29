@@ -33,9 +33,18 @@ var beat:=0.
 var clock:=0.
 var art
 var clock_save:=0.
+var station:=START
+var leaving:=false
+const LIMITS:=Rect2(-2.655,-2.42,5.31,10.58)
+
+func checkpoint(g):
+	if not active(g):return
+	var pos:Vector2=g.xz(g.hero.position)
+	if pos.is_finite() and LIMITS.grow(.001).has_point(pos):station=pos
 
 func fresh():
 	unload()
+	station=START
 	stage=WAIT
 	outcome=NONE
 	paid=false
@@ -55,6 +64,12 @@ func read_save(cfg:ConfigFile):
 	for key in ["stage","outcome","paid","prep","helper","water","timed","left","fire","boat","turns","holes","nicked"]:
 		var value=cfg.get_value("story",EVENT+key,get(key))
 		if typeof(value)==typeof(get(key)):set(key,value)
+	if cfg.has_section_key("story",EVENT+"x") and cfg.has_section_key("story",EVENT+"z"):
+		var x=cfg.get_value("story",EVENT+"x")
+		var z=cfg.get_value("story",EVENT+"z")
+		if x is int and z is int:
+			var at:=Vector2(x,z)*.001
+			if LIMITS.grow(.0001).has_point(at):station=at
 	if stage not in [INTRO,PLAN,RESCUE,DONE] or outcome<0 or outcome>LOST or (stage==DONE)!=(outcome!=NONE):
 		fresh()
 		return
@@ -69,10 +84,15 @@ func read_save(cfg:ConfigFile):
 
 func write(cfg:ConfigFile):
 	if stage==WAIT:return
+	if underway():
+		# Millimetres keep this section numeric for older DR34 readers.
+		cfg.set_value("story",EVENT+"x",roundi(station.x*1000.))
+		cfg.set_value("story",EVENT+"z",roundi(station.y*1000.))
 	for key in ["stage","outcome","paid","prep","helper","water","timed","left","fire","boat","turns","holes","nicked"]:
 		cfg.set_value("story",EVENT+key,get(key))
 
 func unload():
+	leaving=false
 	if art:art.clear()
 	art=null
 	clock=0.
@@ -132,9 +152,15 @@ func _ally(g)->int:
 		if not team.absent(id):return id
 	return -1
 
+func _settle(g):
+	_end(g,BREAD if fire else (PEOPLE if boat else LOST))
+
 func _end(g,id:int):
 	if outcome!=NONE or paid:return
 	stage=DONE
+	leaving=false
+	g.hud.release_all()
+	g.motion.stop()
 	outcome=id
 	paid=true
 	var coins:int=[0,13,16,29,0][id]
@@ -184,11 +210,12 @@ func _pick(g)->Array:
 			if id>=0:actions.append(["ask","Позвать · "+g.trail.company.name_of(id)])
 		return actions
 	if stage!=RESCUE:return []
+	if leaving:return [["stay","Помочь дальше"],["leave","Уйти с моста"]]
 	var actions:=[]
 	if not fire and _close(g,FUSE):actions.append(["wet","Залить фитиль"] if water else ["cut","Срезать фитиль"])
 	elif not fire and not water and _close(g,KEG,1.391):actions.append(["water","Набрать воду"])
 	elif not boat and _close(g,WINCH):actions.append(["crank",JOB[g.build.job]+"  %d/3"%turns])
-	if _close(g,START,2.1):actions.append(["quit","Уйти без помощи"])
+	if _close(g,START,2.1):actions.append(["quit","Уйти с моста"])
 	for node in [["fire","К огню",FUSE],["winch","К вороту",WINCH],["bucket","К бочке",KEG]]:
 		if actions.size()>=3:break
 		if node[0]=="bucket" and (water or fire):continue
@@ -228,7 +255,12 @@ func command(g,cmd:String):
 			timed=key=="race"
 			stage=RESCUE
 			g.hud.release_all()
-		"quit":_end(g,LOST)
+		"quit":
+			g.hud.release_all()
+			g.motion.stop()
+			leaving=true
+		"stay":leaving=false
+		"leave":_settle(g)
 		"water":
 			water=true
 			art.cask.hide()
@@ -261,16 +293,23 @@ func update(g,dt:float)->bool:
 	if stage!=RESCUE:
 		g.hero.pose(dt,"idle",0.)
 		return true
+	if leaving:
+		g.hero.pose(dt,"idle",0.)
+		return true
 	g.update_hero(dt)
+	# Keep the free stick inside the section visible behind the HUD.
+	var p:Vector2=g.xz(g.hero.position)
+	if not LIMITS.has_point(p):
+		g.hero.position=g.floor_pos(p.clamp(LIMITS.position,LIMITS.end))
+	clock_save+=dt
 	if timed:
 		left=maxf(0.,left-dt)
-		clock_save+=dt
-		if clock_save>1.:
-			clock_save=0.
-			g.save_game()
 		if left<=0.:
-			_end(g,BREAD if fire else (PEOPLE if boat else LOST))
+			_settle(g)
 			return true
+	if clock_save>1. and (timed or station.distance_squared_to(g.xz(g.hero.position))>.64):
+		clock_save=0.
+		g.save_game()
 	if not fire and _close(g,FUSE,2.):
 		for pool in g.elements.pools:
 			if pool.kind in ["ice","water"] and pool.p.distance_to(FUSE)<pool.r and pool.age<2.:
@@ -281,9 +320,11 @@ func update(g,dt:float)->bool:
 
 func camera(g)->bool:
 	if not active(g):return false
-	var target:=Vector3(2.418,.54,.125)
+	# Frame the skiff and south landing above the subtitle band. Retain
+	# the direction of screen-space steering as the hero moves.
+	var target:=Vector3(1.85,.39,2.71)
 	g.camera_target=target
-	g.camera.position=target+Vector3(5.5,10.6,12.8)
+	g.camera.position=target+Vector3(5.5,11.7,13.65)
 	g.camera.look_at(target)
 	return true
 
@@ -317,9 +358,18 @@ func draw(g,h):
 		elif water:line="Вода в ведре. Залей огонь на настиле."
 		if not boat and not fire and not nicked and not water:
 			line=["Щит даёт два зубца за раз.","Вода у ворота схватится льдом.","Парой клинков срежешь фитиль сразу."][g.build.job]+"   ·   Огонь слева, ворот справа."
-		if timed:line+="    ·    %d с"%ceili(left)
+		if leaving:
+			line="Останется только мост. Лодку унесёт к заставе." if fire else ("Лодка спасена. Пролёт рухнет." if boat else "Трос лопнет. Мост и лодку уже не спасти.")
+		elif timed:line+="    ·    %d с"%ceili(left)
 	h.draw_rect(Rect2(0,y-156,h.size.x,156),Color("071320ec"))
-	h.words(line,Vector2(cx,y-125),22,h.IVORY)
-	var width:=minf(251.,(h.size.x-96.)/maxi(1,actions.size()))
+	var steering:bool=stage==RESCUE and not leaving and h.touch
+	if steering:
+		cx+=120.
+		h.controls(true)
+	var span:float=h.size.x-(347. if steering else 96.)
+	var px:=24
+	while px>17 and h.BODY.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>span:px-=1
+	h.words(line,Vector2(cx,y-126),px,h.IVORY)
+	var width:=minf(296.,span/maxi(1,actions.size()))
 	for i in actions.size():
-		h.button(EVENT+actions[i][0],actions[i][1],Vector2(cx+(i-(actions.size()-1)*.5)*width,y-62),width-10,not actions[i][0] in ["quit","reset"],61)
+		h.button(EVENT+actions[i][0],actions[i][1],Vector2(cx+(i-(actions.size()-1)*.5)*width,y-62),width-10,not actions[i][0] in ["quit","reset","leave"],80)

@@ -3,6 +3,7 @@ extends RefCounted
 const Front=preload("res://districts/architecture.gd")
 const District=preload("res://districts/wards.gd")
 const Caves=preload("res://delves/strata.gd")
+const Egress=preload("res://delves/egress34.gd")
 var meshes:={}
 func anchors(w,i:int,c:Vector2,spec:Array,things:Array):
 	var q:Vector2=w.g.locals.DEPTH+Vector2(0,4.3)
@@ -15,6 +16,10 @@ func anchors(w,i:int,c:Vector2,spec:Array,things:Array):
 			"title":Caves.BOOK[i][0] if cave else District.LIST[i][0],"area":i,"pos":c+entry})
 func build(w,item:Dictionary,holder:Node3D,blocks:Array):
 	var i:int=item.area
+	if item.kind in ["vault","depth"]:
+		var vault:bool=item.kind=="vault"
+		var mark=Egress.new().emblem(i,vault,Egress.conquered(w.g.locals,i,vault))
+		item.threshold34=Egress.fix(holder,mark,w.places._material,w.g.detail_quality(),.99)
 	if item.kind=="vault":
 		var gate:=MeshInstance3D.new()
 		if not meshes.has(item.key):meshes[item.key]=preload("res://journey/threshold.gd").new().build(i)
@@ -47,3 +52,7 @@ func build(w,item:Dictionary,holder:Node3D,blocks:Array):
 	flame.light_color=Color("69cdee") if cave else Color("ffc477")
 	flame.position=Vector3(-direction*.48,1.98,.16)
 	holder.add_child(flame)
+
+func detail(w,tier:int):
+	for it in w.objs.values():
+		if it.has("threshold34"):it.threshold34.visible=tier>0

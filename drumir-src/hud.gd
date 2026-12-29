@@ -216,7 +216,13 @@ func press(id:int,pos:Vector2):
 			elif cmd=="meet_marker":game.command("meet")
 			else:game.command(cmd)
 			return
-	if game.wild.harvest.active() or (game.page=="" and game.wheel34.active(game)):return
+	if game.wild.harvest.active():return
+	if game.page=="" and game.wheel34.active(game):
+		# During the rescue the left thumb is free to steer. A short tap
+		# here must never target a foe behind the story overlay.
+		if game.wheel34.stage==game.wheel34.RESCUE and not game.wheel34.leaving and touch and stick_id==-20 and pos.x<minf(size.x*.42,540.) and pos.y>size.y*.4:
+			grab_stick(id,pos,false)
+		return
 	if game.page=="atlas" and game.wild.active:
 		game.wild.atlas.tap(pos)
 		return
@@ -247,16 +253,19 @@ func press(id:int,pos:Vector2):
 			return
 	if not touch and Rect2(size.x*.5-230,size.y-108,460,108).has_point(pos):return
 	if touch and stick_id==-20 and pos.x<minf(size.x*.42,540.) and pos.y>size.y*.4:
-		stick_id=id
-		stick_tap_until=Time.get_ticks_msec()+330
-		if game.in_city:game.town.stop()
-		if game.locals.active:game.locals.stop()
-		if game.wild.active:game.wild.stop_walk()
-		stick_base=pos
-		stick=Vector2.ZERO
-		game.destination=null
+		grab_stick(id,pos,true)
 		return
 	game.tap(pos)
+
+func grab_stick(id:int,pos:Vector2,allow_tap:bool):
+	stick_id=id
+	stick_tap_until=Time.get_ticks_msec()+330 if allow_tap else 0
+	if game.in_city:game.town.stop()
+	if game.locals.active:game.locals.stop()
+	if game.wild.active:game.wild.stop_walk()
+	stick_base=pos
+	stick=Vector2.ZERO
+	game.destination=null
 
 func drag(id:int,pos:Vector2):
 	if game.page=="trail_map" and (game.trail.court.drag(game.trail,id,pos) or game.trail.mines.drag(game.trail,id,pos)):return

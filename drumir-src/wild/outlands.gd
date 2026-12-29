@@ -589,7 +589,11 @@ func follow(p:Vector2,dt:float):
 		return
 	var reach:=2.06 if auto_interact!="" else .56
 	if objs.has(auto_interact) and objs[auto_interact].has("slot"):reach=1.40
-	if auto_interact.begins_with("vault") and p.distance_to(travel_target)<DIST and clear(p,travel_target,0.):reach=DIST
+	if auto_interact.begins_with("vault") and p.distance_to(travel_target)<DIST and clear(p,travel_target,0.):
+		# These two entrances stand only 4.3 m apart. Do not stop on
+		# the ordinary stair when following the marker to the big hall.
+		var sibling:Vector2=travel_target-Vector2(0,4.3)
+		if p.distance_squared_to(travel_target)<p.distance_squared_to(sibling):reach=DIST
 	if p.distance_to(travel_target)<reach:
 		var action:=auto_interact
 		stop_walk()

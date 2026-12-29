@@ -69,6 +69,7 @@ func apply(g,detail:int):
 				_layer(l.root,"ward",facade,g,detail,str(l.region))
 	elif g.wild.active:
 		g.wild.places._material.set_shader_parameter("craft24",detail)
+		g.wild.gates.detail(g.wild,detail)
 	elif is_instance_valid(g.abbey) and g.abbey.visible:
 		for label in ["River","Meadow","HuntingGrounds"]:
 			var node=g.abbey.find_child(label,true,false)

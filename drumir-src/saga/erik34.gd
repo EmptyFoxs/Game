@@ -202,14 +202,14 @@ func draw(h,s,field,p:Vector2,j:int):
 			_weave(h,mid+Vector2(0,199))
 			for a in 3:
 				if a+phase>=3:continue
-				h.button("saga_field_"+["cord","rush","strap"][a],["Шнур","Прут","Ремень"][a],mid+Vector2((a-1)*190,294),179,false,57)
+				h.button("saga_field_"+["cord","rush","strap"][a],["Шнур","Прут","Ремень"][a],mid+Vector2((a-1)*190,294),179,false,62)
 		elif phase==OPEN:
 			story="Мастер  ·  Скажешь при всех, кто нас запер? Или я останусь приманкой?\nЭрик  ·  Вытащим тебя в обоих случаях."
-			if s.decision!=1:h.button("saga_field_public","Вывести при всех",mid+Vector2(0,226),515,true,59)
-			if s.decision!=0:h.button("saga_field_spy","Проследить за сменой",mid+Vector2(0,302),515,false,59)
+			if s.decision!=1:h.button("saga_field_public","Вывести при всех",mid+Vector2(0,226),515,true,62)
+			if s.decision!=0:h.button("saga_field_spy","Проследить за сменой",mid+Vector2(0,302),515,false,62)
 		elif phase==WALK:
 			story="Веди мастера до поста. Не уходи дальше пяти метров." if side==0 else "Дай дозорному отойти. Держись в трёх–семи метрах позади. Если остановится, смени дистанцию."
-			h.button("saga_field_restart","Вернуться к выбору",mid+Vector2(0,278),433,false,59)
+			h.button("saga_field_restart","Вернуться к выбору",mid+Vector2(0,278),433,false,62)
 		else:story=hint()
 	s.reader._paragraph(h,story,p+Vector2(32,72),594,76 if phase<OPEN else 125)
 	if field.note!="":s.reader._fit(h,field.note,mid.x,p.y+348,601,h.GOLD,h.BODY,20)
