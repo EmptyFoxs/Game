@@ -198,7 +198,7 @@ func paint(h,l,v):
 	var tip:String=v.tip
 	var color:=SMOKE
 	if tip.is_empty():tip="%s    ·    Репутация в городе   %d"%[l.Lore.BADGES[l.reputation_rank()],l.reputation[l.city]]
-	if not l.message.is_empty():
+	if not l.message.is_empty() and v.text!="«"+l.message+"»":
 		tip=l.message
 		color=skin.BAD if l.bad else skin.GOOD
 	skin._fitted(h,tip,u+Vector2(4,638),21,color,h.BODY,957.,0.)

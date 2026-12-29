@@ -17,11 +17,13 @@ uniform float extent=54.;
 uniform bool magma=false;
 uniform bool woodland=false;
 uniform bool cave=false;
+uniform bool terrace_art=false;
 varying vec3 world;
 varying vec3 axis;
 varying vec3 eye;
 varying vec3 tint;
 void vertex(){
+    if (terrace_art && UV.y < -.5) VERTEX=vec3(0.,-16.,0.);
     if(UV.x>10.5){
         float t=TIME*.71+UV.y;
         float up=UV.x<11.5?1.0:(UV.x<12.5?-1.0:0.0);

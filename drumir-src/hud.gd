@@ -66,6 +66,7 @@ func _ready():
 	process_mode=PROCESS_MODE_ALWAYS
 
 func release_all():
+	if game.page=="trail_map":game.trail.court.cancel_grip(game.trail)
 	rotate_id=-20
 	stick_id=-20
 	stick_tap_until=0
@@ -183,6 +184,7 @@ func trigger(id:int,i:int,pos:=Vector2.ZERO):
 
 func press(id:int,pos:Vector2):
 	if game.page!=zone_page:return
+	if game.page=="trail_map" and game.trail.court.grab(game.trail,id,pos):return
 	# Floating map markers can cross a fixed button as the camera moves.
 	# Dispatch the top layer first, in the same order as it appears on screen.
 	for key in ["kit_toggle","mastery3","mastery2","mastery1","mastery0","belt_use","bag_open","adventure_open"]:
@@ -247,6 +249,7 @@ func press(id:int,pos:Vector2):
 	game.tap(pos)
 
 func drag(id:int,pos:Vector2):
+	if game.page=="trail_map" and game.trail.court.drag(game.trail,id,pos):return
 	if game.page=="" and game.touchpad.pointer==id:
 		game.touchpad.drag(self,id,pos)
 		return
@@ -275,6 +278,7 @@ func drag(id:int,pos:Vector2):
 		if g.repeat:auto_dir=g.dir
 
 func lift(id:int,cancel:=false):
+	if game.page=="trail_map" and game.trail.court.drop(game.trail,id,cancel):return
 	if game.page=="" and game.touchpad.pointer==id:
 		game.touchpad.finish(self,id,cancel)
 		return

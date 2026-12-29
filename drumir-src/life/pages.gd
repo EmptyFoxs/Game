@@ -118,11 +118,17 @@ func _people(v,l,i:int,town:Array):
 	var who:String=l.speaker if not l.speaker.is_empty() else town[0]
 	match l.page:
 		"citizen":
-			_row(v,"Как здесь живётся?",who,EMBLEM)
+			# Paired local stories need more room than the single-line footer.
+			var exchange:bool=false
+			for key in ["citizen2","citizen_tale"]:
+				if not l.greeting.is_empty() and g.locals.sites.get(key,{}).get("say","")==l.greeting:
+					exchange=true
+					break
+			_row(v,"Что здесь случилось?" if exchange else "Как здесь живётся?",who,EMBLEM)
 			_row(v,"Чем помочь?","Местные хлопоты",SCROLL)
 			_row(v,"Где поселиться?","Свой дом",HOUSE)
 			match i:
-				0:_body(v,who,"«"+town[3]+"»",["Отношение   ·   "+Lore.BADGES[l.reputation_rank()],"Репутация   "+_progress(l.reputation[l.city])])
+				0:_body(v,who,"«"+(l.greeting if exchange else town[3])+"»",["Отношение   ·   "+Lore.BADGES[l.reputation_rank()],"Репутация   "+_progress(l.reputation[l.city])])
 				1:_body(v,town[1],"«"+town[2]+" Загляни на доску объявлений, там как раз ищут помощника».",["Нужный материал   ·   "+g.gear.label(l.offer(l.city,0).mat)])
 				2:_body(v,"Дело хозяйское","«Спроси про свободную усадьбу в жилом доме. Там и сундук есть, и место под теплицу. Переедешь — заберёшь всё с собой».",["Усадьба   ·   "+l.home_name(),"Покупка   35     ·     Переезд   20"])
 		"guard":

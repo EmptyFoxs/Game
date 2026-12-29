@@ -138,6 +138,62 @@ void fragment(){
             plank34*=1.-.57*cut34-.18*smoothstep(.69,.99,d);
             bed=mix(bed,plank34,shoulder34*(1.-smoothstep(.9,1.13,d+.09*wear)));
             bed=mix(bed,vec3(.71,.73,.61),salt34*verge*blend34*.59);
+        } else if(province34>=11 && province34!=15){
+            // A continuous centre line comes from the same curve as the
+            // grass exclusion. Fade local materials before crossing a seam.
+            float along34=abs(local.y)>abs(local.x)?p.y:p.x;
+            float nick34=grit*.16+wear*.23;
+            float worn34=smoothstep(.28,.69,mid+wear);
+            float trim34=shoulder34*(1.-smoothstep(1.04,1.45,d+fray*.47));
+            if(province34==11 || province34==25){
+                // Staggered boot marks break the snow cap beside the sled.
+                float boot34=length(vec2((d-.29+wear*.13)*7.1,(fract(along34*1.37)-.5)*2.36));
+                tread34=max(tread34,(1.-smoothstep(.58,.91,boot34))*shoulder34);
+                bed=mix(bed,slate*vec3(.54,.87,1.04),print34*(province34==25?.81:.34));
+            } else if(province34==12){
+                float iron34=(1.-smoothstep(.044,.092,abs(d-.60)));
+                float sleeper34=1.-smoothstep(.104,.174,abs(fract(along34*1.57)-.5));
+                vec3 rail34=mix(soil*vec3(1.14,.84,.65),soil*vec3(.68,.44,.35),sleeper34);
+                rail34=mix(rail34,vec3(.39,.36,.32)+slate*.4,iron34);
+                bed=mix(bed,rail34,trim34*(1.-smoothstep(.83,.98,d)));
+            } else if(province34==13 || province34==18){
+                vec3 chalk34=mix(slate,vec3(.68,.63,.52),.22+.23*worn34);
+                bed=mix(bed,chalk34,trim34*(province34==13?.63:.37));
+                bed=mix(bed,leaves*.86,blend34*verge*.33);
+            } else if(province34==14 || province34==16 || province34==20 || province34==33 || province34==35){
+                float radial34=province34==20?radius:along34;
+                float seam34=abs(fract(radial34*(province34==33?1.83:1.17)+nick34*.35)-.5);
+                float joints34=smoothstep(.425,.493,seam34);
+                vec3 colour34=province34==16?vec3(.84,.69,.99):province34==33?vec3(.58,.88,.79):vec3(1.14,1.08,1.01);
+                vec3 paving34=mix(slate,tile,.55+worn34*.21)*colour34;
+                paving34*=1.-.53*joints34;
+                if(province34==20)paving34=mix(paving34,vec3(.16,.21,.084),joints34*worn34);
+                if(province34==35)paving34*=1.-.53*rut;
+                bed=mix(bed,paving34,trim34*.95);
+                n+=trim34*joints34*sign(fract(radial34)-.5)*.15;
+            } else if(province34==17 || province34==27 || province34==34){
+                float tear34=abs(d-.43+wear*.55+grit*.069);
+                vec3 gravel34=mix(slate,soil,worn34*.6);
+                if(province34==34)gravel34*=.43+.57*smoothstep(.012,.087,tear34);
+                bed=mix(bed,gravel34,trim34*.81);
+            } else if(province34==19 || province34==26 || province34==30){
+                bed=mix(bed,slate*vec3(.68,.53,.45),trim34*.81);
+                bed=mix(bed,vec3(.21,.192,.186),worn34*print34*.34);
+            } else if(province34==21 || province34==22 || province34==23){
+                vec3 shore34=province34==22?vec3(.61,.94,.78):province34==23?vec3(.73,.89,1.12):vec3(1.13,.93,.72);
+                bed=mix(bed,mix(slate,soil,.65)*shore34,trim34*.8);
+                if(province34==23)bed+=vec3(.082,.099,.108)*trim34*smoothstep(.77,.91,grit);
+            } else if(province34==24){
+                float gap34=smoothstep(.413,.488,abs(fract(along34*2.68+.061*grit)-.5));
+                bed=mix(bed,soil*vec3(1.01,.84,.63)*(1.-.68*gap34),trim34);
+            } else if(province34==28 || province34==31){
+                bed=mix(bed,soil*vec3(1.4,1.13,.79),print34*.79);
+                bed=mix(bed,grass*.84,verge*blend34*worn34);
+            } else if(province34==29 || province34==32){
+                float ridges34=smoothstep(.68,.92,sin(along34*8.7+wear*4.+d*d*2.55));
+                bed=mix(bed,leaves*vec3(.84,.91,.56),verge*blend34*.73);
+                if(province34==32)bed=mix(bed,soil*vec3(.68,.55,.39),ridges34*trim34*.78);
+            }
         }
     } else if (town) {
         float axis = min(abs(local.x),abs(local.y));

@@ -9,6 +9,9 @@ var reloads:=0
 func capture2(_label:String):
 	await process_frame
 
+func grab3(label:String):
+	await super.capture2(label)
+
 func take(key:String,n:int):
 	if failed:return
 	var id:int=game.hero.get_instance_id()
@@ -86,7 +89,7 @@ func walk3():
 	await take("turn",c.PRINT)
 	require(old.basis!=model.transform.basis and old.origin.z!=model.position.z,"physical turn and row movement")
 	if branch==0:
-		await super.capture2("copper")
+		await grab3("copper")
 		await reboot()
 		c=t.copper
 		require(c.row==0 and c.turn==1 and c.side==-1 and t.evidence(2)==0,"plate saved")
@@ -107,19 +110,19 @@ func walk3():
 		await take("press",c.PRINT)
 		require(t.evidence(2)==0,"wrong strip, no evidence")
 		await take("row0",c.PRINT)
-	if branch==1:await super.capture2("registered")
+	if branch==1:await grab3("registered")
 	await take("press",c.CHOICE)
 	if not require(t.evidence(2)==1 and t.choice(2)<0,"one wax copy"):return
 	if result:
 		await take("copy",c.CHOICE)
 		game.command("copper34_copy")
 		require(t.evidence(2)==2,"second list")
-	if branch==2:await super.capture2("engraver")
+	if branch==2:await grab3("engraver")
 	await take("key" if result else "kin",c.END)
 	if failed:return
 	require(t.choice(2)==result and t.living.count_clues(3)==3,"saved choice")
-	if branch==0:await super.capture2("families")
-	if branch==1:await super.capture2("arsenal")
+	if branch==0:await grab3("families")
+	if branch==1:await grab3("arsenal")
 	var pos:Vector2=game.wild.pos()
 	var silver:int=game.town.data.silver
 	var payment:int=t.silver_reward()

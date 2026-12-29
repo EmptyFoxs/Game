@@ -81,6 +81,11 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 	var canyon:bool=s._area==10
 	var rate:float=RATES[s._zone]
 	var river_width:=3.85 if s._zone==9 else 1.88
+	# The Cat Castle normally inherits the sand budget. Retain the seed
+	# sequence for its desert outcrops and plant the discarded garden
+	# positions separately. Shared batches keep the draw count constant.
+	var garden:bool=s._area==28
+	var fill:=[]
 	var cuts:=[]
 	for b in bridges:cuts.append(b.affine_inverse())
 	# An independent offset in each 80 cm square keeps distant coverage
@@ -92,13 +97,15 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		# adjustment. Maximum bend is 2.68+.76+.81, shoulder ends at
 		# 3.92 and the widest town centre clears at 5.8+3.92.
 		var d:=99.
-		if (town or bits!=0) and (absf(p.x)<8.5 or absf(p.y)<8.5):
+		if (town or bits!=0) and (absf(p.x)<(10. if garden else 8.5) or absf(p.y)<(10. if garden else 8.5)):
 			d=Roads.distance(p,bits,edge,town)
 		if d<1.34:continue
 		var world:Vector2=origin+p
 		var sweep:=sin(.53*world.x+.27*world.y)+cos(.36*world.y-.12*world.x)+.5*sin(world.x*.88-world.y*.66)
 		var shoulder:=1.-smoothstep(1.72,3.92,d)
-		if rng.randf()>lerpf(rate*(.78+.21*sweep),.97 if lush else .61,shoulder):continue
+		var chance:=rng.randf()
+		var skip:=chance>lerpf(rate*(.78+.21*sweep),.97 if lush else .61,shoulder)
+		if skip and (not garden or d>7.25 or chance>.73+.124*sweep):continue
 		if coast and (not s.is_land.call(world) or not s.is_land.call(world+Vector2(.23,.23))):continue
 		if (workshop and Workshop.clip_grass(world)) or (pier and Pier.clear_at(world)):continue
 		if canyon:
@@ -122,6 +129,11 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		if not clear:continue
 		var up:Vector3=tile.normal((roundi(p.y*.5)+13)*27+roundi(p.x*.5)+13)
 		if up.y<.81:continue
+		if skip:
+			var size:=.83+.22*sin(n*Sprig.STEP)
+			var rot:=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,n*Sprig.STEP)
+			fill.append(Transform3D(rot.scaled_local(Vector3(size,size*.77,size)),Vector3(p.x,tile.sample(world),p.y)))
+			continue
 		var roll:=rng.randf()
 		var kind:String=forms[0 if roll<.68 else 1 if roll<.92 else 2]
 		if dry and kind in ["green","bloom","fern"]:kind="dry"
@@ -131,6 +143,8 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		var basis:=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,rng.randf_range(-PI,PI))
 		var y:float=tile.sample(world)
 		groups[kind].append(Transform3D(basis.scaled_local(Vector3(scale,height,scale)),Vector3(p.x,y,p.y)))
+	if not fill.is_empty() and groups.has("dry"):
+		groups.dry.append_array(fill)
 	return groups
 
 func _emit(s,parent:Node3D,groups:Dictionary):

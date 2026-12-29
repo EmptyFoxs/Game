@@ -3,9 +3,12 @@ extends Node3D
 # The counter, guest, door and all collision rectangles belong to Streets.
 # Fit the new furniture to those same four supper rectangles. Do not move a
 # chair, guest, interactable or path when the graphics profile changes.
+const Passes=preload("res://districts/passes34.gd")
 const NAMES={
 	2:"Под белыми рёбрами",3:"Двор мака",5:"Улей на дубе",
-	6:"Восьмой огонь",8:"Берлога",9:"Соляная ладья"
+	6:"Восьмой огонь",8:"Берлога",9:"Соляная ладья",
+	11:"Тёплый звон",12:"Смена на вес",13:"Две тени",
+	14:"Медный самовар",16:"Пропавший час",17:"Тихая колыбель"
 }
 const Paving=preload("res://districts/paving.gd")
 # Existing paving and both existing point lights. A cold light at a basin
@@ -16,7 +19,13 @@ const FINISH={
 	5:[Paving.WOOD,Paving.WOOD_N,Color("aa8962"),Color("d3dc85"),Color("f7bd65")],
 	6:[Paving.WOOD,Paving.WOOD_N,Color("819196"),Color("dd8b48"),Color("a0c9cf")],
 	8:[Paving.WOOD,Paving.WOOD_N,Color("b28a6e"),Color("fb963a"),Color("edb475")],
-	9:[Paving.WOOD,Paving.WOOD_N,Color("91aba5"),Color("8cd4d1"),Color("ddd4a8")]
+	9:[Paving.WOOD,Paving.WOOD_N,Color("91aba5"),Color("8cd4d1"),Color("ddd4a8")],
+	11:[Paving.WOOD,Paving.WOOD_N,Color("889dad"),Color("a0e1ff"),Color("ffc174")],
+	12:[Paving.WOOD,Paving.WOOD_N,Color("a26d46"),Color("ffac3e"),Color("f1ce77")],
+	13:[Paving.TILES,Paving.TILES_N,Color("b4c5bc"),Color("6dc9f5"),Color("83e1c0")],
+	14:[Paving.STONE,Paving.STONE_N,Color("dbc29e"),Color("fc9957"),Color("8bd4bb")],
+	16:[Paving.TILES,Paving.TILES_N,Color("765b8b"),Color("c98cea"),Color("ffac8a")],
+	17:[Paving.WOOD,Paving.WOOD_N,Color("73685b"),Color("b8c581"),Color("ff994a")]
 }
 const SAY={
 	2:"Кост вырезал со свистом даже ложки. Вчера к ужину завыл весь стол. Дозор решил, что летят стрелы.",
@@ -24,7 +33,23 @@ const SAY={
 	5:"Эрлан обвил арену медовой лозой. Теперь, когда бойцы кланяются, им на плечи садятся пчёлы.",
 	6:"Вельт зажёг восемь огней, по одному на каждую ночь у заслона. Стоит одному погаснуть, и из тумана зовут по имени.",
 	8:"На просеке лежал пояс Седого. Пряжку кто-то погрыз. За пнём — медвежий след, а дальше отпечатки босых ног.",
-	9:"Шкипер за ужином перевернул лодку прямо на столе. Мела увидела под килем карту. Утром остался один соляной налёт."
+	9:"Шкипер за ужином перевернул лодку прямо на столе. Мела увидела под килем карту. Утром остался один соляной налёт.",
+	11:"У Колокола Серебра я нашёл собачий след. А к ночи в трактире под пологом зазвенел жетон. Там сидел один старик.",
+	12:"Сегодня из шахты подняли пустую вагонетку. А весовщик выдал плату за полную. Зайди к нему в трактир.",
+	13:"На закате у Кладки Севера две тени. По одной послали спасателей, а вторая привела Таля прямо к двери трактира.",
+	14:"Голем у дворца простоял без движения сорок лет. Вчера закипел самовар, и голем отдал ему честь.",
+	16:"Мать ступила на плиту дроу ещё девочкой. Вернулась на минуту старше. За столом у печатника её ждал взрослый сын.",
+	17:"Ночью смотрю на башню — три яйца. На рассвете ещё три в колыбели. А сторож велел молчать."
+}
+# The patron on the right answers the question from the street. Leave the
+# guest on the left available to House without an Address.
+const REPLY={
+	11:["Звонарь","Я отдал жетон белому вожаку. Это звенит пряжка его ошейника. Каждую зиму меняю подкладку. Он сам приходит за ней."],
+	12:["Весовщик","Весы показали шестьдесят три пуда. Столько весила вся последняя смена. Имена ещё на доске. Плату разнесём семьям."],
+	13:["Смотритель","Под парусиной глянь в воду. Видишь синий шов? Таль расколол камень надвое. Вторую половину унесли под землю. Они светятся вместе."],
+	14:["Мех-крафтер","В клапане самовара свисток старшего мастера. Он учил железных солдат кланяться. Хотел бы я ещё хоть раз слышать его смех."],
+	16:["Печатник","Я тогда трижды сменил печать, а она всё берегла первую. Вон там, на золотой нити, висит мой молочный зуб."],
+	17:["Сторож","Под башней вьюга. Это мы перенесли кладку сюда. Наверху лежат белые камни. Слышишь? В первом уже стучит клюв."]
 }
 
 var area:int
@@ -73,7 +98,7 @@ func refit_sculpt24():
 		batch.name="Carving"
 		batch.material_override=material
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		batch.mesh=Joiner.new().build(self)
+		batch.mesh=Passes.new().build(self) if area in REPLY else Joiner.new().build(self)
 		add_child(batch)
 	for part in original:part.visible=not visible
 	if indoor:

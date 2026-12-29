@@ -196,7 +196,7 @@ func _stamp(t,h,c:Vector2,w:float):
 		h.zones["copper34_row"+str(i)]=box
 		h.draw_rect(box,Color("1a373c") if row==i else Color("101f28"))
 		h.draw_rect(box,h.GOLD if row==i else h.BRASS,false,2.)
-		h.words(NAMES[i],at+Vector2(16,0),20,h.IVORY,h.BODY,0.)
+		t.journal.fit(h,NAMES[i],at-Vector2(107,0),20,w-236.,h.IVORY,h.BODY)
 		var p:=at+Vector2(w*.5-192,0)
 		for j in 4:
 			var q:=p+Vector2(j*44,0)

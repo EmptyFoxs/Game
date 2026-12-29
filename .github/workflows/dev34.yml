@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 M3 · Второй жетон
+name: Эхо Друмира · 0.34 W3 · Перевалы и террасы, дороги 36 районов
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -171,7 +171,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: 9fd776b8b116b31674d1d4b6fe85b255badaa760
+          ref: af788b73acad48d29038c0a2ee94e2793953a521
           path: previous
           sparse-checkout: drumir-src
       - name: Godot 4.8
@@ -209,7 +209,7 @@ jobs:
             grep -F 'ROADS34 finish true' "$SHOTS33/roads.txt"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$SHOTS33/roads.txt"; then exit 1; fi
             grep '^ROADS34 frame ' "$SHOTS33/roads.txt" > "$SHOTS33/road-camera"
-            test "$(wc -l < "$SHOTS33/road-camera")" = 13
+            test "$(wc -l < "$SHOTS33/road-camera")" = 37
           done
           export LENS34="$RUNNER_TEMP/gates33/lens"
           mkdir -p "$LENS34"
@@ -270,7 +270,7 @@ jobs:
           grep -q '^SAGA34 verified' "$RUNNER_TEMP/proof/saga34.log"
           godot --headless --path drumir-src --script "$PWD/.github/checks/patterns34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/patterns34.log"
           grep -q '^PATTERNS34 checked' "$RUNNER_TEMP/proof/patterns34.log"
-          for test in token34 story15 shoulder34 ruins34 halls34 chapter334 fromgate34 pocket34 chapter234 botany34 plantcost34 streets34 depths34 dyes34 sluice34 roads34 rescue34 wells34 smoke34 walksmoke34 profiles story preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
+          for test in chapter434 terraces34 passes34 token34 story15 shoulder34 ruins34 halls34 chapter334 fromgate34 pocket34 chapter234 botany34 plantcost34 streets34 depths34 dyes34 sluice34 roads34 rescue34 wells34 smoke34 walksmoke34 profiles story preview34 pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
             log="$RUNNER_TEMP/proof/$test.log"
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
@@ -290,8 +290,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {test: passes34, count: 24}
+          - {test: terraces34, count: 25}
+          - {test: descent34, count: 25}
           - {test: halls34, count: 24}
           - {test: token34, count: 3}
+          - {test: chapter434, count: 6}
           - {test: chapter334, count: 5}
           - {test: below34, count: 14}
           - {test: undercroft34, count: 20}
@@ -333,6 +337,7 @@ jobs:
           set -euo pipefail
           godot --headless --path drumir-src --import > "$RUNNER_TEMP/import.log" 2>&1
           export TALES34_SHOTS="$RUNNER_TEMP/frames"
+          export PASSES34_SHOTS="$TALES34_SHOTS"
           export HALLS34_SHOTS="$TALES34_SHOTS" FROMGATE34_SHOTS="$TALES34_SHOTS" STREETS34_SHOTS="$TALES34_SHOTS" WORLD34_SHOTS="$TALES34_SHOTS" WELLS34_SHOTS="$TALES34_SHOTS"
           mkdir -p "$TALES34_SHOTS"
           git rev-parse HEAD > "$TALES34_SHOTS/revision.txt"

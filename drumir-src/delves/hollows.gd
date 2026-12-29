@@ -25,6 +25,8 @@ var _flame:OmniLight3D
 var _switch:MeshInstance3D
 var _hinges:Array[Dictionary]=[]
 var guardian
+const Terraces=preload("res://delves/terraces34.gd")
+var _terrace_at:=Transform3D.IDENTITY
 const Ruins=preload("res://delves/ruins34.gd")
 const Depths=preload("res://delves/depths34.gd")
 var _travel:=Vector3.ZERO
@@ -43,12 +45,19 @@ var _angle:=0.
 func sluice_detail(detail:int):
 	if not _water_plan or not is_instance_valid(_water_root) or detail==_profile:return
 	_profile=detail
+	if _water_plan.region_id in Terraces.W3:_material.set_shader_parameter("terrace_art",detail>0 and _terrace_at!=Transform3D.IDENTITY)
 	if detail<=0:
 		if is_instance_valid(_fixed):_fixed.hide()
 		if is_instance_valid(_drive):_drive.hide()
 		return
 	var wells:bool=_water_plan.region_id==0
-	var art=preload("res://delves/sluice34.gd").new() if wells else (Ruins.new() if _water_plan.region_id in Ruins.W2 else Depths.new())
+	var art
+	if wells:art=preload("res://delves/sluice34.gd").new()
+	elif _water_plan.region_id in Terraces.W3:
+		art=Terraces.new()
+		art.fixture=_terrace_at
+	elif _water_plan.region_id in Ruins.W2:art=Ruins.new()
+	else:art=Depths.new()
 	var surface:ArrayMesh=art.sculpture(_water_plan,detail) if wells else art.compose(_water_plan,detail)
 	if not is_instance_valid(_fixed):
 		_fixed=_mesh(_water_root,surface,"Inlay34")
@@ -97,7 +106,7 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	_fixed=null
 	_drive=null
 	var map=Plan.new(region,clampi(level,0,floors(region)-1),layout)
-	_water_plan=map if (region==0 or region in Depths.REGIONS or region in Ruins.W2) and not annex else null
+	_water_plan=map if (region==0 or region in Depths.REGIONS or region in Ruins.W2 or region in Terraces.W3) and not annex else null
 	_water_root=root if _water_plan else null
 	guardian=preload("res://delves/guardian.gd").new(map.theme,region)
 	_material=ShaderMaterial.new()
@@ -113,6 +122,7 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	var builder=preload("res://delves/annex.gd").new() if annex else Landmarks.new()
 	if annex:builder.carve(map,region==20 and layout==Plan.Vault.ID)
 	builder.draw(map)
+	_terrace_at=builder.terrace_fixture if _water_plan and region in Terraces.W3 else Transform3D.IDENTITY
 	if not _grain:
 		var noise:=FastNoiseLite.new()
 		noise.seed=4759

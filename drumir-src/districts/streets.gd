@@ -352,7 +352,12 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 	match kind:
 		"inn":
 			_map.inn_guest=_actor("citizen",Vector2(-2.39,.68),-PI*.563)
-			_actor("citizen",Vector2(2.54,.48),PI*.47)
+			var patron:=_actor("citizen",Vector2(2.54,.48),PI*.47)
+			if region in Halls34.REPLY:
+				var reply:Array=Halls34.REPLY[region]
+				var talk:=_site("citizen_tale",Vector2(patron.position.x,patron.position.z),reply[0])
+				talk.node=patron
+				talk.say=reply[1]
 		"market":
 			_actor("merchant",Vector2(-6.48,2.13),PI*.539)
 			_actor("citizen",Vector2(3.66,-1.11),PI*.53)

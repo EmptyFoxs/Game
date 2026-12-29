@@ -10,7 +10,15 @@ var _s:SurfaceTool
 const BANKS:={0:["bloom","clover"],1:["dry","feather"],4:["bloom","linden"],
 	7:["shard","sand"],10:["dry","yucca"],15:["dry","caps"],
 	2:["dry","juniper"],3:["bloom","poppy"],5:["fern","hazel"],
-	6:["dry","sedge"],8:["bloom","bilberry"],9:["green","glasswort"]}
+	6:["dry","sedge"],8:["bloom","bilberry"],9:["green","glasswort"],
+	11:["dry","dwarf_pine"],12:["dry","strawflower"],13:["green","saxifrage"],
+	14:["bloom","mallow"],16:["green","yew"],17:["fern","windpine"],
+	18:["bloom","lily"],19:["dry","ashweed"],20:["shard","lichen"],
+	27:["dry","burdock"],28:["dry","mint"],29:["fern","cushion"],
+	21:["green","rye"],22:["green","heather"],23:["bloom","glassgrass"],
+	24:["bloom","lotus"],25:["dry","reindeer"],26:["dry","kelp"],
+	30:["dry","emberroot"],31:["bloom","thyme"],32:["green","sorrel"],
+	33:["fern","bamboo"],34:["dry","blackthorn"],35:["bloom","iris"]}
 
 static func motif(area:int,kind:String)->String:
 	if BANKS.has(area) and BANKS[area][0]==kind:return BANKS[area][1]
@@ -60,6 +68,18 @@ func make(key:String,detail:int)->ArrayMesh:
 			for i in [7,11,15][tier]:_rush(i)
 		"glasswort":
 			for i in [3,5,7][tier]:_joint(i)
+		"dwarf_pine","yew","windpine","ashweed","emberroot","blackthorn":
+			for i in 2+tier:_wood(i,key)
+		"strawflower","mallow","lily","heather","thyme","iris":
+			for i in tier+1:_spire(i,key)
+			for i in tier+2:_grass(i,key!="strawflower")
+		"saxifrage","burdock","mint","lotus","sorrel":
+			for i in [5,8,10][tier]:_disk(i,key)
+			if key in ["saxifrage","lotus"]:_spire(0,key)
+		"lichen","cushion","reindeer":
+			for i in 2+tier:_pillow(i,key)
+		"rye","glassgrass","kelp","bamboo":
+			for i in 3+tier:_reed(i,key)
 		"shard":
 			for i in [3,5,8][tier]:_flake(i)
 		_:
@@ -353,3 +373,125 @@ func _joint(i:int):
 		_tri(fork,lobe-axis*.021,lobe+axis*.023,Color("9da546"),12)
 		_tri(lobe-axis*.021,lobe+axis*.023,lobe+UP*.054,Color("d17054"),12)
 	_tri(crown-w*.026,crown+w*.026,crown+UP*.046,Color("c96657"),12)
+
+# Mountain thickets grow low in the snow. The ridge has one-sided, wind-swept
+# branches. The position of each older fork survives a detail switch.
+func _wood(i:int,k:String):
+	var d:=_d(STEP*i+.37)
+	var t:=d.cross(UP)
+	var p:=BED+d*.057
+	var burnt:=k in ["ashweed","emberroot"]
+	var low:=k in ["emberroot","dwarf_pine"]
+	var wood:=Color("483430") if burnt else Color("7e5538")
+	var h:=.145 if low else .317+.052*cos(i*3.)
+	var wind:=Vector3(.17,0.,-.066) if k=="windpine" else Vector3.ZERO
+	var knee:=p+d*.101+UP*h*.67
+	var crown:=knee+d*(.24 if low else .09)+wind+UP*h*.49
+	if k=="blackthorn":crown+=t*.149
+	_blade(p,knee,crown,t*(.048 if low else .023),t*.024,wood)
+	for j in 3:
+		var f:float=.25+j*.24
+		var stem:=knee.lerp(crown,f)
+		var side:=t*(1. if j%2==0 else -1.)
+		var end:=stem+side*(.138-.024*j)+wind*.69+UP*(.037 if low else .074)
+		_tri(stem-d*.03,stem+d*.03,end,wood.lightened(.12))
+		if burnt or k=="blackthorn":
+			_tri(end-side*.053,end,end+UP*.063-d*.021,Color("473537") if burnt else Color("b69254"))
+			if k=="blackthorn":_tri(stem,stem+UP*.097,stem+side*.034,Color("daba87"))
+		else:
+			var tone:=Color("669585") if k=="dwarf_pine" else Color("448064") if k=="windpine" else Color("658340")
+			var spine:=end+UP*.048
+			_tri(stem-d*.08,stem+d*.05,spine,tone.darkened(.25))
+			_tri(stem+UP*.046-d*.06,stem+d*.086,spine+d*.047,tone)
+			if k=="dwarf_pine":_tri(stem+UP*.062-d*.06,stem+d*.044+UP*.045,spine+UP*.014,Color("becdd3"))
+	if k=="yew":
+		_tri(crown-t*.035,crown+t*.035,crown+UP*.059,Color("bb4033"))
+
+const PETAL:={"strawflower":"dea551","mallow":"d65d75","lily":"f3f1ca","heather":"ab73ac","thyme":"c485c6","iris":"7766cf","saxifrage":"f5ecd3","lotus":"eca3a6"}
+const LENGTH:={"strawflower":.32,"mallow":.495,"lily":.28,"heather":.36,"thyme":.175,"iris":.409,"saxifrage":.16,"lotus":.19}
+func _spire(i:int,k:String):
+	var d:=_d(STEP*i+1.1)
+	var t:=d.cross(UP)
+	var root:=BED+d*.094
+	var height:float=LENGTH[k]*(.9+.1*cos(i*2.))
+	var stem:=root+UP*height*.57+d*.051
+	var tip:=root+UP*height+d*(.173 if k=="lily" else .073)
+	var tint:=Color(PETAL[k])
+	var leaf:=Color("af914f") if k=="strawflower" else Color("658e44")
+	_blade(root,stem,tip,t*.014,t*.01,leaf)
+	for signum:float in [-1.,1.]:
+		var side:=signum*t
+		_tri(stem,stem+side*.091+d*.05,stem+side*.14+UP*height*.36,leaf.lightened(.23))
+	if k in ["lily","heather","mallow"]:
+		for j in 4:
+			var a:=stem.lerp(tip,.23+j*.25)
+			var v:=t*(1. if j%2==0 else -1.)
+			var b:=a+v*.071+UP*(-.065 if k=="lily" else .034)
+			_tri(a,b-d*.042,b+d*.039,tint)
+			_tri(a,b-v*.033,b+v*.039,tint.darkened(.16))
+	else:
+		for j in 5:
+			var a:=_d(j*TAU/5.)
+			var w:=a.cross(UP)
+			var out:=tip+a*(.106 if k=="lotus" else .07)+UP*(.135 if k=="iris" and j%2==0 else .047)
+			_tri(tip,out-w*.05,out+w*.05,tint.darkened(j*.043))
+		_tri(tip-d*.045,tip+d*.056,tip+UP*.074,Color("e4b052"))
+
+func _disk(i:int,k:String):
+	var a:=_d(STEP*i)
+	var w:=a.cross(UP)
+	var p:=BED+UP*.013
+	var scale:=.86+.1*cos(i*3.62)
+	var b:=p+a*.145*scale+UP*(.25 if k=="burdock" else .163 if k=="mint" else .092)
+	var half:=.115 if k in ["lotus","burdock"] else .062
+	var tint:=Color("519356") if k=="mint" else Color("7eaa55") if k=="sorrel" else Color("457c5a") if k=="lotus" else Color("819849")
+	var tip:=b+a*.133*scale+UP*(.064 if k=="saxifrage" else -.011)
+	var notch:=.051 if k in ["lotus","sorrel","burdock"] else .011
+	for j:float in [-1.,1.]:
+		var edge:=b+w*half*j
+		var hull:=tip+w*half*j*.48+UP*notch
+		_tri(p,edge,b+UP*.021,tint.darkened(.19))
+		_tri(b+UP*.021,edge,hull,tint)
+	# One bright vein along each pair of folded leaves.
+	_tri(b-w*.013,b+UP*.024,tip,tint.lightened(.26))
+
+func _pillow(i:int,k:String):
+	var d:=_d(STEP*i+.53)
+	var w:=d.cross(UP)
+	var p:=BED+d*(0. if i==0 else .239)
+	var green:=Color("87a642") if k=="cushion" else Color("a0ad7d") if k=="reindeer" else Color("bdae65")
+	var top:=p+UP*(.188 if k=="cushion" else .104)
+	for j in 5:
+		var a:=p+_d(j*TAU/5.)*.179
+		var b:=p+_d((j+1)*TAU/5.)*.179
+		var vein:=top.lerp(a,.42)+UP*.028
+		_tri(a,b,top,green.darkened(.066*j))
+		if k=="reindeer":
+			_tri(vein-w*.036,vein+w*.036,vein+UP*.089+d*.038,Color("e2e3bd"))
+			_tri(vein,vein+UP*.087-w*.052,vein+UP*.047,green)
+		else:
+			_tri(a,b,vein,green.lightened(.045*j))
+
+func _reed(i:int,k:String):
+	var d:=_d(STEP*i+.83)
+	var w:=d.cross(UP)
+	var reed:=k=="bamboo"
+	var broad:=k=="kelp"
+	var root:=BED+d*.088
+	var h:=(.549 if reed else .19 if broad else .368)+.05*sin(i*4.23)
+	var middle:=root+UP*h*.57+d*.072
+	var end:=root+UP*h+d*(.1 if reed else .298 if broad else .185)
+	var ink:=Color("8ea543") if reed else Color("91623e") if broad else Color("c1ad6e") if k=="rye" else Color("b89b5e")
+	_blade(root,middle,end,w*(.071 if broad else .023),w*(.102 if broad else .021),ink)
+	for j:float in [-1.,1.]:
+		var a:=middle.lerp(end,.36+j*.24)
+		var b:=a+w*j*(.165 if reed else .103)+UP*(.073 if not broad else -.037)
+		_tri(a-d*.03,a+d*.023,b,ink.darkened(.22))
+		_tri(a,a+UP*.065,b+w*.034,ink.lightened(.16))
+	if reed:
+		_tri(middle-d*.044,middle+d*.044,middle+UP*.036,Color("ced696"))
+	elif not broad:
+		for j in 4:
+			var at:=middle.lerp(end,.54+j*.13)
+			var spike:=at+UP*.063+w*(.059 if j%2==0 else -.059)
+			_tri(at-d*.019,at+d*.022,spike,Color("e2c882") if k=="rye" else Color("e2d6b3"))

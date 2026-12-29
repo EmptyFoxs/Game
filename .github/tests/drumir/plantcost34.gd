@@ -67,8 +67,16 @@ func measure(k:Vector2i):
 	var layout:Dictionary=entry.layout
 	var tally:=0
 	for points in layout.values():tally+=points.size()
+	var original:=layout
+	if k==Geo.CELLS[28]:
+		var extra:int=tally-COUNTS[28]
+		verify(extra>=80 and extra<=480,"bounded mint garden %d"%extra)
+		print("GARDEN34 ",extra," mint clusters")
+		original=layout.duplicate()
+		original.dry=layout.dry.slice(0,layout.dry.size()-extra)
+		tally-=extra
 	totals.append(tally)
-	signatures.append(fingerprint(layout))
+	signatures.append(fingerprint(original))
 	inspect(0,w.chunks[k].root,layout)
 	var low:=Node3D.new()
 	var high:=Node3D.new()
@@ -137,7 +145,7 @@ func run():
 			" p95_us=",times[ceili(.95*times.size())-1]," total_us=",times.reduce(func(x,y):return x+y))
 	verify(totals==COUNTS,"all 36 regions and original counts")
 	verify(signatures==POSITIONS,"ordered markers and species from DEV5")
-	print("PLANTCOST34 total=",totals.reduce(func(x,y):return x+y,0)," cells=",totals.size())
+	print("PLANTCOST34 original=",totals.reduce(func(x,y):return x+y,0)," cells=",totals.size())
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("PLANTCOST34 ",checks," checks ",failures.size()," failures")

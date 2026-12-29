@@ -21,7 +21,13 @@ func run():
 	var failed:=false
 	for pair in [["market",0,15.],["border",0,24.],["woods",4,16.],["frontier",7,-18.],["hill",1,-18.],["canyon",10,18.],["dark",15,18.],
 			["bone",2,-17.],["forum",3,-17.],["grove",5,17.],
-			["vale",6,0.,-17.],["wild",8,-17.],["salt",9,17.]]:
+			["vale",6,0.,-17.],["wild",8,-17.],["salt",9,17.],
+			["silver",11,17.],["mine",12,17.],["chalk",13,0.,-17.],["mallow",14,-17.],
+			["yew",16,17.],["pine",17,17.],["cedar",18,17.],["ash",19,0.,-17.],
+			["ring",20,-17.],["burdock",27,17.],["mint",28,0.,-17.],["moss",29,17.],
+			["foam",21,17.],["bay",22,17.],["glass",23,17.],["lotus",24,17.],
+			["ice",25,17.],["kelp",26,17.],["ember",30,0.,17.],["thyme",31,17.],
+			["sorrel",32,-17.],["bamboo",33,-17.],["thorn",34,-17.],["iris",35,0.,-17.]]:
 		var target:Vector2=g.wild.center(pair[1])+Vector2(pair[3] if pair.size()==4 else 0.,pair[2])
 		g.wild.enter(target)
 		g.update_camera(1.)
