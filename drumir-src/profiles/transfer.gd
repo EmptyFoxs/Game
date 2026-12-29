@@ -78,7 +78,12 @@ func encode(cfg:ConfigFile)->String:
 	for section in cfg.get_sections():
 		fields[section]={}
 		for key in cfg.get_section_keys(section):
-			fields[section][key]=cfg.get_value(section,key)
+			var value=cfg.get_value(section,key)
+			# Some DEV19 local saves predate the portable off-duty flag.
+			# Normalise only the unplaced bearer, never other coordinates.
+			if section=="saga" and key=="ribbon34" and value is Array and value.size()==3 and value[2] is Vector2 and value[2]==Vector2.INF:
+				value=[value[0],value[1],null]
+			fields[section][key]=value
 	invalid=false
 	var raw:=JSON.stringify(_pack(fields,0),"",false,true).to_utf8_buffer()
 	if invalid or raw.size()>LIMIT:return ""

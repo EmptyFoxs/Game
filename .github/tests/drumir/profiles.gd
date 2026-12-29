@@ -124,6 +124,21 @@ func test():
 	var cfg=g.profiles.transfer.decode(code)
 	check(cfg!=null and cfg.get_value("hero","name")=="Норд","code round trip")
 	if cfg!=null:
+		var escort=preload("res://saga/ribbon34.gd").new()
+		var transfer=g.profiles.transfer
+		for item in [[0,0,null],[1,0,null],[1,0,Vector2(-2.5,3.25)],[2,5,null],[3,7,null],[4,7,null]]:
+			escort.reset()
+			escort.phase=item[0]
+			escort.rub=item[1]
+			if item[2]!=null:escort.bearer=item[2]
+			escort.write(cfg)
+			var bounced=transfer.decode(transfer.encode(cfg))
+			check(bounced!=null and bounced.get_value("saga","ribbon34")==item,"DR34 retains parade state "+str(item[0]))
+		cfg.set_value("saga","ribbon34",[2,5,Vector2.INF])
+		var fixed=transfer.decode(transfer.encode(cfg))
+		check(fixed!=null and fixed.get_value("saga","ribbon34")==[2,5,null],"repair old local placeholder")
+		check(cfg.get_value("saga","ribbon34")[2]==Vector2.INF,"export leaves local profile intact")
+		cfg.set_value("saga","ribbon34",[0,0,null])
 		check(cfg.get_value("explore","known").has(1),"int map keys")
 		check(cfg.get_value("explore","empty").get("herbs")==4242.,"float")
 		check(cfg.get_value("city","position") is Vector2,"vector")

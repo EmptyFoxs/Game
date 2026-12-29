@@ -30,19 +30,22 @@ func reset():
 	cool=0.
 
 func write(cfg):
-	cfg.set_value("saga","ribbon34",[phase,rub,bearer])
+	# Before the parade starts the position is deliberately unknown.
+	# Do not put a non-finite vector in the portable JSON profile.
+	var pos:Variant=bearer if phase==PARADE and bearer.is_finite() else null
+	cfg.set_value("saga","ribbon34",[phase,rub,pos])
 
 func read_save(s,cfg):
 	reset()
 	if s.current()!=28 or not s.field.step or s.ready() or s.receipt or s.tracing:return
 	var a=cfg.get_value("saga","ribbon34",[])
-	if not a is Array or a.size()!=3 or not a[0] is int or not a[1] is int or not a[2] is Vector2:return
+	if not a is Array or a.size()!=3 or not a[0] is int or not a[1] is int or (a[2]!=null and not a[2] is Vector2):return
 	if a[0] not in range(5) or a[1] not in range(8):return
 	if a[0]<STENCIL and a[1]!=0:return
 	if a[0]>=INTERCEPT and a[1]!=7:return
 	phase=a[0]
 	rub=a[1]
-	if phase==PARADE and a[2].is_finite():bearer=a[2]
+	if phase==PARADE and a[2] is Vector2 and a[2].is_finite():bearer=a[2]
 
 func echo(s)->String:
 	return "Лаит вернул пропуск с печатью. У портрета висит такая же алая лента." if s.field.choice.get(27)==0 else "Стас снял дубликат. Синий обрывок на нём совпадает с бахромой портрета."
