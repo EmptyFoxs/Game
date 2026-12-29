@@ -111,6 +111,7 @@ func journey36(side:int):
 	await carry36()
 	if not failed.is_empty():return
 	if not ok(g.saga.current()==37 and g.saga.traces.get(36)==side and g.saga.answers[36]==side and g.saga.field.choice.get(36)==side and l.sites.has("wardrobe34_line"),"oath and address persisted"):return
+	await revisit("wardrobe34_line")
 	tales36.append(g.saga.echo(37))
 	await see36("oath",side)
 	print("WARDROBE34 street ",side," ",l._pos()," ",g.saga.echo(37))

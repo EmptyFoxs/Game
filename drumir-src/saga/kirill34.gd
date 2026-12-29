@@ -29,12 +29,16 @@ const Chair=preload("res://saga/chair34.gd")
 var chair:=Chair.new()
 const Silver=preload("res://saga/silver34.gd")
 var silver:=Silver.new()
+const Keep=preload("res://saga/keep34.gd")
+var keep:=Keep.new()
 const Fang=preload("res://saga/fang34.gd")
 var fang:=Fang.new()
 const Valley=preload("res://saga/valley34.gd")
 var valley:=Valley.new()
 const Claw=preload("res://saga/claw34.gd")
 var claw:=Claw.new()
+const Promise47=preload("res://saga/promise34.gd")
+var promise47:=Promise47.new()
 const Drop=preload("res://saga/drop34.gd")
 var drop:=Drop.new()
 const Cats=preload("res://saga/cats34.gd")
@@ -55,11 +59,15 @@ const Wardrobe=preload("res://saga/wardrobe34.gd")
 var wardrobe:=Wardrobe.new()
 const Nest=preload("res://saga/nest34.gd")
 var nest:=Nest.new()
+const Lun=preload("res://saga/lun34.gd")
+var lun:=Lun.new()
+const Makaria=preload("res://saga/makaria34.gd")
+var makaria:=Makaria.new()
 var dome=preload("res://saga/dome34.gd").new()
-const PLACES:={44:2,45:11,42:6,43:6,40:6,41:6,38:16,39:14,36:28,37:19,33:28,34:28,30:28,27:31,1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1,22:0,23:0,24:8,25:0,28:31,31:28}
-const OFFER:={44:"Драконьи врата",45:"Полевой огонь",42:"Клеть Пухи",43:"Вместе с Бомбой",40:"Снять засечки",41:"Освободить тропу",38:"Защитить осколок",39:"Походный строй",36:"Найти владельцев",37:"Голос матери",33:"Промер берега",34:"Подъёмник",30:"У стены Котов",27:"Седьмая башня",1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки",22:"Слабый свист",23:"Третье кресло",24:"У костра",25:"Ожог Лилим",28:"Изнанка портрета",31:"Семь вдохов"}
-const MARKS:={44:Fang.TEETH,45:Fang.LODE,40:Valley.SIGHTS,41:Valley.POSTS,38:Silver.TABLE,39:Silver.STOPS,37:Nest.STOPS,33:[Vector2.ZERO],30:Cats.STOPS,27:Draw27.STOPS,24:Pack.STOPS,7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
-const WORDS:={44:Fang.PASS,45:Fang.MILL,40:["Западная труба","Южная труба","Полевой лист Зены"],41:["Вжик у завала","Столб с зарубкой","Ворот с тремя скобами"],38:["Станок ювелира"],39:["Укладка Строптивых","Перевязочный пункт","Страховочный крюк"],37:Nest.LABELS,30:Cats.LABELS,27:Draw27.LABELS,24:Pack.LABELS,15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
+const PLACES:={49:18,50:18,48:17,46:18,44:2,45:11,42:6,43:6,47:27,40:6,41:6,38:16,39:14,36:28,37:19,33:28,34:28,30:28,27:31,1:0,2:0,7:4,10:1,11:1,3:4,4:4,5:0,6:4,8:1,9:0,12:4,13:4,14:4,15:4,16:1,17:1,18:1,22:0,23:0,24:8,25:0,28:31,31:28}
+const OFFER:={49:"Порог присяги",50:"Две колыбели",48:"Голос крепости",46:"Третья строка",44:"Драконьи врата",45:"Полевой огонь",42:"Клеть Пухи",43:"Вместе с Бомбой",47:"Доверие Гончей",40:"Снять засечки",41:"Освободить тропу",38:"Защитить осколок",39:"Походный строй",36:"Найти владельцев",37:"Голос матери",33:"Промер берега",34:"Подъёмник",30:"У стены Котов",27:"Седьмая башня",1:"Поговорить с Лаитом",2:"Приготовить обед",7:"Сплести петлю",10:"Читать следы",11:"Вскрыть корзину",3:"Кроить перевязи",4:"Под корнями",5:"Клятва Грыму",6:"Костяная игла",8:"Найти Тузика",9:"Кружка Гунара",12:"Силки Таали",13:"Разомкнуть цепь",14:"Засов у ручья",15:"Камень Гумунгуса",16:"Караульная",17:"Связка Клопа",18:"Две решётки",22:"Слабый свист",23:"Третье кресло",24:"У костра",25:"Ожог Лилим",28:"Изнанка портрета",31:"Семь вдохов"}
+const MARKS:={48:Keep.SITES,44:Fang.TEETH,45:Fang.LODE,40:Valley.SIGHTS,41:Valley.POSTS,38:Silver.TABLE,39:Silver.STOPS,37:Nest.STOPS,33:[Vector2.ZERO],30:Cats.STOPS,27:Draw27.STOPS,24:Pack.STOPS,7:[Vector2(-6,8),Vector2(9,7)],10:[Vector2(-10,3),Vector2(2,10),Vector2(10,-4)],11:[Erik.ANCHOR,Erik.END],3:Briar.STRAPS,4:Briar.GROVE,6:Grym.PATCHES,8:Tuzik.STOPS,12:Taali.STOPS,13:Beaters.STOPS,14:Roar.STOPS,15:Clasp.STOPS}
+const WORDS:={48:Keep.LABELS,44:Fang.PASS,45:Fang.MILL,40:["Западная труба","Южная труба","Полевой лист Зены"],41:["Вжик у завала","Столб с зарубкой","Ворот с тремя скобами"],38:["Станок ювелира"],39:["Укладка Строптивых","Перевязочный пункт","Страховочный крюк"],37:Nest.LABELS,30:Cats.LABELS,27:Draw27.LABELS,24:Pack.LABELS,15:Clasp.LABELS,14:Roar.LABELS,13:Beaters.LABELS,12:Taali.LABELS,8:Tuzik.LABELS,6:Grym.LABELS,3:Briar.LABELS[3],4:Briar.LABELS[4],7:["Кирилл · на откосе","Корень у просеки"],10:["Смятый мох","След колеса","Шерсть у норы"]}
 var step:=0
 var bits:=0
 var order:=0
@@ -82,9 +90,11 @@ func reset():
 	ruata.reset()
 	chair.reset()
 	silver.reset()
+	keep.reset()
 	fang.reset()
 	valley.reset()
 	claw.reset()
+	promise47.reset()
 	drop.reset()
 	cats.reset()
 	draw27.reset()
@@ -94,6 +104,8 @@ func reset():
 	ribbon.reset()
 	wardrobe.reset()
 	nest.reset()
+	lun.reset()
+	makaria.reset()
 	dome.reset()
 	step=0
 	bits=0
@@ -116,9 +128,11 @@ func write(cfg):
 	ruata.write(cfg)
 	chair.write(cfg)
 	silver.write(cfg)
+	keep.write(cfg)
 	fang.write(cfg)
 	valley.write(cfg)
 	claw.write(cfg)
+	promise47.write(cfg)
 	drop.write(cfg)
 	cats.write(cfg)
 	draw27.write(cfg)
@@ -128,6 +142,8 @@ func write(cfg):
 	ribbon.write(cfg)
 	wardrobe.write(cfg)
 	nest.write(cfg)
+	lun.write(cfg)
+	makaria.write(cfg)
 	dome.write(cfg)
 	cfg.set_value("saga","kirill34",[step,bits,order,choice.duplicate()])
 
@@ -135,7 +151,7 @@ func read_save(s,cfg):
 	var a=cfg.get_value("saga","kirill34",[])
 	if not a is Array or a.size()!=4 or not a[3] is Dictionary:return
 	for i in PLACES:
-		if (i<s.answers.size() or (i in [33,34,36,38,39,43,44,45] and i==s.current() and s.main_count>0)) and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
+		if (i<s.answers.size() or (i in [33,34,36,38,39,43,44,45,48] and i==s.current() and s.main_count>0)) and a[3].get(i) is int and a[3][i] in [0,1]:choice[i]=int(a[3][i])
 	silver.restore_camp(s,cfg)
 	if s.receipt or not PLACES.has(s.current()):return
 	if a[0] is int and a[0] in [1,2,3] and (not s.oath or s.current() in [5,14]) and s.scout==0:step=a[0]
@@ -156,9 +172,11 @@ func read_save(s,cfg):
 	ruata.read_save(s,cfg)
 	chair.read_save(s,cfg)
 	silver.read_save(s,cfg)
+	keep.read_save(s,cfg)
 	fang.read_save(s,cfg)
 	valley.read_save(s,cfg)
 	claw.read_save(s,cfg)
+	promise47.read_save(s,cfg)
 	drop.read_save(s,cfg)
 	cats.read_save(s,cfg)
 	draw27.read_save(s,cfg)
@@ -168,6 +186,8 @@ func read_save(s,cfg):
 	ribbon.read_save(s,cfg)
 	wardrobe.read_save(s,cfg)
 	nest.read_save(s,cfg)
+	lun.read_save(s,cfg)
+	makaria.read_save(s,cfg)
 	dome.read_save(s,cfg)
 
 func playing(s)->bool:
@@ -185,10 +205,14 @@ func begin(s):
 		s.g.note(lilim.hint(s),3.)
 	if s.current()==28:ribbon.start(s)
 	if s.current()==37:nest.begin(s)
+	if s.current()==46:lun.begin(s)
+	if s.current() in Makaria.IDS:makaria.begin(s)
 	if s.current()==31:dome.start(s)
 	if s.current() in [38,39]:silver.begin(s)
+	if s.current()==48:keep.begin(s)
 	if s.current() in [44,45]:fang.begin(s)
 	if s.current() in [40,41]:valley.begin(s)
+	if s.current()==47:promise47.begin(s)
 	if s.current() in [42,43]:claw.begin(s)
 	if s.current() in [33,34]:drop.begin(s)
 	if s.current()==30:cats.begin(s)
@@ -230,6 +254,9 @@ func install(w,k:Vector2i,region:int):
 	for i in PLACES:
 		if i==33:continue # A true shoreline in the Green Forest, not the castle hub.
 		if PLACES[i]!=region or not MARKS.has(i):continue
+		if i==48:
+			keep.install(self,w,k)
+			continue
 		if i in [44,45]:
 			fang.install(self,w,k,i)
 			continue
@@ -279,6 +306,7 @@ func visible(s,item:Dictionary)->bool:
 	if not done and (not playing(s) or s.current()!=i):return false
 	var resolved:int=choice.get(i,-1)
 	if i in [38,39]:return silver.visible(s,item,resolved)
+	if i==48:return keep.visible(s,item,resolved)
 	if i in [44,45]:return fang.visible(s,item,resolved)
 	if i in [40,41]:return valley.visible(s,item,resolved)
 	if i==33:return drop.visible(s,item,resolved)
@@ -342,13 +370,17 @@ func result(i:int)->Array:
 	if i==28:return [ribbon.TITLES[choice[i]],ribbon.LORE[choice[i]]]
 	if i==36:return [Wardrobe.TITLES[choice[i]],Wardrobe.LORE[choice[i]]]
 	if i==37:return [Nest.TITLES[choice[i]],Nest.LORE[choice[i]]]
+	if i==46:return [Lun.TITLES[choice[i]],Lun.LORE[choice[i]]]
+	if i in Makaria.IDS:return [Makaria.TITLES[i][choice[i]],Makaria.LORE[i][choice[i]]]
 	if i==31:return [dome.TITLES[choice[i]],dome.LORE[choice[i]]]
 	if i==25:return [Lilim.TITLES[choice[i]],Lilim.LORE[choice[i]]]
 	if i==22:return [Older.TITLES[choice[i]],Older.LORE[choice[i]]]
 	if i==23:return [Chair.TITLES[choice[i]],Chair.LORE[choice[i]]]
 	if i in [38,39]:return [Silver.TITLES[i][choice[i]],Silver.LORE[i][choice[i]]]
+	if i==48:return [Keep.TITLES[choice[i]],Keep.LORE[choice[i]]]
 	if i in [44,45]:return [Fang.TITLES[i][choice[i]],Fang.LORE[i][choice[i]]]
 	if i in [40,41]:return [Valley.TITLES[i][choice[i]],Valley.LORE[i][choice[i]]]
+	if i==47:return [Promise47.TITLES[choice[i]],Promise47.LORE[choice[i]]]
 	if i in [42,43]:return [Claw.TITLES[i][choice[i]],Claw.LORE[i][choice[i]]]
 	if i in [33,34]:return [Drop.TITLES[i][choice[i]],Drop.LORE[i][choice[i]]]
 	if i==30:return [Cats.TITLES[choice[i]],Cats.LORE[choice[i]]]
@@ -388,6 +420,7 @@ func nearby(s)->int:
 
 func next(s)->int:
 	var i:int=s.current()
+	if i==48:return keep.goal(s)
 	if i in [44,45]:return fang.goal(s)
 	if i==37:return nest.goal()
 	if i==30:return cats.goal()
@@ -404,12 +437,15 @@ func next(s)->int:
 	return 2
 
 func target(s)->Vector2:
+	if s.current()==48:return keep.target(s)
 	if s.current()==45 and fang.finished:return s.g.wild.center(11)+s.g.locals.DOOR
 	if s.current() in [38,39]:return silver.target(s)
 	if s.current() in [40,41]:return valley.target(s)
+	if s.current()==47:return s.g.wild.center(27)+s.g.locals.DOOR
 	if s.current() in [42,43]:return claw.target(s)
 	if s.current() in [33,34]:return drop.target(s)
 	if s.current()==30:return cats.target(s)
+	if s.current() in [46,49,50]:return s.g.wild.center(18)+s.g.locals.DOOR
 	if s.current() in [31,36]:return s.g.wild.center(28)+s.g.locals.DOOR
 	if s.current()==28:return s.g.wild.center(31)+s.g.locals.DOOR
 	if s.current()==25:return lilim.target(s)
@@ -437,13 +473,17 @@ func hint(s)->String:
 	if s.current()==28:return ribbon.hint(s)
 	if s.current()==36:return wardrobe.hint(s)
 	if s.current()==37:return nest.hint(s)
+	if s.current()==46:return lun.hint(s)
+	if s.current() in Makaria.IDS:return makaria.hint(s)
 	if s.current()==31:return dome.hint(s)
 	if s.current()==25:return lilim.hint(s)
 	if s.current()==22:return older.hint(s)
 	if s.current()==23:return chair.hint(s)
 	if s.current() in [38,39]:return silver.hint(s)
+	if s.current()==48:return keep.hint(s)
 	if s.current() in [44,45]:return fang.hint(s)
 	if s.current() in [40,41]:return valley.hint(s)
+	if s.current()==47:return promise47.hint(s)
 	if s.current() in [42,43]:return claw.hint(s)
 	if s.current() in [33,34]:return drop.hint(s)
 	if s.current()==30:return cats.hint(s)
@@ -486,6 +526,7 @@ func use(s,item:Dictionary):
 	note=""
 	s.g.save_game()
 	s.open()
+	if i==48:s.g.trail.speech.say(s.g.trail,keep.line(s),s.speaker())
 	if i in [44,45]:s.g.trail.speech.say(s.g.trail,fang.say(s),s.speaker())
 	if i==37:s.g.trail.speech.say(s.g.trail,nest.say(s),"Лаит")
 
@@ -506,6 +547,12 @@ func act(s,a:String):
 	if s.current()==37:
 		nest.act(s,a)
 		return
+	if s.current()==46:
+		lun.act(s,a)
+		return
+	if s.current() in Makaria.IDS:
+		makaria.act(s,a)
+		return
 	if s.current()==31:
 		dome.act(s,a)
 		return
@@ -518,11 +565,17 @@ func act(s,a:String):
 	if s.current() in [38,39]:
 		silver.act(s,a)
 		return
+	if s.current()==48:
+		keep.act(s,a)
+		return
 	if s.current() in [44,45]:
 		fang.act(s,a)
 		return
 	if s.current() in [40,41]:
 		valley.act(s,a)
+		return
+	if s.current()==47:
+		promise47.act(s,a)
 		return
 	if s.current() in [42,43]:
 		claw.act(s,a)
@@ -637,6 +690,12 @@ func draw(h,s,p:Vector2):
 	if i==37:
 		nest.draw(h,s,p)
 		return
+	if i==46:
+		lun.draw(h,s,p)
+		return
+	if i in Makaria.IDS:
+		makaria.draw(h,s,p)
+		return
 	if i==31:
 		dome.draw(h,s,p)
 		return
@@ -652,11 +711,17 @@ func draw(h,s,p:Vector2):
 	if i in [38,39]:
 		silver.draw(h,s,p)
 		return
+	if i==48:
+		keep.draw(h,s,p)
+		return
 	if i in [44,45]:
 		fang.draw(h,s,p)
 		return
 	if i in [40,41]:
 		valley.draw(h,s,p)
+		return
+	if i==47:
+		promise47.draw(h,s,p)
 		return
 	if i in [42,43]:
 		claw.draw(h,s,p)

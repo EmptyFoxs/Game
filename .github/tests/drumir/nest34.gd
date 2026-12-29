@@ -124,6 +124,7 @@ func road37(side:int):
 	await photo37("tower",side)
 	await carry36()
 	await mark(37,3)
+	var silver37:int=g.town.data.silver
 	await hit("north")
 	if not ok(g.saga.receipt and g.saga.field.choice.get(37)==side and g.saga.traces.get(37)==side,"trace and nest"):return
 	await press("saga_next")
@@ -137,6 +138,7 @@ func road37(side:int):
 	if not ok(l.sites.landmark.title==g.saga.field.Nest.TITLES[side],"visible answer"):return
 	outcomes37.append(l.sites.landmark.say)
 	await venue("landmark")
+	if not ok(g.saga.paid==38 and g.town.data.silver==silver37+g.saga.silver(37),"nest paid once after visit"):return
 	await photo37("city",side)
 	print("NEST34 aftermath ",side," ",l._pos()," ",sight38.back())
 

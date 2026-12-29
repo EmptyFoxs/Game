@@ -63,7 +63,7 @@ func family(s)->int:
 		if i in [24,77,87,95,108,198]:return TAPS
 		if i in [43,51,55,78,92,119,130,154,161,175,237,246,267]:return PRISM
 		if i in [41,97,115,143,180,208,219,230]:return PAPER
-		if i in [34,60,74,126,137,167,201,240]:return KEY
+		if i in [34,48,60,74,126,137,167,201,240]:return KEY
 	else:
 		if i in [61,187,253]:return THREAD
 		if i in [114,157,229,249]:return CURRENT

@@ -3,14 +3,14 @@ import base64,gzip,zipfile,sys,json,hashlib,zlib
 out=Path('output')
 pack=out/'index.pck'
 version=(Path(__file__).resolve().parents[3]/'drumir-src/project.godot').read_text()
-assert 'config/version="0.34.0-dev21"' in version, 'Mismatched project version'
+assert 'config/version="0.34.0-dev22"' in version, 'Mismatched project version'
 template=Path("launch.in").read_text().replace('PACKSIZE',str(pack.stat().st_size))
-assert '0.34 DEV21' in template
+assert '0.34 DEV22' in template
 if 'single' in sys.argv:
  cover='data:image/webp;base64,'+base64.b64encode((out/'ford.webp').read_bytes()).decode()
  pre,post=template.replace("ford.webp",cover).split('<!--RUNTIME-->')
  # Keep binary data out of JS literals, stream decoded bytes to the loader.
- with open('Drumir-0.34-DEV21.html','w') as f:
+ with open('Drumir-0.34-DEV22.html','w') as f:
   f.write(pre)
   for kind in ['wasm','pck']:
    src=(out/('index.'+kind)).read_bytes()
@@ -72,7 +72,7 @@ runtime.write_text(hook + '\n' + script)
 (out/'index.html').write_text(template.replace('<!--RUNTIME-->','<script src="index.js"></script>'))
 for key in assets: (out/key).unlink()
 if 'zip' in sys.argv:
- with zipfile.ZipFile("Drumir-0.34-DEV21-Web.zip","w",compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
+ with zipfile.ZipFile("Drumir-0.34-DEV22-Web.zip","w",compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
   for f in sorted(out.iterdir()):
    z.write(f,f.name,compress_type=zipfile.ZIP_STORED if f.suffix=='.bin' else zipfile.ZIP_DEFLATED)
 
@@ -80,8 +80,8 @@ if 'zip' in sys.argv:
 # original Godot export, before launching the browser on the actual files.
 if 'single' in sys.argv and 'zip' in sys.argv:
  import re
- html = Path('Drumir-0.34-DEV21.html').read_bytes()
- with zipfile.ZipFile("Drumir-0.34-DEV21-Web.zip") as archive:
+ html = Path('Drumir-0.34-DEV22.html').read_bytes()
+ with zipfile.ZipFile("Drumir-0.34-DEV22-Web.zip") as archive:
   assert archive.testzip() is None
   assert archive.read('index.html') == (out/'index.html').read_bytes()
   assert archive.read('index.js') == (out/'index.js').read_bytes()
@@ -93,7 +93,7 @@ if 'single' in sys.argv and 'zip' in sys.argv:
    payload = gzip.decompress(b''.join(archive.read(x) for x in meta['parts']))
    assert payload == standalone and len(payload) == meta['size']
    if kind=='pck':
-    assert b'0.34.0-dev21' in payload
+    assert b'0.34.0-dev22' in payload
     for module in [b'saga/pack34', b'saga/lilim34', b'saga/circle34', b'bank34/brink34',
                    b'saga/deposition34', b'saga/older34', b'bank34/cover34', b'saga/chair34',
                    b'saga/plaza34', b'name27/charter34', b'saga/watch16', b'saga/ruata34',
@@ -109,7 +109,9 @@ if 'single' in sys.argv and 'zip' in sys.argv:
                    b'wild/places/lights34', b'profiles/pocket34', b'bank34/wheel34',
                    b'forge34/yoke', b'bank34/millorder34', b'delves/bays34',
                    b'saga/wardrobe34', b'saga/nest34', b'saga/silver34', b'saga/dust34',
+                   b'saga/lun34', b'saga/promise34', b'saga/keep34', b'saga/makaria34',
+                   b'districts/provenance34', b'portraits/stubborn34',
                    b'saga/valley34', b'saga/claw34', b'saga/fang34', b'saga/shadows34']:
      assert module in payload,module
-   print('DEV21 identity',key,len(payload),hashlib.sha256(payload).hexdigest())
+   print('DEV22 identity',key,len(payload),hashlib.sha256(payload).hexdigest())
    del payload,standalone

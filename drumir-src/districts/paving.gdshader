@@ -9,6 +9,7 @@ uniform sampler2D bumps : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color;
 uniform vec3 dust : source_color;
 uniform float room;
+uniform int work_floor = 0;
 uniform int climate;
 uniform bool boardwalk;
 uniform int street = -1;
@@ -131,6 +132,40 @@ void fragment() {
 	} else if (district==11 || district==25) {
 		float drift=sin(world.y*4.27+ground.r*4.+sin(world.x*2.96));
 		c+=vec3(.105,.12,.099)*smoothstep(.1,.96,drift)*(1.-road);
+	}
+	// Handcart tracks connect the entrance and counter. Reuse the sampled
+	// ground, normals and furniture shadows. No overlays or extra textures.
+	if (craft24>1 && work_floor!=0) {
+		vec2 p=world+rough*.081;
+		float track=1.-smoothstep(.094,.426,abs(abs(p.x+.07*p.y)-.63));
+		float foot=1.-smoothstep(.49,2.02,abs(p.x)+.59*ground.g);
+		float wall=smoothstep(4.48,6.84,max(abs(p.x)-1.26,abs(p.y)));
+		float grit=clamp(.34+.86*ground.r+.69*rough.g,0.,1.);
+		float traffic=(.74*track+.26*foot)*(1.-smoothstep(2.07,3.,-p.y));
+		if (work_floor==1) {
+			// Coal moved from the western pile to the anvil. Wet scale
+			// accumulates under the lip of the cooling bath to the east.
+			float soot=length((p-vec2(-2.38,-1.17))*vec2(.367,.619)+vec2(0.,.326*(p.x+2.38)));
+			float splash=length((p-vec2(4.47,.88))*vec2(.68,.47));
+			c*=.88-.59*(1.-smoothstep(.48,1.62,soot-grit*.37));
+			c=mix(c,c*vec3(.34,.54,.61),1.-smoothstep(.63,1.43,splash-grit*.6));
+			c*=1.-.32*grit*traffic;
+		} else if (work_floor==2) {
+			float damp=smoothstep(.33,1.05,.74*wall+layout.g+.59*grit);
+			c*=mix(vec3(.89,.883,.951),vec3(.26,.447,.38),damp);
+			c+=.048*traffic*grit;
+		} else if (work_floor==3 || work_floor==7) {
+			c*=.91-.28*wall-.14*layout.g+.18*traffic*grit;
+		} else if (work_floor==4) {
+			c*=mix(vec3(.96,.89,.82),vec3(.61,.53,.46),wall*grit);
+		} else {
+			// Stone around the runner is worn to the local border colour.
+			float lane=abs(abs(p.x)-1.68);
+			float trim=1.-smoothstep(.018,.065,abs(lane-.16));
+			c=mix(c,c*vec3(.98,.71,.32),trim*.89);
+			c*=.88-.19*wall+.13*grit;
+		}
+		rough*=1.-.39*traffic;
 	}
 	// Preserve cold highlights without bleaching ice and the glazed squares.
 	float peak=max(c.r,max(c.g,c.b));

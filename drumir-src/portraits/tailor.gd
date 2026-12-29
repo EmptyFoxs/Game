@@ -1,4 +1,5 @@
 extends "res://portraits/facets.gd"
+const Stubborn=preload("res://portraits/stubborn34.gd")
 
 const Faces=preload("res://portraits/faces.gd")
 const Weapons=preload("res://portraits/weapons.gd")
@@ -20,7 +21,7 @@ func _boots(actor,k):
 		var boot:Color=k.mail if k.heavy else LEATHER
 		profile([p+Vector3(0,.162,0),p+Vector3(0,.347,-.018),p+Vector3(0,.517,.028),p+Vector3(-.028*side,.763,.016),p+Vector3(-.045*side,.943,0)],
 		[.077,.092,.098,.128,.106],[.087,.097,.104,.133,.122],k.cloth.darkened(.4),9)
-		var foot:=p+Vector3(0,.093,.083)
+		var foot:=p+Vector3(0,.093,.016 if k.who=="Пуха" else .083)
 		profile([foot-Vector3.UP*.092,foot-Vector3.UP*.043,foot+Vector3.UP*.032,foot+Vector3(0,.113,-.066)],[.108,.109,.106,.08],[.18,.181,.17,.092],boot,9)
 		band(foot-Vector3.UP*.066,.115,.187,.041,INK,9)
 		if k.who=="Грым":
@@ -140,6 +141,7 @@ func _torso(actor,k):
 				point(p+Vector3(.029*side,.135,.064),p+Vector3(.058*side,.194,.015),.018,GOLD)
 				leaf(p,p+Vector3(.156*side,.125,-.113),.062,GREEN)
 				pearl(p+Vector3(.031*side,.104,.111),.01,GOLD)
+	if k.who in Stubborn.TEAM:Stubborn.new().coat(self,k)
 	settle(actor.body,"Coat")
 	if k.who in ["Лаит","Акилум"]:
 		gem(Vector3.ZERO,.018,.036,k.light)
@@ -154,6 +156,9 @@ func _arm(actor,k,side:float):
 	if high:hand=Vector3(.183*side,-.221,.341)
 	if weapon in ["scepter","pillar","hammer","trident","club","crook","portal","scythe","mace","tree","cane","staff","serpent"]:hand=Vector3(.246*side,-.283,.266)
 	if weapon in ["knife","dagger","fang","rapier","sword","great","axe"]:hand=Vector3(.137*side,-.441,.278)
+	if k.who=="Вжик":
+		elbow+=Vector3(.038*side,0,-.055*side)
+		hand+=Vector3(.054*side,.057*side,.073*side)
 	var meat:Color=k.skin if k.tall or k.suit=="smith" else k.cloth
 	var glove:Color=k.mail if k.heavy else (k.skin if k.magical else LEATHER)
 	rod(Vector3.ZERO,elbow,.116,.094,meat,9)
@@ -177,11 +182,17 @@ func _arm(actor,k,side:float):
 			for i in 3:
 				point(Vector3(.063*side,.044,.088-.084*i),Vector3((.176+.054*i)*side,.247-i*.022,.075-.12*i),.059,IVORY if k.suit=="bone" else INK)
 		gem(Vector3(.036*side,.045,.198),.05,.072,k.light)
+	if k.who in Stubborn.TEAM:Stubborn.new().shoulder(self,k,side,hand,glove)
 	var arm:=settle(actor.body,"Arm",p)
 	actor.arms.append(arm)
 	if weapon!="none":Weapons.new().wield(actor,arm,k,weapon,hand,side)
 
 func _cape(actor,k):
+	if k.who in ["Зена","Вжик"]:
+		Stubborn.new().cloak(self,k)
+		if k.who=="Вжик":
+			actor.tail=settle(actor.body,"Cloak",Vector3(0,1.475,-.118))
+			return
 	var cloth:Color=k.cloth.darkened(.11)
 	var len:=1.363 if k.suit=="night" else (1.19 if k.magical or k.heavy else .914)
 	for i in 12:

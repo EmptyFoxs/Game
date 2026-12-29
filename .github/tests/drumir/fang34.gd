@@ -216,6 +216,7 @@ func melt45(side:int):
 	await press("saga_close")
 	await reload_local()
 	if not ok(g.saga.current()==46 and l.sites[ITEM].title==g.saga.field.result(45)[0],"workshop retains sign"):return
+	await revisit(ITEM)
 	seen46.append(g.saga.echo(46))
 	await venue("exit")
 	await venue("exit")

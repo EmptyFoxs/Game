@@ -1,6 +1,10 @@
 extends "res://portraits/facets.gd"
+const Stubborn=preload("res://portraits/stubborn34.gd")
 
 func wield(actor,arm,k,w:String,hand:Vector3,s:float):
+	if k.who in Stubborn.TEAM and w in ["mace","portal","club","fang"]:
+		Stubborn.new().wield(actor,arm,k,hand,s)
+		return
 	var accent:Color=k.light
 	var p:=Vector3.ZERO
 	var glow:=Vector3.ZERO

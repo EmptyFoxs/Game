@@ -367,6 +367,9 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.install(self)
 	if i==0:g.saga.field.older.install(self)
 	if i==0 and place in ["dungeon","temple"]:g.saga.field.lilim.install(self)
+	if i==18 and place in ["city","temple"]:g.saga.field.makaria.install(self)
+	if i==18 and place=="city":g.saga.field.lun.install(self)
+	if i==27:g.saga.field.promise47.install(self)
 	if i==31:g.saga.field.ribbon.install(self)
 	if i==6 and place=="city" and sites.has("landmark") and g.saga.field.choice.has(41):
 		sites.landmark.title=g.saga.field.result(41)[0]
@@ -688,6 +691,9 @@ func tick(dt:float):
 				g.note("Ловушка! Перекат защитит от удара")
 	else:
 		streets.tick(dt,p)
+		if region==18 and kind=="city" and g.saga.current()==49:g.saga.field.makaria.tick(self,p)
+		if region==18 and kind=="city" and g.saga.current()==46:g.saga.field.lun.tick(self,p)
+		if region==27 and kind=="temple" and g.saga.current()==47:g.saga.field.promise47.tick(self,p,dt)
 		if region==31 and kind=="city" and g.saga.current()==28:g.saga.field.ribbon.tick(self,p,dt)
 		if kind=="city":g.residents.tick(dt)
 		g.castbook.tick(dt,p)
@@ -758,8 +764,11 @@ func use(key:String):
 	if region==31 and g.saga.field.ribbon.use(self,key):return
 	if region==28 and g.saga.field.cats.use(self,key):return
 	if region==28 and g.saga.field.drop.use(self,key):return
+	if region==27 and g.saga.field.promise47.use(self,key):return
 	if region==6 and g.saga.field.claw.use(self,key):return
 	if region==28 and g.saga.field.wardrobe.use(self,key):return
+	if region==18 and g.saga.field.makaria.use(self,key):return
+	if region==18 and g.saga.field.lun.use(self,key):return
 	if region==28 and g.saga.field.dome.use(self,key):return
 	if key.begins_with("lilim34_"):
 		g.saga.field.lilim.use(self,key)
@@ -895,12 +904,16 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if g.saga.current()==48 and g.saga.field.playing(g.saga):return g.saga.field.keep.route(self)
 	if g.saga.current() in [44,45] and g.saga.field.playing(g.saga):return g.saga.field.fang.route(self)
 	if g.saga.current() in [38,39] and g.saga.field.playing(g.saga):return g.saga.field.silver.route(self)
+	if g.saga.current()==47 and g.saga.field.playing(g.saga):return g.saga.field.promise47.route(self)
 	if g.saga.current() in [42,43] and g.saga.field.playing(g.saga):return g.saga.field.claw.route(self)
 	if g.saga.current() in [33,34] and g.saga.field.playing(g.saga):return g.saga.field.drop.route(self)
 	if g.saga.current()==30 and g.saga.field.playing(g.saga):return g.saga.field.cats.route(self)
 	if g.saga.current()==36 and g.saga.field.playing(g.saga):return g.saga.field.wardrobe.route(self)
+	if g.saga.current() in [49,50] and g.saga.field.playing(g.saga):return g.saga.field.makaria.route(self)
+	if g.saga.current()==46 and g.saga.field.playing(g.saga):return g.saga.field.lun.route(self)
 	if g.saga.current()==31 and g.saga.field.playing(g.saga):return g.saga.field.dome.route(self)
 	if g.saga.current()==28 and g.saga.field.playing(g.saga):return g.saga.field.ribbon.route(self)
 	if g.saga.current()==25 and g.saga.field.playing(g.saga):return g.saga.field.lilim.route(self)

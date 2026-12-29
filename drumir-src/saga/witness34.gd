@@ -38,6 +38,7 @@ func key(s)->int:
 	return 4*s.current()+(1 if s.tracing else (2 if s.oath else (3 if s.scout else 0)))
 
 func venue(s)->String:
+	if s.current()==50 and s.field.playing(s):return ""
 	if s.current()==42 and s.field.playing(s):return ""
 	if s.current()==45 and s.field.playing(s) and not s.field.fang.finished:return ""
 	if s.current()==30 and s.field.playing(s):return ""
@@ -103,6 +104,7 @@ func install(l):
 	var prop:=MeshInstance3D.new()
 	prop.name="Evidence34"
 	if id==145:prop.mesh=s.field.Wardrobe.Art.new().build("mitten",result,0)
+	elif id==189:prop.mesh=s.field.Promise47.Art.new().duct(result)
 	elif id==169:prop.mesh=s.field.Claw.Art.new().pin(result)
 	elif id in Shadows.TITLE:prop.mesh=Shadows.Art.new().bench(id,result)
 	elif id in Dust.TITLE:prop.mesh=Dust.Exhibit.new().build(id,result)
@@ -116,6 +118,7 @@ func install(l):
 	var title:String=LABEL[l.kind] if doing else ("Укрытие свидетеля" if result==0 else "Выписка дозора")
 	if id==Cordon.CASE:title=Cordon.PLACES[l.kind] if doing else Cordon.NAMES[result]
 	if id==145:title="Детская рукавица" if doing else "Отложено для сестры"
+	if id==189:title="Полая кладка" if doing else s.field.Promise47.TRACE[result]
 	if id==169:title="Треснувшая ось" if doing else s.field.Claw.PIN[result]
 	if id==180 and result>=0 and s.field.choice.has(45):title=s.field.Fang.TITLES[45][s.field.choice[45]]
 	if id in Shadows.TITLE:title=Shadows.TITLE[id] if doing else Shadows.AFTER[id][result]
@@ -177,6 +180,9 @@ func act(s,cmd:String):
 	if not here(s):return
 	if key(s)==145:
 		s.field.wardrobe.stitch(self,s,cmd)
+		return
+	if key(s)==189:
+		s.field.promise47.inspect_act(self,s,cmd)
 		return
 	if key(s)==169:
 		s.field.claw.pin_act(self,s,cmd)
@@ -293,6 +299,9 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 func draw(h,s,p:Vector2):
 	if key(s)==145:
 		s.field.wardrobe.seam(self,h,s,p)
+		return
+	if key(s)==189:
+		s.field.promise47.inspect_draw(self,h,s,p)
 		return
 	if key(s)==169:
 		s.field.claw.pin_draw(self,h,s,p)

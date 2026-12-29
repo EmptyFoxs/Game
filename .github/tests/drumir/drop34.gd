@@ -124,6 +124,7 @@ func floor33(side:int):
 	await menu_action("guide_saga")
 	await press("saga_trace")
 	await press("saga_close")
+	await revisit("drop34_plate")
 	await crossing_inside("chest")
 	await inside_walk("fit34_work")
 	for k in ["wind","wind","try"]:await press("saga_fit_"+k)

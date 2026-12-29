@@ -1,4 +1,4 @@
-extends "res://wild/places/atelier.gd"
+extends "res://districts/provenance34.gd"
 
 const Wards=preload("res://districts/wards.gd")
 const U:=Vector3.UP
@@ -36,6 +36,7 @@ func build(layer:Node3D)->ArrayMesh:
 			"house":_loom()
 			"cellar":_cellar()
 		_floor(layer.room)
+		_inset(region,layer.room,theme,accent,enamel,stone)
 	return finish()
 
 func _sill(key:String):

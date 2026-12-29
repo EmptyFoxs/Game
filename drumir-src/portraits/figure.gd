@@ -49,6 +49,19 @@ func animate(dt:float):
 		var nod:=pow(maxf(0.,sin(time*.88)),6.) if i==0 else .0
 		arms[i].rotation.x=-.042*beat-.181*nod
 		arms[i].rotation.z=.023*sin(time*1.38+i*2.61)
+	if who=="Вжик":
+		arms[1].rotation.x-=.17+.081*sin(time*2.6)
+		arms[0].rotation.z-=.07
+		body.rotation.y=.126+.038*beat
+	elif who=="Пуха":
+		arms[0].rotation.x-=.164
+		head.rotation.y-=.136*maxf(.0,beat)
+		head.rotation.x+=.152*maxf(.0,beat)
+	elif who=="Бомба":
+		arms[1].rotation.x+=.203+.033*beat
+		arms[1].rotation.z+=.12
+	elif who=="Зена":
+		arms[1].rotation.z-=.052*pow(maxf(.0,beat),3.)
 	if tail:
 		tail.rotation.x=.038*sin(time*2.171)
 		tail.rotation.y=(.252 if animal else .033)*sin(time*2.02)

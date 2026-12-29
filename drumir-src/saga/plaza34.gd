@@ -82,6 +82,12 @@ func cancel():
 	arrow=Vector2.ZERO
 
 func grab(s,id:int,pos:Vector2)->bool:
+	if s.current()==50 and s.view=="chapter" and s.field.playing(s) and s.field.makaria.pad.has_point(pos) and s.field.makaria.near(s):
+		if pointer==-20:
+			working=50
+			start=pos
+			pointer=id
+		return true
 	if s.view!="chapter" or not track_area.has_point(pos) or not here(s) or CASES[s.current()][0]!=TRACK:return false
 	if pointer==-20:
 		working=s.current()
@@ -99,6 +105,9 @@ func drop(s,id:int,canceled:bool)->bool:
 	var delta:=arrow
 	var i:=working
 	cancel()
+	if i==50:
+		if not canceled:s.field.makaria.stroke(s,start,delta)
+		return true
 	if not canceled and s.view=="chapter" and i==s.current() and delta.length()>34. and here(s):
 		var pick:=(1 if delta.x>0 else 3) if absf(delta.x)>absf(delta.y) else (2 if delta.y>0 else 0)
 		step(s,str(pick))
@@ -128,7 +137,7 @@ func limit(i:int)->int:
 func write(cfg):cfg.set_value("saga","rubbing34",stages.duplicate())
 
 func live(s)->bool:
-	if s.current() in [27,31,37,44] and s.field.playing(s):return false
+	if s.current() in [27,31,37,44,46,47] and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 
 func here(s)->bool:
@@ -152,7 +161,7 @@ func decorate(l):
 	var pending:bool=live(s) and i==s.current()
 	var side:int=-1 if pending else s.traces.get(i,s.answers[i] if i>=0 and i<s.answers.size() else -1)
 	if i==27 and s.field.choice.has(27):side=s.field.choice[27]
-	if i in [31,37,44] and s.field.choice.has(i):side=s.field.choice[i]
+	if i in [31,37,44,46,47,48] and s.field.choice.has(i):side=s.field.choice[i]
 	var channel:int=s.answers[269] if i==269 and s.answers.size()==270 else -1
 	var stamp:=Vector3i(i,int(pending),side+4*(channel+1))
 	if site.has("stamp34") and stamp==site.stamp34:return
@@ -172,12 +181,21 @@ func decorate(l):
 	elif i==27 and s.field.choice.has(27):
 		site.title=s.field.Draw27.TITLES[side]
 		site.say=s.field.Draw27.LORE[side]
+	elif i==47 and s.field.choice.has(47):
+		site.title=s.field.Promise47.TITLES[side]
+		site.say=s.field.Promise47.LORE[side]
+	elif i==48 and s.field.choice.has(48):
+		site.title=s.field.Keep.TITLES[side]
+		site.say=s.field.Keep.LORE[side]
 	elif i==44 and s.field.choice.has(44):
 		site.title=s.field.Fang.TITLES[44][side]
 		site.say=s.field.Fang.LORE[44][side]
 	elif i==37 and s.field.choice.has(37):
 		site.title=s.field.Nest.TITLES[side]
 		site.say=s.field.Nest.LORE[side]
+	elif i==46 and s.field.choice.has(46):
+		site.title=s.field.Lun.TITLES[side]
+		site.say=s.field.Lun.LORE[side]
 	elif i==31 and s.field.choice.has(31):
 		site.title=s.field.dome.TITLES[side]
 		site.say=s.field.dome.LORE[side]
@@ -187,7 +205,9 @@ func decorate(l):
 	elif side>=0:site.say=s.lead(i)[3+side] if s.traces.has(i) else s.scene(i)[1+2*side]
 	var piece:=MeshInstance3D.new()
 	piece.name="Plaza34"
-	piece.mesh=Carver.new().window(channel,side if s.traces.has(269) else -1) if channel>=0 else Carver.new().front(CASES[i][0],pending,side,i)
+	if i==48:piece.mesh=s.field.keep.seal(s,pending)
+	elif channel>=0:piece.mesh=Carver.new().window(channel,side if s.traces.has(269) else -1)
+	else:piece.mesh=Carver.new().front(CASES[i][0],pending,side,i)
 	piece.material_override=l.streets._material._material
 	piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	piece.position=Vector3(.58,.0,1.27)
@@ -218,6 +238,7 @@ func step(s,cmd:String):
 	if not here(s):return
 	var i:int=s.current()
 	var n:int=stages.get(i,0)
+	if i==48 and s.field.playing(s) and not s.field.keep.finished():return
 	var finish:=false
 	problem=""
 	var mode:int=CASES[i][0]
@@ -253,6 +274,7 @@ func step(s,cmd:String):
 				if not finish:problem="Нужен замер самого узкого прохода."
 	if finish:
 		stages.erase(i)
+		if i==48 and s.field.playing(s):s.field.keep.commit(s)
 		s.signal_event("landmark",s.goal()[1],"")
 		decorate(s.g.locals)
 	else:

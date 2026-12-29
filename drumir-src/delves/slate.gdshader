@@ -84,12 +84,25 @@ void fragment(){
     }else if(mat<4.5){
         float pulse=.9+.21*sin(TIME*4.9+p.x*4.+p.y*6.)+.07*sin(p.z*5.+TIME*10.);
         lamp=tint*(OUTPUT_IS_SRGB?.97:1.75)*pulse;
+        if(craft24>1) {
+            // Keep the core lit and model the facets of the salt tips.
+            // The player and the surrounding light field are untouched.
+            float bevel=.64+.27*dot(n,vec3(.49,.79,-.37));
+            lamp*=bevel;
+            body*=.43;
+        }
         depth=0.;
     }else if(mat<5.5){
         rough=.19;
         metal=.29;
         depth=.07;
         lamp=tint*(.14+.07*sin(TIME*1.59+p.z+p.y*2.1));
+        if(craft24>1) {
+            float cut=.78+.19*dot(n,vec3(-.46,.74,.49));
+            body*=cut;
+            specular=.17;
+            rough=.31;
+        }
     }else if(mat<6.5){
         depth=.04;
     }else if(mat<7.5){
@@ -158,5 +171,11 @@ void fragment(){
     METALLIC=metal;
     SPECULAR=specular;
     AO=mix(.37,1.,max(ao,fade));
-    EMISSION=(lamp+body*local*1.19*lightfall+local*.025)*reach;
+    vec3 glow_sum=lamp+body*local*1.19*lightfall+local*.025;
+    if (craft24>1 && mat>3.5 && mat<5.5) {
+        float peak=max(glow_sum.r,max(glow_sum.g,glow_sum.b));
+        float excess=max(peak-(OUTPUT_IS_SRGB?.46:.87),0.);
+        glow_sum*=1.-(excess-excess/(1.+excess*2.6))/max(.001,peak);
+    }
+    EMISSION=glow_sum*reach;
 }

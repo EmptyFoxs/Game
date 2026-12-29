@@ -1,4 +1,5 @@
 extends "res://portraits/facets.gd"
+const Stubborn=preload("res://portraits/stubborn34.gd")
 
 func build(actor,k):
 	var big:bool=k.tall or k.race in ["dwarf","goblin","machine"]
@@ -8,22 +9,19 @@ func build(actor,k):
 	var skin:Color=k.skin
 	var chin:=.126 if big else (.072 if k.slim else .088)
 	var brow:Color=k.mane.darkened(.44) if k.hair!="none" else INK
-	# Angular cheeks, tapered chin and a shallow orbital shelf.
-	profile([Vector3(0,-.18,.045),Vector3(0,-.121,.026),Vector3(0,-.048,.013),Vector3(0,.044,-.004),Vector3(0,.14,-.024),Vector3(0,.207,-.038)],
-	[chin*.73,chin+.023,.157,.166,.146,.071],[.076,.12,.157,.168,.146,.078],skin,14,.32)
-	var nose:=Vector3(0,-.048,.164)
-	rod(nose+Vector3.UP*.096,nose+Vector3(0,-.011,length*.51),.019,.034 if big else .021,skin,6)
-	rod(nose+Vector3(-.017,-.01,.003),nose+Vector3(.017,-.01,.003),.018,.018,skin.darkened(.16),6)
+	if k.who in Stubborn.TEAM:Stubborn.new().likeness(self,k)
+	else:
+		_cheeks(skin,chin,big,length)
 	var lips:=Vector3(0,-.099,.159)
 	for s in [-1.,1.]:
 		var ear:=Vector3(.143*s,-.014,-.017)
 		var pointed:bool=k.race in ["elf","goblin","drow","dryad","troll","snow"]
-		if pointed:
+		if pointed and k.who not in Stubborn.TEAM:
 			var tip:=ear+Vector3((.187 if k.race=="goblin" else .136)*s,.125,-.075)
 			point(ear,tip,.068,skin)
 			leaf(ear+Vector3(.026*s,0,.048),tip+Vector3(-.019*s,-.011,.023),.021,skin.darkened(.27))
 			if k.race in ["goblin","drow"]:hoop(ear+Vector3(.045*s,-.048,.024),.023,.005,GOLD,true,9)
-		else:orb(ear,Vector3(.038,.062,.032),skin,7,5)
+		elif not pointed:orb(ear,Vector3(.038,.062,.032),skin,7,5)
 		var eye:=Vector3(.076*s,.004,.151)
 		var axis:=Vector3(.041*s,.008 if k.slim else .003,-.023)
 		if k.race=="lich":
@@ -61,7 +59,7 @@ func build(actor,k):
 		point(lips+Vector3(.029*s,.001,-.003),edge,.006,tint)
 		if k.race in ["girl","boy","woman"]:
 			orb(eye+Vector3(.016*s,-.046,-.016),Vector3(.029,.012,.008),skin.lerp(Color("df7062"),.4),7,4)
-		if k.race in ["snow","troll","demon","goblin"]:
+		if k.race in ["snow","troll","demon","goblin"] and k.who!="Бомба":
 			var tooth:=lips+Vector3(s*.056,-.011,-.01)
 			point(tooth,tooth+Vector3(s*.018,.082 if k.tall else .037,.017),.018 if k.tall else .012,IVORY)
 		if k.race=="machine":
@@ -79,7 +77,8 @@ func build(actor,k):
 			rod(p,p+Vector3(.039,-.049,.011),.004,.002,Color("873f33"))
 		rod(Vector3(.078,.106,.157),Vector3(.111,-.081,.146),.007,.003,Color("8f4839"))
 	_hair(k)
-	_crown(k)
+	if k.who in Stubborn.TEAM:Stubborn.new().crown(self,k)
+	else:_crown(k)
 	actor.head=settle(actor.body,"Head",Vector3(0,1.743,.048))
 	actor.head.scale=Vector3(.91 if big else 1.08,1.08 if k.race=="goblin" else 1.,1.)
 	if k.race=="goblin":actor.head.scale*=1.13
@@ -239,3 +238,10 @@ func _crown(k):
 					point(p,p+Vector3(.043*sin(a),h,.039*cos(a)),.046,metal)
 					if k.crown=="web":line([p,p+Vector3(0,h,0),p+Vector3(.081,.036,-.032)],.006,STEEL)
 			gem(Vector3(0,.146,.204),.032,.053,k.light)
+
+func _cheeks(skin:Color,chin:float,big:bool,length:float):
+	profile([Vector3(0,-.18,.045),Vector3(0,-.121,.026),Vector3(0,-.048,.013),Vector3(0,.044,-.004),Vector3(0,.14,-.024),Vector3(0,.207,-.038)],
+	[chin*.73,chin+.023,.157,.166,.146,.071],[.076,.12,.157,.168,.146,.078],skin,14,.32)
+	var nose:=Vector3(0,-.048,.164)
+	rod(nose+Vector3.UP*.096,nose+Vector3(0,-.011,length*.51),.019,.034 if big else .021,skin,6)
+	rod(nose+Vector3(-.017,-.01,.003),nose+Vector3(.017,-.01,.003),.018,.018,skin.darkened(.16),6)

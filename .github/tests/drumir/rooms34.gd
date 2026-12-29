@@ -6,6 +6,7 @@ var returns:=0
 var resets:=0
 var max_faces:=0
 var thresholds:=0
+var local_marks:={}
 
 func check_art(id:int,k:String):
 	if k=="inn":return
@@ -20,6 +21,18 @@ func check_art(id:int,k:String):
 	var box:AABB=model.get_aabb()
 	verify(box.size.is_finite() and box.position.y>=-.08 and box.end.y<4.5,"bounded "+str(box))
 	if k=="city":verify(layer.doors.size()==12,"twelve facades")
+	else:
+		var class_id:=["forge","cellar","market","house","temple","castle"].find(k)+1
+		var material:ShaderMaterial=layer.floor_material
+		verify(material.get_shader_parameter("work_floor")==class_id,"local wear "+k)
+		var sign_id:String=layer.theme
+		var mark:String=preload("res://districts/provenance34.gd").TYPES[sign_id]
+		local_marks[mark]=true
+		var data=model.surface_get_arrays(0)
+		var clean:=true
+		for n in data[Mesh.ARRAY_NORMAL]:
+			if not n.is_finite() or not n.is_normalized():clean=false
+		verify(clean,"finite normals "+k)
 	if id%7!=SPACES.find(k) and k!="city":return
 	var tint=layer.floor_material.get_shader_parameter("dust") if k!="city" else null
 	for q in [0,1,2,3]:
@@ -40,7 +53,7 @@ func check_route(id:int,k:String):
 	served+=1
 	if not failures.is_empty():return
 	if id%7==SPACES.find(k):
-		if id%2==0:await shot("room-%02d-%s"%[id,k])
+		await shot("area-room-%02d-%s"%[id,k])
 		var point:Vector2=l._pos()
 		await button("pause")
 		await button("title")
@@ -74,6 +87,8 @@ func run():
 		print("ROOMS34 district ",id," served ",served," resets ",resets)
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	verify(local_marks.size()==9,"nine regional signs")
+	if not shots.is_empty() and DisplayServer.get_name()!="headless":verify(captured==72,"all 36 pairs")
 	verify(thresholds==252 and returns==252 and served==252 and resets==36,"all 36 x 7 services, interiors, returns")
 	print("ROOMS34 checks ",checks," max faces ",max_faces," served ",served," returns ",returns," restored ",resets," steps ",steps," taps ",taps," failures ",failures)
 	quit(int(not failures.is_empty()))

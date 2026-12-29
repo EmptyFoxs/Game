@@ -236,6 +236,9 @@ func knots(side:int):
 	barriers.append(shape40(41,0))
 	dispatches.append(g.saga.echo(42))
 	await record40("logs",side)
+	var paid41:int=g.town.data.silver
+	await press("world_use")
+	if not ok(g.saga.paid==42 and g.town.data.silver==paid41 and g.page=="","revisit the barrier after saving"):return
 	await road(w.center(6)+l.DOOR,"gate","door6")
 	if not failed.is_empty():return
 	await reload_local()

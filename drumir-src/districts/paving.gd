@@ -98,6 +98,7 @@ func lay(parent:Node3D,map:Dictionary,theme:String,room:String):
 	mat.shader=GROUND
 	mat.set_shader_parameter("climate",{"ice":1,"ash":2,"shade":3,"bones":3,"crystal":4}.get(theme,0) if room.is_empty() else 0)
 	mat.set_shader_parameter("boardwalk",timber)
+	mat.set_shader_parameter("work_floor",{"forge":1,"cellar":2,"market":3,"house":4,"temple":5,"castle":6,"inn":7}.get(room,0))
 	mat.set_shader_parameter("street",int(map.get("road",-1)))
 	mat.set_shader_parameter("district",int(map.get("region",-1)))
 	mat.set_shader_parameter("tint",Color(TINT[theme][0]))

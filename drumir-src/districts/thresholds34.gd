@@ -45,8 +45,9 @@ func refit_sculpt24():
 		# Carry the exterior's local masonry into the work room. The
 		# underlying floor keeps its normal map, contact shade and grain.
 		var stone:=Color(palette[0])
-		var tint:=dust.lerp(stone,.33)
-		if room=="forge":tint=tint.lerp(Color("926d58"),.38)
+		var timber:Color=Carver.LIVERY[room]
+		var tint:=dust.lerp(stone,.31).lerp(timber,.36)
+		if room=="forge":tint=tint.lerp(Color("635858"),.35)
 		if room=="temple":tint=tint.lerp(Color(palette[3]),.19)
 		if room=="cellar":tint=tint.lerp(Color("637078"),.42)
 		floor_material.set_shader_parameter("dust",tint if visible else dust)
