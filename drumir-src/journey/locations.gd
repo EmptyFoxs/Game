@@ -365,6 +365,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		if i==1:g.saga.field.ruata.install(self)
 		if i==6:g.saga.field.claw.install(self)
 	g.saga.witness.install(self)
+	if i==7 and place=="castle":g.siege.Gate69.castle(self)
 	if i==0:g.saga.field.older.install(self)
 	if i==0 and place in ["dungeon","temple"]:g.saga.field.lilim.install(self)
 	if i==18 and place in ["city","temple"]:g.saga.field.makaria.install(self)
@@ -780,6 +781,10 @@ func use(key:String):
 		g.saga.fittings.use(self,key)
 		return
 	if region==0 and (key.begins_with("older34_") or key=="companion") and g.saga.field.older.use(self,key):return
+	if key==g.siege.Gate69.NOTE:
+		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
+		g.note(g.siege.Gate69.STORY[report],5.)
+		return
 	if key=="witness34":
 		g.saga.witness.use(self)
 		return

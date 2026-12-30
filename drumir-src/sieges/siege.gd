@@ -2,6 +2,8 @@ extends RefCounted
 
 # One live fight per loaded courtyard. The world owns hero combat and enemy
 # weapon sweeps. This controller handles the siege objectives and other units.
+const Gate69=preload("res://saga/gate69.gd")
+var gate69:=Gate69.new()
 const Reserve=preload("res://lands21/intervention.gd")
 var reserve21:=-1
 var catapult:=false
@@ -59,6 +61,7 @@ func setup(game):
 func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	unload()
 	active=true
+	gate69=Gate69.new()
 	tide=Tide.new()
 	region=i
 	defending=defend
@@ -125,6 +128,7 @@ func start():
 	fort.tick(.0,p,.0,.0)
 	support.deploy(self)
 	g.lands21.deploy(self)
+	gate69.mount(self)
 	if region==19 and defending:g.saga.field.wing.deploy(self)
 func unload():
 	reserve21=-1
@@ -142,6 +146,7 @@ func finish(victory:bool):
 	if _ended or not active:return
 	_ended=true
 	won=victory
+	if victory:gate69.keep(self)
 	lost=not victory
 	g.locals.stop()
 	g.grace=2.
@@ -511,6 +516,7 @@ func _banner(dt:float):
 func tick(dt:float):
 	if _ended or not active or g.hp<=0:return
 	elapsed+=dt
+	gate69.tick(dt)
 	if not support.plan.is_empty():g.castbook.tick(dt,hero_pos())
 	stage_time+=dt
 	ram_wait=maxf(.0,ram_wait-dt)
@@ -553,12 +559,14 @@ func usable(key:String)->bool:
 	if not active or _ended:return false
 	match key:
 		"exit","engine":return true
+		"tower69":return gate69.ready(self)
 		"ram":return phase==0 and gate_hp>0
 		"flag":return phase>=1 or defending
 	return false
 func use(key:String):
 	if not usable(key) or g.page!="" or not g.locals.near(key):return
 	match key:
+		"tower69":gate69.turn(self)
 		"ram":
 			if ram_wait>0:return
 			if defending:

@@ -483,6 +483,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==70 and witness.history.has(witness.Gate69.METHOD):return witness.Gate69.STORY[witness.history[witness.Gate69.METHOD][2]]
 	if i==69 and witness.history.has(plaza.Landing.WORK):return plaza.Landing.REMEMBER[witness.history[plaza.Landing.WORK][2]]
 	if i==68 and traces.has(67):
 		return ["Семьи из списка Оксаны ждут у колодца и покажут тропу.","Дозор Оксаны отвёл людей от посадочной плиты."][traces[67]]

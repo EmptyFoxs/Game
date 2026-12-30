@@ -12,10 +12,51 @@ func shot68(label:String,side:int):
 	plates68+=1
 	await take("memory-lun-landing-"+label+str(side))
 
+func dust68(side:int):
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	await venue("exit")
+	if not ok(w.active and g.saga.tracing and g.saga.current()==68,"trace outside the gate"):return
+	for i in 3:
+		if g.saga.ready():break
+		var sample:Dictionary=g.assist.gather_point(7)
+		if not ok(not sample.is_empty() and w.available(sample),"deposit on the sand"):return
+		await road(sample.pos,"dust")
+		for j in 140:
+			if w.pos().distance_to(sample.pos)<.85:break
+			finger(true)
+			steer(sample.pos,true)
+			var at:Vector2=w.pos()
+			advance()
+			if not ok(at.distance_to(w.pos())<.49,"walk to the deposit"):return
+		finger(false)
+		w.refresh()
+		if not ok(w.focus==sample.key,"reach the deposit "+w.focus):return
+		await press("world_use")
+		if not ok(w.harvest.active() and w.harvest.key==sample.key,"on the actual deposit"):return
+		var before:int=g.saga.trace_count
+		for n in 640:
+			var work=w.harvest
+			if not work.active():break
+			if not work.final and work.recovery<=0. and absf(work.cursor()-work.center)<.036:
+				await press("harvest_hit")
+			advance()
+		if not ok(g.saga.trace_count==before+1,"credit only after harvest"):return
+	if not ok(g.saga.ready(),"dust evidence"):return
+	await relaunch()
+	await menu_action("guide_saga")
+	await press("saga_care" if side==0 else "saga_watch")
+	await press("saga_close")
+	await road(w.center(7)+l.DOOR,"frontier return","door7")
+	ok(l.kind=="city" and g.saga.current()==68 and g.saga.decision==side,"back through the gate")
+
 func route68(side:int):
 	await route67(side)
 	if not failed.is_empty():return
 	await venue("exit")
+	await dust68(side)
+	if not failed.is_empty():return
 	var other:String=Landing.SITES[1-side]
 	var pick:String=Landing.SITES[side]
 	if not ok(l.kind=="city" and l.sites.has(other) and l.sites.has(pick),"two ways off the pad"):return
@@ -36,7 +77,7 @@ func route68(side:int):
 	if not ok(g.saga.ready() and g.saga.witness.history.get(Landing.WORK)==[7,"city",side],"the selected way is cleared"):return
 	var coins:int=g.town.data.silver
 	await press("saga_pick0")
-	if not ok(g.saga.receipt and g.saga.paid==69 and g.town.data.silver==coins+g.saga.silver(68),"rewarded once"):return
+	if not ok(g.saga.receipt and g.saga.paid==69 and g.saga.traces.get(68)==side and g.town.data.silver==coins+g.saga.silver(68),"rewarded once"):return
 	await press("saga_next")
 	await press("saga_close")
 	await venue("house")
