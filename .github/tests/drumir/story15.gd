@@ -119,6 +119,10 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering the floor cannot evacuate the captives")
 			s.witness.history[glass.RECORD]=[glass.REGION,"dungeon",0]
+		if s.current()==137:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"ordinary kills or loot cannot resolve the ambush")
+			s.witness.history[s.witness.key(s)]=[18,"dungeon" if s.tracing else "city",0]
 		if s.current()==136:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"arrival cannot accept the oath or disarm the guards")

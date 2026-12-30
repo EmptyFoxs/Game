@@ -10,6 +10,7 @@ const Stall=preload("res://districts/trade_stalls.gd")
 const Patterns = preload("res://districts/patterns.gd")
 const Chronicle = preload("res://districts/chronicle.gd")
 const Standard = preload("res://districts/colors.gd")
+const Stock34=preload("res://districts/stock34.gd")
 const Rooms = preload("res://districts/rooms.gd")
 const Halls34 = preload("res://districts/halls34.gd")
 const Signs34 = preload("res://districts/signs34.gd")
@@ -377,9 +378,19 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 		"castle":
 			for s in [-1,1]:_actor("guard",Vector2(2.36*s,-1.92),-.639*s)
 		"temple":_actor("citizen",Vector2(2.47,3.54),PI)
+	var accent:Array=Front.LOCAL_COLORS.get(region,Front.HERALDRY[_palette])
 	for entry in Rooms.layout(kind):
 		var p:=Vector2(entry[1],entry[2])
-		var item:=_piece(entry[0],p,entry[5]*PI*.5,1.,true)
+		var bay:=Stock34.bay(kind,entry)
+		var item:MeshInstance3D
+		if bay>=0:
+			item=MeshInstance3D.new()
+			item.name="TradeBay"+str(bay)
+			item.mesh=Stock34.new().build(region,bay,accent)
+			item.material_override=_material._material
+			item.position=Vector3(p.x,0.,p.y)
+			_parent.add_child(item)
+		else:item=_piece(entry[0],p,entry[5]*PI*.5,1.,true)
 		if (kind=="house" and entry[0]=="desk") or (kind=="cellar" and entry[0]=="coffer"):
 			service.subject34=item
 			service.aim34=.72
@@ -389,7 +400,6 @@ func interior(root:Node3D,region:int,kind:String)->Dictionary:
 		if entry[0]=="goods" and is_zero_approx(p.x):item.name="Specialty"
 		if entry[0]=="workshop":item.name="Workshop"
 		if entry[3]>0.:_wall(p,Vector2(entry[3],entry[4]))
-	var accent:Array=Front.LOCAL_COLORS.get(region,Front.HERALDRY[_palette])
 	var shrine:=kind=="temple" and region in [18,30,32,34]
 	_light(Vector2(-3.75,-1.65),2.1,Color(accent[3]) if shrine else Color("ffb151"),1.291,6.87)
 	_light(Vector2(3.43,-3.25),2.6,Color(accent[3]),1.213,7.23)

@@ -1182,6 +1182,7 @@ func saga_label()->String:
 
 func saga_hint()->String:
 	var key:=saga_site()
+	if w.active and g.saga.witness.Quiver.live(g.saga):return g.saga.instructions()
 	match key:
 		"forest34":return g.saga.where()+" · за стенами поселения."
 		"quarter":return "Нажми «Кварталы города» справа."
@@ -1233,7 +1234,7 @@ func scout_saga(force:=false):
 	if s.plaza.Arena71.applies(s):
 		if g.page=="" and g.hp>0:s.plaza.Arena71.step_out(s)
 		return
-	if s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s) or s.witness.Mirror75.ash(s) or s.witness.Stamp90.live(s) or s.witness.Span99.live(s) or s.witness.Vein128.live(s) or s.witness.Bear129.bees(s):return
+	if s.witness.Quiver.live(s) or s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s) or s.witness.Mirror75.ash(s) or s.witness.Stamp90.live(s) or s.witness.Span99.live(s) or s.witness.Vein128.live(s) or s.witness.Bear129.bees(s):return
 	if not s.active or s.finished() or s.receipt or s.ready():return
 	if g.tracker.active()!=g.tracker.Pin.SAGA or g.page!="" or g.hp<=0:return
 	var task:Array=s.goal()
@@ -1260,6 +1261,7 @@ func saga_world_point():
 	if s.field.playing(s):return s.field.target(s)
 	if s.finished() or s.receipt or s.ready():return null
 	if s.witness.Bear129.bees(s):return w.center(13)+s.witness.Bear129.OFFSETS[s.witness.Bear129.next_hive(s)]
+	if s.witness.Quiver.live(s):return s.witness.Quiver.target(w)
 	if s.witness.Vein128.live(s):return w.center(13)+s.witness.Vein128.POSITIONS[s.witness.Vein128.next(s)]
 	if s.witness.Span99.live(s):return w.center(17)+s.witness.Span99.POSITIONS[s.witness.Span99.first(s)]
 	if s.witness.Stamp90.live(s):

@@ -7,6 +7,38 @@ var resets:=0
 var max_faces:=0
 var thresholds:=0
 var local_marks:={}
+var bay_profiles:={"forge":{},"cellar":{}}
+var peak_bay:=0
+
+func check_bays(id:int,k:String,layer):
+	var stamps:=[]
+	var first:=0 if k=="forge" else 2
+	for slot in range(first,first+2):
+		var prop:MeshInstance3D=l.root.get_node("TradeBay"+str(slot))
+		var m:=prop.mesh
+		var data=m.surface_get_arrays(0)
+		var tris:int=m.surface_get_array_index_len(0)/3
+		peak_bay=maxi(peak_bay,tris)
+		verify(m.get_surface_count()==1 and tris>0 and tris<900,"trade bay faces "+str(tris))
+		var verts:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+		var bins:=PackedInt32Array()
+		bins.resize(14)
+		var good:=true
+		var bounds:=Rect2()
+		for rect:Rect2 in l.data.walls:
+			if rect.get_center().is_equal_approx(Vector2(prop.position.x,prop.position.z)):bounds=rect
+		for i in verts.size():
+			var p:Vector3=verts[i]
+			var j:=clampi(int((p.x+1.)*7.),0,13)
+			bins[j]=maxi(bins[j],roundi(p.y*6.))
+			var world:=prop.transform*p
+			if not bounds.has_point(Vector2(world.x,world.z)) or p.y<-.01 or p.y>3.15 or not data[Mesh.ARRAY_NORMAL][i].is_normalized():good=false
+		verify(good,"trade bay within existing wall "+str(id)+k+str(slot))
+		stamps.append(bins)
+	var key:=str(stamps)
+	verify(not bay_profiles[k].has(key),"repeated silhouette "+str(id)+k)
+	bay_profiles[k][key]=id
+	verify(layer.dust.r<.65 and layer.dust.g<.65 and layer.dust.b<.65,"low tier paving albedo")
 
 func check_art(id:int,k:String):
 	if k=="inn":return
@@ -33,6 +65,7 @@ func check_art(id:int,k:String):
 		for n in data[Mesh.ARRAY_NORMAL]:
 			if not n.is_finite() or not n.is_normalized():clean=false
 		verify(clean,"finite normals "+k)
+	if k in bay_profiles:check_bays(id,k,layer)
 	if id%7!=SPACES.find(k) and k!="city":return
 	var tint=layer.floor_material.get_shader_parameter("dust") if k!="city" else null
 	for q in [0,1,2,3]:
@@ -87,6 +120,8 @@ func run():
 		print("ROOMS34 district ",id," served ",served," resets ",resets)
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	verify(bay_profiles.forge.size()==36 and bay_profiles.cellar.size()==36,"distinct pairs in 72 rooms")
+	print("ROOMS34 trade bays max faces ",peak_bay)
 	verify(local_marks.size()==9,"nine regional signs")
 	if not shots.is_empty() and DisplayServer.get_name()!="headless":verify(captured==72,"all 36 pairs")
 	verify(thresholds==252 and returns==252 and served==252 and resets==36,"all 36 x 7 services, interiors, returns")

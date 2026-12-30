@@ -17,6 +17,7 @@ var feet:=PackedVector2Array()
 var outer_roots:=PackedVector3Array()
 var camp_roots:=PackedVector2Array()
 var sorrel_roots:=PackedVector3Array()
+var fern_roots:=PackedVector3Array()
 var profile:=-1
 
 func _ready():
@@ -39,6 +40,7 @@ func refit_sculpt24():
 		_portal(Vector3(-9.98,0.,12.),-Z,X,1.03)
 		_camp_docks()
 		_sorrel()
+		_bracken()
 		_finish("Wayside",false)
 	if q==1 and feet.is_empty():
 		for bank in [1,-1]:
@@ -90,12 +92,18 @@ func _blades(bank:int):
 			var first:=point.size()
 			_v(root-width,face,dye.darkened(.64))
 			_v(root+width,face,dye.darkened(.53))
-			_v(top-width*.62,UP,dye.darkened(.11),Vector2(0.,h*.53))
-			_v(top+width*.62,UP,dye,Vector2(0.,h*.53))
-			_v(tip,(UP+dir*.45).normalized(),dye.lightened(.21),Vector2(0.,h))
-			_face(first,first+2,first+1)
-			_face(first+1,first+2,first+3)
-			_face(first+2,first+4,first+3)
+			# Retain curved blades along the trail. In the deep bed, let
+			# some tips grow straight so the rim can share this budget.
+			if (i+j)%4==0 and d>1.7:
+				_v(root+dir*span+UP*h,UP,dye.lightened(.21),Vector2(0.,h))
+				_face(first,first+2,first+1)
+			else:
+				_v(top-width*.62,UP,dye.darkened(.11),Vector2(0.,h*.53))
+				_v(top+width*.62,UP,dye,Vector2(0.,h*.53))
+				_v(tip,(UP+dir*.45).normalized(),dye.lightened(.21),Vector2(0.,h))
+				_face(first,first+2,first+1)
+				_face(first+1,first+2,first+3)
+				_face(first+2,first+4,first+3)
 			var basal:=first
 			for k in 3:
 				var axis:=_rad(head+(k+1)*1.57+_f(-.48,.48))
@@ -105,7 +113,7 @@ func _blades(bank:int):
 				var normal2:=(UP-axis*.79).normalized()
 				# An opposing shoot can reuse the first blade's root edge.
 				# Keep the random samples above identical across the bed.
-				if k==1 and (i+j)%4==0:
+				if k==1 and (i+j)%2==0:
 					_face(basal+1,basal,point.size())
 					_v(edge,normal2,dye.lightened(.15),Vector2(0.,h))
 					continue
@@ -225,6 +233,55 @@ func _sorrel():
 				var d:=_rad(turn+i*2.4+j*1.7)
 				var dye:=Color("465729").lerp(tint,_f(.18,.56)+.09*i)
 				_leaf(base,d,size*_f(.85,1.),dye,.38+i*.08,.38+i*i*.12)
+
+# Fronds crest over the broken turf along the two exposed slopes. Each
+# opposing pair of leaflets shares an edge with the curved central rib.
+# A single sway envelope keeps them attached through the gust cycle.
+func _bracken():
+	rng.seed=343136
+	# Use actual half-metre terrain vertices so the root cannot float
+	# over a steep triangle. Leave the gate, cart and lane unobstructed.
+	for p:Vector2 in [
+			Vector2(-11.5,21.25),Vector2(-10.5,22.75),Vector2(-10.,24.75),
+			Vector2(-9.,25.25),Vector2(-8.,22.25),Vector2(-6.5,21.75),
+			Vector2(-6.,22.75),Vector2(-4.5,21.75),
+			Vector2(11.5,-17.25),Vector2(11.5,-20.25),Vector2(11.,-21.75),
+			Vector2(13.,-23.25),Vector2(14.5,-25.75),Vector2(13.5,-26.25),
+			Vector2(12.5,-27.75),Vector2(14.,-28.25)]:
+		var base:=Vector3(p.x,Valley.height_at(p)-.02,p.y)
+		fern_roots.append(base)
+		var turn:=_f(0.,TAU)
+		var scale:=_f(.81,1.17)
+		var sun:=Color("dab553") if p.y<0. else Color("a3c050")
+		for i in 4:
+			var axis:=_rad(turn+i*2.4)
+			var side:=axis.cross(UP)
+			var tint:=Color("405326").lerp(sun,_f(.43,.95))
+			var reach:=scale*_f(.68,.97)
+			var rise:=scale*(.53+.092*i)
+			var start:=point.size()
+			for j in 5:
+				var t:=j*.21
+				var spine:=base+axis*(t*t*reach)+UP*(rise*t*(2.69-1.88*t))
+				var half_width:=side*lerpf(.021,.009,t)
+				var dye:=tint.darkened(.69*(1.-t))
+				var flex:=Vector2(0.,t*.9)
+				var n:=(UP+axis*(t*2.-1.)).normalized()
+				var here:=point.size()
+				_v(spine-half_width,n,dye,flex)
+				_v(spine+half_width,n,dye,flex)
+				if j==0:continue
+				var spread:=side*scale*(.09+.118*sin(t*PI))
+				var blade:=spine+axis*(reach*.11)+UP*(rise*(.14-.18*t))
+				_v(blade-spread,n,tint,flex)
+				_v(blade+spread,n,tint.lightened(.06),flex)
+				_face(start,here,start+1)
+				_face(start+1,here,here+1)
+				_face(start,here+2,here)
+				_face(start+1,here+1,here+3)
+				start=here
+			_v(base+axis*reach+UP*rise*.81,UP,tint.lightened(.11),Vector2(0.,.9))
+			_face(start,point.size()-1,start+1)
 
 # Grow low fern and sorrel in broken groups beyond the north fence,
 # adhering to the sloping terrain and keeping the approach in silhouette.

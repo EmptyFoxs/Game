@@ -279,7 +279,79 @@ func _votive():
 		28:_cats()
 		29:_quarry()
 
+# The organ has a sliding stop in front of a gilded recess. Its face
+# hides the glass until the lever lifts (lowers in the candle gallery).
+# Keep the key and the pipes inside the gap of the existing columns.
+func _organ():
+	var depth:=.16
+	var y:=1.526
+	box(0,y,.035,1.53,2.72,.085,NIGHT,WOOD)
+	for sign_x:float in S:
+		var x:=sign_x*.706
+		box(x,y,.235,.091,1.92,.184,BRONZE,METAL)
+		box(x,y,.333,.044,1.877,.028,BRASS,METAL)
+		for end_y in [.55,2.51]:
+			box(x,end_y,.247,.207,.106,.218,OLD_GOLD,METAL)
+			jewel(x,end_y,.363,.057,MARBLE,GLASS)
+	for i in range(-3,4):
+		var x:=i*.199
+		var length:=1.013-.174*absi(i)
+		var tip:=Vector3(x,2.461+length,depth)
+		var foot:=Vector3(x,2.373,depth)
+		stem([foot,foot+U*.137,tip-U*.074,tip,tip-U*.031],
+			[.039,.073,.071,.091,.059],BRASS,METAL,sides)
+		ring(x,depth,tip.y-.031,.059,tip.y-.031,0.,SOOT,CLOTH,sides)
+		box(x,2.628,depth+.073,.083,.061,.016,SOOT,CLOTH)
+		if grade>1:box(x,2.677,depth+.074,.089,.026,.021,MARBLE,METAL)
+	box(0,2.391,.192,1.295,.089,.241,OLD_GOLD,METAL)
+	for sign_x:float in S:
+		var point:=Vector3(.235*sign_x,y,.171)
+		for sign_y:float in S:
+			var tip:=Vector3(0,y+.172*sign_y,.171)
+			rod(point,tip,.03,BRASS,METAL,5)
+			var glass:=Vector3(0,y,.258)
+			if sign_x==sign_y:face([point,tip,glass],TURQUOISE,GLASS)
+			else:face([tip,point,glass],TURQUOISE,GLASS)
+	jewel(0,y,.25,.082,JADE,LIGHT)
+
+func _stop():
+	var p:=Vector3(0,1.526,.398)
+	box(0,p.y,.397,1.262,.454,.112,DARKWOOD,WOOD)
+	for sign_x:float in S:
+		box(sign_x*.67,p.y,.392,.179,.31,.115,BRONZE,METAL)
+		jewel(sign_x*.684,p.y,.452,.062,BRASS)
+	for sign_y:float in S:
+		box(0,p.y+sign_y*.211,.461,1.32,.051,.054,OLD_GOLD,METAL)
+	match stage:
+		0:
+			# Repaired half arch, with a missing voussoir.
+			var centre:=p+Z*.105
+			for i in 8:
+				if i==2:continue
+				var angle:=i*PI/8.
+				var a:=Vector3(cos(angle),sin(angle),0.)
+				var b:=a.rotated(Z,.365)
+				face([centre+a*.358,centre+a*.554,centre+b*.554,centre+b*.358],MARBLE,TILE)
+			rod(p+Vector3(-.529,.015,.081),p+Vector3(.529,.015,.081),.037,BRASS,METAL,6)
+		1:
+			for j in 4:_candle(p+Vector3((j-1.5)*.27,.229,0),.22+.082*j)
+			for i in 3:jewel(.293*(i-1),p.y,.469,.119,COPPER)
+		2:
+			box(0,p.y+.221,.558,.548,.064,.37,OLD_GOLD,METAL)
+			_basket(p+U*.249+Z*.181,.65,BRONZE,false)
+			for sign_x:float in S:
+				rod(p+Vector3(.482*sign_x,0,.089),p+Z*.089,.079,COPPER,METAL,sides,.037)
+			jewel(0,p.y,.513,.156,BRASS)
+		4:
+			# The two tablets echo the two independent chest seals.
+			for sign_x:float in S:
+				var x:=.277*sign_x
+				ashlar(Vector3(x,p.y,.515),Vector3(.201,.349,.071),.026,MARBLE,TILE)
+				for i in 3:box(x,p.y-.084*i,.593,.228-.039*i,.032,.014,SOOT,CLOTH)
+				jewel(x,p.y+.19,.589,.093,OLD_GOLD)
+
 func _mural():
+	if region==18:_organ()
 	for s:float in S:
 		var p:=X*1.051*s
 		match region:
@@ -373,18 +445,7 @@ func moving()->ArrayMesh:
 	travel=U*(.621 if stage%2==0 else -.526)
 	var p:=Vector3(0,1.526,.316)
 	match region:
-		18:
-			if stage==0:
-				for s:float in S:rod(p+X*.58*s,p+U*.673,.127,MARBLE,TILE,sides)
-			elif stage==1:
-				for j in 4:_candle(p+X*(j-1.5)*.253,.277+.091*j)
-				box(0,p.y,.316,1.122,.071,.215,OLD_GOLD,METAL)
-			elif stage==2:
-				_funerary_urn(p,.933,NIGHT)
-				box(0,p.y,.316,.884,.111,.251,MARBLE,TILE)
-			else:
-				for d:Vector3 in [X,U]:rod(p-d*.612,p+d*.612,.119,MARBLE,TILE,sides)
-				jewel(0,p.y,.443,.153,OLD_GOLD)
+		18:_stop()
 		19:
 			if stage==0:_funerary_urn(p-U*.472,1.216,SMOKE)
 			elif stage==1:

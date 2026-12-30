@@ -421,11 +421,18 @@ func _sward(p:Vector3,height:float,col:Color)->void:
 		_v(base-width,n,col.darkened(.64))
 		_v(base+width,n,col.darkened(.53))
 		if i<4:
+			# One straight blade retains the same tip and random sequence.
+			# Spend the two saved joints on fern silhouettes at the margins.
+			var end:=base+(UP*_f(.46,.93)+axis*_f(.50,.84))*h
+			if i==3:
+				_v(end,UP,tip,Vector2(0,h*.86))
+				_face(first,first+2,first+1)
+				continue
 			var mid:=base+(UP*.59+axis*.27)*h
 			var flex:=Vector2(0,.36*h)
 			_v(mid-width*.6,n,col.darkened(.14),flex)
 			_v(mid+width*.6,n,col,flex)
-			_v(base+(UP*_f(.46,.93)+axis*_f(.50,.84))*h,UP,tip,Vector2(0,h*.86))
+			_v(end,UP,tip,Vector2(0,h*.86))
 			_face(first,first+2,first+1)
 			_face(first+1,first+2,first+3)
 			_face(first+2,first+4,first+3)

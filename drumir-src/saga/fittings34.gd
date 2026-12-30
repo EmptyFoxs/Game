@@ -7,6 +7,7 @@ const PASS="fit34_pass"
 const MARK="fit34_mark"
 const Ratchet131=preload("res://saga/ratchet131.gd")
 const Echo130=preload("res://saga/echo130.gd")
+const Quiver=preload("res://saga/quiver137.gd")
 const Vein128=preload("res://saga/vein128.gd")
 const Dome126=preload("res://saga/dome126.gd")
 const Wall124=preload("res://saga/wall124.gd")
@@ -161,6 +162,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	elif id==Echo130.FIT and label!=PASS:
 		var watch:int=l.g.saga.witness.history.get(Echo130.WATCH,[13,"dungeon",-1])[2]
 		obj.mesh=Echo130.Art.new().watch(watch if label==MARK else -1)
+	elif id==Quiver.FIT and label!=PASS:
+		var mode137:int=l.g.saga.witness.history.get(Quiver.TRACE,[18,"dungeon",-1])[2]
+		obj.mesh=Quiver.Art.new().quiver(mode137 if label==MARK else -1)
 	elif id==Vein128.FIT and label!=PASS:
 		var trace_mode:int=l.g.saga.witness.history.get(Vein128.TRACE,[13,"dungeon",-1])[2]
 		obj.mesh=Vein128.Art.new().portal(trace_mode if label==MARK else -1)
@@ -259,6 +263,7 @@ func install(l):
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
 		if id==Ratchet131.FIT:title="Привод Дроидов"
 		if id==Echo130.FIT:title="Часы под сводом"
+		if id==Quiver.FIT:title="Узел лучника"
 		if id==Vein128.FIT:title="Медная перегородка"
 		if id==Dome126.FIT:title="Оболочка накопителя"
 		if id==Wall124.FIT:title="Отражатель под парапетом"
@@ -314,6 +319,9 @@ func use(l,label:String):
 			return
 		if entry.ticket==Echo130.FIT:
 			l.g.note(Echo130.WATCH_AFTER[s.witness.history.get(Echo130.WATCH,[13,"dungeon",0])[2]],6.)
+			return
+		if entry.ticket==Quiver.FIT:
+			l.g.note(Quiver.TRACE_AFTER[s.witness.history.get(Quiver.TRACE,[18,"dungeon",0])[2]],6.)
 			return
 		if entry.ticket==Vein128.FIT:
 			l.g.note(Vein128.TRACE_AFTER[s.witness.history.get(Vein128.TRACE,[13,"dungeon",0])[2]],6.)
@@ -407,6 +415,9 @@ func act(s,cmd:String):
 		return
 	if key(s)==Echo130.FIT and where==PLACE and access(s,l):
 		Echo130.clock(self,s,a,cmd)
+		return
+	if key(s)==Quiver.FIT and where==PLACE and access(s,l):
+		Quiver.trace_work(self,s,a,cmd)
 		return
 	if key(s)==Vein128.FIT and where==PLACE and access(s,l):
 		Vein128.trace_work(self,s,a,cmd)
@@ -595,6 +606,9 @@ func draw(h,s,p:Vector2):
 		return
 	if key(s)==Echo130.FIT and where==PLACE and access(s,s.g.locals):
 		Echo130.draw_clock(self,h,s,p,bundle(s))
+		return
+	if key(s)==Quiver.FIT and where==PLACE and access(s,s.g.locals):
+		Quiver.trace_draw(self,h,s,p,bundle(s))
 		return
 	if key(s)==Vein128.FIT and where==PLACE and access(s,s.g.locals):
 		Vein128.trace_draw(self,h,s,p,bundle(s))

@@ -12,6 +12,7 @@ var theme:String
 var palette:Array
 var floor_material:ShaderMaterial
 var dust:Color
+var original:Color
 
 func install(parent:Node3D,id:int,kind:String,paint:ShaderMaterial,colours:Array,biome:String):
 	name="Thresholds34"
@@ -25,7 +26,12 @@ func install(parent:Node3D,id:int,kind:String,paint:ShaderMaterial,colours:Array
 			doors[key]=parent.get_node("Front_"+key).transform
 	else:
 		floor_material=parent.get_node("Paving").material_override
-		dust=floor_material.get_shader_parameter("dust")
+		original=floor_material.get_shader_parameter("dust")
+		dust=original
+		# Base paving on the two lower tiers lacks both the soot wash and
+		# damp masonry. Do not raise its reflectance above the lit worktop.
+		if room=="forge":dust=dust.lerp(Color("655858"),.52)
+		if room=="cellar":dust=dust.lerp(Color("53626b"),.55)
 	parent.add_child(self)
 
 func _ready():
@@ -46,7 +52,7 @@ func refit_sculpt24():
 		# underlying floor keeps its normal map, contact shade and grain.
 		var stone:=Color(palette[0])
 		var timber:Color=Carver.LIVERY[room]
-		var tint:=dust.lerp(stone,.31).lerp(timber,.36)
+		var tint:=original.lerp(stone,.31).lerp(timber,.36)
 		if room=="forge":tint=tint.lerp(Color("635858"),.35)
 		if room=="temple":tint=tint.lerp(Color(palette[3]),.19)
 		if room=="cellar":tint=tint.lerp(Color("637078"),.42)

@@ -50,6 +50,7 @@ func actions()->Array:
 	match f.key(s):
 		Fit.Ratchet131.FIT:return ["listen131"]+Fit.Ratchet131.PATTERNS[Fit.Ratchet131.side(s)]
 		Fit.Echo130.FIT:return ["clock130","beat130","signal130"]
+		Fit.Quiver.FIT:return ["left137","right137","left137","paper137"]
 		Fit.Vein128.FIT:return ["vein128_find","vein128_brace"]
 		Fit.Dome126.FIT:return ["test126","aid126"]
 		Fit.Wall124.FIT:return ["look_lens","road"]

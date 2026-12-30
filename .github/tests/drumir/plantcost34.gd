@@ -18,13 +18,13 @@ const POSITIONS=[2293045851,2346639745,1618081151,3572015220,998390649,108713262
 	975575914,2665945421,708837223,646052232,2927957482,3533235444]
 # Only these road plots acquired deliberate hard exclusions after DEV5.
 # Keep the original fingerprints separate for all other regions.
-const ROADWORK={7:[829,1073789284],10:[578,2310074667],12:[1268,2587314008],13:[1054,3064957461],17:[2079,1740601418]}
+const ROADWORK={7:[829,1073789284],10:[578,2310074667],12:[1268,2587314008],13:[1054,3064957461],17:[2079,1740601418],18:[1954,2717520992]}
 # Arha also reserves both veins and hives before placing rocks and plants,
 # even when the player has yet to start those leads. Without those four
 # sites the DEV38 scene reproduces the old pair [1056,1932747560].
 const ROAD_PROPS:={
 	7:["well84"],10:["rain85_mat"],12:["stamp90"],
-	13:["mirror75_ash","vein128","bear129_hive"],17:["span99"]}
+	13:["mirror75_ash","vein128","bear129_hive"],17:["span99"],18:["string137"]}
 var samples:={}
 var totals:=[]
 var signatures:=[]

@@ -115,6 +115,20 @@ func sorrel_cover(simple):
 			edges_seen[int(p.x>Trail.center_x(p.y))+2*int(p.y<0.)]+=1
 	verify(edges_seen.min()>=3 and outlying>=6,"four shoulders and exposed rock")
 
+func fern_cover(simple):
+	var groups:=[0,0]
+	var terrain:={}
+	for hill in ["Meadow","HuntingGrounds"]:
+		var mesh=g.abbey.get_node("GnollHill/"+hill).mesh
+		for v:Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			terrain[Vector2(v.x,v.z)]=v.y
+	for base:Vector3 in simple.fern_roots:
+		var p:=Vector2(base.x,base.z)
+		verify(terrain.has(p) and is_equal_approx(base.y,terrain[p]-.02),"fern rooted on mesh vertex")
+		verify(not g.in_bounds(p) and Trail.distance_m(p)>2.4,"fern outside path including maximum wind")
+		groups[int(p.y<0.)]+=1
+	verify(groups.min()>=6,"broken fronds on both outer slopes")
+
 func edges():
 	var detail=g.abbey.get_node("Riverbank34")
 	var simple=g.abbey.get_node("Brink34")
@@ -128,6 +142,7 @@ func edges():
 	shoulders(simple,detail)
 	camp_cover(simple)
 	sorrel_cover(simple)
+	fern_cover(simple)
 	bed_cover(simple)
 	verify(simple.woodline==detail.woodline and simple.woodline.size()==46,"same fringe across all profiles")
 	var n:=0
@@ -158,6 +173,7 @@ func edges():
 			verify(clear,"leaves through coals "+id)
 		if tier>1:
 			var shared:int=simple.get_node("Wayside").mesh.surface_get_array_index_len(0)/3
+			verify(triangles+shared<90000,"combined budget includes shared wayside")
 			print("WOODLINE34 tier ",tier," including shared wayside ",triangles+shared," shared ",shared)
 		verify(triangles<(22000 if tier==1 else 90000),"phone budget")
 		for p in roots:
@@ -238,6 +254,12 @@ func compare(tag:String,province:int,clean:bool):
 	g.hud.visible=not clean
 	for tier in [1,2,3]:
 		grade(tier)
+		if tag in ["trail-0","trail-7"]:
+			var fronds:=0
+			for base:Vector3 in g.abbey.get_node("Brink34").fern_roots:
+				if (base.z<0.)==(tag=="trail-7") and in_shot(base+Vector3.UP*.48):fronds+=1
+			print("WOODLINE34 fern clumps in frustum ",tag," ",fronds)
+			verify(fronds>=4,"fern slope in shot "+tag)
 		if tag=="trail-0":
 			var rock_count:=0
 			for base:Vector3 in g.abbey.get_node("Brink34").sorrel_roots:

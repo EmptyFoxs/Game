@@ -242,6 +242,12 @@ func read_save(cfg:ConfigFile):
 
 	plaza.read_save(cfg)
 	witness.read_save(cfg)
+	if current()==137 and not receipt:
+		# A partial generic DEV39 patrol is not an ambush victory. Keep a
+		# previously unlocked rune page and any already signed testimony.
+		if not witness.history.has(witness.Quiver.RECORD) and _integer(cfg,"count")<2-int(_has_help("kill")):
+			main_count=0
+		if decision<0 and not witness.history.has(witness.Quiver.TRACE):trace_count=0
 	# Older builds counted field kills here. Retain signed decisions only.
 	if current()==135 and not receipt and decision<0 and not witness.history.has(witness.Hoist.OIL):
 		trace_count=0
@@ -285,6 +291,8 @@ func encounter()->Array:
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
 	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
 		return ["read","Доложить о стене",witness.Wall124.AFTER[witness.history[witness.Wall124.LOG][2]]]
+	if i==137 and witness.history.has(witness.Quiver.RECORD):
+		return ["read","Передать стрелу Руате",witness.Quiver.AFTER[witness.Quiver.start(self)]]
 	if i==136 and witness.history.has(witness.Edge.KEY):
 		return ["read","Выслушать Кремня",witness.Edge.AFTER[witness.history[witness.Edge.KEY][2]]]
 	if i==witness.Hoist.ID and not passed:
@@ -415,6 +423,7 @@ func _has_help(kind:String)->bool:
 	return false
 
 func assisted()->bool:
+	if witness.Quiver.applies(self):return false
 	if current()==fittings.Exit117.ID and not tracing and not oath and not scout:return false
 	if (current() in [witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
 	return _has_help(goal()[0]) and goal().size()==4 and goal()[3]>1
@@ -428,6 +437,7 @@ func assistance()->String:
 	return "Мира найдёт один образец." if bond()==0 else "Жители принесут один образец."
 
 func needed()->int:
+	if witness.Quiver.applies(self):return 1
 	if witness.Vein128.applies(self):return 2
 	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return trace_needed()
 	var base:int=goal()[3] if goal().size()==4 else 1
@@ -450,6 +460,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Quiver.live(self):return "Первохрам · шёлк на дороге"
 	if fittings.Exit117.live(self):return fittings.Exit117.TITLES[fittings.Exit117.side(self)]
 	if fittings.Nerve106.live(self):return fittings.Nerve106.TITLES[fittings.Nerve106.hand(self)]
 	if fittings.Spiral104.live(self):return fittings.Spiral104.TITLES[fittings.Spiral104.side(self)]
@@ -492,6 +503,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Quiver.live(self):return witness.Quiver.hint(self)
+	if current()==137 and tracing and not ready():return "В глубинах Первохрама сними петли с колчана."
 	if current()==136 and not ready():
 		if tracing:return "В храме проверь перевязи у стойки. Клинки должны остаться за чертой."
 		return "У скамьи проверь, куда обращена кромка, или найди пустые ножны. Вернись к постаменту."
@@ -583,6 +596,7 @@ func route_label()->String:
 	return g.locals.saga_label()
 
 func short_goal()->String:
+	if witness.Quiver.live(self):return destination()
 	if not active:return ""
 	if receipt:return "Книги · Итог главы"
 	if finished():return ""
@@ -600,6 +614,10 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==138 and witness.history.has(witness.Quiver.RECORD):
+		var report:String=witness.Quiver.AFTER[witness.Quiver.start(self)]
+		if witness.history.has(witness.Quiver.TRACE):report+=" "+witness.Quiver.TRACE_AFTER[witness.history[witness.Quiver.TRACE][2]]
+		return report
 	if i==137 and witness.history.has(witness.Edge.KEY):
 		var word:String=witness.Edge.AFTER[witness.history[witness.Edge.KEY][2]]
 		return word+(" "+witness.Edge.RETURN[traces[136]] if traces.has(136) else "")
@@ -924,6 +942,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="kill" and witness.Quiver.live(self):return
 	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self) or witness.Courier98.tracing(self) or witness.Span99.live(self) or witness.Vein128.live(self) or witness.Bear129.bees(self)):return
 	if kind=="kill" and (fittings.Exit117.live(self) or fittings.Nerve106.live(self) or fittings.Spiral104.live(self) or witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self)):return
 	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self) or (witness.Pledge100.live(self) and promise(100)==0)):return
@@ -989,6 +1008,8 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if kind=="kill" and witness.Quiver.live(self) and not witness.history.has(witness.Quiver.RECORD):return
+	if kind=="chest" and current()==137 and tracing and not witness.history.has(witness.Quiver.TRACE):return
 	# A pack already challenged keeps its identity even with the book shelved.
 	if current()==24 and field.step>0 and kind=="kill" and region==8:field.pack.killed(self)
 	if field.playing(self):
