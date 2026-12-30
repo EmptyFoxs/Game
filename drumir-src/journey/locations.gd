@@ -319,6 +319,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		data=hollows.build(root,i,level,Vault.ID if vault else layouts.get(i,0),annex)
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
+			if k=="chest" and g.saga.current()==148:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
 			if k=="boss" and g.saga.witness.Ring118.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Ring118.RECORD):continue
@@ -403,6 +404,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		g.saga.field.dome.install(self)
 		g.saga.field.drop.install(self)
 	g.saga.fittings.install(self)
+	g.saga.witness.Lock148.install(self)
 	if place in ROOMS or place in ["dungeon","belfry"]:
 		indoor_view.prepare(root,Vector2.ZERO if place in ["dungeon","belfry"] else sites[place].pos)
 	var p:Vector2=data.start
@@ -810,6 +812,9 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key in g.saga.witness.Lock148.SITES:
+		g.saga.witness.Lock148.use(self,key)
+		return
 	if key in g.saga.witness.Jade.SITES:
 		g.saga.witness.Jade.use(self,key)
 		return
@@ -1105,6 +1110,8 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if active and kind=="city" and region==7 and g.saga.plaza.Portal70.has_plan(g.saga):
 		if sites.has(g.saga.plaza.Portal70.SITES[0]):return g.saga.plaza.Portal70.SITES[0]
 	if active and kind=="city" and region==14 and g.saga.witness.Tally110.active(g.saga):return g.saga.witness.Tally110.directions(self)
+	var lock148:String=g.saga.witness.Lock148.route(self)
+	if lock148!="":return lock148
 	var jade143:String=g.saga.witness.Jade.route(self)
 	if jade143!="":return jade143
 	var reserve144:String=g.saga.witness.Reserve.route(self)

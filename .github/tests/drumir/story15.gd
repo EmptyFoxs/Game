@@ -169,6 +169,20 @@ func credit_objective(goal:Array,response:String,side:int):
 		check(s.ready() and s.count==previous+1 and s.encounter()[2]==Reserve.OUT[side],"order on the correct route")
 	elif Price.live(s):
 		step_price145(side)
+	elif s.witness.key(s)==s.witness.Ticket.KEY:
+		var ticket=s.witness.Ticket
+		s.signal_event("room",18,"inn")
+		check(not s.ready() and s.count==previous,"no progress for entering inn")
+		for cmd in (["copy148","next148","next148","give148"] if side else ["prev148","prev148","give148"]):
+			ticket.work(s.witness,s,cmd)
+		check(s.ready() and s.witness.history.get(ticket.KEY)==[18,"inn",side],"original and copy")
+	elif s.witness.Lock148.live(s):
+		var lock=s.witness.Lock148
+		s.signal_event(goal[0],goal[1],response)
+		check(not s.ready() and s.count==previous,"loot is not a proof of identity")
+		s.witness.history[lock.KEY]=[18,"dungeon",side]
+		s.signal_event(goal[0],goal[1],response)
+		check(s.ready() and s.encounter()[2]==lock.AFTER[side],"case and press resolve the audience")
 	elif s.witness.key(s)==s.witness.Prism.KEY:
 		var prism=s.witness.Prism
 		s.signal_event("room",33,"temple")

@@ -245,6 +245,7 @@ func read_save(cfg:ConfigFile):
 	if current()==140 and not receipt:
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
+	if current()==148 and not receipt and decision<0 and not witness.history.has(witness.Ticket.KEY):trace_count=0
 	if current()==147 and not receipt and decision<0 and not witness.history.has(witness.Prism.KEY):trace_count=0
 	if current()==147 and not receipt and not witness.history.has(witness.Sprout.KEY):
 		# A completed harvest in an older build still opens the report.
@@ -298,6 +299,7 @@ func encounter()->Array:
 	var base:=scene(i)
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
+	if i==148 and not tracing and not oath and witness.history.has(witness.Lock148.KEY):return ["read","Передать матрицу Бэрримору",witness.Lock148.AFTER[witness.history[witness.Lock148.KEY][2]]]
 	if i==143 and not oath and witness.history.has(witness.Jade.RECORD):return ["read","Передать план Оркусу",witness.Jade.OUT[witness.history[witness.Jade.RECORD][2]]]
 	if i==144 and not oath and not tracing and witness.history.has(witness.Reserve.RECORD):return ["read","Передать приказ Оркусу",witness.Reserve.OUT[witness.history[witness.Reserve.RECORD][2]]]
 	if i==142 and not oath and not passed and witness.history.has(witness.Nest.CORE):
@@ -482,6 +484,8 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Lock148.live(self) and not ready():return "Первохрам · Замок и орган"
+	if witness.key(self)==witness.Ticket.KEY and not ready():return "Первохрам · Таверна"
 	if witness.Sprout.live(self):return "Грядка у стен"
 	if witness.Tackle.tracing(self):return "За воротами · лестница Шо"
 	if witness.Reserve.live(self) and not ready():return "Шуйфонг · удержать резерв у восточной стены"
@@ -531,6 +535,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Lock148.live(self) and not ready():return witness.Lock148.HINT[witness.Lock148.stage(self)]
+	if witness.key(self)==witness.Ticket.KEY and not ready():return "В таверне Первохрама передай номерок слуге или подложи писарю копию. Следи за обходом дозора."
 	if current()==147 and tracing and not ready():return "В храме Нефритового Столба направь луч к чаше или звезде."
 	if witness.Sprout.live(self):return witness.Sprout.hint(self)
 	if witness.Tackle.tracing(self):return witness.Tackle.hint(self)
@@ -649,6 +655,7 @@ func short_goal()->String:
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
 	if witness.Price.live(self):return "Замок · сверить расписки"
+	if witness.Lock148.live(self) or witness.key(self)==witness.Ticket.KEY:return destination()
 	if witness.Sprout.live(self) or witness.Tackle.tracing(self):return destination()
 	match goal()[0]:
 		"kill":return "Книги · Враги %d/%d"%[count,needed()]
@@ -662,6 +669,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==149:
+		var queue:=PackedStringArray()
+		for event in [witness.Lock148,witness.Ticket]:
+			if witness.history.has(event.KEY):queue.append(event.AFTER[witness.history[event.KEY][2]])
+		if not queue.is_empty():return " ".join(queue)
 	if i==148:
 		var harvest:=PackedStringArray()
 		for event in [witness.Sprout,witness.Prism]:
@@ -1017,6 +1029,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="chest" and witness.Lock148.live(self):return
 	if kind=="gather" and witness.Sprout.live(self):return
 	if kind=="kill" and witness.Tackle.tracing(self):return
 	if kind=="gather" and witness.Slope.tracing(self):return
@@ -1066,6 +1079,7 @@ func _locate():
 		witness.Glass119.install(g.locals)
 		witness.Echo130.install(g.locals)
 		witness.Jade.install(g.locals)
+		witness.Lock148.install(g.locals)
 		witness.Reserve.install(g.locals)
 		witness.Order133.decorate(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
@@ -1142,6 +1156,8 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="room" and witness.key(self)==witness.Edge.RACK and not witness.history.has(witness.Edge.RACK):return
 	if kind=="room" and witness.key(self) in witness.Hoist.KEYS and not witness.history.has(witness.key(self)):return
 	if kind=="room" and witness.key(self) in [witness.Captive.DRIVE,witness.Captive.SHADOW] and not witness.history.has(witness.key(self)):return
+	if kind=="room" and witness.key(self)==witness.Ticket.KEY and not witness.history.has(witness.Ticket.KEY):return
+	if kind=="chest" and witness.key(self)==witness.Lock148.KEY and not witness.history.has(witness.Lock148.KEY):return
 	if kind=="room" and witness.key(self)==witness.Prism.KEY and not witness.history.has(witness.Prism.KEY):return
 	if kind=="room" and witness.key(self)==witness.Hearth132.RECORD and not witness.history.has(witness.Hearth132.RECORD):return
 	if kind=="room" and witness.key(self)==witness.Dome126.BENCH and witness.progress.get(witness.Dome126.BENCH,0)!=3:return

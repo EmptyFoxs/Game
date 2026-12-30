@@ -264,6 +264,28 @@ func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridg
 	_spread(visible,draw,fill,s,cover,groups)
 	return visible
 
+# Every 3.2 m square containing the donor must retain a fixed root.
+# Sweep its possible left edge. At each departure of a nearby stem,
+# check the vertical gaps in that strip (including the edges).
+func _covered(donor:Vector3,groups:Array,fill:Array,prefix:int)->bool:
+	var nearby:=PackedVector2Array()
+	for batch in groups:
+		for i in (prefix if is_same(batch,fill) else batch.size()):
+			var point:Vector3=batch[i].origin-donor
+			if absf(point.x)<3.2 and absf(point.z)<3.2:nearby.append(Vector2(point.x,point.z))
+	nearby.append(Vector2(-3.2,0.))
+	for p in nearby:
+		if p.x>0.:continue
+		var lo:=-3.2
+		var hi:=3.2
+		for q in nearby:
+			if q.x<=p.x or q.x>=p.x+3.199:continue
+			if q.y>0.:hi=minf(hi,q.y)
+			else:lo=maxf(lo,q.y)
+			if hi-lo<3.199:break
+		if hi-lo>=3.199:return false
+	return true
+
 # Sparse soil can leave gaps even at full density. Find empty 3.2 m
 # windows with an 80 cm stride. Only donate the tail of the understory
 # batch where the denser prefix already covers every affected window.
@@ -275,14 +297,19 @@ func _infill(visible:Dictionary,fill:Array,s,cover):
 	if cursor<prefix:return
 	var rows:=PackedInt64Array()
 	rows.resize(60)
-	for batch in visible.values()+[fill]:
+	var batches:=visible.values()+[fill]
+	for batch in batches:
 		for i in (prefix if is_same(batch,fill) else batch.size()):
 			var p:Vector3=batch[i].origin
 			rows[floori((p.z+24.)/.8)]|=1<<floori((p.x+24.)/.8)
+	var safe:=PackedInt64Array()
+	safe.resize(64)
 	var dense:=PackedInt64Array()
 	dense.resize(63)
 	for j in 60:
 		var m:=rows[j]|(rows[j]<<1)
+		var core:=m|(rows[j]<<2)
+		for k in range(j+1,j+4):safe[k]|=core<<1
 		m|=m<<2
 		for k in range(j,j+4):dense[k]|=m
 	var full:=dense.duplicate()
@@ -310,7 +337,9 @@ func _infill(visible:Dictionary,fill:Array,s,cover):
 			var old:Vector3=fill[cursor].origin
 			var j:=floori((old.z+24.)/.8)
 			var bits:=15<<floori((old.x+24.)/.8)
-			if dense[j]&dense[j+1]&dense[j+2]&dense[j+3]&bits==bits and not _reserved(old,cover,s):break
+			if dense[j]&dense[j+1]&dense[j+2]&dense[j+3]&bits==bits and not _reserved(old,cover,s):
+				var outer:=bits|(bits<<1)
+				if safe[j]&safe[j+1]&safe[j+2]&safe[j+3]&safe[j+4]&outer==outer or _covered(old,batches,fill,prefix):break
 			cursor-=1
 		if cursor<prefix:return
 		fill[cursor]=plant(bed,s._area,s._relief_tile,s._world)
@@ -353,7 +382,8 @@ func _spread(visible:Dictionary,draw:Dictionary,fill:Array,s,cover,groups:Array)
 			for j in range(z,z+4):
 				extra[j]|=spare|(seen[j]&mask)
 				seen[j]|=mask
-		for kind in groups:
+		for group in groups.size():
+			var kind:String=groups[groups.size()-1-group]
 			var arr:Array=fill if kind=="" else visible[kind]
 			var medium:=ceili(arr.size()*(.5 if kind=="" else .34))
 			var dense:=ceili(arr.size()*(.82 if kind=="" else .73))
