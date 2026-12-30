@@ -320,7 +320,24 @@ func _infill(visible:Dictionary,fill:Array,s,cover):
 		for k in range(z,z+4):full[k]|=mask
 	# Reuse candidates that passed the game's slope, shore, river and
 	# building tests. A 1.6 m footprint cannot receive a second root.
+	# Rank approved beds by distance to the centres of the empty windows.
+	# Their indices denote the last seed cell on each axis.
+	var candidates:=[]
 	for slot in field:
+		if space[slot]:continue
+		var p:Vector2=beds[slot][1]
+		var row:=floori((p.y+24.)/.8)
+		var col:=floori((p.x+24.)/.8)
+		var mask:=15<<col
+		if mask&FIELD_WINDOWS&~(full[row]&full[row+1]&full[row+2]&full[row+3])==0:continue
+		var weight:=0.
+		for j in range(maxi(3,row),mini(60,row+4)):
+			for k in range(maxi(3,col),mini(60,col+4)):
+				if not full[j]&(1<<k):weight+=1./(.25+p.distance_squared_to(Vector2(k,j)*.8-Vector2.ONE*24.8))
+		if weight>0.:candidates.append([slot,weight])
+	candidates.sort_custom(func(a,b):return a[1]>b[1])
+	for option in candidates:
+		var slot:int=option[0]
 		if space[slot]:continue
 		var bed:Array=beds[slot]
 		var p:Vector2=bed[1]

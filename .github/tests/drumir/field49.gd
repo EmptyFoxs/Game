@@ -5,7 +5,8 @@ extends "field48.gd"
 # the total number of empty windows decreases.
 func _verify_totals():
 	super._verify_totals()
-	verify(lost48==0 and saved48>30,"no newly bare windows on the independent Ultra lattice")
+	verify(left_now.z<=37 and vacancies.z<=22,"retain Ultra coverage in both independent surveys")
+	verify(lost48==0 and saved48>=40,"no newly bare windows on the independent Ultra lattice")
 	verify(left_now.x<2234 and vacancies.x<1839,"medium coverage improves in both surveys")
 	verify(left_now.y<134 and vacancies.y<104,"high coverage improves in both surveys")
 	var square:=[]

@@ -153,6 +153,22 @@ func exercise(detour:bool):
 	for node in [Fit.PLACE,Fit.PASS,Fit.MARK]:f.drop(l,node)
 	finished+=1
 
+func exercise_lock(side:int):
+	var lock=s.witness.Lock148
+	s.count=0
+	s.witness.history.erase(lock.KEY)
+	s.witness.progress.erase(lock.KEY)
+	lock.install(l)
+	s.signal_event("chest",l.region,"")
+	verify(not s.ready(),"ordinary loot")
+	for index in [side,1-side,2 if side else 0]:
+		var label:String=lock.SITES[index]
+		at(label)
+		lock.use(l,label)
+	verify(s.ready() and s.witness.history.get(lock.KEY)==[18,"dungeon",side],"separate lock outcome")
+	s.witness.history.erase(lock.KEY)
+	finished+=1
+
 func run_plan(layout:int):
 	var id:int=s.goal()[1]
 	# Project each replay plan. At layout zero also build the actual
@@ -173,8 +189,11 @@ func run_plan(layout:int):
 	l.sites.draft={"pos":Chamber.new()._threshold(l)}
 	f.reset()
 	s.count=0
-	f.install(l)
-	for label in [Fit.PASS,Fit.PLACE]:
+	var lock:bool=s.witness.Lock148.live(s)
+	if lock:s.witness.Lock148.install(l)
+	else:f.install(l)
+	var labels:Array=s.witness.Lock148.SITES if lock else [Fit.PASS,Fit.PLACE]
+	for label in labels:
 		if not l.sites.has(label):
 			verify(false,"missing "+label)
 			continue
@@ -192,7 +211,10 @@ func run_plan(layout:int):
 		markers+=1
 	verify(l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"grille")
 	if not layout:
-		for choice in [false,true]:exercise(choice)
+		for choice in [false,true]:
+			if lock:
+				if l.sites.has_all(labels):exercise_lock(int(choice))
+			else:exercise(choice)
 	l.root.free()
 
 func _initialize():
@@ -207,6 +229,11 @@ func _initialize():
 		s._prepare()
 		for t in [false,true]:
 			s.tracing=t
+			if s.witness.Lock148.live(s):
+				verify(not f.enabled(s),"the separate case replaces the old chest fitting")
+				for j in 13:run_plan(j)
+				tried+=1
+				continue
 			if not f.enabled(s):continue
 			verify(not f.cargo(s).is_empty() and (t or Fit.ITEM.has(i)),"catalog")
 			var style:int=f.family(s)
@@ -215,6 +242,6 @@ func _initialize():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	verify(styles.size()==10 and tried==101 and finished==202 and markers==2626,"coverage")
+	verify(styles.size()==10 and tried==101 and finished==202 and markers==2639,"coverage")
 	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))
