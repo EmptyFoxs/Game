@@ -417,6 +417,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if plaza.Clay86.tracing(self):return plaza.Clay86.trace_scene(self)
+	if plaza.Clay86.live(self):return plaza.Clay86.SCENE
 	if witness.Rain85.tracing(self):return witness.Rain85.mat_hint()
 	if witness.Rain85.live(self) and not ready():return witness.Rain85.briefing(self)
 	if witness.Well84.live(self):return witness.Well84.hint(self)
@@ -508,6 +510,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==87 and witness.history.has(plaza.Clay86.KEY):return plaza.Clay86.WORDS[witness.history[plaza.Clay86.KEY][2]]
 	if i==86 and witness.history.has(witness.Rain85.KEY):return witness.Rain85.RETURN[witness.history[witness.Rain85.KEY][2]]
 	if i==85 and witness.history.has(witness.Well84.KEY):return witness.Well84.REPORT[witness.history[witness.Well84.KEY][2]]
 	if i==84 and witness.history.has(witness.Cradle83.FORGE):return witness.Cradle83.REPORT[witness.history[witness.Cradle83.FORGE][2]]
@@ -710,7 +713,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
-	if kind=="meet" and accounts.live(self):return
+	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self)):return
 	if kind=="landmark" and plaza.live(self):return
 	if kind in ["chest","secret"] and fittings.enabled(self):return
 	if kind in ["room","city","dungeon"] and witness.venue(self)!="":
@@ -808,6 +811,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="gather" and witness.Rain85.tracing(self) and extra not in witness.Rain85.MAT_SITES:return
 	if detail()!="" and detail()!=extra:return
 	if kind=="meet" and extra!=speaker():return
+	if kind=="meet" and plaza.Clay86.tracing(self) and not plaza.Clay86.trace_ready(self):return
 	if kind=="boss" and extra!="dungeon":return
 	if kind=="boss" and current()==78 and not oath and not tracing and not witness.history.has(witness.Clutch78.KEY):
 		witness.progress[witness.Clutch78.KEY]=1
@@ -998,6 +1002,7 @@ func _chapter_command(action:String):
 		if ready() and action in ["care","watch"]:
 			if current()==0 and token.visited and (not token.compared or not token.here(self)):return
 			decision=int(action=="watch")
+			if current()==plaza.Clay86.ID:plaza.Clay86.finish_trace(self)
 			if current()==0 and token.visited and token.here(self):
 				var item=g.locals.root.get_node_or_null("Token34")
 				if item!=null:item.free()

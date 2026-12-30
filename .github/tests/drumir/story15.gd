@@ -94,6 +94,7 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"ordinary gatherings cannot fill the skins")
 			s.witness.history[s.witness.Well84.KEY]=[7,"city",0]
+		if s.plaza.Clay86.tracing(s):s.witness.progress[s.plaza.Clay86.TRACE]=1
 		s.signal_event(goal[0],goal[1],s.witness.Rain85.MAT_SITES[previous] if s.witness.Rain85.tracing(s) else response)
 
 func complete_primary(side:int):

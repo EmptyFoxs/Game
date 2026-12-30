@@ -339,7 +339,7 @@ jobs:
           - {test: dome70, count: 16}
           - {test: gate71, count: 22}
           - {test: mirror75, count: 42}
-          - {test: jade76, count: 4}
+          - {test: envoy76, count: 8}
           - {test: clutch78, count: 8}
           - {test: parcel79, count: 4}
           - {test: palms80, count: 4}
@@ -348,6 +348,7 @@ jobs:
           - {test: cradle83, count: 4}
           - {test: well84, count: 4}
           - {test: rain85, count: 4}
+          - {test: clay86, count: 4}
           - {test: strait84, count: 10}
           - {test: seedbed34, count: 12}
           - {test: cats34, count: 22}

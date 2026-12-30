@@ -2,6 +2,7 @@ extends RefCounted
 
 # The plaque at the monument works in both orders. Only one matching
 # clue is active. Previously signed stories still change the district.
+const Clay86=preload("res://saga/clay86.gd")
 const Formation81=preload("res://saga/formation81.gd")
 const Arena71=preload("res://saga/arena71.gd")
 const Portal70=preload("res://saga/portal70.gd")
@@ -217,6 +218,7 @@ func decorate(l):
 	Portal70.install(l)
 	Arena71.install(l)
 	Formation81.install(l)
+	Clay86.install(l)
 	var site:Dictionary=l.sites.landmark
 	if not site.has("old34"):site.old34=[site.title,site.say]
 	var i:=chapter(s,l)
@@ -305,6 +307,9 @@ func beats(i:int)->String:
 func direction(i:int,n:int)->int:return (i+floori(i/4.)+n*(1+2*(i%2))+int(n==2 and i%3==1))%4
 
 func step(s,cmd:String):
+	if cmd.begins_with("clay_"):
+		Clay86.trace_act(self,s,cmd.trim_prefix("clay_"))
+		return
 	if cmd.begins_with("arena_"):
 		Arena71.alarm(s,cmd.trim_prefix("arena_"))
 		return
@@ -316,6 +321,9 @@ func step(s,cmd:String):
 		return
 	if not here(s):return
 	var i:int=s.current()
+	if Clay86.live(s):
+		Clay86.act(self,s,cmd)
+		return
 	if Formation81.live(s):
 		Formation81.act(self,s,cmd)
 		return
@@ -371,6 +379,9 @@ func button(h,m:Vector2,k:String,label:String,x:float,y:float,w:=183.,on:=false)
 	h.button("saga_plaza_"+k,label,m+Vector2(x,y),w,on,67)
 
 func draw(h,s,p:Vector2):
+	if Clay86.live(s):
+		Clay86.draw(self,h,s,p)
+		return
 	if Formation81.live(s):
 		Formation81.draw(self,h,s,p)
 		return

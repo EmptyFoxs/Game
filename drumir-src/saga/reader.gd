@@ -386,6 +386,7 @@ func _chapter(h,saga,p:Vector2):
 	elif saga.plaza.Landing.active(saga) and saga.plaza.Landing.near(saga)>=0:saga.plaza.Landing.draw(h,saga,right)
 	elif saga.plaza.Arena71.here(saga):saga.plaza.Arena71.draw_alarm(h,saga,right)
 	elif saga.plaza.Portal70.here(saga):saga.plaza.Portal70.draw(h,saga,right)
+	elif saga.plaza.Clay86.tracing(saga) and saga.g.locals.near(saga.plaza.Clay86.REPAIR):saga.plaza.Clay86.trace_draw(saga.plaza,h,saga,right)
 	elif saga.plaza.here(saga):saga.plaza.draw(h,saga,right)
 	elif saga.fittings.here(saga):saga.fittings.draw(h,saga,right)
 	elif saga.witness.here(saga):saga.witness.draw(h,saga,right)
