@@ -4,14 +4,17 @@ extends RefCounted
 # usual ram and engine stay available, including when the winch is damaged.
 const ID:=69
 const METHOD:=276
+const SECOND_WAVE:=139
 const HUB:=7
 const WHEEL:="Tower69Winch"
 const NOTE:="Tower69Record"
+const DRAIN_REPORT:=["Подняли решётку и вывели застрявших. Спасённый страж теперь держится возле нашего строя.","Пятёрка прошла по осушённому водостоку. Она входит во двор сразу за проломом."]
 const STORY:=["Резерв нашёл путь по меткам у ворота. Умка вывел раненых вдоль стены.","После тарана остались обломки створок. Умка держит людей в стороне от двора."]
 var teeth:=0
 var delay:=0.
 var played:=false
-var crank:MeshInstance3D
+var sortie:=-1
+var reserve:Node3D
 var handle:MeshInstance3D
 
 func available(s)->bool:
@@ -22,9 +25,15 @@ func point(s)->Vector2:
 
 func mount(s):
 	if not available(s):return
+	var story=s.g.saga
+	sortie=story.decision if story.fittings.archive.has(SECOND_WAVE) else -1
+	if sortie==0:
+		s._ally(s.hero_pos()+Vector2(1.7,-.83))
+		reserve=s.squad.back().node
+		reserve.name="Tower69Rescued"
 	var site:=point(s)
 	if not s.g.locals.valid(site,.46):return
-	crank=s.fort._piece(Art.new().build(0),site,WHEEL)
+	s.fort._piece(Art.new().build(0),site,WHEEL)
 	handle=s.fort._piece(Art.new().build(2),site,WHEEL+"Handle")
 	handle.position.y=.76
 	s.g.locals.sites["tower69"]={"key":"tower69","title":"Ворот под башней","pos":site}
@@ -51,6 +60,13 @@ func turn(s):
 func tick(dt:float):
 	delay=maxf(0.,delay-dt)
 
+func support_breach(s):
+	if sortie!=1 or is_instance_valid(reserve):return
+	s._ally(Vector2(-s.fort.width+1.05,-2.19))
+	reserve=s.squad.back().node
+	reserve.name="Tower69Flank"
+	s.g.note(DRAIN_REPORT[1],3.)
+
 func keep(s):
 	if not available(s):return
 	s.g.saga.witness.history[METHOD]=[HUB,"castle",int(not played)]
@@ -72,6 +88,44 @@ static func castle(l):
 	l.root.add_child(node)
 	l.sites[NOTE]={"key":NOTE,"title":title,"pos":at,"node":node}
 
+static func drain_mask(s)->int:
+	return 5 if s.traces.get(68,0)==0 else 6
+
+static func work(board,s,a:Array,cmd:String):
+	if cmd in ["0","1","2"]:
+		a[1]^=1<<int(cmd)
+		a[2]=0
+	elif cmd=="check":
+		if a[1]==drain_mask(s):
+			a[2]=1
+			board.notice="Слышен сухой стук. Водосток освободился."
+		else:board.notice="Под створкой ещё течёт вода. Закрой непомеченное окно."
+	elif cmd=="lift":
+		if a[2]==1:
+			board.finish(s,s.g.locals,a)
+			s.g.save_game()
+			return
+		board.notice="Проверь отвод воды, прежде чем поднять внутреннюю решётку."
+	elif cmd=="reset":
+		a[1]=0
+		a[2]=0
+	board.work[SECOND_WAVE]=a
+	s.g.save_game()
+	s.g.hud.queue_redraw()
+
+static func draw_drain(board,h,s,p:Vector2,a:Array):
+	var m:=p+Vector2(329,0)
+	s.reader._fit(h,"Вторая волна",m.x,m.y+42,586,h.HIGHLIGHT,h.TITLE,33)
+	s.reader._paragraph(h,"Алексей отметил два окна. Открой их, проверь отвод воды и подними внутреннюю решётку. Если вода осталась, людей не пропускай.",p+Vector2(42,71),574,92)
+	for j in 3:
+		var at:=m+Vector2((j-1)*154,192)
+		h.draw_rect(Rect2(at-Vector2(32,16),Vector2(64,32)),Color("538da2") if a[1]&(1<<j) else Color("323b3b"))
+		if drain_mask(s)&(1<<j):h.draw_arc(at,40.,0.,PI,16,h.GOLD,3.)
+		board.btn(h,m,j,3,str(j),["Левое","Среднее","Правое"][j])
+	board.btn(h,m,0,2,"check","Проверить отвод",351)
+	board.btn(h,m,1,2,"lift","Поднять решётку",351)
+	s.reader._fit(h,board.notice if board.notice!="" else "Окна с золотой дугой выводят воду наружу.",m.x,m.y+420,594,h.GOLD,h.BODY,21)
+
 class Art extends "res://wild/places/atelier.gd":
 	func build(mode:int)->Mesh:
 		rng.seed=690+mode
@@ -88,6 +142,13 @@ class Art extends "res://wild/places/atelier.gd":
 				box(x,.76,0,.177,.15,.19,IRON,METAL)
 			rod(Vector3(-.52,.76,-.05),Vector3(.52,.76,-.05),.084,IRON,METAL,8)
 			rod(Vector3(0,.78,0),Vector3(0,1.63,-.4),.029,IVORY,CLOTH,7)
+		elif mode==5:
+			for j in 3:
+				var x:=(j-1)*.45
+				box(x,.42,0,.37,.81,.19,BEAM,WOOD)
+				box(x,.84,.10,.4,.161,.21,IRON,METAL)
+				jewel(x,.63,.13,.071,BRASS)
+			rod(Vector3(-.73,.98,.08),Vector3(.73,.98,.08),.057,IRON,METAL,9)
 		elif mode==3:
 			for x:float in [-.48,.48]:box(x,.49,0,.13,.98,.17,BEAM,WOOD)
 			rod(Vector3(-.54,.94,0),Vector3(.54,.94,0),.039,IRON,METAL,8)

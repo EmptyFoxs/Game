@@ -363,6 +363,7 @@ func _gate_hit(amount:float):
 	if gate_hp==0:
 		g.locals.nav.walls.erase(fort.gate)
 		g.locals.nav.grids.clear()
+		gate69.support_breach(self)
 		g.locals.stop()
 		g.ring(Vector2.ZERO,3.6,AMBER,.74)
 		g.shake=.3
