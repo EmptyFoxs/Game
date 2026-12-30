@@ -86,6 +86,10 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering Arha cannot erect a screen")
 			s.witness.history[s.witness.Bagh77.KEY]=[13,"dungeon",0]
+		if s.witness.key(s)==s.witness.Ember121.CUP and goal[0]=="room":
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"entering the temple cannot prepare the sample")
+			s.witness.history[s.witness.Ember121.CUP]=[18,"temple",0]
 		var bell=s.witness.Clock120
 		if s.witness.key(s) in [bell.BELL,bell.LITTER] and goal[0]=="room":
 			s.signal_event(goal[0],goal[1],response)

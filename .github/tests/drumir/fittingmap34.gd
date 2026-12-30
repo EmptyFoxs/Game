@@ -48,6 +48,7 @@ func verify(condition:bool,note:String):
 
 func actions()->Array:
 	match f.key(s):
+		Fit.Ink122.FIT:return ["stroke","wax","gray"]
 		Fit.Exit117.FIT:return ["lean","chain" if Fit.Exit117.side(s) else "shore","open"]
 		Fit.Seal116.CASE:return ["seam","far" if Fit.Seal116.hinge(s) else "near","lift"]
 		Fit.Photo115.LOCK:return ["edge","outer" if Fit.Photo115.orientation(s) else "inner","press"]
