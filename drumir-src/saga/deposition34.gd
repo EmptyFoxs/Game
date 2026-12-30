@@ -137,13 +137,16 @@ func line(s)->String:
 	var i:int=s.current()
 	if i==32 and s.decision>=0:
 		return ["Сестра осталась, хотя ты стёр её долг. Сама, понимаешь? А если я прикажу, как узнаю, пришла ли она ради меня?","Портос не оставил имени. Если сломаешь знак, маг пойдёт один. Что мне сказать детям, когда они спросят, куда он ушёл?"][s.decision]
+	if i==82:
+		var dana=s.witness.Dana82
+		return dana.BEFORE[dana.way(s)]+" "+(TEXT[i][2] if evidence.has(i) else TEXT[i][1])
 	if evidence.has(i):return TEXT[i][1]+"\n«"+TEXT[i][2]+"»"
 	return TEXT[i][1]
 
 func speak(l):
 	if not nearby(l) or l.guide!="companion" or not l.near("companion"):return
 	var s=l.g.saga
-	l.g.trail.speech.say(l.g.trail,TEXT[s.current()][1],s.speaker())
+	l.g.trail.speech.say(l.g.trail,line(s) if s.current()==82 else TEXT[s.current()][1],s.speaker())
 
 func choose(l,cmd:String):
 	if not nearby(l) or l.g.page!="district" or l.guide!="companion" or not l.near("companion"):return

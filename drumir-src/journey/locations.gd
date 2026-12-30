@@ -347,6 +347,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	if i in [0,4] and place in ["forge","house","dungeon"]:g.saga.field.grym.install(self)
 	if place in ["inn","castle"]:_house_sites()
 	if place=="city":
+		if i==35:g.saga.plaza.Formation81.install(self)
 		_visitor()
 		g.residents.populate(self)
 		g.saga.plaza.decorate(self)
@@ -437,6 +438,10 @@ func _visitor():
 	if region==1 and g.saga.field.cup.expects_scout(g.saga):visitor="Клоп"
 	if region==0 and g.saga.field.older.expects(g.saga):visitor="Эрик"
 	if visitor.is_empty():return
+	var dana:Vector2=g.saga.witness.Dana82.visit(self) if region==35 else Vector2.INF
+	if dana.is_finite():
+		_set_visitor(dana)
+		return
 	# Keep the approach clear even in quarters with different street layouts.
 	for radius in [3.,4.6,2.,6.,7.5]:
 		for j in 16:
@@ -446,9 +451,12 @@ func _visitor():
 			for key in sites:
 				if sites[key].pos.distance_squared_to(spot)<3.24:occupied=true
 			if occupied:continue
-			var node:Node3D=g.castbook.spawn(root,visitor,spot)
-			sites["companion"]={"key":"companion","title":visitor,"pos":spot,"node":node}
+			_set_visitor(spot)
 			return
+
+func _set_visitor(at:Vector2):
+	var node:Node3D=g.castbook.spawn(root,visitor,at)
+	sites["companion"]={"key":"companion","title":visitor,"pos":at,"node":node}
 
 # A new chapter can begin while the player is still on the same square.
 # Replace only the visitor, preserving local positions, inhabitants and HP.
@@ -460,12 +468,14 @@ func refresh_speaker():
 	if not sites.has("companion"):
 		_visitor()
 		return
-	if visitor==expected:return
 	var post:Dictionary=sites.companion
+	var dana:Vector2=g.saga.witness.Dana82.visit(self) if region==35 else Vector2.INF
+	if visitor==expected and (not dana.is_finite() or dana.is_equal_approx(post.pos)):return
 	post.node.hide()
 	post.node.queue_free()
 	visitor=expected
 	post.title=visitor
+	if dana.is_finite():post.pos=dana
 	post.node=g.castbook.spawn(root,visitor,post.pos)
 
 func siege_briefing()->bool:
@@ -817,7 +827,7 @@ func use(key:String):
 	if region==15 and g.saga.field.silk.use(self,key):return
 	if region==0 and g.saga.field.satchel.use(self,key):return
 	if region==29 and g.saga.field.agate.use(self,key):return
-	if region==35 and g.saga.plaza.Formation81.use(self,key):return
+	if region==35 and (g.saga.plaza.Formation81.use(self,key) or g.saga.witness.Dana82.use(self,key)):return
 	if region==7 and g.saga.plaza.Landing.opened(self,key):return
 	if region==7 and g.saga.plaza.Portal70.use(self,key):return
 	if region==7 and g.saga.plaza.Arena71.use(self,key):return

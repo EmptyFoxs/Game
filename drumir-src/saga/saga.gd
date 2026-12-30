@@ -415,6 +415,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.key(self)==witness.Dana82.ORDER and not ready():return "Подойди к указу в замке. Сверь дату на обороте с подписью у печати."
 	if plaza.Formation81.live(self):return plaza.Formation81.hint(self)
 	if witness.Palms80.live(self):return witness.Palms80.hint(witness)
 	if current()==79 and not ready():return witness.Parcel79.JUG_HINT if tracing else witness.Parcel79.hint(self)
@@ -501,6 +502,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==83 and answers.size()>witness.Dana82.ID:return witness.Dana82.WORDS[answers[witness.Dana82.ID]]
 	if i==82 and witness.history.has(plaza.Formation81.KEY):return plaza.Formation81.WORDS[witness.history[plaza.Formation81.KEY][2]]
 	if i==81 and witness.history.has(witness.Palms80.KEY):return witness.Palms80.REPORT[witness.history[witness.Palms80.KEY][2]]
 	if i==80 and witness.history.has(witness.Parcel79.KEY):return witness.Parcel79.REPORT[witness.history[witness.Parcel79.KEY][2]]
