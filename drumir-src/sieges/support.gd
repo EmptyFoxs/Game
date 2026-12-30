@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Price145=preload("res://saga/price145.gd")
+
 # A single tactical intervention is available in each book battle. The
 # player chooses when to call it. Regular council battles use clan ranks.
 const SCENES={
@@ -34,6 +36,14 @@ func deploy(s):
 	var title:String=g.saga.BOOK.CHAPTERS[g.saga.current()][0]
 	if not SCENES.has(title):return
 	plan=SCENES[title]
+	# The 146 siege carries the choice made in the two-scribe agreement.
+	# The infirmary route sends medical support, while the banner route calls
+	# a crossfire. Both remain a one-use player action, but they change the
+	# actual combat state instead of sharing the generic reserve helper.
+	if title=="Лестницы Шо":
+		match Price145.result(g.saga):
+			0:plan=["Лазарет","mend","Сай передал бинты в общий лазарет. Подними здоровье раненых защитников."]
+			1:plan=["Два сигнала","volley","Сай поставил два знамени. Дай перекрёстный залп по лестницам между башнями."]
 	speaker=g.saga.speaker()
 	post=s.hero_pos()+Vector2(-2.87,.94)
 	if not g.locals.valid(post,.39):post=s.hero_pos()+Vector2(2.87,.94)
