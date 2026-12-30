@@ -267,6 +267,7 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i==witness.Heart89.ID and not oath and not passed and witness.history.has(witness.Heart89.KEY):return witness.Heart89.SCENE
 	if i==plaza.Formation81.ID and witness.history.has(plaza.Formation81.KEY) and not oath:
 		return ["runes","Перенеси порядок щитов от живого левого края. "+plaza.Formation81.reflection(self),plaza.Formation81.RUNES,plaza.Formation81.order(self),base[4]]
 	if legacy_trial:return base
@@ -385,6 +386,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Heart89.open(self):return "Сердце Храма · распорка и тяга первого яруса"
 	if witness.Bell88.hunt(self) and not ready():return ["Дорога к носилкам · восточная тропа","Белая нить · западный подход к храму"][witness.Bell88.side(self)]
 	if current()==78 and not tracing and not oath and witness.progress.has(witness.Clutch78.KEY):return "Подготовить кладку"
 	if witness.Bagh77.surveying(self):return "След Багиры · пещеры Арха"
@@ -512,6 +514,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==90 and witness.history.has(witness.Heart89.KEY):return witness.Heart89.REPORT[witness.history[witness.Heart89.KEY][2]]
 	if i==88 and answers.size()>plaza.Portico87.ID:return plaza.Portico87.RETURN[answers[plaza.Portico87.ID]]
 	if i==87 and witness.history.has(plaza.Clay86.KEY):return plaza.Clay86.WORDS[witness.history[plaza.Clay86.KEY][2]]
 	if i==86 and witness.history.has(witness.Rain85.KEY):return witness.Rain85.RETURN[witness.history[witness.Rain85.KEY][2]]

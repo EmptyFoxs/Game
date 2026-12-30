@@ -132,6 +132,8 @@ func _left(h,saga,i:int,p:Vector2):
 			echo="Разведка завершена. Отряд прошёл без боя."
 	_bar(h,p+Vector2(30,330),466)
 	var text:String=ch[2].replace("{имя}",saga.g.build.hero_name)
+	if i==saga.witness.Heart89.ID and saga.view=="chapter" and not saga.oath and not saga.receipt:
+		text="Седой поднял белый платок. У Сердца Храма проверь штифт и железную тягу. Осколок из Потерянного города нужно закрепить, прежде чем послы сядут за общий стол."
 	if (not recorded and saga.oath) or saga.used_paths.has(i):text=saga.path(i)[2]
 	_paragraph(h,text,p+Vector2(30,143),465,182)
 	_fit(h,label,p.x+30,p.y+353,465,c,h.BODY,19,0.)
