@@ -276,6 +276,8 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i==fittings.Pipes104.ID and not passed and fittings.archive.has(fittings.Pipes104.CORE):
+		return ["read","Выслушать Зену",fittings.Pipes104.FOLLOW[fittings.Pipes104.side(self)]]
 	if i==plaza.Gates102.ID and not oath and witness.history.has(plaza.Gates102.KEY):
 		return ["read","Передать маршрут Андрею",plaza.Gates102.REPORT[plaza.Gates102.choice(self)]]
 	if i==75 and oath and witness.history.has(witness.Pledge75.KEY):return witness.Pledge75.SCENE[witness.Pledge75.side(self)]
@@ -543,6 +545,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==105 and fittings.archive.has(fittings.Pipes104.CORE):return fittings.Pipes104.FOLLOW[fittings.Pipes104.side(self)]
 	if i==104 and traces.has(plaza.Border103.ID):return plaza.Border103.REPORT[traces[plaza.Border103.ID]]
 	if i==103 and witness.history.has(plaza.Gates102.KEY):return plaza.Gates102.FOLLOW[plaza.Gates102.choice(self)]
 	if i==76 and witness.history.has(witness.Pledge75.KEY):

@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Pipes104=preload("res://saga/pipes104.gd")
 const Gates102=preload("res://saga/gates102.gd")
 const Scouts101=preload("res://saga/scouts101.gd")
 const Walls97=preload("res://saga/walls97.gd")
@@ -140,6 +141,8 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	obj.position=Vector3(at.x,0.,at.y)
 	if id in [Scouts101.CORE,Scouts101.BELLS] and label!=PASS:
 		obj.mesh=Scouts101.Art.new().stand(id==Scouts101.BELLS,label==MARK)
+	elif id==Pipes104.CORE and label!=PASS:
+		obj.mesh=Pipes104.Art.new().tubes(Pipes104.side(l.g.saga),label==MARK)
 	elif id==Gates102.VALVE and label!=PASS:
 		obj.mesh=Gates102.Art.new().valve(Gates102.choice(l.g.saga),label==MARK)
 	elif id==Walls97.PLATE and label!=PASS:
@@ -306,6 +309,9 @@ func act(s,cmd:String):
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,l):
 		Scouts101.control(self,s,a,cmd)
 		return
+	if key(s)==Pipes104.CORE and where==PLACE and access(s,l):
+		Pipes104.operate(self,s,a,cmd)
+		return
 	if key(s)==Gates102.VALVE and where==PLACE and access(s,l):
 		Gates102.turn(self,s,a,cmd)
 		return
@@ -451,6 +457,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 func draw(h,s,p:Vector2):
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,s.g.locals):
 		Scouts101.draw(self,h,s,p,bundle(s))
+		return
+	if key(s)==Pipes104.CORE and where==PLACE and access(s,s.g.locals):
+		Pipes104.draw(self,h,s,p,bundle(s))
 		return
 	if key(s)==Gates102.VALVE and where==PLACE and access(s,s.g.locals):
 		Gates102.draw_valve(self,h,s,p,bundle(s))
