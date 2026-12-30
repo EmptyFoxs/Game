@@ -124,8 +124,13 @@ void fragment(){
             float loose=smoothstep(.29,.72,patch+.15*slope.x);
             if(w1_bed34==1){
                 // Warm clay under the chalk flakes at the foot of the ribs.
-                vec3 clay=mix(paving*vec3(.99,.78,.51),chips*vec3(1.12,1.03,.84),loose);
-                body=mix(body,tint*clay*stone*(.67+.24*patch),margin*(.36+.30*loose));
+                float chalk=smoothstep(.47,.71,.58*patch+.31*chips.r+.11*paving.r+.10*slope.y);
+                float seams=smoothstep(.46,.73,.81*paving.r+.19*patch);
+                vec3 compact=paving*vec3(.96,.70,.52)*(.69+.21*seams);
+                vec3 chips_mix=chips*vec3(1.28,1.17,1.03);
+                vec3 clay=mix(compact,chips_mix,chalk*.64);
+                body=mix(body,tint*clay*stone*(.96+.29*patch),.42+.41*margin);
+                rough=mix(.87,.64,(1.-margin)*loose);
             }else if(w1_bed34==4){
                 // Pale root beds gradually give way to dark damp leaf mould.
                 vec3 duff=paving*vec3(.73,.66,.48);
