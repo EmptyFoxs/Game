@@ -124,6 +124,7 @@ func testimony(l,key:String)->String:
 	var s=l.g.saga
 	if not (l.active and l.kind=="city" and l.near(key)):return ""
 	var i:int=s.current()
+	if i==110 and s.tracing and nearby(l):return TEXT[i][2] if key==witness(i) else ""
 	if nearby(l) and key==witness(i):
 		evidence[i]=1
 		l.g.save_game()
@@ -141,6 +142,11 @@ func line(s)->String:
 		var pact:int=s.witness.history[s.witness.Walls97.KEY][2]
 		var opening: String=["Под поручительством князя двое раненых вернулись к заставе.","Караул записал время прохода. Сейчас через ворота идёт обоз мастеров."][pact]
 		return opening+" "+(TEXT[i][2] if evidence.has(i) else TEXT[i][1])
+	if i==110 and s.tracing:
+		return s.echo(110)+" "+("Я выслушал курьера. Если записать его показания открыто, придётся сменить пароль." if s.witness.progress.has(s.witness.Tally110.TRACE) else "Четвёртого гонца ищи у стойки для сверки. У него нет шнура.")
+	if i==111 and not s.tracing:
+		var ready:bool=s.witness.Tally110.known(s)==3
+		return s.echo(111)+" "+("Я сверил выбывших. Посчитай, сколько человек отсутствует в списке." if ready else "Проверь список у дозора и ярлык под осью телеги. По одному документу я войско не посчитаю.")
 	if i==107 and s.traces.has(s.fittings.Nerve106.ID):
 		return s.echo(i)+" "+(TEXT[i][2] if evidence.has(i) else TEXT[i][1])
 	if i==103 and s.witness.history.has(s.plaza.Gates102.KEY):
@@ -157,12 +163,17 @@ func line(s)->String:
 func speak(l):
 	if not nearby(l) or l.guide!="companion" or not l.near("companion"):return
 	var s=l.g.saga
-	l.g.trail.speech.say(l.g.trail,line(s) if s.current() in [82,94,98,103,107] else TEXT[s.current()][1],s.speaker())
+	l.g.trail.speech.say(l.g.trail,line(s) if s.current() in [82,94,98,103,107,110,111] else TEXT[s.current()][1],s.speaker())
 
 func choose(l,cmd:String):
 	if not nearby(l) or l.g.page!="district" or l.guide!="companion" or not l.near("companion"):return
 	var s=l.g.saga
 	var i:int=s.current()
+	if s.witness.Tally110.active(s) and ((s.tracing and not s.witness.progress.has(s.witness.Tally110.TRACE)) or (not s.tracing and s.witness.Tally110.known(s)!=3)):
+		if cmd=="ask":
+			l.back()
+			l._approach(s.witness.Tally110.directions(l))
+		return
 	if cmd=="ask":
 		asked[i]=1
 		l.g.save_game()
@@ -171,6 +182,9 @@ func choose(l,cmd:String):
 		return
 	if cmd!="private" and (cmd!="read" or not evidence.has(i)):return
 	told[i]=int(cmd=="read")
+	if i==110 and s.tracing:
+		s.witness.history[s.witness.Tally110.TRACE]=[l.region,"city",told[i]]
+		s.witness.progress.erase(s.witness.Tally110.TRACE)
 	asked.erase(i)
 	evidence.erase(i)
 	s.signal_event("meet",l.region,l.visitor)
@@ -196,5 +210,11 @@ func draw(l,h):
 	r._fit(h,s.BOOK.CHAPTERS[i][0],c.x+500,c.y+40,243,r.JADE,h.BODY,20,1.)
 	r._paragraph(h,line(s),c+Vector2(-503,85),1006,139)
 	h.button("guide_back","Отойти",c+Vector2(-363,276),235,false,71)
-	h.button("talk34_private","Между нами",c+Vector2(-50,276),331,false,71)
-	h.button("talk34_read" if has else "talk34_ask","Огласить показания" if has else "Спросить · "+title(l),c+Vector2(302,276),350,true,71)
+	var private_label:="Выслушать наедине" if i==110 and s.tracing else "Между нами"
+	h.button("talk34_private",private_label,c+Vector2(-50,276),331,false,71)
+	var label:="Огласить показания" if has else "Спросить · "+title(l)
+	if s.witness.Tally110.active(s):
+		var tally=s.witness.Tally110
+		if s.tracing:label="Сменить пароль сети" if has else "Подойти к курьеру"
+		elif tally.known(s)!=3:label="К списку и повозке"
+	h.button("talk34_read" if has else "talk34_ask",label,c+Vector2(302,276),350,true,71)

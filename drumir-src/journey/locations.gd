@@ -807,6 +807,7 @@ func use(key:String):
 	if key==g.saga.witness.Mirror75.PASSAGE:
 		g.saga.witness.Mirror75.cross(g.saga.witness,self)
 		return
+	if region==14 and kind=="city" and g.saga.witness.Tally110.visit(self,key):return
 	if region==30 and kind=="castle" and g.saga.witness.Mirror109.look(self,key):return
 	if key=="witness34":
 		g.saga.witness.use(self)
@@ -1049,6 +1050,7 @@ func _saga_site(event:String,i:int,detail:String)->String:
 			if sites.has(key) and not sites[key].phase:return key
 	if active and kind=="city" and region==7 and g.saga.plaza.Portal70.has_plan(g.saga):
 		if sites.has(g.saga.plaza.Portal70.SITES[0]):return g.saga.plaza.Portal70.SITES[0]
+	if active and kind=="city" and region==14 and g.saga.witness.Tally110.active(g.saga):return g.saga.witness.Tally110.directions(self)
 	var talk:String=g.saga.accounts.route(self)
 	if talk!="":return talk
 	if active and region==7 and kind=="city" and g.saga.plaza.Arena71.applies(g.saga):

@@ -549,6 +549,9 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==111:
+		var courier:int=witness.Tally110.result(self)
+		if courier>=0:return witness.Tally110.AFTER[courier]
 	if i==110:
 		var result:int=witness.Mirror109.castle_result(self)
 		if result>=0:return witness.Mirror109.AFTER[result]

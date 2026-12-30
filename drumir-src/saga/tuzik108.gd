@@ -6,6 +6,7 @@ const KEY:=432
 const LATCH:=217
 const SITES:=["tuzik108_stretcher","tuzik108_marker"]
 const BUTTONS:=["Провести лекарей","Передать сигнал"]
+const RETURNS:=["Носилки лекарей","Сигнальная планка «Кимхэ»"]
 const AFTER:=[
 	"Тузик вывел лекарей из строя к проходу у стены. На месте остались сложенные носилки.",
 	"Тузик отвёл щиты от сигнала. У стены оставлена планка с отметкой «Кимхэ»."
@@ -38,15 +39,15 @@ static func deploy(b):
 		taken.append(at)
 		show(l,i,at,b.fort.material,false)
 
-static func show(l,i:int,where:Vector2,material:Material,saved:bool):
+static func show(l,i:int,where:Vector2,material:Material,finished:bool):
 	var prop:=MeshInstance3D.new()
 	prop.name=SITES[i]
-	prop.mesh=Art.new().signal_prop(i,saved)
+	prop.mesh=Art.new().signal_prop(i,finished)
 	prop.material_override=material
 	prop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	prop.position=Vector3(where.x,0.,where.y)
 	l.root.add_child(prop)
-	l.sites[SITES[i]]={"key":SITES[i],"title":BUTTONS[i],"pos":where,"node":prop}
+	l.sites[SITES[i]]={"key":SITES[i],"title":RETURNS[i] if finished else BUTTONS[i],"pos":where,"node":prop}
 
 static func use(b,key:String):
 	var i:=SITES.find(key)

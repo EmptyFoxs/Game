@@ -34,7 +34,23 @@ func meeting(i:int,side:int):
 	if not ok(l.sites.has(key),"no witness "+key+" "+str(i)):return
 	var name:String=l.sites[key].title
 	if not ok(s.accounts.route(l)=="companion" and not s.ready(),"no automatic completion"):return
-	if side:
+	if i==110:
+		var tally=s.witness.Tally110
+		await venue("companion")
+		await press("talk34_private")
+		if not ok(not s.ready(),"private testimony requires the actual courier"):return
+		await press("guide_back")
+		await revisit(tally.SITES[2])
+		if not ok(s.accounts.evidence.has(i),"courier answer"):return
+	elif i==111:
+		var tally=s.witness.Tally110
+		await revisit(tally.SITES[side])
+		await revisit(tally.SITES[1-side])
+		if not ok(tally.known(s)==3,"tally and wagons"):return
+		if side:
+			await venue(key)
+			await press("life_back")
+	elif side:
 		await venue(key)
 		if not ok(g.page=="life" and g.life.greeting==s.accounts.TEXT[i][2] and g.life.speaker==name and not s.ready(),"statement "+str(i)):return
 		await press("life_back")
