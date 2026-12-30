@@ -1,12 +1,67 @@
 extends RefCounted
 
 const KEY:=300
+const MAT:=301
+const SAMPLES:=["mirror75_ash","mirror75_draft"]
+const OFFSETS:=[Vector2(-7.2,14.8),Vector2(9.1,16.4)]
+const MARKS:=["Зола у покинутой жаровни","Пыль у дыхала"]
+const MAT_AFTER:=["Матовый щит у жаровни","Струя воздуха у каменной щели"]
+const MAT_REPORT:=[
+	"Багира притёрла тёплую золу к мокрому щиту. На дороге к пещерам металл больше не ловит отблеск.",
+	"Пыль у дыхала показала сквозняк. Багира оставила щит у щели, чтобы отметить выход к воздуху."
+]
 const PASSAGE:="mirror75_passage"
 const TITLE:="Тень у двух проходов"
 const AFTER:=["Следы у правого порога","Следы у левой стены"]
 const REPORT:=["Багира обошла зал справа. Под правым порогом остались кошачьи следы и полоска мела.","Багира провела отряд слева. На стене сохранились отпечатки лап и знак безопасной ниши."]
 const TALK:="Глаза не поднимай. Закрой блестящий край щита, потом опусти фонарь к полу. Тень покажет, где зверь ждёт."
 const WALK:="Обойди щиты и пройди к меловой метке у выбранного прохода."
+
+static func ash(s)->bool:
+	return s.current()==75 and s.active and s.tracing and not s.receipt and not s.ready()
+
+static func mask(s)->int:return s.witness.progress.get(MAT,0)&3
+
+static func find_sample(s)->String:
+	return SAMPLES[0] if not mask(s)&1 else SAMPLES[1]
+
+static func field(w,k:Vector2i,c:Vector2,spots:Array,things:Array):
+	if k!=w.data.CELLS[13]:return
+	for i in 2:
+		spots.append(OFFSETS[i])
+		things.append({"key":SAMPLES[i],"kind":"mirror75_ash","title":MARKS[i],"pos":c+OFFSETS[i],"job":i})
+
+static func visible(s,item:Dictionary)->bool:
+	return ash(s) or s.traces.get(75,-1)==item.job
+
+static func create(w,item:Dictionary,root:Node3D):
+	var node:=MeshInstance3D.new()
+	node.name="MatteShield75"
+	node.mesh=Art.new().sample(item.job,-1)
+	node.material_override=w.scenery._style(false)
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(node)
+
+static func refresh(s,item:Dictionary):
+	var stage:int=2 if s.traces.get(75,-1)==item.job else int(bool(mask(s)&(1<<item.job)))
+	if stage==item.get("stage75",-1):return
+	item.stage75=stage
+	item.title=MAT_AFTER[item.job] if stage==2 else MARKS[item.job]
+	item.node.get_node("MatteShield75").mesh=Art.new().sample(item.job,stage)
+
+static func use(w,item:Dictionary):
+	var g=w.g
+	var s=g.saga
+	if s.traces.get(75,-1)==item.job:
+		g.note(MAT_REPORT[item.job],5.)
+		return
+	if not ash(s) or mask(s)&(1<<item.job):return
+	var clue:="Мелкая зола держится на влажной бронзе, но тяжёлый песок осыпается." if item.job==0 else "У узкой щели пыль ползёт наружу, а не вдоль стены."
+	s.witness.progress[MAT]=mask(s)|(1<<item.job)
+	s.signal_event("gather",13,item.key)
+	g.trail.speech.say(g.trail,clue,"Багира")
+	g.note(clue,5.)
+	if s.ready():s.open()
 
 static func safe_passage(s)->int:
 	return 1-int(s.witness.history.get(s.witness.Lathe74.KEY,[14,"forge",0])[2])
@@ -100,7 +155,26 @@ static func draw(w,h,s,p:Vector2):
 	w.button(h,m,"right","Путь справа",149,368,270)
 	s.reader._fit(h,w.notice,m.x,m.y+432,588,h.GOLD,h.BODY,19)
 
-class Art extends "res://wild/places/atelier.gd":
+class Art extends "res://craft24/geometry.gd":
+	func sample(i:int,stage:int)->Mesh:
+		rng.seed=755+i
+		if i==0:
+			band(0.,0.,.22,.38,.12,IRON,METAL,14)
+			band(0.,0.,.35,.32,.044,STONE_GREY,STONE,14)
+			for j in 3:rod(Vector3(.22*cos(j*TAU/3.),.34,.22*sin(j*TAU/3.)),Vector3(.28*cos(j*TAU/3.),.06,.28*sin(j*TAU/3.)),.044,BEAM,WOOD,8)
+		else:
+			for x:float in [-.28,.28]:
+				ashlar(Vector3(x,.30,.05),Vector3(.37,.59,.49),.074,STONE_GREY,STONE)
+			ashlar(Vector3(0.,.61,.05),Vector3(.89,.18,.55),.05,STONE_GREY,STONE)
+			for j in 5:stone(Vector3(.055*sin(j*1.9),.095,.14+j*.077),Vector3(.059,.032,.052),IVORY,STONE,8,.006)
+		if stage>=1:
+			var color:=Color("77766b") if i==0 else Color("7b927c")
+			rod(Vector3(-.54,.10,.28),Vector3(-.47,.52,.16),.05,BEAM,WOOD,8)
+			stone(Vector3(-.47,.45,.187),Vector3(.31,.39,.072),color,METAL,16,.014)
+		if stage==2:
+			flag(.59,1.12,.42,.35,.27,Color("939478") if i==0 else Color("84a09d"))
+		return finish()
+
 	func marker(side:int)->Mesh:
 		box(0.,.08,0.,.5,.16,.78,STONE_GREY)
 		var x:=-.18 if side==0 else .18

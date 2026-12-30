@@ -26,7 +26,44 @@ func seam(a:Vector2i,b:Vector2i):
 			var corner:=Vector2i(a.x,b.y)
 			if w.chunks.has(corner) and w.chunks[corner].root.has_node("Soil"):super.seam(a,b)
 
+func matte75(side:int):
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	var before:Vector2=w.pos()
+	g.emit_event("gather",13,"0")
+	if not ok(g.saga.trace_count==0 and before==w.pos(),"only the two actual places count"):return
+	var seen:=0
+	for index in [side,1-side]:
+		var id:String=Mirror.SAMPLES[index]
+		if not ok(w.objs.has(id) and w.valid(w.objs[id].pos,.45),"streamed accessible clue "+id):return
+		await road(w.objs[id].pos,"Matte shield "+id,id)
+		seen|=1<<index
+		if not ok(Mirror.mask(g.saga)==seen,"saw the physical clue"):return
+		if seen!=3:
+			await reload_world84()
+			if not ok(Mirror.mask(g.saga)==seen and g.saga.trace_count==1 and not g.saga.ready(),"restored ash or draft clue"):return
+	if not ok(g.saga.ready() and not g.saga.receipt,"two clues reveal separate choices"):return
+	await press("saga_watch" if side else "saga_care")
+	await press("saga_close")
+
+func reload_world84():
+	var at:Vector2=w.pos()
+	var data:=ConfigFile.new()
+	if not ok(data.load(save)==OK,"restorable world position"):return
+	var text:String=g.profiles.transfer.encode(data)
+	var rebuilt=g.profiles.transfer.decode(text)
+	if not ok(rebuilt!=null and rebuilt.save(save)==OK,"travel checkpoint transfer"):return
+	await press("pause")
+	await press("title")
+	await retire()
+	await launch()
+	await press("continue")
+	ok(w.active and at.distance_to(w.pos())<.48,"restored in the road between samples")
+	reloads+=1
+
 func leave75(side:int):
+	await matte75(side)
 	await road(w.center(13)+Vector2(-1,14),"Arha roadside")
 	await road(w.center(13)+l.DEPTH,"Arha entry","depth13")
 	await inside_walk("witness34")
@@ -41,6 +78,10 @@ func leave75(side:int):
 	await press("saga_close")
 	await inside_walk("exit")
 	if l.active:await venue("exit")
+	var key:String=Mirror.SAMPLES[side]
+	if not ok(w.objs.has(key) and g.saga.traces.get(75)==side,"matte shield result carried into 076"):return
+	await road(w.objs[key].pos,"Matte shield on return",key)
+	ok(g.notice==Mirror.MAT_REPORT[side] and w.objs[key].title==Mirror.MAT_AFTER[side],"distinct visible consequence")
 
 func cross76(side:int):
 	var a:Vector2=w.pos()

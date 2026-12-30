@@ -36,6 +36,7 @@ uniform bool drift34=true;
 uniform bool hinter34=true;
 uniform bool coppice34=true;
 uniform bool seedbed34=true;
+uniform bool hollow34=true;
 uniform float road_cover = 1.;
 uniform float rainfall = 0.;
 varying float beach;
@@ -480,6 +481,29 @@ void fragment(){
             vec3 tone34=province34==20?vec3(.77,.71,.38):vec3(.54,.72,.46);
             bed=mix(bed,leaves*tone34+grass*.16,mat34*(.39+.29*fleck34));
             n+=vec2(.068,-.043)*mat34;
+        }
+        // Old masonry, burned clay and shade support different ground cover.
+        // Build the low layer from the existing samples, off the road and water.
+        if(hollow34 && (province34==3 || province34==10 || province34==15)){
+            float patch34=smoothstep(.31,.69,.43*broad+.39*mid+.18*grit);
+            float lip34=1.-smoothstep(.022,.102,abs(veins34-.49));
+            float bank34=strength34*(1.-settlement)*(1.-smoothstep(.0,.072,beach))
+                *(1.-smoothstep(.25,.71,stone))*(1.-lava)*(1.-snow);
+            if(province34==3){
+                vec3 ivy34=mix(leaves*vec3(.63,.68,.42),grass*vec3(.54,.89,.37),patch34);
+                bed=mix(bed,ivy34,bank34*(.23+.50*patch34));
+                bed=mix(bed,slate*vec3(1.1,.84,.59),.38*bank34*lip34*fleck34);
+            } else if(province34==10){
+                vec3 wash34=mix(soil*vec3(1.18,.83,.62),slate*vec3(.78,.71,.58),patch34);
+                float tuft34=smoothstep(.46,.73,mid+.23*grit+.13*broad);
+                vec3 dry_leaf34=mix(wash34,grass*vec3(.91,.88,.49),tuft34*.62);
+                bed=mix(bed,dry_leaf34,bank34*(.26+.36*lip34));
+            } else {
+                vec3 mould34=mix(leaves*vec3(.40,.45,.54),grass*vec3(.65,.75,.59),patch34);
+                bed=mix(bed,mould34,bank34*(.27+.41*patch34));
+                bed=mix(bed,slate*vec3(.82,.85,.78),.21*bank34*lip34*fleck34);
+            }
+            n+=vec2(-.051,.039)*(patch34-.47)*bank34;
         }
         // Low growth fills the ground between the larger plants. Use
         // the same grain and leaf samples at all supported phone tiers.

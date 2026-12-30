@@ -4,6 +4,9 @@ extends "narrows34.gd"
 # both shores and the boat. A profile seeded at the road has no transport unlock.
 var dock_states:=[]
 
+func take(label:String):
+	if label.begins_with("strait-"):await super.take(label)
+
 func seam(a:Vector2i,b:Vector2i):
 	if a==b:return
 	if not ok(w.chunks.has(a) and w.chunks.has(b),"both chunks streamed"):return

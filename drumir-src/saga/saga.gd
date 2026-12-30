@@ -242,6 +242,15 @@ func read_save(cfg:ConfigFile):
 
 	plaza.read_save(cfg)
 	witness.read_save(cfg)
+	if current()==75 and not receipt:
+		var observed:int=witness.Mirror75.mask(self)
+		var prior_decision=cfg.get_value("saga","decision",-1)
+		if observed==0 and prior_decision in [0,1] and _integer(cfg,"trace_count")>=2-int(_has_help("gather")):
+			decision=prior_decision
+			trace_count=2
+			tracing=false
+		elif decision<0:
+			trace_count=int(bool(observed&1))+int(bool(observed&2))
 	fittings.read_save(cfg)
 	field.read_save(self,cfg)
 
@@ -313,7 +322,7 @@ func trace_goal(i:int)->Array:
 	return [key,region]
 
 func trace_needed()->int:
-	if current()==witness.Rain85.ID:return 2
+	if current() in [75,witness.Rain85.ID]:return 2
 	var task:=trace_goal(current())
 	return maxi(1,task[3]-int(_has_help(task[0]))) if task.size()==4 else 1
 
@@ -366,6 +375,7 @@ func assistance()->String:
 	return "Мира найдёт один образец." if bond()==0 else "Жители принесут один образец."
 
 func needed()->int:
+	if tracing and current() in [75,witness.Rain85.ID]:return trace_needed()
 	var base:int=goal()[3] if goal().size()==4 else 1
 	return maxi(1,base-int(assisted()))
 
@@ -386,6 +396,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Mirror75.ash(self):return "Пещеры Арха · жаровня и щель со сквозняком"
 	if witness.Heart89.open(self):return "Сердце Храма · распорка и тяга первого яруса"
 	if witness.Bell88.hunt(self) and not ready():return ["Дорога к носилкам · восточная тропа","Белая нить · западный подход к храму"][witness.Bell88.side(self)]
 	if current()==78 and not tracing and not oath and witness.progress.has(witness.Clutch78.KEY):return "Подготовить кладку"
@@ -719,6 +730,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="gather" and witness.Mirror75.ash(self):return
 	if kind=="kill" and witness.Bell88.hunt(self):return
 	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self)):return
 	if kind=="landmark" and plaza.live(self):return
@@ -816,6 +828,7 @@ func signal_event(kind:String,region:int,extra:String):
 		if g.locals.vault or g.locals.annex:return
 		if kind!="boss" and g.locals.level!=0:return
 	if kind=="gather" and witness.Rain85.tracing(self) and extra not in witness.Rain85.MAT_SITES:return
+	if kind=="gather" and witness.Mirror75.ash(self) and extra not in witness.Mirror75.SAMPLES:return
 	if detail()!="" and detail()!=extra:return
 	if kind=="meet" and extra!=speaker():return
 	if kind=="meet" and plaza.Clay86.tracing(self) and not plaza.Clay86.trace_ready(self):return
