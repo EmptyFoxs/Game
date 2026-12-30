@@ -802,7 +802,7 @@ func use(key:String):
 	if key==g.saga.witness.Clutch78.SITE:
 		g.saga.witness.Clutch78.work(self)
 		return
-	if g.saga.witness.Heart89.use(self,key):return
+	if region==10 and (g.saga.witness.Heart89.use(self,key) or g.saga.witness.Heart89.read_cloth(self,key)):return
 	if g.saga.witness.Bagh77.use(self,key) or g.saga.witness.Parcel79.use(self,key) or g.saga.witness.Palms80.use(self,key):return
 	if key==g.saga.witness.Mirror75.PASSAGE:
 		g.saga.witness.Mirror75.cross(g.saga.witness,self)
@@ -996,6 +996,9 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if g.saga.current()==28 and g.saga.field.playing(g.saga):return g.saga.field.ribbon.route(self)
 	if g.saga.current()==25 and g.saga.field.playing(g.saga):return g.saga.field.lilim.route(self)
 	if g.saga.current()==23 and g.saga.field.playing(g.saga):return g.saga.field.chair.route(self)
+	if active and kind=="city" and region==10 and g.saga.witness.Heart89.tracing(g.saga):
+		for key in g.saga.witness.Heart89.CLOTH_SITES:
+			if sites.has(key) and sites[key].state==0:return key
 	if active and kind=="dungeon" and region==10 and g.saga.witness.Heart89.open(g.saga):
 		for key in g.saga.witness.Heart89.SITES:
 			if sites.has(key) and sites[key].state==0:return key

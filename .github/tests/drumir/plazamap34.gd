@@ -56,21 +56,25 @@ func trial(i:int,extra:bool):
 	s.arrive("landmark",l.region,"")
 	check(a.here(s) and not s.ready(),"arriving is not enough")
 	var bespoke:={81:[a.Formation81,"set"],86:[a.Clay86,"mark"],87:[a.Portico87,"rank"]}
-	if not extra and bespoke.has(i):
-		var route=bespoke[i][0]
-		var action:String=bespoke[i][1]
+	if (not extra and bespoke.has(i)) or (extra and i==89):
+		var cloth:=extra and i==89
+		var route=s.witness.Heart89 if cloth else bespoke[i][0]
+		var action:String="line" if cloth else bespoke[i][1]
+		var needles:Array=route.CLOTH_SITES if cloth else route.SITES
+		var saved:int=route.CLOTH_KEY if cloth else route.KEY
 		await tap("plaza_"+action,true)
 		check(not s.ready(),"incomplete evidence")
-		for key in route.SITES:
+		for key in needles:
 			check(l.sites.has(key),"physical clue "+key)
 			if not l.sites.has(key):return
 			var at:Vector2=l.sites[key].pos
 			g.hero.position=Vector3(at.x,0.,at.y)
-			route.use(l,key)
+			if cloth:route.read_cloth(l,key)
+			else:route.use(l,key)
 		var cfg:=ConfigFile.new()
-		check(cfg.parse(g.logbook)==OK and s.witness.progress.get(route.KEY)==3,"both clues saved")
+		check(cfg.parse(g.logbook)==OK and s.witness.progress.get(saved)==3,"both clues saved")
 		s.witness.read_save(cfg)
-		check(s.witness.progress.get(route.KEY)==3,"restore clues")
+		check(s.witness.progress.get(saved)==3,"restore clues")
 		a.step(s,action)
 		check(not s.ready(),"out of reach")
 		g.hero.position=Vector3.ZERO

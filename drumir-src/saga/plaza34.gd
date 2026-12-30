@@ -221,6 +221,7 @@ func decorate(l):
 	Formation81.install(l)
 	Clay86.install(l)
 	Portico87.install(l)
+	s.witness.Heart89.install_cloth(l)
 	var site:Dictionary=l.sites.landmark
 	if not site.has("old34"):site.old34=[site.title,site.say]
 	var i:=chapter(s,l)
@@ -323,6 +324,9 @@ func step(s,cmd:String):
 		return
 	if not here(s):return
 	var i:int=s.current()
+	if s.witness.Heart89.tracing(s):
+		s.witness.Heart89.compare_cloth(self,s,cmd)
+		return
 	if Portico87.live(s):
 		Portico87.act(self,s,cmd)
 		return
@@ -384,6 +388,9 @@ func button(h,m:Vector2,k:String,label:String,x:float,y:float,w:=183.,on:=false)
 	h.button("saga_plaza_"+k,label,m+Vector2(x,y),w,on,67)
 
 func draw(h,s,p:Vector2):
+	if s.witness.Heart89.tracing(s):
+		s.witness.Heart89.draw_cloth(self,h,s,p)
+		return
 	if Portico87.live(s):
 		Portico87.draw(self,h,s,p)
 		return

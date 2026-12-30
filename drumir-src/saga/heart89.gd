@@ -2,6 +2,18 @@ extends RefCounted
 
 const ID:=89
 const KEY:=356
+const CLOTH_KEY:=357
+const CLOTH_SITES:=["heart89_thread","heart89_staff"]
+const CLOTH_NAMES:=["Нить у каменной ладони","Зарубка на древке"]
+const CLOTH_HINT:="Отыщи на площади осыпавшуюся нить и древко со знаком послов. Сверь их у каменного воина."
+const CLOTH_MARKS:=[
+	"На нити белая прядь с двумя красными узелками. Её завязывали на знамени с изнанки.",
+	"На изломе древка двойная зарубка. Такая же есть на знамени в руке воина."
+]
+const CLOTH_REPORT:=[
+	"Послы вернули белую нить к именам у основания памятника. Путники останавливаются, чтобы их прочесть.",
+	"Седой сохранил щепку с древка под деревянной крышкой. Зарубки указали, куда ушла передовая стража."
+]
 const CITY:=10
 const SITES:=["heart89_span","heart89_window"]
 const LABELS:=["Штифт под грузом","Пластина у тяги"]
@@ -74,6 +86,75 @@ static func anchor(l,slot:int,used:Array[Vector2])->Vector2:
 				best=pos
 	return best
 
+static func tracing(s)->bool:
+	return s.current()==ID and s.active and s.tracing and not s.receipt and not s.ready()
+
+static func thread(w)->int:return w.progress.get(CLOTH_KEY,0)&3
+
+static func install_cloth(l):
+	if not l.active or l.region!=CITY or l.kind!="city":return
+	var s=l.g.saga
+	var active:=tracing(s)
+	var picked:int=s.traces.get(ID,-1)
+	var used:Array[Vector2]=[]
+	for i in 2:
+		var key:String=CLOTH_SITES[i]
+		var state:=int(bool(thread(s.witness)&(1<<i))) if active else (2 if picked==i else -1)
+		var at:=Vector2.INF
+		if l.sites.has(key):
+			at=l.sites[key].pos
+			if l.sites[key].state==state:
+				used.append(at)
+				continue
+			if l.target==key:l.stop()
+			l.sites[key].node.queue_free()
+			l.sites.erase(key)
+		if state<0:continue
+		if not at.is_finite():at=s.witness.Palms80.place(l,l.sites.landmark.pos,i*2+1,used,CLOTH_SITES)
+		used.append(at)
+		var model:=MeshInstance3D.new()
+		model.name=key
+		model.position=Vector3(at.x,0.,at.y)
+		model.mesh=Art.new().weave(i,state)
+		model.material_override=l.streets._material._material
+		model.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		l.root.add_child(model)
+		l.sites[key]={"key":key,"title":CLOTH_NAMES[i] if state<2 else ["Имена у основания памятника","Крышка над зарубками"][i],"pos":at,"node":model,"state":state}
+
+static func read_cloth(l,key:String)->bool:
+	var i:=CLOTH_SITES.find(key)
+	if i<0:return false
+	var s=l.g.saga
+	if l.sites[key].state==2:
+		l.g.note(CLOTH_REPORT[i],6.)
+	elif tracing(s):
+		s.witness.progress[CLOTH_KEY]=thread(s.witness)|(1<<i)
+		l.g.note(CLOTH_MARKS[i],5.)
+		l.g.save_game()
+		install_cloth(l)
+	return true
+
+static func compare_cloth(p,s,cmd:String):
+	if cmd!="line":return
+	if thread(s.witness)!=3:
+		p.problem="Нужны и нить, и зарубка на древке."
+	else:
+		s.signal_event("landmark",CITY,"")
+		p.decorate(s.g.locals)
+		s.g.trail.speech.say(s.g.trail,"Проси вписать имена у постамента или сохрани знак для поиска стражи.","Седой")
+	s.g.hud.queue_redraw()
+
+static func draw_cloth(p,h,s,at:Vector2):
+	var m:=at+Vector2(329,0)
+	var mask:=thread(s.witness)
+	var r=s.reader
+	r._fit(h,"Белый лоскут",m.x,m.y+40,586,h.GOLD,h.TITLE,31)
+	r._paragraph(h,CLOTH_HINT,at+Vector2(42,74),573,103)
+	for i in 2:
+		r._paragraph(h,CLOTH_MARKS[i] if mask&(1<<i) else CLOTH_NAMES[i]+" · ещё не осмотрено",at+Vector2(42,180+71*i),570,69)
+	p.button(h,m,"line","Сверить знак делегации",0,370,426,mask==3)
+	r._fit(h,p.problem,m.x,m.y+430,588,h.GOLD,h.BODY,20)
+
 static func use(l,key:String)->bool:
 	var slot:=SITES.find(key)
 	if slot<0:return false
@@ -115,6 +196,23 @@ static func draw(w,h,s,p:Vector2):
 	r._fit(h,w.notice,m.x,m.y+441,585,h.GOLD,h.BODY,19)
 
 class Art extends "res://craft24/geometry.gd":
+	func weave(i:int,state:int)->Mesh:
+		rng.seed=898+i
+		ashlar(Vector3(0.,.32,0.),Vector3(.78,.64,.62),.058,STONE_GREY,STONE)
+		if i==0:
+			for j in 7:box(-.31+j*.10,.66+.012*cos(j*1.5),.19,.113,.051,.29,IVORY,CLOTH)
+			for x:float in [-.21,.20]:rod(Vector3(x,.67,.041),Vector3(x,.65,.355),.024,Color("9c5c52"),CLOTH,8)
+			if state==2:
+				box(0.,.412,.329,.62,.29,.054,Color("89918e"),STONE)
+				for j in 3:box(0.,.48-.07*j,.365,.39-j*.06,.022,.018,BEAM,WOOD)
+		else:
+			rod(Vector3(-.31,.68,-.19),Vector3(.32,.755,.13),.076,OAK,WOOD,12)
+			for j in 2:box(-.134+j*.115,.758,-.032+j*.055,.02,.042,.132,BEAM,WOOD)
+			if state==2:
+				box(.02,.821,0.,.69,.102,.39,BEAM,WOOD)
+				box(.02,.821,.207,.19,.116,.043,BRASS,METAL)
+		return finish()
+
 	func build(kind:int,state:int)->Mesh:
 		rng.seed=890+kind
 		ashlar(Vector3(0.,.183,.03),Vector3(1.0,.34,.6),.065,STONE_GREY,STONE)
