@@ -94,6 +94,14 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"ordinary gatherings cannot fill the skins")
 			s.witness.history[s.witness.Well84.KEY]=[7,"city",0]
+		if s.witness.Mirror109.live(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"the armor exchange requires seeing both parts")
+			s.witness.progress[s.witness.Mirror109.CASTLE]=3
+		if s.witness.Breach114.tracing(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"entering the square does not explain the breach")
+			s.witness.history[s.witness.Breach114.ASH]=[0,"city",0]
 		if s.plaza.Clay86.tracing(s):s.witness.progress[s.plaza.Clay86.TRACE]=1
 		if s.fittings.Nerve106.live(s):
 			s.signal_event(goal[0],goal[1],response)
