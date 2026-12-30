@@ -1209,7 +1209,7 @@ func scout_saga(force:=false):
 	if s.plaza.Arena71.applies(s):
 		if g.page=="" and g.hp>0:s.plaza.Arena71.step_out(s)
 		return
-	if s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s) or s.witness.Mirror75.ash(s) or s.witness.Stamp90.live(s) or s.witness.Span99.live(s) or s.witness.Vein128.live(s):return
+	if s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s) or s.witness.Mirror75.ash(s) or s.witness.Stamp90.live(s) or s.witness.Span99.live(s) or s.witness.Vein128.live(s) or s.witness.Bear129.bees(s):return
 	if not s.active or s.finished() or s.receipt or s.ready():return
 	if g.tracker.active()!=g.tracker.Pin.SAGA or g.page!="" or g.hp<=0:return
 	var task:Array=s.goal()
@@ -1235,6 +1235,7 @@ func saga_world_point():
 	var s=g.saga
 	if s.field.playing(s):return s.field.target(s)
 	if s.finished() or s.receipt or s.ready():return null
+	if s.witness.Bear129.bees(s):return w.center(13)+s.witness.Bear129.OFFSETS[s.witness.Bear129.next_hive(s)]
 	if s.witness.Vein128.live(s):return w.center(13)+s.witness.Vein128.POSITIONS[s.witness.Vein128.next(s)]
 	if s.witness.Span99.live(s):return w.center(17)+s.witness.Span99.POSITIONS[s.witness.Span99.first(s)]
 	if s.witness.Stamp90.live(s):
@@ -1296,6 +1297,9 @@ func route(event:String,i:int,detail:String):
 		if event=="gather" and _in_field(i):
 			if g.saga.witness.Well84.live(g.saga):
 				var target:String=g.saga.witness.Well84.next(g.saga)
+				if w.objs.has(target):w.auto_interact=target
+			elif g.saga.witness.Bear129.bees(g.saga):
+				var target:String=g.saga.witness.Bear129.HIVES[g.saga.witness.Bear129.next_hive(g.saga)]
 				if w.objs.has(target):w.auto_interact=target
 			elif g.saga.witness.Vein128.live(g.saga):
 				var target:String=g.saga.witness.Vein128.SITES[g.saga.witness.Vein128.next(g.saga)]

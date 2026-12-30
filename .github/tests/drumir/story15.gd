@@ -166,6 +166,10 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"unrelated gatherings cannot trace the courier")
 			response=s.witness.Courier98.SITES[previous]
+		if s.witness.Bear129.bees(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"random ingredients do not replace the Arha honey")
+			response=s.witness.Bear129.HIVES[previous]
 		if s.witness.Vein128.live(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"unrelated minerals do not classify the Arha vein")

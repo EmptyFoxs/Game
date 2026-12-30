@@ -41,7 +41,8 @@ func rescue129(side:int):
 	await press("saga_close")
 	await portable67()
 	await approach77(Bear.SITE)
-	ok(g.notice==Bear.AFTER[side] and g.saga.echo(130)==Bear.AFTER[side],"the clasp and later conversation record different methods")
+	var note:String=Bear.AFTER[side]+" "+Bear.HIVE_CLUES[1-side] if g.saga.witness.history.has(Bear.HONEY) else Bear.AFTER[side]
+	ok(g.notice==Bear.AFTER[side] and g.saga.echo(130)==note,"the clasp and later conversation record different methods")
 
 func go():
 	root.disable_3d=true
