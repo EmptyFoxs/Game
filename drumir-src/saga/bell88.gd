@@ -13,6 +13,31 @@ const VISUAL:=["Кромка дрожит слева, над носилками.
 static func side(s)->int:
 	return int(s.answers.size()>87 and s.answers[87]==1)
 
+static func hunt(s)->bool:
+	return s.current()==ID and s.active and not s.tracing and not s.oath and not s.receipt and s.goal()[0]=="kill"
+
+static func approach(w,mode:int)->Vector2:
+	var town:Vector2=w.center(3)
+	for offset in ([Vector2(25.,18.),Vector2(28.,11.),Vector2(8.,31.)] if mode==0 else [Vector2(-25.,13.),Vector2(-29.,8.),Vector2(-24.,-17.)]):
+		var at:Vector2=town+offset
+		if w.region(at)==3 and w.data.land(at) and at.distance_to(w.packs.lair(3))>14.:return at
+	return town+Vector2.DOWN*28.
+
+static func patrol(s):
+	if not hunt(s) or s.ready():return
+	var w=s.g.wild
+	var at:=approach(w,side(s))
+	if w.pos().distance_squared_to(at)>28.*28.:return
+	var roles:Array=["stalker","stalker"] if side(s)==0 else ["stalker","scout"]
+	var remaining:int=s.needed()-s.count
+	w.packs.ambush(at,roles.slice(0,remaining))
+
+static func credit(s,group:String):
+	if not hunt(s) or s.ready() or not s.g.wild.active:return
+	var w=s.g.wild
+	if group!=w.packs._quest_key(approach(w,side(s))):return
+	s.signal_event("kill",3,"")
+
 static func act(w,s,cmd:String):
 	var stage:int=w.progress.get(KEY,0)
 	w.notice=""

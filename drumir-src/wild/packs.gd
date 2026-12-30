@@ -429,7 +429,9 @@ func kill(f:Dictionary):
 			a.reward+="  ·  +2 жемчуга"
 		w.tales.guardian_down(a.region)
 	if a.group!=g.realm.ROAD and not g.life.escort_pack(a.group):w.tales.kills(a.region,a.role,boss,a.story)
-	if a.story:g.saga.plaza.Arena71.credit(g.saga,a.group,_ambushes.has(a.group))
+	if a.story:
+		g.saga.plaza.Arena71.credit(g.saga,a.group,_ambushes.has(a.group))
+		g.saga.witness.Bell88.credit(g.saga,a.group)
 	g.emit_event("kill",a.region,a.role)
 	if boss:g.emit_event("boss",a.region,"world")
 	w.gain(xp,silver,loot)
