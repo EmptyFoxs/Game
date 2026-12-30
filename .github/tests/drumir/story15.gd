@@ -81,7 +81,12 @@ func step_objective():
 		check(s.count==previous,"unrelated enemies cannot clear the rescue")
 		arena.credit(s,game._quest_key(arena.approach(s)),previous+1<s.needed())
 		game.active=false
-	else:s.signal_event(goal[0],goal[1],response)
+	else:
+		if s.witness.Bagh77.surveying(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"entering Arha cannot erect a screen")
+			s.witness.history[s.witness.Bagh77.KEY]=[13,"dungeon",0]
+		s.signal_event(goal[0],goal[1],response)
 
 func complete_primary(side:int):
 	for t in 16:

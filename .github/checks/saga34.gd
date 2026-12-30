@@ -99,6 +99,18 @@ func inventory():
 			count_key(pairs,pair)
 			if not first_pair.has(pair):first_pair[pair]=[]
 			first_pair[pair].append("%03d"%i)
+			match i:
+				74:
+					scene="Подпорка и проба резьбы · П"
+					variant="Очистить резьбу и снять винт"
+				75:
+					main="Обычный ярус 1"
+					scene="Положение тени и путь к метке · О"
+				76:
+					variant="Сверить прорезь и снять оттиск в замке"
+				77:
+					main="Обычный ярус 1"
+					scene="Осмотреть два ископаемых и выбрать место для ширмы"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

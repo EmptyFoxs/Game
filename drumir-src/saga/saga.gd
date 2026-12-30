@@ -381,6 +381,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Bagh77.surveying(self):return "След Багиры · пещеры Арха"
 	if current()==47 and field.playing(self):return field.promise47.hint(self)
 	if current() in [42,43] and field.playing(self):return field.claw.hint(self)
 	if current() in [40,41] and field.playing(self):return field.valley.hint(self)
@@ -411,6 +412,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Bagh77.surveying(self):return witness.Bagh77.hint(self)
 	if witness.key(self)==witness.Jade76.KEY and not ready():return "Зайди в замок Нефритового Столба. На столе секретаря лежит яшмовая печать."
 	if witness.key(self)==witness.Mirror75.KEY and not ready():
 		return witness.Mirror75.WALK if (int(witness.progress.get(witness.Mirror75.KEY,0))&4)!=0 else "В пещерах Арха найди щиты. Багира покажет, как пройти мимо василиска."
@@ -492,6 +494,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==78 and witness.history.has(witness.Bagh77.KEY):return witness.Bagh77.REPORT[witness.history[witness.Bagh77.KEY][2]]
 	if i==77 and witness.history.has(witness.Jade76.KEY):return witness.Jade76.REPORT[witness.history[witness.Jade76.KEY][2]]
 	if i==76 and witness.history.has(witness.Mirror75.KEY):return witness.Mirror75.REPORT[witness.history[witness.Mirror75.KEY][2]]
 	if i==75 and witness.history.has(witness.Lathe74.KEY):return witness.Lathe74.REPORT[witness.history[witness.Lathe74.KEY][2]]
@@ -772,6 +775,7 @@ func signal_event(kind:String,region:int,extra:String):
 		return
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
+	if witness.Bagh77.surveying(self) and not witness.history.has(witness.Bagh77.KEY):return
 	if kind=="kill" and plaza.Arena71.applies(self):return
 	if kind in ["dungeon","boss","secret","chest"]:
 		if g.locals.vault or g.locals.annex:return
