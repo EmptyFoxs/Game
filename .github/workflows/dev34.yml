@@ -364,6 +364,7 @@ jobs:
           - {test: courier98, count: 4}
           - {test: span99, count: 4}
           - {test: arch100, count: 4}
+          - {test: scouts101, count: 4}
           - {test: strait84, count: 10}
           - {test: seedbed34, count: 12}
           - {test: hollow34, count: 12}

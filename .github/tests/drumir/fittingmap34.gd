@@ -41,6 +41,7 @@ func verify(condition:bool,note:String):
 
 func actions()->Array:
 	match f.key(s):
+		Fit.Scouts101.CORE,Fit.Scouts101.BELLS:return ["inspect","low","free"]
 		Fit.Walls97.PLATE:return ["warm","house","engrave"]
 		Fit.Orcus95.LATCH:return ["trace","latch" if Fit.Orcus95.district(s) else "strap","release"]
 		Fit.Fragment92.CORE:return ["seat","padded" if Fit.Fragment92.sound(s) else "direct","wrap"]
