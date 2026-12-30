@@ -549,6 +549,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==114 and witness.history.has(witness.Table113.ROOM):return witness.Table113.AFTER[witness.history[witness.Table113.ROOM][2]]
 	if i==113:
 		var news:String=witness.Stairs112.memory(self)
 		if not news.is_empty():return news
