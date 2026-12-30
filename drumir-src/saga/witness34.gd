@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Formation81=preload("res://saga/formation81.gd")
 const Palms80=preload("res://saga/palms80.gd")
 const Parcel79=preload("res://saga/parcel79.gd")
 const Clutch78=preload("res://saga/clutch78.gd")
@@ -48,6 +49,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Formation81.KEY and entry not in [[35,"city",0],[35,"city",1]]:continue
 			if k is int and k==Palms80.KEY and entry not in [[35,"city",0],[35,"city",1]]:continue
 			if k is int and k==Parcel79.KEY and entry not in [[16,"market",0],[16,"market",1]]:continue
 			if k is int and k==Parcel79.JUG and entry not in [[16,"house",0],[16,"house",1]]:continue
@@ -122,7 +124,7 @@ func install(l):
 	if doing:id=key(s)
 	else:
 		for k in history:
-			if k not in [Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY] and history[k][0]==l.region and history[k][1]==l.kind and k>id and k<4*s.answers.size():
+			if k not in [Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY] and history[k][0]==l.region and history[k][1]==l.kind and k>id and k<4*s.answers.size():
 				id=k
 				result=history[k][2]
 		if id<Cordon.CASE and history.has(Cordon.CASE) and s.answers.size()>29 and Cordon.available(l):
@@ -277,7 +279,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY]:continue
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 

@@ -54,7 +54,7 @@ static func install(l):
 		l.root.add_child(mesh)
 		l.sites[key]={"key":key,"title":NAMES[i],"node":mesh,"pos":at,"seen":seen}
 
-static func place(l,center:Vector2,i:int,taken:Array[Vector2])->Vector2:
+static func place(l,center:Vector2,i:int,taken:Array[Vector2],excluded:=SITES)->Vector2:
 	var start:Vector2=l.data.start
 	var best:=start
 	var gap:=0.
@@ -64,7 +64,7 @@ static func place(l,center:Vector2,i:int,taken:Array[Vector2])->Vector2:
 			if not l.valid(p,.66) or not l.clear_path(start,p,.44):continue
 			var space:=p.distance_squared_to(start)
 			for key in l.sites:
-				if key not in SITES and key!="witness34":space=minf(space,p.distance_squared_to(l.sites[key].pos))
+				if key not in excluded and key!="witness34":space=minf(space,p.distance_squared_to(l.sites[key].pos))
 			for q in taken:space=minf(space,p.distance_squared_to(q))
 			if space>=9.:return p
 			if space>gap:

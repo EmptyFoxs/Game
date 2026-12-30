@@ -2,6 +2,7 @@ extends RefCounted
 
 # The plaque at the monument works in both orders. Only one matching
 # clue is active. Previously signed stories still change the district.
+const Formation81=preload("res://saga/formation81.gd")
 const Arena71=preload("res://saga/arena71.gd")
 const Portal70=preload("res://saga/portal70.gd")
 const Landing=preload("res://saga/landing34.gd")
@@ -215,6 +216,7 @@ func decorate(l):
 	Landing.install(l)
 	Portal70.install(l)
 	Arena71.install(l)
+	Formation81.install(l)
 	var site:Dictionary=l.sites.landmark
 	if not site.has("old34"):site.old34=[site.title,site.say]
 	var i:=chapter(s,l)
@@ -314,6 +316,9 @@ func step(s,cmd:String):
 		return
 	if not here(s):return
 	var i:int=s.current()
+	if Formation81.live(s):
+		Formation81.act(self,s,cmd)
+		return
 	var n:int=stages.get(i,0)
 	if i==48 and s.field.playing(s) and not s.field.keep.finished():return
 	var finish:=false
@@ -366,6 +371,9 @@ func button(h,m:Vector2,k:String,label:String,x:float,y:float,w:=183.,on:=false)
 	h.button("saga_plaza_"+k,label,m+Vector2(x,y),w,on,67)
 
 func draw(h,s,p:Vector2):
+	if Formation81.live(s):
+		Formation81.draw(self,h,s,p)
+		return
 	var i:int=s.current()
 	var row:Array=CASES[i]
 	var n:int=stages.get(i,0)

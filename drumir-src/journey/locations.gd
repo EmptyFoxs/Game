@@ -817,6 +817,7 @@ func use(key:String):
 	if region==15 and g.saga.field.silk.use(self,key):return
 	if region==0 and g.saga.field.satchel.use(self,key):return
 	if region==29 and g.saga.field.agate.use(self,key):return
+	if region==35 and g.saga.plaza.Formation81.use(self,key):return
 	if region==7 and g.saga.plaza.Landing.opened(self,key):return
 	if region==7 and g.saga.plaza.Portal70.use(self,key):return
 	if region==7 and g.saga.plaza.Arena71.use(self,key):return
@@ -982,6 +983,10 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if g.saga.current()==28 and g.saga.field.playing(g.saga):return g.saga.field.ribbon.route(self)
 	if g.saga.current()==25 and g.saga.field.playing(g.saga):return g.saga.field.lilim.route(self)
 	if g.saga.current()==23 and g.saga.field.playing(g.saga):return g.saga.field.chair.route(self)
+	if active and kind=="city" and region==35 and g.saga.plaza.Formation81.live(g.saga):
+		var formation=g.saga.plaza.Formation81
+		for key in formation.SITES:
+			if sites.has(key) and sites[key].stage==0:return key
 	if active and kind=="city" and region==7 and g.saga.plaza.Landing.active(g.saga):
 		for key in g.saga.plaza.Landing.SITES:
 			if sites.has(key) and not sites[key].phase:return key

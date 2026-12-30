@@ -267,6 +267,8 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i==plaza.Formation81.ID and witness.history.has(plaza.Formation81.KEY) and not oath:
+		return ["runes","Перенеси порядок щитов от живого левого края. "+plaza.Formation81.reflection(self),plaza.Formation81.RUNES,plaza.Formation81.order(self),base[4]]
 	if legacy_trial:return base
 	if passed:
 		if DEEDS.has(i):return ["deed"]+DEEDS[i]
@@ -413,6 +415,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if plaza.Formation81.live(self):return plaza.Formation81.hint(self)
 	if witness.Palms80.live(self):return witness.Palms80.hint(witness)
 	if current()==79 and not ready():return witness.Parcel79.JUG_HINT if tracing else witness.Parcel79.hint(self)
 	if current()==78 and not oath and not tracing and not ready():return "Спустись к хранителю Арха. После боя подойди к кладке и подготовь её к выносу."
@@ -498,6 +501,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==82 and witness.history.has(plaza.Formation81.KEY):return plaza.Formation81.WORDS[witness.history[plaza.Formation81.KEY][2]]
 	if i==81 and witness.history.has(witness.Palms80.KEY):return witness.Palms80.REPORT[witness.history[witness.Palms80.KEY][2]]
 	if i==80 and witness.history.has(witness.Parcel79.KEY):return witness.Parcel79.REPORT[witness.history[witness.Parcel79.KEY][2]]
 	if i==79 and witness.history.has(witness.Clutch78.KEY):return witness.Clutch78.NOTE[witness.history[witness.Clutch78.KEY][2]]
