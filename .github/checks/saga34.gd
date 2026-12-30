@@ -161,6 +161,9 @@ func inventory():
 					variant="Храм · Проверить грунт и выбрать полив или сток"
 				94:
 					variant="Замок · Сверить печать с садовым знаком и заверить пропуск"
+				95:
+					main="Дорога · Отбить дозор на стороне носилок или у моста"
+					variant="Ярус 1 · Прочесть узлы, разгрузить ремень или крюк"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

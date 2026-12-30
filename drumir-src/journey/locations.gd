@@ -1131,6 +1131,9 @@ func _live_resource()->bool:
 # A different pinned job neither deploys this party nor changes its path.
 func scout_saga(force:=false):
 	var s=g.saga
+	if s.fittings.Orcus95.live(s):
+		if g.page=="" and g.hp>0. and _in_field(17) and g.tracker.active()==g.tracker.Pin.SAGA:s.fittings.Orcus95.deploy(s)
+		return
 	if s.witness.Bell88.hunt(s):
 		if g.page=="" and g.hp>0. and _in_field(3) and g.tracker.active()==g.tracker.Pin.SAGA:s.witness.Bell88.patrol(s)
 		return
@@ -1170,6 +1173,7 @@ func saga_world_point():
 		var key:String=s.witness.Mirror75.find_sample(s)
 		if w.objs.has(key):return w.objs[key].pos
 		return w.center(13)+Vector2(0.,15.)
+	if s.fittings.Orcus95.live(s):return s.fittings.Orcus95.anchor(w,s.fittings.Orcus95.district(s))
 	if s.witness.Bell88.hunt(s):return s.witness.Bell88.approach(w,s.witness.Bell88.side(s))
 	if s.witness.Well84.live(s):
 		var key:String=s.witness.Well84.next(s)

@@ -41,6 +41,7 @@ func verify(condition:bool,note:String):
 
 func actions()->Array:
 	match f.key(s):
+		Fit.Orcus95.LATCH:return ["trace","latch" if Fit.Orcus95.district(s) else "strap","release"]
 		Fit.Fragment92.CORE:return ["seat","padded" if Fit.Fragment92.sound(s) else "direct","wrap"]
 		Fit.Cradle83.CORE:return ["pad","frame" if Fit.Cradle83.support_type(s) else "felt","lift"]
 		Fit.Portico87.GRILLE:return ["brush","key%d"%Fit.Portico87.mark(s),"pull"]

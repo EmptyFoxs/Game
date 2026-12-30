@@ -397,6 +397,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if fittings.Orcus95.live(self):return fittings.Orcus95.SIDES[fittings.Orcus95.district(self)]
 	if witness.Stamp90.live(self):return "Рудники Эльдорадо · подпорка и отвал"
 	if witness.Mirror75.ash(self):return "Пещеры Арха · жаровня и щель со сквозняком"
 	if witness.Heart89.open(self):return "Сердце Храма · распорка и тяга первого яруса"
@@ -527,6 +528,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==96 and traces.has(95):return fittings.Orcus95.WORDS[traces[95]]
 	if i==95 and witness.history.has(witness.Charter94.KEY):return witness.Charter94.REPORT[witness.history[witness.Charter94.KEY][2]]
 	if i==94 and answers.size()>witness.Garden93.ID:return witness.Garden93.REPORT[answers[witness.Garden93.ID]]
 	if i==93 and witness.history.has(witness.Fragment92.KEY):return witness.Fragment92.REPORT[witness.history[witness.Fragment92.KEY][2]]
@@ -738,7 +740,7 @@ func back():
 
 func arrive(kind:String,region:int,extra:String):
 	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self)):return
-	if kind=="kill" and witness.Bell88.hunt(self):return
+	if kind=="kill" and (witness.Bell88.hunt(self) or fittings.Orcus95.live(self)):return
 	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self)):return
 	if kind=="landmark" and plaza.live(self):return
 	if kind in ["chest","secret"] and fittings.enabled(self):return

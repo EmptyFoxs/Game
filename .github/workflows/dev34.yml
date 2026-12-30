@@ -357,6 +357,7 @@ jobs:
           - {test: fragment92, count: 4}
           - {test: garden93, count: 4}
           - {test: charter94, count: 4}
+          - {test: orcus95, count: 4}
           - {test: strait84, count: 10}
           - {test: seedbed34, count: 12}
           - {test: hollow34, count: 12}
