@@ -114,8 +114,7 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		var d:=99.
 		if (town or bits!=0) and (absf(p.x)<(10. if garden else 8.5) or absf(p.y)<(10. if garden else 8.5)):
 			d=Roads.distance(p,bits,edge,town)
-		# Keep the open path silhouette clear at the same margin used by cover34.
-		if d<1.65:continue
+		if d<1.34:continue
 		var world:Vector2=origin+p
 		var sweep:=sin(.53*world.x+.27*world.y)+cos(.36*world.y-.12*world.x)+.5*sin(world.x*.88-world.y*.66)
 		var shoulder:=1.-smoothstep(1.72,3.92,d)
