@@ -139,6 +139,8 @@ func inventory():
 				87:
 					main="Площадь · Колья и проход вдоль ступеней"
 					variant="Ярус 1 · Расчистить два кольца засова и найти нужное"
+				88:
+					variant="Храм · Проверить дрожание и подложить войлок или натянуть канат"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):
