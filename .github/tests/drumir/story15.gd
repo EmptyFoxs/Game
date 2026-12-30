@@ -119,6 +119,15 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering the floor cannot evacuate the captives")
 			s.witness.history[glass.RECORD]=[glass.REGION,"dungeon",0]
+		if s.current()==136:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"arrival cannot accept the oath or disarm the guards")
+			s.witness.history[s.witness.key(s)]=[12,"temple" if s.tracing else "city",0]
+		if s.current()==135 and goal[0]=="room":
+			s.signal_event(goal[0],goal[1],response)
+			s.signal_event("gather",12,"")
+			check(s.count==previous,"the drive and separator require physical work")
+			s.witness.history[s.witness.key(s)]=[12,response,int(response=="cellar")]
 		if s.tracing and s.current() in [133,134]:
 			s.signal_event(goal[0],goal[1],response)
 			s.signal_event("kill",30,"")
@@ -289,6 +298,15 @@ func prepare(i:int):
 	s.open()
 
 func edge_cases():
+	prepare(135)
+	s.command("saga_trace")
+	var oil:=ConfigFile.new()
+	s.write(oil)
+	oil.set_value("saga","trace_count",2)
+	oil.set_value("saga","work34",{540:4,541:3,542:3,544:7,545:5})
+	oil.set_value("saga","ledger34",{540:[12,"market",0],541:[12,"forge",0],542:[12,"house",1],544:[12,"temple",1],545:[12,"city",0]})
+	s.read_save(oil)
+	check(s.tracing and not s.ready() and s.witness.history.is_empty() and s.witness.progress.is_empty(),"reject stale gatherings and mismatched stations")
 	prepare(133)
 	s.command("saga_trace")
 	var old_vice:=ConfigFile.new()

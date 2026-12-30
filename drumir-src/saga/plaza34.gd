@@ -45,7 +45,7 @@ const CASES={
 	114:[TRACK,"Зола после Пробоя","Под пеплом сохранилась полоса тепла. Проследи, откуда к площади пришёл огонь."],
 	127:[MIRROR,"Тень Тавора","Тавор уже убрал ногу. Тень сделает тот же шаг через миг. Заметь, где она отстала."],
 	132:[BEAT,"Уголёк Очага","Каждому всполоху отвечает медное сердце. Узнай, кто из големов ждёт хозяина."],
-	136:[PRINT,"Герб у шахты","Кремень положил клинок на постамент. Сними оттиск с плоской стороны меча."],
+	136:[PRINT,"Герб у шахты","Кремень положил клинок на постамент. Найди ножны или скамью просителя на площади."],
 	144:[PRINT,"Две даты","Вторую дату поставили поверх старого воска. Найди границу между оттисками стражи."],
 	150:[TRACK,"Ступени Склепа","Свежим следам навстречу идут собственные старые. Найди последнюю ступень до разворота."],
 	152:[COURT,"Стена василисков","Поставь Короля Королей там, где меньше всего врагов ударят одновременно."],
@@ -226,6 +226,7 @@ func decorate(l):
 	Gates102.install(l)
 	Border103.install(l)
 	s.witness.Breach114.place(l)
+	s.witness.Edge.place(l)
 	s.witness.Shadow127.place(l)
 	s.witness.Hearth132.place(l)
 	s.witness.Heart89.install_cloth(l)
@@ -254,6 +255,9 @@ func decorate(l):
 		site.title="Окно семьи" if channel==0 else "Карта переходов"
 		site.say="Из глубины комнаты отвечают дважды. На стекле след маленькой ладони." if channel==0 else "Вчера горело всего три огонька. Сегодня дорога тянется до самой воды."
 		if s.traces.has(269):site.say+=" Жетон вернулся в семью Миры." if side==0 else " Твой жетон висит у дороги."
+	elif i==136 and s.witness.history.has(s.witness.Edge.KEY):
+		site.title="Слово Кремня"
+		site.say=s.witness.Edge.AFTER[s.witness.history[s.witness.Edge.KEY][2]]
 	elif i==27 and s.field.choice.has(27):
 		site.title=s.field.Draw27.TITLES[side]
 		site.say=s.field.Draw27.LORE[side]
@@ -339,6 +343,9 @@ func step(s,cmd:String):
 	if s.witness.Shadow127.live(s):
 		s.witness.Shadow127.act(self,s,cmd)
 		return
+	if s.witness.Edge.live(s):
+		s.witness.Edge.act(self,s,cmd)
+		return
 	if s.witness.Breach114.tracing(s):
 		s.witness.Breach114.decide(self,s,cmd)
 		return
@@ -423,6 +430,9 @@ func draw(h,s,p:Vector2):
 		return
 	if s.witness.Shadow127.live(s):
 		s.witness.Shadow127.draw(self,h,s,p)
+		return
+	if s.witness.Edge.live(s):
+		s.witness.Edge.draw(self,h,s,p)
 		return
 	if s.witness.Breach114.tracing(s):
 		s.witness.Breach114.draw_ash(self,h,s,p)

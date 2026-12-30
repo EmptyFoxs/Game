@@ -56,6 +56,6 @@ func run():
 	s.witness.read_save(cfg)
 	if s.witness.history!={76:[0,"castle",1]} or s.witness.progress!={88:8}:errors.append("corrupt ledger")
 	print("WORKMAP34 ",count," objectives ",rooms.size()," venues ",floors," layouts ",smallest," entry ",site_gap," other site ",errors.size()," failures ",errors.slice(0,5))
-	quit(int(not errors.is_empty() or count!=174))
+	quit(int(not errors.is_empty() or count!=175))
 
 func _initialize():run.call_deferred()

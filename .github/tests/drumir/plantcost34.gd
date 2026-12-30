@@ -18,7 +18,13 @@ const POSITIONS=[2293045851,2346639745,1618081151,3572015220,998390649,108713262
 	975575914,2665945421,708837223,646052232,2927957482,3533235444]
 # Only these road plots acquired deliberate hard exclusions after DEV5.
 # Keep the original fingerprints separate for all other regions.
-const ROADWORK={7:[829,1073789284],10:[578,2310074667],12:[1268,2587314008],13:[1056,1932747560],17:[2079,1740601418]}
+const ROADWORK={7:[829,1073789284],10:[578,2310074667],12:[1268,2587314008],13:[1054,3064957461],17:[2079,1740601418]}
+# Arha also reserves both veins and hives before placing rocks and plants,
+# even when the player has yet to start those leads. Without those four
+# sites the DEV38 scene reproduces the old pair [1056,1932747560].
+const ROAD_PROPS:={
+	7:["well84"],10:["rain85_mat"],12:["stamp90"],
+	13:["mirror75_ash","vein128","bear129_hive"],17:["span99"]}
 var samples:={}
 var totals:=[]
 var signatures:=[]
@@ -81,18 +87,22 @@ func measure(k:Vector2i):
 	totals.append(tally)
 	signatures.append(fingerprint(original))
 	if ROADWORK.has(s._area):
-		var props:=0
+		var props:={}
+		var batches:Array=layout.values()
+		batches.append_array(entry.draw.values())
+		batches.append(entry.fill)
 		for site in w.objs.values():
-			if site.kind not in ["well84","rain85_mat","mirror75_ash","stamp90","span99"]:continue
+			if site.kind not in ROAD_PROPS[s._area]:continue
 			var offset:Vector2=site.pos-s._world
 			verify(key[9].any(func(point):return offset.is_equal_approx(point)),"hard exclusion for "+site.key)
-			for batch in layout.values():
+			for batch in batches:
 				for frame:Transform3D in batch:
 					var at:=Vector2(frame.origin.x,frame.origin.z)
 					if at.distance_squared_to(offset)<1.21:
 						verify(false,"vegetation occupies "+site.key)
-			props+=1
-		verify(props==2,"two prop footprints "+str(s._area))
+			props[site.kind]=props.get(site.kind,0)+1
+		for kind in ROAD_PROPS[s._area]:
+			verify(props.get(kind,0)==2,"two prop footprints "+kind)
 	inspect(0,w.chunks[k].root,layout)
 	var low:=Node3D.new()
 	var high:=Node3D.new()

@@ -99,6 +99,22 @@ func camp_cover(simple):
 			verify(p.distance_to(fire)>.52+.84,"dock clear of torch")
 	for count in groups:verify(count>=3,"docks on both sides before and beyond the fire")
 
+func sorrel_cover(simple):
+	var edges_seen:=[0,0,0,0]
+	var outlying:=0
+	for base:Vector3 in simple.sorrel_roots:
+		var p:=Vector2(base.x,base.z)
+		verify(is_equal_approx(base.y,Valley.height_at(p)-.018),"sorrel follows ground")
+		# Full leaf and wind envelope even for plants facing the trail.
+		verify(absf(p.y)>7.55 and Trail.distance_m(p)>1.90,"keep bridge and lanes clear "+str(p))
+		for fire in g.abbey.BRAZIERS:
+			verify(p.distance_to(fire)>1.56,"sorrel clear of torches")
+		if p.y>12.:
+			if absf(p.x)>8.92 or p.y>19.84:outlying+=1
+		else:
+			edges_seen[int(p.x>Trail.center_x(p.y))+2*int(p.y<0.)]+=1
+	verify(edges_seen.min()>=3 and outlying>=6,"four shoulders and exposed rock")
+
 func edges():
 	var detail=g.abbey.get_node("Riverbank34")
 	var simple=g.abbey.get_node("Brink34")
@@ -111,6 +127,7 @@ func edges():
 		verify(is_equal_approx(p.y,Valley.height_at(foot)-.025),"roots sit on the sloping ground")
 	shoulders(simple,detail)
 	camp_cover(simple)
+	sorrel_cover(simple)
 	bed_cover(simple)
 	verify(simple.woodline==detail.woodline and simple.woodline.size()==46,"same fringe across all profiles")
 	var n:=0
@@ -139,6 +156,9 @@ func edges():
 					clear=false
 					break
 			verify(clear,"leaves through coals "+id)
+		if tier>1:
+			var shared:int=simple.get_node("Wayside").mesh.surface_get_array_index_len(0)/3
+			print("WOODLINE34 tier ",tier," including shared wayside ",triangles+shared," shared ",shared)
 		verify(triangles<(22000 if tier==1 else 90000),"phone budget")
 		for p in roots:
 			if p.distance_squared_to(Vector2(simple.PIT.x,simple.PIT.z))<simple.PIT_GAP_SQ:
@@ -218,6 +238,18 @@ func compare(tag:String,province:int,clean:bool):
 	g.hud.visible=not clean
 	for tier in [1,2,3]:
 		grade(tier)
+		if tag=="trail-0":
+			var rock_count:=0
+			for base:Vector3 in g.abbey.get_node("Brink34").sorrel_roots:
+				if base.z>12. and in_shot(base+Vector3.UP*.25):rock_count+=1
+			print("WOODLINE34 outlying sorrel roots in frustum ",rock_count)
+			verify(rock_count>=3,"rock margin in frame")
+		if tag in ["trail-1","trail-5"]:
+			var sides:=[0,0]
+			for base:Vector3 in g.abbey.get_node("Brink34").sorrel_roots:
+				if (base.z<0.)!=(tag=="trail-5") or base.z>12.:continue
+				if in_shot(base+Vector3.UP*.25):sides[int(base.x>Trail.center_x(base.z))]+=1
+			verify(sides.min()>=2,"bridge shoulder coverage "+tag)
 		if tag=="trail-7":
 			var visible_sides:=[0,0]
 			for p:Vector2 in g.abbey.get_node("Brink34").camp_roots:

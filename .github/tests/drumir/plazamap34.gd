@@ -68,6 +68,7 @@ func trial(i:int,extra:bool):
 		[89,true]:[s.witness.Heart89,"line"], [100,true]:[s.witness.Arch100,"arch"],
 		[102,false]:[a.Gates102,"drain"], [103,true]:[a.Border103,"border"],
 		[114,true]:[s.witness.Breach114,"cord"],
+		[136,false]:[s.witness.Edge,"kneel136"],
 		[127,true]:[s.witness.Shadow127,"shelter127"],
 		[132,true]:[s.witness.Hearth132,"hail132"]
 	}

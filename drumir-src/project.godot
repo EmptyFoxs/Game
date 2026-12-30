@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Друмир · Дороги"
-config/version="0.34.0-dev38"
+config/version="0.34.0-dev39"
 run/main_scene="res://preview34/bridge.tscn"
 config/features=PackedStringArray("4.8","Mobile")
 run/max_fps=60

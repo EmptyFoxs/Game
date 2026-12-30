@@ -243,6 +243,8 @@ func read_save(cfg:ConfigFile):
 	plaza.read_save(cfg)
 	witness.read_save(cfg)
 	# Older builds counted field kills here. Retain signed decisions only.
+	if current()==135 and not receipt and decision<0 and not witness.history.has(witness.Hoist.OIL):
+		trace_count=0
 	if current()==133 and not receipt and decision<0 and not witness.history.has(witness.Captive.DRIVE):
 		trace_count=0
 	if current()==75 and not receipt:
@@ -283,6 +285,11 @@ func encounter()->Array:
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
 	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
 		return ["read","Доложить о стене",witness.Wall124.AFTER[witness.history[witness.Wall124.LOG][2]]]
+	if i==136 and witness.history.has(witness.Edge.KEY):
+		return ["read","Выслушать Кремня",witness.Edge.AFTER[witness.history[witness.Edge.KEY][2]]]
+	if i==witness.Hoist.ID and not passed:
+		var part:int=witness.Hoist.PLEDGE if oath else witness.Hoist.DRIVE
+		if witness.history.has(part):return ["read","Позвать Приблуду",witness.Hoist.result(part,witness.history[part][2])]
 	if i==witness.Order133.ID and not oath and witness.history.has(witness.Order133.RECORD):
 		return ["read","Позвать Василька",witness.Order133.OUT[witness.history[witness.Order133.RECORD][2]]]
 	if i==witness.Hearth132.ID and not oath and not passed and witness.history.has(witness.Hearth132.RECORD):
@@ -485,6 +492,13 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if current()==136 and not ready():
+		if tracing:return "В храме проверь перевязи у стойки. Клинки должны остаться за чертой."
+		return "У скамьи проверь, куда обращена кромка, или найди пустые ножны. Вернись к постаменту."
+	if current()==135 and not ready():
+		if tracing:return "Найди на рынке отстойник и отдели воду от масла."
+		if oath:return path(135)[2]
+		return "В кузнице Рудников подними заслонку и подбери ход тяги по следам на металле."
 	if tracing and current()==133:return "В кузнице Цитадели освободи ключ из тисков. Череп покажет, куда давит пружина."
 	if tracing and current()==134:return "В замке разведи тени у окна. У цепи можно снять ошейник, у стены — получить клеймо."
 	if witness.Wall124.live(self) and not ready():
@@ -586,6 +600,15 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==137 and witness.history.has(witness.Edge.KEY):
+		var word:String=witness.Edge.AFTER[witness.history[witness.Edge.KEY][2]]
+		return word+(" "+witness.Edge.RETURN[traces[136]] if traces.has(136) else "")
+	if i==136:
+		var part:int=witness.Hoist.PLEDGE if used_paths.has(135) else witness.Hoist.DRIVE
+		if witness.history.has(part):
+			var msg:String=witness.Hoist.result(part,witness.history[part][2])
+			if traces.has(135):msg+=" "+witness.Hoist.SUPPLY[traces[135]]
+			return msg
 	if i==135 and witness.history.has(witness.Captive.SHADOW):
 		return witness.Captive.SHADOW_END[witness.history[witness.Captive.SHADOW][2]]
 	if i==134 and witness.history.has(witness.Order133.RECORD):
@@ -1000,6 +1023,9 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="dungeon" and witness.Order133.live(self) and not witness.history.has(witness.Order133.RECORD):return
 	if kind=="dungeon" and witness.Echo130.live(self) and not witness.history.has(witness.Echo130.RECORD):return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
+	if kind=="landmark" and witness.Edge.live(self) and not witness.history.has(witness.Edge.KEY):return
+	if kind=="room" and witness.key(self)==witness.Edge.RACK and not witness.history.has(witness.Edge.RACK):return
+	if kind=="room" and witness.key(self) in witness.Hoist.KEYS and not witness.history.has(witness.key(self)):return
 	if kind=="room" and witness.key(self) in [witness.Captive.DRIVE,witness.Captive.SHADOW] and not witness.history.has(witness.key(self)):return
 	if kind=="room" and witness.key(self)==witness.Hearth132.RECORD and not witness.history.has(witness.Hearth132.RECORD):return
 	if kind=="room" and witness.key(self)==witness.Dome126.BENCH and witness.progress.get(witness.Dome126.BENCH,0)!=3:return

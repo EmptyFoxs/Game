@@ -16,6 +16,7 @@ var runners:=PackedVector2Array()
 var feet:=PackedVector2Array()
 var outer_roots:=PackedVector3Array()
 var camp_roots:=PackedVector2Array()
+var sorrel_roots:=PackedVector3Array()
 var profile:=-1
 
 func _ready():
@@ -37,6 +38,7 @@ func refit_sculpt24():
 		_portal(Vector3(1.2,0.,-24.86),X,Z,1.73)
 		_portal(Vector3(-9.98,0.,12.),-Z,X,1.03)
 		_camp_docks()
+		_sorrel()
 		_finish("Wayside",false)
 	if q==1 and feet.is_empty():
 		for bank in [1,-1]:
@@ -94,12 +96,19 @@ func _blades(bank:int):
 			_face(first,first+2,first+1)
 			_face(first+1,first+2,first+3)
 			_face(first+2,first+4,first+3)
+			var basal:=first
 			for k in 3:
 				var axis:=_rad(head+(k+1)*1.57+_f(-.48,.48))
 				var foot:=root+axis*.059
 				width=axis.cross(UP)*_f(.038,.069)
 				var edge:=root+axis*span*_f(.71,.98)+UP*h*_f(.5,1.24)
 				var normal2:=(UP-axis*.79).normalized()
+				# An opposing shoot can reuse the first blade's root edge.
+				# Keep the random samples above identical across the bed.
+				if k==1 and (i+j)%4==0:
+					_face(basal+1,basal,point.size())
+					_v(edge,normal2,dye.lightened(.15),Vector2(0.,h))
+					continue
 				first=point.size()
 				_v(foot-width,normal2,dye.darkened(.62))
 				_v(foot+width,normal2,dye.darkened(.44))
@@ -192,6 +201,30 @@ func _camp_docks():
 			var axis:=_rad(angle+i*2.399963)
 			var tint:=Color("68752d").lerp(bronze,smoothstep(.4,3.7,i))
 			_leaf(base,axis,size*_f(.84,1.),tint,.32+.08*i,.34+.09*i*i)
+
+# Broad leaves break up the fine grass at the bridge heads. Carry
+# the south patch out into the exposed rock behind the cart, beyond
+# the rectangular limit of the short grass. One mesh for tiers 1–3.
+func _sorrel():
+	rng.seed=349537
+	for seed_point:Vector2 in [
+			Vector2(-10.17,16.56),Vector2(-9.26,18.11),Vector2(-7.17,20.46),
+			Vector2(-3.43,8.31),Vector2(1.89,10.54),
+			Vector2(-3.44,-8.73),Vector2(-4.27,-10.16),Vector2(1.81,-9.58),
+			Vector2(2.39,-10.41)]:
+		var autumn:=seed_point.y<0.
+		var tint:=Color("c88933") if autumn else Color("9cb345")
+		var turn:=_f(0.,TAU)
+		for j in 3:
+			var offset:=Vector2.from_angle(turn+j*2.4)*(.27*j)
+			var p:=seed_point+offset
+			var base:=Vector3(p.x,Valley.height_at(p)-.018,p.y)
+			sorrel_roots.append(base)
+			var size:=_f(.84,.96)-j*.15
+			for i in 5:
+				var d:=_rad(turn+i*2.4+j*1.7)
+				var dye:=Color("465729").lerp(tint,_f(.18,.56)+.09*i)
+				_leaf(base,d,size*_f(.85,1.),dye,.38+i*.08,.38+i*i*.12)
 
 # Grow low fern and sorrel in broken groups beyond the north fence,
 # adhering to the sloping terrain and keeping the approach in silhouette.

@@ -834,6 +834,9 @@ func use(key:String):
 	if key in g.saga.witness.Hearth132.STANDS:
 		g.saga.witness.Hearth132.observe(self,key)
 		return
+	if key in g.saga.witness.Edge.SITES:
+		g.saga.witness.Edge.use(self,key)
+		return
 	if key in g.saga.witness.Shadow127.POSTS:
 		g.saga.witness.Shadow127.use(self,key)
 		return
@@ -1011,6 +1014,9 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if active and kind=="city" and region==13 and g.saga.witness.Hearth132.trace(g.saga):
 		for key in g.saga.witness.Hearth132.STANDS:
 			if sites.has(key) and sites[key].mark==0:return key
+	if active and kind=="city" and region==12 and g.saga.witness.Edge.live(g.saga):
+		if g.saga.witness.Edge.found(g.saga):return "landmark"
+		return g.saga.witness.Edge.SITES[0]
 	if active and kind=="city" and region==31 and g.saga.witness.Shadow127.live(g.saga):
 		for key in g.saga.witness.Shadow127.POSTS:
 			if sites.has(key) and sites[key].stage==0:return key

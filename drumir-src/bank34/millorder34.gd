@@ -96,7 +96,10 @@ func trade(l,key:String):
 	l._commit(report)
 
 # The original stock samples and all three actors keep their positions.
-# A removable hanging sign shares the front edge of the dealer's table.
+# A brass arm at the right corner lifts the board clear of the nameplate.
+const BOARD:=Vector3(2.24,2.08,.19)
+const TILT:=Vector3(-.56,.34,0)
+
 func place(l):
 	if l.g.wheel34.stage!=l.g.wheel34.DONE or l.region!=0 or l.kind!="market" or not l.active:return
 	var desk=l.root.get_node_or_null("Specialty")
@@ -108,46 +111,52 @@ func place(l):
 		desk.add_child(sign)
 		sign.material_override=desk.material_override
 		sign.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sign.position=Vector3(0,.68,.623)
+		sign.position=BOARD
+		sign.rotation=TILT
 	sign.mesh=Sign.new().build(l.g.wheel34.outcome,decision)
 
 class Sign extends "res://wild/places/atelier.gd":
 	func build(id:int,sealed:int)->Mesh:
-		rng.seed=3409
-		box(0,0,0,1.31,.66,.069,BEAM,WOOD)
-		for i in 5:box(0,(i-2)*.116,.044,1.22,.105,.045,vary(OAK),WOOD)
+		# Bracket ends at (1.44, 1.09, .34) on the existing countertop.
+		var orientation:=Basis.from_euler(TILT)
+		var foot:=orientation.inverse()*(Vector3(1.44,1.09,.34)-BOARD)
+		var joint:=foot+orientation.inverse()*Vector3.UP*.5
+		rod(foot,joint,.061,BRONZE,METAL,6)
+		rod(joint,Vector3(-.29,-.17,-.06),.052,BRASS,METAL,6)
+		box(0,0,0,1.34,.94,.104,BRASS,METAL)
+		box(0,0,.057,1.24,.84,.046,DARK,WOOD)
 		for side:float in S:
-			box(.635*side,0,.05,.055,.68,.04,BRASS,METAL)
-			rod(Vector3(.51*side,.26,.08),Vector3(.89*side,.42,-.105),.023,IRON,METAL,7)
-			for z:float in S:jewel(.586*side,z*.259,.084,.041,BRASS)
-		var gold:=Color("f4c574")
+			for y:float in S:jewel(.55*side,y*.35,.083,.045,BRASS)
+		var gold:=Color("ffcf78")
 		match id:
-			1: # A sheaf tied at the waist
-				for i in 5:
-					var p:=Vector3((i-2)*.09,.054,.094)
-					var q:=p+Vector3((i-2)*.061,.195,0)
-					rod(Vector3((2-i)*.066,-.227,.1),p,.021,IVORY,WOOD,6)
-					rod(p,q,.058,gold,WOOD,8,.019)
-				box(0,-.06,.126,.26,.045,.072,ROSE,CLOTH)
-			2: # Two peened braces and a square nail
+			1: # Bound sheaf, fanned out above the tie
+				for i in range(-2,3):
+					var p:=Vector3(i*.107,.059,.12)
+					var q:=Vector3(i*.189,.332-.029*absf(i),.12)
+					rod(Vector3(-i*.087,-.301,.12),p,.033,IVORY,METAL,5)
+					rod(p,q,.074,gold,METAL,6,.028)
+				box(0,-.114,.157,.353,.092,.079,ROSE,CLOTH)
+			2: # Bright iron brackets, in contrast to the dark painted wood
 				for side:float in S:
-					var p:=Vector3(.372*side,-.199,.098)
-					rod(p,Vector3(.372*side,.189,.098),.068,IRON,METAL,8)
-					rod(p,Vector3(.065*side,-.199,.098),.068,IRON,METAL,8)
-					jewel(.372*side,.139,.162,.055,BRASS)
-				box(0,.083,.118,.14,.14,.089,BRASS,METAL)
+					box(.359*side,.0,.127,.137,.605,.109,SNOW,METAL)
+					box(.185*side,-.23,.127,.213,.145,.109,SNOW,METAL)
+					jewel(.359*side,.174,.189,.067,BRASS)
+				box(0,.093,.132,.175,.175,.091,gold,METAL)
 			3: # Rope on a turned frame
-				for i in 17:
-					var a:=TAU*i/17.
-					var b:=TAU*(i+1)/17.
-					rod(Vector3(cos(a)*.424,sin(a)*.185,.112),Vector3(cos(b)*.424,sin(b)*.185,.112),.055,gold if i%2 else IVORY,CLOTH,6)
-				box(.0,0,.159,.122,.474,.049,PINE,CLOTH)
-			4: # A post indicating the diversion
-				var q:=Vector3(-.344,.0,.134)
-				rod(q,Vector3(.38,0,.134),.049,IVORY,WOOD,6)
-				for s:float in S:rod(q,q+Vector3(.222,.175*s,.0),.047,IVORY,WOOD,6)
+				for i in 14:
+					var a:=TAU*i/14.
+					var b:=TAU*(i+1)/14.
+					rod(Vector3(cos(a)*.422,sin(a)*.254,.144),Vector3(cos(b)*.422,sin(b)*.254,.144),.076,gold if i%2 else IVORY,CLOTH,5)
+				box(0,0,.204,.132,.684,.052,WATER_BLUE,CLOTH)
+			4: # Broad chevron and a long stem
+				var q:=Vector3(-.417,.0,.145)
+				rod(q,Vector3(.466,0,.145),.087,IVORY,METAL,6)
+				for s:float in S:rod(q,q+Vector3(.32,.291*s,.0),.083,IVORY,METAL,6)
 		if sealed:
+			# A blue forked ribbon for a shipment, one broad red tail for a bed.
 			var c:=WATER_BLUE if sealed==1 else ROSE
-			for s:float in S:rod(Vector3(.514,-.073,.145),Vector3(.514+.081*s,-.35,.169),.046,c,CLOTH,5,.034)
-			jewel(.514,-.105,.164,.118,c,GLASS)
+			if sealed==1:
+				for s:float in S:rod(Vector3(.548,-.321,.153),Vector3(.548+.114*s,-.64,.18),.061,c,CLOTH,5,.046)
+			else:box(.548,-.495,.153,.157,.355,.064,c,CLOTH)
+			jewel(.548,-.344,.169,.169,c,CLOTH)
 		return finish()

@@ -56,6 +56,17 @@ func place_order():
 		verify(false,"missing sign "+str(id))
 		return
 	verify(sign.mesh.get_surface_count()==1,"single surface")
+	var tag:Rect2=g.hud.zones.get("walk:market",Rect2())
+	verify(tag.has_area(),"merchant label present")
+	var bounds:=Rect2(g.camera.unproject_position(sign.global_position),Vector2.ZERO)
+	for vertex:Vector3 in sign.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if vertex.z>=.05:
+			bounds=bounds.expand(g.camera.unproject_position(sign.to_global(vertex)))
+	var px:Vector2=bounds.size*Vector2(root.size)/root.get_visible_rect().size
+	print("MILL34 shop ",id," board ",bounds," px ",px," tag ",tag)
+	verify(px.x>48. and px.y>34. and root.get_visible_rect().encloses(bounds),"visible board at market entrance")
+	verify(not tag.grow(8.).intersects(bounds),"merchant tag leaves sign visible")
+	verify(not Rect2(g.hud.size.x*.5-236,18,472,73).intersects(bounds),"outside district banner")
 	var original:=hash(sign.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 	booths.append(original)
 	await picture("order-shop"+str(id))
@@ -89,6 +100,7 @@ func place_order():
 	g.command("life_mill_supply")
 	g.command("life_mill_sleep")
 	verify(g.town.data.silver==purse and m.decision==side,"no stale sale")
+	verify(sign.mesh.get_surface_count()==1 and sign.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()<=3*320,"sealed sign budget")
 	var sealed:=hash(sign.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 	verify(original!=sealed,"seal applied")
 	await sale("go_exports")
