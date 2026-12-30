@@ -222,6 +222,7 @@ func decorate(l):
 	Clay86.install(l)
 	Portico87.install(l)
 	s.witness.Heart89.install_cloth(l)
+	s.witness.Arch100.install_views(l)
 	s.witness.Garden93.install(l)
 	var site:Dictionary=l.sites.landmark
 	if not site.has("old34"):site.old34=[site.title,site.say]
@@ -328,6 +329,9 @@ func step(s,cmd:String):
 	if s.witness.Garden93.live(s):
 		s.witness.Garden93.survey(self,s,cmd)
 		return
+	if s.witness.Arch100.tracing(s):
+		s.witness.Arch100.compare(self,s,cmd)
+		return
 	if s.witness.Heart89.tracing(s):
 		s.witness.Heart89.compare_cloth(self,s,cmd)
 		return
@@ -394,6 +398,9 @@ func button(h,m:Vector2,k:String,label:String,x:float,y:float,w:=183.,on:=false)
 func draw(h,s,p:Vector2):
 	if s.witness.Garden93.live(s):
 		s.witness.Garden93.survey_hud(self,h,s,p)
+		return
+	if s.witness.Arch100.tracing(s):
+		s.witness.Arch100.compare_draw(self,h,s,p)
 		return
 	if s.witness.Heart89.tracing(s):
 		s.witness.Heart89.draw_cloth(self,h,s,p)
