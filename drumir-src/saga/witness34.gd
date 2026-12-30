@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Landing=preload("res://saga/landing34.gd")
 const Mantle=preload("res://saga/mantle34.gd")
 const Night=preload("res://saga/night34.gd")
 const Circle=preload("res://saga/circle34.gd")
@@ -36,6 +37,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Landing.WORK and entry not in [[7,"city",0],[7,"city",1]]:continue
 			if k is int and k==Mantle.CASE and entry not in [[7,"house",0],[7,"house",1]]:continue
 			if k is int and k==Durin.ID and entry not in [[17,"forge",0],[17,"forge",1]]:continue
 			if k is int and k>=68 and k<1080 and entry is Array and entry.size()==3 and entry[0] is int and entry[0] in range(36) and entry[1] is String and LABEL.has(entry[1]) and entry[2] is int and entry[2] in [0,1]:history[k]=entry
@@ -96,7 +98,7 @@ func install(l):
 	if doing:id=key(s)
 	else:
 		for k in history:
-			if history[k][0]==l.region and history[k][1]==l.kind and k>id and k<4*s.answers.size():
+			if k!=Landing.WORK and history[k][0]==l.region and history[k][1]==l.kind and k>id and k<4*s.answers.size():
 				id=k
 				result=history[k][2]
 		if id<Cordon.CASE and history.has(Cordon.CASE) and s.answers.size()>29 and Cordon.available(l):
@@ -216,7 +218,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE]:continue
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 

@@ -2,6 +2,7 @@ extends RefCounted
 
 # The plaque at the monument works in both orders. Only one matching
 # clue is active. Previously signed stories still change the district.
+const Landing=preload("res://saga/landing34.gd")
 const HOURS=0
 const BEAT=1
 const PRINT=2
@@ -209,6 +210,7 @@ func chapter(s,l)->int:
 func decorate(l):
 	if not l.active or l.kind!="city" or not l.sites.has("landmark"):return
 	var s=l.g.saga
+	Landing.install(l)
 	var site:Dictionary=l.sites.landmark
 	if not site.has("old34"):site.old34=[site.title,site.say]
 	var i:=chapter(s,l)
@@ -297,6 +299,9 @@ func beats(i:int)->String:
 func direction(i:int,n:int)->int:return (i+floori(i/4.)+n*(1+2*(i%2))+int(n==2 and i%3==1))%4
 
 func step(s,cmd:String):
+	if cmd.begins_with("landing_"):
+		Landing.act(s,cmd.trim_prefix("landing_"))
+		return
 	if not here(s):return
 	var i:int=s.current()
 	var n:int=stages.get(i,0)

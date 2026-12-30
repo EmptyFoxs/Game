@@ -327,6 +327,8 @@ jobs:
           - {test: coppice34, count: 24}
           - {test: rubbing34, count: 4}
           - {test: coat34, count: 6}
+          - {test: deck68, count: 4}
+          - {test: fieldglass34, count: 38}
           - {test: icewheel34, count: 12}
           - {test: basins34, count: 14}
           - {test: night34, count: 18}

@@ -91,7 +91,7 @@ func landing(job:int):
 		await steer(Wheel.KEG)
 		await hit("water")
 		await resume_station()
-		verify(event.water and not event.art.cask.visible,"kept water")
+		verify(event.water and event.art.cask.visible and event.art.carried.visible,"kept water")
 	if job==2:
 		await steer(Wheel.FUSE)
 		await hit("cut")

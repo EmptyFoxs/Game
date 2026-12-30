@@ -409,6 +409,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if plaza.Landing.active(self):
+		return "На площади Фронтира осмотри тропу посыльного или трос у плиты. Можно проверить оба места перед отправкой отряда."
 	if current()==67 and tracing:return "Подойди к плащу Вонга в доме на Фронтире. Список зашит в подоле."
 	if current()==52 and witness.key(self)==208:return "В кузнице подойди к горну Дурина. Оставь один слиток под печатью."
 	if current()==65 and tracing:return "Отнеси сломанную пилу к верстаку кузнеца. Разведи зубцы по меткам."
@@ -481,6 +483,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==69 and witness.history.has(plaza.Landing.WORK):return plaza.Landing.REMEMBER[witness.history[plaza.Landing.WORK][2]]
 	if i==68 and traces.has(67):
 		return ["Семьи из списка Оксаны ждут у колодца и покажут тропу.","Дозор Оксаны отвёл людей от посадочной плиты."][traces[67]]
 	if i==53 and witness.history.has(208):return witness.Durin.echo(self)
