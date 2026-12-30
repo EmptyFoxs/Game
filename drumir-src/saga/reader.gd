@@ -188,6 +188,16 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	if i==97 and saga.witness.history.has(saga.witness.Walls97.KEY):
+		var pact:int=saga.witness.history[saga.witness.Walls97.KEY][2]
+		head=saga.witness.Walls97.AFTER[pact]
+		body=saga.witness.Walls97.REPORT[pact]
+	if i==96 and saga.witness.Wedge96.record(saga)>=0:
+		var wedge=saga.witness.Wedge96
+		var support:int=wedge.record(saga)
+		head=["Клин вывел раненых","Караул удержал ворота"][support]
+		body=wedge.REPORT[support]
+		if saga.traces.has(i):body+=" "+wedge.TRACE_REPORT[saga.traces[i]]
 	if i==75 and saga.witness.history.has(saga.witness.Mirror75.KEY):
 		var corridor:int=saga.witness.history[saga.witness.Mirror75.KEY][2]
 		head=saga.witness.Mirror75.AFTER[corridor]

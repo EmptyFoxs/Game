@@ -14,6 +14,7 @@ uniform int climate;
 uniform bool boardwalk;
 uniform int street = -1;
 uniform int district = -1;
+uniform bool orchard_floor34 = true;
 varying vec2 world;
 
 void vertex() {
@@ -126,6 +127,19 @@ void fragment() {
 		vec3 glaze=district==33?vec3(.13,.445,.341):(district==35?vec3(.86,.74,.59):vec3(.42,.193,.302));
 		vec3 inlay=mix(glaze,vec3(.778,.564,.311),1.-smoothstep(.009,.032,joint));
 		c=mix(c,inlay*(.578+tile.x),.711*road);
+	} else if (district==32 && orchard_floor34 && craft24>0 && room<.5) {
+		float soil_line=dot(world,vec2(.71,.43))+1.32*ground.r;
+		float relief=.51*ground.r+.28*ground.g+.21*tile.g;
+		float moss=smoothstep(.24,.63,relief+.055*sin(soil_line));
+		float contact=smoothstep(.05,.44,layout.g);
+		float chips=smoothstep(.26,.65,tile.r*.61+ground.b*.39);
+		vec3 leaf_litter=mix(vec3(.171,.108,.063),vec3(.311,.213,.114),chips);
+		vec3 low_growth=mix(vec3(.138,.191,.072),vec3(.255,.337,.121),relief);
+		vec3 terrain=mix(leaf_litter,low_growth,moss*(1.-.54*contact));
+		c=mix(c,terrain*(.87+.28*ground.g),.90*(1.-road));
+		float border=.44*edge*contact;
+		c=mix(c,leaf_litter,border);
+		rough+=vec2(.067,-.071)*(moss-.45)*(1.-road);
 	} else if (district==4 || district==5 || district==32) {
 		float sun=sin(world.x*.817+world.y*.439+2.*ground.b);
 		c=mix(c,vec3(.202,.384,.081)*(.847+ground.g+.296*sun),.72*(1.-road));
