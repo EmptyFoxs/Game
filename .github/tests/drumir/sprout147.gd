@@ -114,6 +114,26 @@ func tend147(side:int):
 	gardens.append(after)
 	await take("memory-lun-garden-return-"+str(side))
 
+func start_garden(side:int,prefix:String):
+	save="user://%s_%d_%d.cfg"%[prefix,side,Time.get_ticks_usec()]
+	await launch()
+	for k in ["class1","next","next","enter","pause","settings16","settings16_reset","settings16_auto","quality","quality","shadows","settings16_back","resume"]:await press(k)
+	# Seed the preceding chapter only; every action from 147 starts on foot.
+	for n in Garden.ID:g.saga.answers.append(side if g.saga.scene(n)[0]=="vow" else -1)
+	g.saga.paid=Garden.ID
+	g.saga._prepare()
+	g.saga.witness.history[g.saga.witness.Ladder.KEY]=[33,"city",side]
+	g.saga.witness.history[g.saga.witness.Tackle.KEY]=[33,"city",1-side]
+	stick=InputEventScreenTouch.new()
+	stick.index=3
+	drag=InputEventScreenDrag.new()
+	drag.index=3
+	await press("world_open")
+	w.enter(w.center(Garden.REGION)+Vector2(0,19))
+	await menu_action("guide_saga")
+	await press("saga_play")
+	await press("saga_close")
+
 func go():
 	root.disable_3d=true
 	if DisplayServer.get_name()=="headless":root.size=Vector2i(844,390)
@@ -121,24 +141,7 @@ func go():
 	capture_dir=OS.get_environment("TALES34_SHOTS")
 	for n in 256:ok(Garden.valid(n)==(n in [0,1,2,3,4,6,8,9,12]),"valid garden save "+str(n))
 	for side in 2:
-		save="user://sprout147_%d_%d.cfg"%[side,Time.get_ticks_usec()]
-		await launch()
-		for k in ["class1","next","next","enter","pause","settings16","settings16_reset","settings16_auto","quality","quality","shadows","settings16_back","resume"]:await press(k)
-		# Seed the preceding chapter only; every action from 147 starts on foot.
-		for n in Garden.ID:g.saga.answers.append(side if g.saga.scene(n)[0]=="vow" else -1)
-		g.saga.paid=Garden.ID
-		g.saga._prepare()
-		g.saga.witness.history[g.saga.witness.Ladder.KEY]=[33,"city",side]
-		g.saga.witness.history[g.saga.witness.Tackle.KEY]=[33,"city",1-side]
-		stick=InputEventScreenTouch.new()
-		stick.index=3
-		drag=InputEventScreenDrag.new()
-		drag.index=3
-		await press("world_open")
-		w.enter(w.center(Garden.REGION)+Vector2(0,19))
-		await menu_action("guide_saga")
-		await press("saga_play")
-		await press("saga_close")
+		await start_garden(side,"sprout147")
 		await tend147(side)
 		await retire()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save))
