@@ -236,6 +236,9 @@ func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridg
 			if cursor<0:break
 			if alive[key]:continue
 			var p:=Vector2(key%16,key/16)*3.2-Vector2.ONE*(offset-1.6)
+			# The centre is exactly on the other lattice's boundary.
+			# Keep the selected bed stable after a float32 world transform.
+			p+=Vector2(.016,.016)
 			var dist:float=cover._ground(s,p,special,blocks,bridges)
 			if dist<9.:continue
 			var corner:=(key/16)*60+(key%16)*2-(31 if second else 0)
@@ -255,4 +258,91 @@ func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridg
 					cursor-=1
 					break
 				cursor-=1
+	if seams.find(0)>=0:
+		_recover(visible,draw,fill,s,cover,grid,seams,special,blocks,bridges)
 	return visible
+
+# At the corners of a junction, almost every root is in a protected
+# roadside strip. Allow a swap only if *both* intersecting strips keep a
+# visible root. Only build the extra histogram for a real open gap.
+func _strips(at:Vector3,cover)->Array:
+	var result:=[]
+	var x:=0 if at.x>=0. else 1
+	var z:=2 if at.z>=0. else 3
+	if absf(at.x)>=8. and cover.bits&(1<<x):
+		var a:int=cover._slot(at.x,at.z,x)
+		if a>=0:result.append(a)
+	if absf(at.z)>=8. and cover.bits&(1<<z):
+		var b:int=cover._slot(at.z,at.x,z)
+		if b>=0:result.append(b)
+	return result
+
+func _recover(visible:Dictionary,draw:Dictionary,fill:Array,s,cover,grid:PackedInt32Array,seams:PackedInt32Array,special:Array,blocks:Array,bridges:Array):
+	var holes:={}
+	var start:=seams.find(0)
+	while start>=0:
+		var p:=Vector2(start%16,start/16)*3.2-Vector2.ONE*24.
+		var up:Vector3=s._relief_tile.normal((roundi(p.y*.5)+13)*27+roundi(p.x*.5)+13)
+		if up.y>=.81 and cover._ground(s,p,special,blocks,bridges)>=9.:holes[start]=p
+		start=seams.find(0,start+1)
+	if holes.is_empty():return
+	var counts:=PackedInt32Array()
+	counts.resize(cover.BANDS)
+	var kinds:=visible.keys()
+	kinds.append("")
+	if cover.bits:
+		for kind in kinds:
+			var arr:Array=fill if kind=="" else visible[kind]
+			for i in ceili(arr.size()*(.5 if kind=="" else .34)):
+				for strip in _strips(arr[i].origin,cover):counts[strip]+=1
+	for kind in kinds:
+		var arr:Array=fill if kind=="" else visible[kind]
+		var prefix:=ceili(arr.size()*(.5 if kind=="" else .34))
+		var cursor:=prefix-1
+		for i in range(prefix,arr.size()+holes.size()):
+			var key:int=_cell(arr[i].origin,25.6) if i<arr.size() else -1
+			var move:=i>=arr.size()
+			if move:
+				if kind!="":break
+				key=holes.keys().front()
+			if not holes.has(key):continue
+			while cursor>=0:
+				var at:Vector3=arr[cursor].origin
+				var strips:=_strips(at,cover)
+				var g:=_cell(at,24.)
+				var b:=_cell(at,25.6)
+				cursor-=1
+				if grid[g]<2 or seams[b]<2:continue
+				if strips.any(func(k):return counts[k]<=1):continue
+				var replacement:Transform3D
+				if move:
+					var center:Vector2=holes[key]
+					var planted:=false
+					for delta in [Vector2(.37,.37),Vector2(-.37,.37),Vector2(.37,-.37),Vector2(-.37,-.37)]:
+						var p:Vector2=center+delta
+						var slot:=floori((p.y+24.)/1.6)*30+floori((p.x+24.)/1.6)
+						if space[slot]:continue
+						var dist:float=cover._ground(s,p,special,blocks,bridges)
+						var up:Vector3=s._relief_tile.normal((roundi(p.y*.5)+13)*27+roundi(p.x*.5)+13)
+						if dist<9. or up.y<.81:continue
+						replacement=plant([slot,p,up,dist,0.],s._area,s._relief_tile,s._world)
+						space[slot]=2
+						planted=true
+						break
+					if not planted:break
+				else:
+					if kind!="" and is_same(arr,draw[kind]):
+						arr=arr.duplicate()
+						visible[kind]=arr
+					replacement=arr[i]
+					arr[i]=arr[cursor+1]
+				arr[cursor+1]=replacement
+				for strip in strips:counts[strip]-=1
+				grid[g]-=1
+				seams[b]-=1
+				grid[_cell(replacement.origin,24.)]+=1
+				seams[key]=1
+				holes.erase(key)
+				break
+			if holes.is_empty():return
+			if cursor<0:break

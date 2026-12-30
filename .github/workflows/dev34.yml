@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV32 · Фронтир, Потерянный город и Сердце Храма
+name: Эхо Друмира · 0.34 · Мир и игровые маршруты
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -9,6 +9,11 @@ on:
       - '.github/checks/duel34.sh'
       - '.github/tests/drumir/*34.gd'
       - '.github/tests/drumir/watch16.gd'
+      - '.github/tests/drumir/field45.gd'
+      - '.github/tests/drumir/reserve144.gd'
+      - '.github/tests/drumir/seal144.gd'
+      - '.github/tests/drumir/price145.gd'
+      - '.github/tests/drumir/legacy145.gd'
       - '.github/checks/lighting/lens34.gd'
       - '.github/checks/lighting/verge34.gd'
       - '.github/checks/lighting/roads34.gd'
@@ -271,7 +276,7 @@ jobs:
           grep -q '^SAGA34 verified' "$RUNNER_TEMP/proof/saga34.log"
           godot --headless --path drumir-src --script "$PWD/.github/checks/patterns34.gd" 2>&1 | tee "$RUNNER_TEMP/proof/patterns34.log"
           grep -q '^PATTERNS34 checked' "$RUNNER_TEMP/proof/patterns34.log"
-          for test in shoreline34 hearingmap34 watchgate34 plazamap34 fittingmap34 floorclear34 workmap34 snaremap34 approach34 preview34 refocus34 shower34 climate touch16 light_save22 display16 lait34 narrows34 districts ally34 stamps34 chapter934 chapter1034 erik34 clash34 gearparty cast28 species fauna brine34 wheel34 chapter734 chapter834 shrines34 ports34 crowns34 sanctums34 tides34 spires34 chapter534 chapter634 kirill34 chapter434 terraces34 passes34 token34 story15 shoulder34 ruins34 halls34 chapter334 fromgate34 pocket34 chapter234 botany34 plantcost34 streets34 depths34 dyes34 sluice34 roads34 rescue34 wells34 smoke34 walksmoke34 profiles story pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
+          for test in shoreline34 field45 legacy145 seal144 hearingmap34 watchgate34 plazamap34 fittingmap34 floorclear34 workmap34 snaremap34 approach34 preview34 refocus34 shower34 climate touch16 light_save22 display16 lait34 narrows34 districts ally34 stamps34 chapter934 chapter1034 erik34 clash34 gearparty cast28 species fauna brine34 wheel34 chapter734 chapter834 shrines34 ports34 crowns34 sanctums34 tides34 spires34 chapter534 chapter634 kirill34 chapter434 terraces34 passes34 token34 story15 shoulder34 ruins34 halls34 chapter334 fromgate34 pocket34 chapter234 botany34 plantcost34 streets34 depths34 dyes34 sluice34 roads34 rescue34 wells34 smoke34 walksmoke34 profiles story pursuit34 valley34 verge34 world34 guard34 gnoll34 bridge28 foe28 surface33 terrain24 counter33 mill34 mantle28 tailor28; do
             log="$RUNNER_TEMP/proof/$test.log"
             godot --headless --path drumir-src --script "$PWD/.github/tests/drumir/$test.gd" 2>&1 | tee "$log"
             if grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR:' "$log"; then exit 1; fi
@@ -291,6 +296,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {test: reserve144, count: 4}
+          - {test: price145, count: 4}
           - {test: leads34, count: 12}
           - {test: millorder34, count: 8}
           - {test: bays34, count: 12}

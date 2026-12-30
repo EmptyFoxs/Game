@@ -294,7 +294,7 @@ func encounter()->Array:
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
 	if i==143 and not oath and witness.history.has(witness.Jade.RECORD):return ["read","Передать план Оркусу",witness.Jade.OUT[witness.history[witness.Jade.RECORD][2]]]
-	if i==144 and not oath and witness.history.has(witness.Reserve.RECORD):return ["read","Передать вторую печать Оркусу",witness.Reserve.OUT[witness.history[witness.Reserve.RECORD][2]]]
+	if i==144 and not oath and not tracing and witness.history.has(witness.Reserve.RECORD):return ["read","Передать приказ Оркусу",witness.Reserve.OUT[witness.history[witness.Reserve.RECORD][2]]]
 	if i==142 and not oath and not passed and witness.history.has(witness.Nest.CORE):
 		return ["read","Принять свиток",witness.Nest.EXIT[witness.history[witness.Nest.CORE][2]]]
 	if i==139 and not oath and witness.history.has(witness.Ward.KEY):
@@ -473,6 +473,8 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Reserve.live(self) and not ready():return "Шуйфонг · удержать резерв у восточной стены"
+	if witness.Price.live(self):return "Замок · сверить списки двух кланов"
 	if witness.Slope.tracing(self):return "Первохрам · Сыпучий откос"
 	if witness.Loom.live(self):return "Сеть у северной стены"
 	if witness.Quiver.live(self):return "Первохрам · шёлк на дороге"
@@ -518,6 +520,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Reserve.live(self) and not ready():return witness.Reserve.hint(self)
+	if witness.Price.live(self):return "В замке найди обоих писцов в любом порядке. Сверь выдачу у стола писаря."
 	if current()==143 and not tracing and not ready():return "Первый ярус. Иди от караула к пруду. У моста выбери отражение или колокол."
 	if current()==142 and tracing and not ready():return "В кузнице загни край трещины под серебро или сделай звонкий обод."
 	if current()==142 and not oath and not ready():return "На первом ярусе найди рычаг или боковой лаз. Сохрани свет под сводом."
@@ -640,6 +644,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==146 and witness.Price.result(self)>=0:return witness.Price.AFTER[witness.Price.result(self)]
 	if i==145 and witness.history.has(witness.Reserve.RECORD):return witness.Reserve.OUT[witness.history[witness.Reserve.RECORD][2]]
 	if i==144 and witness.history.has(witness.Jade.RECORD):return witness.Jade.OUT[witness.history[witness.Jade.RECORD][2]]
 	if i==143 and witness.history.has(witness.Nest.CORE):return witness.Nest.echo(self)
@@ -1031,6 +1036,7 @@ func _locate():
 		witness.Glass119.install(g.locals)
 		witness.Echo130.install(g.locals)
 		witness.Jade.install(g.locals)
+		witness.Reserve.install(g.locals)
 		witness.Order133.decorate(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
 	if not active or receipt or finished() or ready() or not g.locals.active:return
@@ -1056,7 +1062,8 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="gather" and witness.Slope.tracing(self) and not witness.history.has(witness.Slope.KEY):return
 	if kind=="kill" and witness.Loom.live(self) and not witness.history.has(witness.Loom.KEY):return
 	if kind=="dungeon" and witness.Jade.live(self) and not witness.history.has(witness.Jade.RECORD):return
-	if kind=="dungeon" and witness.Reserve.live(self) and not witness.history.has(witness.Reserve.RECORD):return
+	if kind=="boss" and witness.Reserve.live(self) and not witness.history.has(witness.Reserve.RECORD):return
+	if kind=="room" and witness.Price.live(self) and not witness.Price.signed(self):return
 	if kind=="chest" and witness.key(self)==witness.Jade.TRACE and not witness.history.has(witness.Jade.TRACE):return
 	if kind=="secret" and witness.key(self)==witness.Nest.CORE and not witness.history.has(witness.Nest.CORE):return
 	if kind=="room" and witness.key(self)==witness.Nest.RIM and not witness.history.has(witness.Nest.RIM):return

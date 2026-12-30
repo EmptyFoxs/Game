@@ -21,6 +21,7 @@ const Loom=preload("res://saga/loom140.gd")
 const Jade=preload("res://saga/jade143.gd")
 const Nest=preload("res://saga/nest142.gd")
 const Reserve=preload("res://saga/reserve144.gd")
+const Price=preload("res://saga/price145.gd")
 const Crutch=preload("res://saga/crutch141.gd")
 const Keyring=preload("res://saga/keyring138.gd")
 const Quiver=preload("res://saga/quiver137.gd")
@@ -109,7 +110,8 @@ func read_save(cfg):
 		if progress.get(k,0)>last:progress.erase(k)
 	if progress.get(Slope.KEY,0)>5:progress.erase(Slope.KEY)
 	if progress.get(Jade.RECORD,0)>5:progress.erase(Jade.RECORD)
-	if progress.get(Reserve.RECORD,0)>3:progress.erase(Reserve.RECORD)
+	if progress.get(Reserve.RECORD,0)>5:progress.erase(Reserve.RECORD)
+	if progress.get(Price.RECORD,0) not in [0,1,2,3,7,11,15]:progress.erase(Price.RECORD)
 	if progress.get(Nest.RIM,0)>=12:progress.erase(Nest.RIM)
 	if not Crutch.valid(progress.get(Crutch.KEY,0)):progress.erase(Crutch.KEY)
 	if progress.get(Loom.KEY,0)>4:progress.erase(Loom.KEY)
@@ -283,6 +285,7 @@ func install(l):
 	Pledge100.install(l)
 	Tuzik108.place(l)
 	Mirror109.place(l)
+	Price.place(l)
 	Tally110.install(l)
 	var doing:=applies(s,l)
 	var id:=-1
@@ -329,6 +332,7 @@ func install(l):
 	elif id==Mantle.CASE:prop.mesh=Mantle.Rack.new().build(result,s.traces.get(67,-1) if result>=0 else -1)
 	elif id==Throne.CASE:prop.mesh=Throne.Art.new().veil(result)
 	elif id==Ward.KEY:prop.mesh=Ward.Art.new().token(result)
+	elif id==Price.RECORD:prop.mesh=Charter94.Art.new().desk(result)
 	elif id==Nest.RIM:prop.mesh=Nest.Art.new().anvil(result,progress.get(Nest.RIM,0))
 	elif id==Crutch.KEY:prop.mesh=Crutch.Art.new().rack(result,progress.get(Crutch.KEY,0),Crutch.edge(s))
 	elif id==Keyring.KEY:prop.mesh=Keyring.Art.new().rack(result)
@@ -406,6 +410,7 @@ func install(l):
 	if id==Pledge100.KEY:title=Pledge100.LABELS[1]
 	if id==Span99.BOLT:title=Span99.BOLT_TITLE if doing else Span99.BOLT_AFTER[result]
 	if id==Ward.KEY:title="Обод Дурина"
+	if id==Price.RECORD:title="Стол писаря · сверка расписок"
 	if id==Nest.RIM:title="Сломанный обод" if doing else "Обод купола"
 	if id==Crutch.KEY:title="Костыли у порога"
 	if id==Keyring.KEY:title="Ключница трактирщика"
@@ -623,7 +628,8 @@ func act(s,cmd:String):
 	if key(s)==Nest.RIM:
 		Nest.work(self,s,cmd)
 		return
-	if key(s)==Reserve.RECORD:
+	if key(s)==Price.RECORD:
+		Price.act(self,s,cmd)
 		return
 	if key(s)==Crutch.KEY:
 		Crutch.act(self,s,cmd)
@@ -897,8 +903,8 @@ func draw(h,s,p:Vector2):
 	if key(s)==Nest.RIM:
 		Nest.smith(self,h,s,p)
 		return
-	if key(s)==Reserve.RECORD:
-		Reserve.draw(self,h,s,p)
+	if key(s)==Price.RECORD:
+		Price.draw(self,h,s,p)
 		return
 	if key(s)==Crutch.KEY:
 		Crutch.draw(self,h,s,p)
