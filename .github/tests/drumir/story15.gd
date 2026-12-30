@@ -19,6 +19,8 @@ class World:
 	var route:=[]
 	var items:=[0,0,0,0,0,0]
 	var grants:=0
+	# This test runs the book outside the streamed world.
+	var active:=false
 	var wild:
 		get:return self
 	var politics:

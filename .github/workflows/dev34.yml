@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV25 · Дальние поля и след Зены
+name: Эхо Друмира · 0.34 DEV26 · Переправа, соляные чаны и плащ Оксаны
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -326,6 +326,9 @@ jobs:
           - {test: hinter34, count: 18}
           - {test: coppice34, count: 24}
           - {test: rubbing34, count: 4}
+          - {test: coat34, count: 6}
+          - {test: icewheel34, count: 12}
+          - {test: basins34, count: 14}
           - {test: night34, count: 18}
           - {test: drop34, count: 18}
           - {test: scree34, count: 20}

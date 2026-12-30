@@ -80,8 +80,15 @@ func _socket(h:=.44):
 	band(0,0,h,.47,.09,BRASS,METAL,8)
 
 func _crystal(p:Vector3,d:Vector3,r:float,c:Color):
+	var first:=_uv.size()
 	rod(p,p+d*.72,r,c,GLASS,5,r*.77)
 	rod(p+d*.72,p+d,.77*r,c.lightened(.15),LIGHT,5,.0)
+	if index==9:
+		var foot:=frame*p
+		var axis:=frame.basis*d
+		var gradient:=axis/axis.length_squared()
+		for j in range(first,_uv.size()):
+			_uv[j].y=2.+clampf((_vert[j]-foot).dot(gradient),0.,1.)
 
 func _bloom(at:Vector3,size:float,c:Color):
 	var old:=start(at,.0,size)

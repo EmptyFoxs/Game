@@ -18,6 +18,7 @@ uniform bool magma=false;
 uniform bool woodland=false;
 uniform bool cave=false;
 uniform bool terrace_art=false;
+uniform bool brine34=false;
 varying vec3 world;
 varying vec3 axis;
 varying vec3 eye;
@@ -166,13 +167,29 @@ void fragment(){
     float fade=smoothstep(.22,.91,p.y);
     float lightfall=1.-.67*smoothstep(2.45,5.75,p.y);
     float reach=1.-.96*smoothstep(4.5,15.,length(p.xz-focus));
+    // Salt needles share the floor mesh. Only their marked facets use this material.
+    bool salt=brine34 && craft24>0 && mat>3.5 && mat<5.5 && UV.y>1.9;
+    if (salt) {
+        float ice=smoothstep(2.05,2.96,UV.y);
+        float face_light=.72+.24*dot(n,vec3(-.62,.61,.48));
+        vec3 mineral=mix(vec3(.36,.70,.74),vec3(.96,.99,1.),ice)*face_light;
+        body*=mineral*(craft24>1?.83:.65);
+        lamp*=mineral*.77;
+        rough=.39;
+        specular=.12;
+        metal=.09;
+    }
     ALBEDO=body*mix(.49,.81,ao)*lightfall*reach;
     ROUGHNESS=rough;
     METALLIC=metal;
     SPECULAR=specular;
     AO=mix(.37,1.,max(ao,fade));
     vec3 glow_sum=lamp+body*local*1.19*lightfall+local*.025;
-    if (craft24>1 && mat>3.5 && mat<5.5) {
+    if (salt) {
+        float peak=max(glow_sum.r,max(glow_sum.g,glow_sum.b));
+        float excess=max(peak-(OUTPUT_IS_SRGB?.32:.59),0.);
+        glow_sum*=1.-(excess-excess/(1.+excess*5.8))/max(.001,peak);
+    } else if (craft24>1 && mat>3.5 && mat<5.5) {
         float peak=max(glow_sum.r,max(glow_sum.g,glow_sum.b));
         float excess=max(peak-(OUTPUT_IS_SRGB?.46:.87),0.);
         glow_sum*=1.-(excess-excess/(1.+excess*2.6))/max(.001,peak);

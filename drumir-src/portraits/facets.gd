@@ -151,9 +151,12 @@ func eyelid(eye:Vector3,axis:Vector3,iris:Color,big:bool,living:bool):
 			var h:=.024 if side>0 else .017
 			var pa:=left+vertical*side*h*(1.-a*a)
 			var pb:=right+vertical*side*h*(1.-b*b)
-			tri(center,pa,pb,IVORY if side<0 else IVORY.darkened(.11),out)
+			var na:=(out+across*(.39*a)+vertical*(side*.27*(1.-a*a))).normalized()
+			var nb:=(out+across*(.39*b)+vertical*(side*.27*(1.-b*b))).normalized()
+			smooth_tri(center,pa,pb,out,na,nb,IVORY if side<0 else IVORY.darkened(.11))
 			var trim:=vertical*side*(.006 if side>0 else .003)
-			quad(pa,pb,pb+trim,pa+trim,INK,out)
+			smooth_tri(pa,pb,pb+trim,na,nb,nb,INK)
+			smooth_tri(pa,pb+trim,pa+trim,na,nb,na,INK)
 	var r:=.019 if big else .016
 	for j in 12:
 		var u:=j*TAU/12.

@@ -178,6 +178,7 @@ func _end(g,id:int):
 
 func _quench(g):
 	fire=true
+	water=false
 	g.elements.spill("water",FUSE,1.157)
 	art.flame.hide()
 	if prep==0:_end(g,BREAD)
@@ -203,6 +204,9 @@ func _turn(g):
 			_end(g,BOTH)
 		else:g.note("Лодка у причала. Остался фитиль.")
 
+func _can_fill(g)->bool:
+	return not water and (not fire or (g.build.job==1 and turns==0 and not boat))
+
 func _pick(g)->Array:
 	if stage==WAIT:
 		return [["begin","К мельнику"]] if _close(g,START,2.3) else []
@@ -219,12 +223,14 @@ func _pick(g)->Array:
 	if leaving:return [["stay","Помочь дальше"],["leave","Уйти с моста"]]
 	var actions:=[]
 	if not fire and _close(g,FUSE):actions.append(["wet","Залить фитиль"] if water else ["cut","Срезать фитиль"])
-	elif not fire and not water and _close(g,KEG,1.391):actions.append(["water","Набрать воду"])
-	elif not boat and _close(g,WINCH):actions.append(["crank",JOB[g.build.job]+"  %d/3"%turns])
-	if _close(g,START,2.1):actions.append(["quit","Уйти с моста"])
+	elif _can_fill(g) and _close(g,KEG,1.391):actions.append(["water","Набрать воду"])
+	elif not boat and _close(g,WINCH):
+		var label:String=JOB[g.build.job] if turns==0 else "Довернуть"
+		if turns==0 and g.build.job==1 and not water:label="Крутить вручную"
+		actions.append(["crank",label+"  %d/3"%turns])
+	if _close(g,START,2.31):actions.append(["quit","Отойти"])
 	for node in [["fire","К огню",FUSE],["winch","К вороту",WINCH],["bucket","К бочке",KEG]]:
-		if actions.size()>=3:break
-		if node[0]=="bucket" and (water or fire):continue
+		if node[0]=="bucket" and not _can_fill(g):continue
 		if (node[0]=="fire" and fire) or (node[0]=="winch" and boat):continue
 		if not _close(g,node[2],1.39):actions.append([node[0],node[1]])
 	return actions
@@ -269,7 +275,7 @@ func command(g,cmd:String):
 		"leave":_settle(g)
 		"water":
 			water=true
-			art.cask.hide()
+			art.carried.show()
 			g.elements.spill("water",KEG,.79)
 		"wet":_quench(g)
 		"cut":
@@ -362,6 +368,8 @@ func draw(g,h):
 		elif fire:line="Осталось удержать лодку у ворота."
 		elif nicked:line="Второй надрез освободит фитиль."
 		elif water:line="Вода в ведре. Залей огонь на настиле."
+		if g.build.job==1 and not boat and turns==0 and (water or fire):
+			line="Вода в ведре. У ворота можно заморозить ось." if water else "У бочки можно взять воду для оси."
 		if not boat and not fire and not nicked and not water:
 			line=["Щит даёт два зубца за раз.","Вода у ворота схватится льдом.","Парой клинков срежешь фитиль сразу."][g.build.job]+"   ·   Огонь слева, ворот справа."
 		if leaving:

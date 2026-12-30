@@ -409,6 +409,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if current()==67 and tracing:return "Подойди к плащу Вонга в доме на Фронтире. Список зашит в подоле."
 	if current()==52 and witness.key(self)==208:return "В кузнице подойди к горну Дурина. Оставь один слиток под печатью."
 	if current()==65 and tracing:return "Отнеси сломанную пилу к верстаку кузнеца. Разведи зубцы по меткам."
 	if current()==62 and tracing:return "В кузнице сожми серебряную жилку, когда та остынет. Зажми оба конца."
@@ -480,6 +481,8 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==68 and traces.has(67):
+		return ["Семьи из списка Оксаны ждут у колодца и покажут тропу.","Дозор Оксаны отвёл людей от посадочной плиты."][traces[67]]
 	if i==53 and witness.history.has(208):return witness.Durin.echo(self)
 	if i==54 and witness.history.has(witness.Freight.DEPOT):return witness.Freight.echo(self)
 	if i==49 and field.choice.has(48):return field.keep.echo(self)

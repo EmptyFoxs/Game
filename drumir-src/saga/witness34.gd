@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Mantle=preload("res://saga/mantle34.gd")
 const Night=preload("res://saga/night34.gd")
 const Circle=preload("res://saga/circle34.gd")
 const Cordon=preload("res://saga/cordon34.gd")
@@ -35,6 +36,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Mantle.CASE and entry not in [[7,"house",0],[7,"house",1]]:continue
 			if k is int and k==Durin.ID and entry not in [[17,"forge",0],[17,"forge",1]]:continue
 			if k is int and k>=68 and k<1080 and entry is Array and entry.size()==3 and entry[0] is int and entry[0] in range(36) and entry[1] is String and LABEL.has(entry[1]) and entry[2] is int and entry[2] in [0,1]:history[k]=entry
 
@@ -122,6 +124,7 @@ func install(l):
 	var prop:=MeshInstance3D.new()
 	prop.name="Evidence34"
 	if id in Freight.KEYS:prop.mesh=Freight.Art.new().exhibit(id,Freight.phase(self),result)
+	elif id==Mantle.CASE:prop.mesh=Mantle.Rack.new().build(result,s.traces.get(67,-1) if result>=0 else -1)
 	elif id==Throne.CASE:prop.mesh=Throne.Art.new().veil(result)
 	elif id==145:prop.mesh=s.field.Wardrobe.Art.new().build("mitten",result,0)
 	elif id==189:prop.mesh=s.field.Promise47.Art.new().duct(result)
@@ -151,6 +154,7 @@ func install(l):
 		title="Ткань на месте трона" if doing else Throne.END[s.answers[58]]
 	if id==145:title="Детская рукавица" if doing else "Отложено для сестры"
 	if id==189:title="Полая кладка" if doing else s.field.Promise47.TRACE[result]
+	if id==Mantle.CASE:title="Плащ Вонга" if doing else Mantle.TITLES[result]
 	if id==Durin.ID:title=Durin.NAME if doing else Durin.AFTER[result]
 	if id==261:title="Сломанная пила" if doing else s.field.Sap.TOOLS[result]
 	if id==249:title="Серебряная жилка" if doing else s.field.Blade.TRACE[result]
@@ -173,6 +177,7 @@ func use(l):
 		var n:=floori(d.case_id/4.)
 		var text:String=s.BOOK.CHAPTERS[n][0]
 		if d.case_id in Freight.KEYS:text=Freight.LORE[d.case_id][d.result]
+		elif d.case_id==Mantle.CASE:text=Mantle.return_line(s,d.result)
 		elif d.case_id==Throne.CASE:text=Throne.AFTER[s.answers[58]]
 		elif d.case_id==145:text=s.field.Wardrobe.CUFF[d.result]
 		elif d.case_id==Durin.ID:text=Durin.STORY[d.result]
@@ -198,6 +203,7 @@ func use(l):
 	elif here(s):
 		notice=""
 		s.open()
+		if d.case_id==Mantle.CASE and Mantle.at(self)==0:l.g.trail.speech.say(l.g.trail,Mantle.SPEECH,"Оксана")
 		if d.case_id==Throne.CASE and Throne.read(self)==0:l.g.trail.speech.say(l.g.trail,Throne.SAY,"Руата")
 		if d.case_id==Freight.DEPOT and Freight.phase(self)==0:l.g.trail.speech.say(l.g.trail,Freight.SPOKEN,"Бэрримор")
 		if d.case_id==Cordon.CASE and l.kind=="inn":l.g.trail.speech.say(l.g.trail,Cordon.TAALI,"Таали")
@@ -210,7 +216,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id==Durin.ID:continue
+		elif id in [Durin.ID,Mantle.CASE]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 
@@ -231,6 +237,9 @@ func act(s,cmd:String):
 	if not here(s):return
 	if key(s)==Durin.ID:
 		Durin.act(self,s,cmd)
+		return
+	if key(s)==Mantle.CASE:
+		Mantle.act(self,s,cmd)
 		return
 	if key(s)==Throne.CASE:
 		Throne.act(self,s,cmd)
@@ -374,6 +383,9 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 func draw(h,s,p:Vector2):
 	if key(s)==Durin.ID:
 		Durin.draw(self,h,s,p)
+		return
+	if key(s)==Mantle.CASE:
+		Mantle.draw(self,h,s,p)
 		return
 	if key(s)==Throne.CASE:
 		Throne.draw(self,h,s,p)

@@ -14,6 +14,7 @@ var refugee
 var skiff:MeshInstance3D
 var line:MeshInstance3D
 var cask:MeshInstance3D
+var carried:MeshInstance3D
 var flame:MeshInstance3D
 var crank:MeshInstance3D
 var setpiece:MeshInstance3D
@@ -64,7 +65,9 @@ func install(g,e):
 	miller=_person(parent,"merchant",Vector3(2.816,0,5.812),-1.524)
 	if e.stage!=e.DONE:
 		cask=_add(e.BARREL,Timber.new().make("cask"),g.floor_pos(e.KEG))
-		cask.visible=not e.water
+		carried=_add("FullPail",Timber.new().make("pail"))
+		carried.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		carried.visible=e.water
 		skiff=_add("Boat",Timber.new().make("boat"))
 		refugee=_person(skiff,"merchant",Vector3(.317,.227,.052),-1.487)
 		line=_add("Hauser",Timber.new().make("rope"))
@@ -93,7 +96,7 @@ func quality(g,e,tier:int):
 
 func aftermath(g,e):
 	miller.point34=0.
-	for n in [skiff,flame,cask,line]:
+	for n in [skiff,flame,cask,carried,line]:
 		if is_instance_valid(n):n.hide()
 	quality(g,e,g.detail_quality())
 	board.set_shader_parameter("breach34",e.outcome in [e.PEOPLE,e.LOST])
@@ -120,6 +123,11 @@ func animate(g,e,dt:float):
 	if low and low.visible and not e.held():low.rotation.z+=dt*.364
 	if is_instance_valid(wheel):wheel.drive=0. if e.held() else 1.
 	if e.underway():
+		carried.visible=e.water
+		if carried.visible:
+			var side:=Vector3(g.face.y,0.,-g.face.x)
+			carried.position=g.hero.position+side*.381+Vector3.UP*(.503+.024*sin(e.clock*4.2))
+			carried.rotation.y=atan2(g.face.x,g.face.y)
 		var t:=smoothstep(.029,1.154,e.beat) if e.stage==e.INTRO else 1.
 		var wind:=sin(e.clock*1.371)
 		skiff.position=Vector3(8.221-2.176*t,-1.968+.071*wind,.757+.276*t+.22*e.turns)
@@ -183,6 +191,11 @@ class Timber extends "res://wild/places/atelier.gd":
 				_rim(Vector3.ZERO,1.771,12,true)
 				rod(-Z*.815,Z*.843,.132,IRON,METAL,8)
 				for s:float in S:rod(X*.833*s-U*1.77,Z*.442,.121,BEAM)
+			"pail":
+				rod(Vector3.ZERO,U*.254,.114,BEAM,WOOD,10,.151)
+				for i in 2:rod(U*(.028+i*.184),U*(.052+i*.184),.128+i*.024,BRASS,METAL,10)
+				rod(U*.255,U*.261,.135,FROST_BLUE(),WATER,10)
+				for side:float in S:rod(X*.145*side+U*.22,U*.419,.012,IRON,METAL,5)
 			"cask":
 				barrel(0,0,0.,1.047)
 				band(0,0,.879,.328,.051,CYAN,METAL,12)
