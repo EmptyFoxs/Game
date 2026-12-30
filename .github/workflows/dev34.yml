@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV28 · Дорога во Фритаун и списки гарнизонов
+name: Эхо Друмира · 0.34 DEV29 · Кузница Фритауна и пещеры Арха
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -338,7 +338,7 @@ jobs:
           - {test: dome34, count: 14}
           - {test: dome70, count: 16}
           - {test: gate71, count: 22}
-          - {test: lathe74, count: 36}
+          - {test: mirror75, count: 42}
           - {test: cats34, count: 22}
           - {test: cordon34, count: 54}
           - {test: counters34, count: 12}

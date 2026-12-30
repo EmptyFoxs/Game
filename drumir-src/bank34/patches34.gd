@@ -211,7 +211,7 @@ func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridg
 				list[i]=old
 				cursor-=1
 			if alive.find(0)<0:break
-		if s._area not in [7,10,11,18,30]:continue
+		if s._area not in [7,10,11,12,13,18,23,30]:continue
 		# On dunes and exposed ground, even the full layout can miss
 		# every seed in a bare square. Replant one redundant secondary tuft
 		# in an unused bed. Never claim an occupied 1.6 m slot or an edge.

@@ -785,6 +785,9 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key==g.saga.witness.Mirror75.PASSAGE:
+		g.saga.witness.Mirror75.cross(g.saga.witness,self)
+		return
 	if key=="witness34":
 		g.saga.witness.use(self)
 		return
@@ -986,6 +989,7 @@ func _saga_site(event:String,i:int,detail:String)->String:
 		var dest:String=g.saga.witness.Cordon.route(g.saga.witness)
 		if kind=="city" and dest!="city":return dest
 		if kind!="city" and kind!=dest:return "exit"
+	if active and sites.has(g.saga.witness.Mirror75.PASSAGE) and g.saga.witness.applies(g.saga,self):return g.saga.witness.Mirror75.PASSAGE
 	if active and sites.has("witness34") and g.saga.witness.applies(g.saga,self):return "witness34"
 	if g.saga.current()==22 and g.saga.field.playing(g.saga):return g.saga.field.older.route(self)
 	if g.saga.current()==18 and g.saga.field.playing(g.saga):return g.saga.field.ruata.route(self)

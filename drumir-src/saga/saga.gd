@@ -411,6 +411,9 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.key(self)==witness.Mirror75.KEY and not ready():
+		return witness.Mirror75.WALK if (int(witness.progress.get(witness.Mirror75.KEY,0))&4)!=0 else "В пещерах Арха найди щиты. Багира покажет, как пройти мимо василиска."
+	if witness.key(self)==witness.Lathe74.KEY and not ready():return "Во Фритауне подойди к верстаку Приблуды. Подопри груз и проверь резьбу."
 	if plaza.Arena71.applies(self):return "У задних ворот Фронтира найди свисток Бомбы. За стеной можно отвести погонщиков или вывести людей по меткам."
 	if plaza.Portal70.has_plan(self):
 		return "В квартале Фронтира найди носилки или сигнальную стойку Умки. К бою и разведке можно перейти через книгу."
@@ -488,6 +491,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==76 and witness.history.has(witness.Mirror75.KEY):return witness.Mirror75.REPORT[witness.history[witness.Mirror75.KEY][2]]
 	if i==75 and witness.history.has(witness.Lathe74.KEY):return witness.Lathe74.REPORT[witness.history[witness.Lathe74.KEY][2]]
 	if i==74 and witness.history.has(witness.Roll73.KEY):return witness.Roll73.REPORT[witness.history[witness.Roll73.KEY][2]]
 	if i==73 and traces.has(72):return witness.Bianca72.REPORT[traces[72]]
@@ -777,6 +781,9 @@ func signal_event(kind:String,region:int,extra:String):
 		scout=2
 		state=trials.initial(encounter())
 	else:count+=1
+	if current()==75 and not tracing and ready() and witness.history.has(witness.Mirror75.KEY):
+		_complete()
+		return
 	if current()==74 and not tracing and ready() and witness.history.has(witness.Lathe74.KEY):
 		_complete()
 		return

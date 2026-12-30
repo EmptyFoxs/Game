@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Mirror75=preload("res://saga/mirror75.gd")
 const Lathe74=preload("res://saga/lathe74.gd")
 const Roll73=preload("res://saga/roll73.gd")
 const Bianca72=preload("res://saga/bianca72.gd")
@@ -42,6 +43,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Mirror75.KEY and entry not in [[13,"dungeon",0],[13,"dungeon",1]]:continue
 			if k is int and k==Portal70.KEY and entry not in [[7,"city",0],[7,"city",1]]:continue
 			if k is int and k==Gate69.METHOD and entry not in [[7,"castle",0],[7,"castle",1]]:continue
 			if k is int and k==Landing.WORK and entry not in [[7,"city",0],[7,"city",1]]:continue
@@ -122,12 +124,16 @@ func install(l):
 				result=s.decision
 	if l.sites.has(SITE):
 		var old:Dictionary=l.sites[SITE]
-		if id==old.case_id and result==old.result:return
+		if id==old.case_id and result==old.result:
+			if l.kind=="dungeon":Mirror75.install(self,l,id,result,old.pos)
+			return
 		notice=""
 		if old.case_id in Freight.KEYS and l.target==SITE:l.stop()
 		old.node.free()
 		l.sites.erase(SITE)
-	if id<0:return
+	if id<0:
+		if l.kind=="dungeon":Mirror75.install(self,l,id,result,Vector2.ZERO)
+		return
 	var at:=Freight.site(self,s,id,result) if id in Freight.KEYS else spot(l)
 	if id==Throne.CASE:at=Throne.STONE
 	var prop:=MeshInstance3D.new()
@@ -135,6 +141,7 @@ func install(l):
 	if id in Freight.KEYS:prop.mesh=Freight.Art.new().exhibit(id,Freight.phase(self),result)
 	elif id==Mantle.CASE:prop.mesh=Mantle.Rack.new().build(result,s.traces.get(67,-1) if result>=0 else -1)
 	elif id==Throne.CASE:prop.mesh=Throne.Art.new().veil(result)
+	elif id==Mirror75.KEY:prop.mesh=Mirror75.Art.new().build(result)
 	elif id==Lathe74.KEY:prop.mesh=Lathe74.Art.new().build(result,true)
 	elif id==Roll73.KEY:prop.mesh=Roll73.Art.new().build(result)
 	elif id==Bianca72.KEY:prop.mesh=Bianca72.Art.new().build(result)
@@ -164,6 +171,7 @@ func install(l):
 	if id==Throne.CASE:
 		Throne.add(self,l,prop,result)
 		title="Ткань на месте трона" if doing else Throne.END[s.answers[58]]
+	if id==Mirror75.KEY:title=Mirror75.TITLE if doing else Mirror75.AFTER[result]
 	if id==Lathe74.KEY:title=Lathe74.TITLE if doing else Lathe74.AFTER[result]
 	if id==Roll73.KEY:title=Roll73.TITLE if doing else Roll73.AFTER[result]
 	if id==Bianca72.KEY:title=Bianca72.TITLE if doing else Bianca72.AFTER[result]
@@ -183,6 +191,7 @@ func install(l):
 	if id in Night.TITLE:title=Night.TITLE[id] if doing else Night.AFTER[id][result]
 	if id==Circle.CASE:title=Circle.NAME if doing else Circle.NAME_END[result]
 	l.sites[SITE]={"key":SITE,"title":title,"node":prop,"pos":at,"case_id":id,"result":result}
+	if l.kind=="dungeon":Mirror75.install(self,l,id,result,at)
 
 func use(l):
 	if not l.near(SITE):return
@@ -194,6 +203,7 @@ func use(l):
 		if d.case_id in Freight.KEYS:text=Freight.LORE[d.case_id][d.result]
 		elif d.case_id==Mantle.CASE:text=Mantle.return_line(s,d.result)
 		elif d.case_id==Throne.CASE:text=Throne.AFTER[s.answers[58]]
+		elif d.case_id==Mirror75.KEY:text=Mirror75.REPORT[d.result]
 		elif d.case_id==Lathe74.KEY:text=Lathe74.REPORT[d.result]
 		elif d.case_id==Roll73.KEY:text=Roll73.REPORT[d.result]
 		elif d.case_id==Bianca72.KEY:text=Bianca72.REPORT[d.result]
@@ -221,6 +231,7 @@ func use(l):
 	elif here(s):
 		notice=""
 		s.open()
+		if d.case_id==Mirror75.KEY and progress.get(Mirror75.KEY,0)==0:l.g.trail.speech.say(l.g.trail,Mirror75.TALK,"Багира")
 		if d.case_id==Lathe74.KEY and progress.get(Lathe74.KEY,0)==0:l.g.trail.speech.say(l.g.trail,Lathe74.TALK,"Приблуда")
 		if d.case_id==Roll73.KEY and progress.get(Roll73.KEY,0)==0:l.g.trail.speech.say(l.g.trail,Roll73.SPEECH,"Алексей")
 		if d.case_id==Bianca72.KEY and phase(s)==0:l.g.trail.speech.say(l.g.trail,Bianca72.TALK,"Бьянка")
@@ -237,7 +248,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY]:continue
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 
@@ -256,6 +267,9 @@ func seed_for(s)->int:
 
 func act(s,cmd:String):
 	if not here(s):return
+	if key(s)==Mirror75.KEY:
+		Mirror75.act(self,s,cmd)
+		return
 	if key(s)==Lathe74.KEY:
 		Lathe74.main(self,s,cmd)
 		return
@@ -411,6 +425,9 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 	h.button("saga_sign_"+key_name,label,m+Vector2(x,y),w,active,66)
 
 func draw(h,s,p:Vector2):
+	if key(s)==Mirror75.KEY:
+		Mirror75.draw(self,h,s,p)
+		return
 	if key(s)==Lathe74.KEY:
 		Lathe74.draw(self,h,s,p)
 		return

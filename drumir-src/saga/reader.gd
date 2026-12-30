@@ -186,6 +186,10 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	if i==75 and saga.witness.history.has(saga.witness.Mirror75.KEY):
+		var corridor:int=saga.witness.history[saga.witness.Mirror75.KEY][2]
+		head=saga.witness.Mirror75.AFTER[corridor]
+		body=saga.witness.Mirror75.REPORT[corridor]
 	if i==52 and saga.witness.history.has(208):
 		var tool:int=saga.witness.history[208][2]
 		head=saga.witness.Durin.AFTER[tool]
