@@ -225,6 +225,7 @@ func decorate(l):
 	Portico87.install(l)
 	Gates102.install(l)
 	Border103.install(l)
+	s.witness.Breach114.place(l)
 	s.witness.Heart89.install_cloth(l)
 	s.witness.Arch100.install_views(l)
 	s.witness.Garden93.install(l)
@@ -330,6 +331,9 @@ func step(s,cmd:String):
 		return
 	if not here(s):return
 	var i:int=s.current()
+	if s.witness.Breach114.tracing(s):
+		s.witness.Breach114.decide(self,s,cmd)
+		return
 	if s.witness.Garden93.live(s):
 		s.witness.Garden93.survey(self,s,cmd)
 		return
@@ -406,6 +410,9 @@ func button(h,m:Vector2,k:String,label:String,x:float,y:float,w:=183.,on:=false)
 	h.button("saga_plaza_"+k,label,m+Vector2(x,y),w,on,67)
 
 func draw(h,s,p:Vector2):
+	if s.witness.Breach114.tracing(s):
+		s.witness.Breach114.draw_ash(self,h,s,p)
+		return
 	if s.witness.Garden93.live(s):
 		s.witness.Garden93.survey_hud(self,h,s,p)
 		return

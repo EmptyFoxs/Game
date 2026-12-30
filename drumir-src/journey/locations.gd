@@ -807,6 +807,7 @@ func use(key:String):
 	if key==g.saga.witness.Mirror75.PASSAGE:
 		g.saga.witness.Mirror75.cross(g.saga.witness,self)
 		return
+	if region==0 and kind=="city" and g.saga.witness.Breach114.look(self,key):return
 	if region==14 and kind=="city" and g.saga.witness.Tally110.visit(self,key):return
 	if region==30 and kind=="castle" and g.saga.witness.Mirror109.look(self,key):return
 	if key=="witness34":
@@ -977,6 +978,7 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and kind=="city" and region==0 and g.saga.witness.Breach114.tracing(g.saga):return g.saga.witness.Breach114.guide(self)
 	if active and kind=="castle" and region==30 and g.saga.witness.Mirror109.live(g.saga):return g.saga.witness.Mirror109.next(self)
 	if active and kind=="city" and region==18 and g.saga.plaza.Border103.live(g.saga):
 		for key in g.saga.plaza.Border103.SITES:

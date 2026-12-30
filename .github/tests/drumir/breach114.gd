@@ -2,6 +2,30 @@ extends "table113.gd"
 
 const Breach=preload("res://saga/breach114.gd")
 
+func ashes114(side:int):
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	await venue("landmark")
+	await press("guide_saga")
+	var choice:="saga_plaza_cord" if side==0 else "saga_plaza_angle"
+	await press(choice)
+	if not ok(not g.saga.ready(),"a single location does not prove the direction"):return
+	await press("saga_close")
+	if g.page=="district":await press("guide_back")
+	await revisit(Breach.MARKS[side])
+	await portable67()
+	await revisit(Breach.MARKS[1-side])
+	await venue("landmark")
+	await press("guide_saga")
+	await press(choice)
+	if not ok(g.saga.ready() and g.saga.witness.history.get(Breach.ASH)==[0,"city",side],"one resolution survives at the square"):return
+	await press("saga_watch" if side==0 else "saga_care")
+	await press("saga_close")
+	if g.page=="district":await press("guide_back")
+	await revisit(Breach.MARKS[side])
+	ok(g.notice==Breach.TRACE_AFTER[side],"the cord or arrow is readable")
+
 func below114(side:int):
 	await venue("dungeon")
 	fight_inside()
@@ -29,7 +53,7 @@ func below114(side:int):
 	await press("saga_next")
 	await press("saga_close")
 	await portable67()
-	if not ok(g.saga.current()==115 and g.saga.echo(115)==Breach.AFTER[side],"the sketch moves to the next interrogation"):return
+	if not ok(g.saga.current()==115 and g.saga.echo(115)==Breach.AFTER[side]+" "+Breach.TRACE_AFTER[side],"the sketch moves to the next interrogation"):return
 	await revisit(g.saga.fittings.MARK)
 	if not ok(g.notice==Breach.AFTER[side],"persistent mark is readable"):return
 	await inside_walk("exit")
@@ -58,6 +82,7 @@ func go():
 		await press("saga_close")
 		await road(w.center(0)+Vector2(6,11),"Breach road")
 		await road(w.center(0)+l.DOOR,"Breach gate","door0")
+		await ashes114(side)
 		await below114(side)
 		await retire()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save))

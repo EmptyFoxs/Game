@@ -224,6 +224,7 @@ func inventory():
 				114:
 					main="Ярус 1 · Осмотреть срез затвора, сверить паз или кольцо"
 					scene="Передать зарисовку Стасу"
+					variant="Площадь · Сверить ступень и перемычку, оградить проход или оставить стрелку"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

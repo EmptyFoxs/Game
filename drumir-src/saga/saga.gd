@@ -551,7 +551,10 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
-	if i==115 and witness.history.has(fittings.Breach114.RECORD):return fittings.Breach114.AFTER[witness.history[fittings.Breach114.RECORD][2]]
+	if i==115 and witness.history.has(fittings.Breach114.RECORD):
+		var gate:String=fittings.Breach114.AFTER[witness.history[fittings.Breach114.RECORD][2]]
+		if witness.history.has(fittings.Breach114.ASH):gate+=" "+fittings.Breach114.TRACE_AFTER[witness.history[fittings.Breach114.ASH][2]]
+		return gate
 	if i==114 and witness.history.has(witness.Table113.ROOM):return witness.Table113.AFTER[witness.history[witness.Table113.ROOM][2]]
 	if i==113:
 		var news:String=witness.Stairs112.memory(self)
@@ -898,6 +901,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
 	if kind=="room" and witness.Mirror109.live(self) and witness.Mirror109.found(self)!=3:return
+	if kind=="landmark" and witness.Breach114.tracing(self) and not witness.history.has(witness.Breach114.ASH):return
 	if kind=="landmark" and plaza.Border103.live(self) and plaza.Border103.known(self)!=3:return
 	if kind=="landmark" and plaza.Gates102.live(self) and not witness.history.has(plaza.Gates102.KEY):return
 	if witness.Bagh77.surveying(self) and not witness.history.has(witness.Bagh77.KEY):return
