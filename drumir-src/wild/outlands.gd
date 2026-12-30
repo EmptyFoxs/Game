@@ -327,6 +327,7 @@ func build_chunk(k:Vector2i):
 		spec.append(t.pos-c)
 	if hub:
 		gates.anchors(self,i,c,spec,things)
+		g.saga.witness.Well84.anchors(self,k,c,spec,things)
 		g.trail.road.anchors(i,c,spec,things)
 		var service_pos=[Vector2(-4,2),Vector2(4,-2),Vector2(-4,-3),Vector2.ZERO,Vector2(0,-5)]
 		for n in (5 if i==0 else 3):
@@ -372,7 +373,8 @@ func spawn_site(k:Vector2i,item:Dictionary):
 	tile.root.add_child(holder)
 	holder.position=g.floor_pos(item.pos)-tile.root.position
 	var kind:String=item.kind
-	if kind=="salt29":saltworks.build(self,item,holder,tile.solid)
+	if kind=="well84":g.saga.witness.Well84.create(self,item,holder)
+	elif kind=="salt29":saltworks.build(self,item,holder,tile.solid)
 	elif kind=="grotto28":wander.grotto.build(self,item,holder,tile.solid)
 	elif kind=="ferry28":wander.build(item,holder)
 	elif kind in ["door","depth","vault"]:gates.build(self,item,holder,tile.solid)
@@ -392,6 +394,7 @@ func spawn_site(k:Vector2i,item:Dictionary):
 	tile.ids.append(key)
 	holder.visible=available(item)
 func available(item)->bool:
+	if item.kind=="well84":return g.saga.witness.Well84.visible(g.saga,item)
 	if item.kind=="kirill34":return g.saga.field.visible(g.saga,item)
 	if item.kind=="road18":
 		if not g.trail.road.visible(item):return false
@@ -418,6 +421,7 @@ func refresh():
 		var it:Dictionary=objs[key]
 		it.node.visible=available(it)
 		if it.kind=="beacon":places.set_lit(it.node,tales.lit(it.port))
+		if it.kind=="well84" and it.node.visible:g.saga.witness.Well84.appearance(g.saga,it)
 		if not it.node.visible:continue
 		if it.kind=="salt29" and not saltworks.reaches(self,it.site):continue
 		if it.kind=="grotto28" and not wander.grotto.reaches(self,it.site):continue
@@ -468,7 +472,8 @@ func use(selected:=""):
 	if g.hp<=0 or g.page!="":return
 	stop_walk()
 	var s:Dictionary=objs[focus]
-	if s.kind=="salt29":saltworks.use(self,s.site)
+	if s.kind=="well84":g.saga.witness.Well84.use(self,s)
+	elif s.kind=="salt29":saltworks.use(self,s.site)
 	elif s.kind in ["ferry28","grotto28","log28","pier28"]:wander.arrive(s.site)
 	elif s.kind=="kirill34":g.saga.field.use(g.saga,s)
 	elif s.kind=="road18":g.command("trail_map")

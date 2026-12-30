@@ -415,6 +415,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Well84.live(self):return witness.Well84.hint(self)
 	if witness.key(self)==witness.Cradle83.FORGE and not ready():return "Подойди к люльке в кузнице Арха. Подними петлю и реши, оставить ли окно для осмотра скорлупы."
 	if witness.key(self)==witness.Dana82.ORDER and not ready():return "Подойди к указу в замке. Сверь дату на обороте с подписью у печати."
 	if plaza.Formation81.live(self):return plaza.Formation81.hint(self)
@@ -503,6 +504,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==85 and witness.history.has(witness.Well84.KEY):return witness.Well84.REPORT[witness.history[witness.Well84.KEY][2]]
 	if i==84 and witness.history.has(witness.Cradle83.FORGE):return witness.Cradle83.REPORT[witness.history[witness.Cradle83.FORGE][2]]
 	if i==83 and answers.size()>witness.Dana82.ID:return witness.Dana82.WORDS[answers[witness.Dana82.ID]]
 	if i==82 and witness.history.has(plaza.Formation81.KEY):return plaza.Formation81.WORDS[witness.history[plaza.Formation81.KEY][2]]
@@ -794,6 +796,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if goal()[0]!=kind or goal()[1]!=region:return
 	if witness.Bagh77.surveying(self) and not witness.history.has(witness.Bagh77.KEY):return
 	if kind=="kill" and plaza.Arena71.applies(self):return
+	if kind=="gather" and witness.Well84.live(self) and not witness.history.has(witness.Well84.KEY):return
 	if kind in ["dungeon","boss","secret","chest"]:
 		if g.locals.vault or g.locals.annex:return
 		if kind!="boss" and g.locals.level!=0:return

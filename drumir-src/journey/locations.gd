@@ -1114,7 +1114,7 @@ func scout_saga(force:=false):
 	if s.plaza.Arena71.applies(s):
 		if g.page=="" and g.hp>0:s.plaza.Arena71.step_out(s)
 		return
-	if s.field.playing(s):return
+	if s.field.playing(s) or s.witness.Well84.live(s):return
 	if not s.active or s.finished() or s.receipt or s.ready():return
 	if g.tracker.active()!=g.tracker.Pin.SAGA or g.page!="" or g.hp<=0:return
 	var task:Array=s.goal()
@@ -1140,6 +1140,10 @@ func saga_world_point():
 	var s=g.saga
 	if s.field.playing(s):return s.field.target(s)
 	if s.finished() or s.receipt or s.ready():return null
+	if s.witness.Well84.live(s):
+		var key:String=s.witness.Well84.next(s)
+		if w.objs.has(key):return w.objs[key].pos
+		return w.center(s.witness.Well84.REGION)+Vector2(0.,14.)
 	if s.plaza.Arena71.applies(s):
 		if s.witness.progress.get(s.plaza.Arena71.RESCUE,0)>0:return s.plaza.Arena71.approach(s)
 		return w.center(7)+DOOR
@@ -1175,7 +1179,10 @@ func route(event:String,i:int,detail:String):
 		scout_saga(true)
 		w.navigate(saga_world_point(),true)
 		if event=="gather" and _in_field(i):
-			if _live_resource():w.auto_interact=_field_resource
+			if g.saga.witness.Well84.live(g.saga):
+				var target:String=g.saga.witness.Well84.next(g.saga)
+				if w.objs.has(target):w.auto_interact=target
+			elif _live_resource():w.auto_interact=_field_resource
 			else:g.note("Рядом нет сырья. Осмотри окрестности города.")
 
 func _menu(view:String):
