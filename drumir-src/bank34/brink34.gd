@@ -129,7 +129,9 @@ func _blades(bank:int):
 			for k in 4:_leaf(ear,_rad(k*1.57+x),.081,hue,.0,.47)
 
 func _pole(a:Vector3,b:Vector3,r:float,col:Color):
-	_limb(PackedVector3Array([a,b]),r,r*.85,6,col)
+	# A squared timber for beams, thin spokes and splinters. Keep the
+	# larger hubs and logs rounded where their silhouette reads.
+	_limb(PackedVector3Array([a,b]),r,r*.85,6 if r>.062 else 4,col)
 
 func _wayside():
 	# South: a cart lost its load. A torn hoop, broken spokes and sheaves
@@ -153,7 +155,18 @@ func _wayside():
 		for i in 12:
 			var joint:=root+_disk(.064)
 			var seed_end:=joint+dir*_f(.34,.63)+UP*_f(.06,.25)+_disk(.13)
-			_limb(PackedVector3Array([joint-dir*.28+_disk(.067),seed_end]),.018,.015,3,straw)
+			# Narrow stalks on the dirt taper into the seed head.
+			# A two-sided ribbon keeps the lit and shaded edges.
+			var stem:=joint-dir*.28+_disk(.067)
+			var root_width:=across*_f(.016,.02)
+			var tip_width:=across*_f(.012,.015)
+			var k:=point.size()
+			_v(stem-root_width,UP,straw.darkened(.29))
+			_v(stem+root_width,UP,straw.darkened(.41))
+			_v(seed_end-tip_width,UP,straw)
+			_v(seed_end+tip_width,UP,straw.darkened(.18))
+			_face(k,k+1,k+2)
+			_face(k+2,k+1,k+3)
 			_leaf(seed_end,dir,.154,straw,.07,.21)
 		_pole(root-across*.14+UP*.095,root+across*.14+UP*.095,.038,Color("85382a"))
 	for j in 16:
@@ -178,8 +191,8 @@ func _wayside():
 	for h in [.62,1.29]:
 		var rim:=PackedVector3Array()
 		var r:=.21 if h<1. else .093
-		for i in 17:rim.append(PIT+UP*h+_rad(i*PI/8.)*r)
-		_limb(rim,.027,.028,5,Color("976740"))
+		for i in 13:rim.append(PIT+UP*h+_rad(i*PI/6.)*r)
+		_limb(rim,.027,.028,4,Color("976740"))
 	var kettle:=PackedVector3Array([PIT+UP*.28,PIT+UP*.44,PIT+UP*.61])
 	_limb(kettle,.207,.194,12,Color("343440"))
 	for i in 5:
@@ -187,6 +200,40 @@ func _wayside():
 		var tip:=bone+_rad(i*.63)*.34
 		_pole(bone,tip,.031,Color("d4bc96"))
 		_pole(tip-X*.053,tip+X*.05,.049,Color("d4bc96"))
+
+# Rosettes are seen almost edge-on at the camp camera. A raised vein
+# between two staggered pairs of lobes gives a curved, twisted blade
+# with six opaque faces. New leaves stay upright, older tips droop.
+func _dock_leaf(root:int,d:Vector3,h:float,col:Color,motion:float,lift:float):
+	var base:=point[root]
+	# The southern outcrop is steep. Keep the tips of the low
+	# outer leaves above the rock even when pointing uphill.
+	if base.z>12.:lift+=.81
+	var out:=d.cross(UP)
+	var axis:=(d+UP*lift).normalized()
+	var n:=out.cross(axis)
+	var mature:=1.-smoothstep(.34,1.9,lift)
+	var width:=_f(.18,.24)+.045*mature
+	var roll:=.057*d.x
+	var k:=point.size()
+	for i in 2:
+		var t:=.31+.37*i
+		var arc:=.084 if i==0 else .058
+		var spread:=width*(1.-.28*i)
+		var lean:=.12 if i==0 else -.28
+		for side:float in [-1.,1.]:
+			var edge:=axis*(t+side*roll)+out*(spread*side)+n*(arc-.079+roll*side)
+			var normal:=(n-axis*lean+out*(side*.47-roll)).normalized()
+			var dye:=col.darkened(.28-.18*i+.078*side)
+			_v(base+edge*h,normal,dye,Vector2(0.,motion*t))
+	_v(base+(axis*.47+n*.137)*h,n,col.lightened(.058),Vector2(0.,motion*.47))
+	_v(base+(axis*.962-n*(.082+.109*mature)+out*roll)*h,(n+axis*.54).normalized(),col.lightened(.03),Vector2(0.,motion))
+	_face(root,k,k+4)
+	_face(root,k+4,k+1)
+	_face(k,k+2,k+4)
+	_face(k+1,k+4,k+3)
+	_face(k+2,k+5,k+4)
+	_face(k+4,k+5,k+3)
 
 # Two broken drifts of red dock where the alder shade ends. Offsets
 # follow the bend, leaving a gap around the hearth and both torch posts.
@@ -205,10 +252,12 @@ func _camp_docks():
 		var angle:=_f(0.,TAU)
 		var bronze:=Color("93682d").lerp(Color("c35b2d"),_f(.09,.88))
 		# Older leaves spread flat, new bronze shoots stand above the grass.
+		var root:=point.size()
+		_v(base,UP,Color("282511"))
 		for i in 5:
 			var axis:=_rad(angle+i*2.399963)
 			var tint:=Color("68752d").lerp(bronze,smoothstep(.4,3.7,i))
-			_leaf(base,axis,size*_f(.84,1.),tint,.32+.08*i,.34+.09*i*i)
+			_dock_leaf(root,axis,size*_f(.84,1.),tint,.32+.08*i,.34+.09*i*i)
 
 # Broad leaves break up the fine grass at the bridge heads. Carry
 # the south patch out into the exposed rock behind the cart, beyond
@@ -229,10 +278,12 @@ func _sorrel():
 			var base:=Vector3(p.x,Valley.height_at(p)-.018,p.y)
 			sorrel_roots.append(base)
 			var size:=_f(.84,.96)-j*.15
+			var root:=point.size()
+			_v(base,UP,Color("192411"))
 			for i in 5:
 				var d:=_rad(turn+i*2.4+j*1.7)
 				var dye:=Color("465729").lerp(tint,_f(.18,.56)+.09*i)
-				_leaf(base,d,size*_f(.85,1.),dye,.38+i*.08,.38+i*i*.12)
+				_dock_leaf(root,d,size*_f(.85,1.),dye,.38+i*.08,.38+i*i*.12)
 
 # Fronds crest over the broken turf along the two exposed slopes. Each
 # opposing pair of leaflets shares an edge with the curved central rib.

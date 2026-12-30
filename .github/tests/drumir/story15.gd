@@ -119,6 +119,14 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering the floor cannot evacuate the captives")
 			s.witness.history[glass.RECORD]=[glass.REGION,"dungeon",0]
+		if s.witness.Slope.tracing(s):
+			s.signal_event("gather",18,"")
+			check(s.count==previous,"gravel is not a resource quota")
+			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.current()==138 and goal[0]=="room":
+			s.signal_event("room",18,"inn")
+			check(s.count==previous,"a visit alone cannot move the key")
+			s.witness.history[s.witness.Keyring.KEY]=[18,"inn",0]
 		if s.current()==137:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"ordinary kills or loot cannot resolve the ambush")

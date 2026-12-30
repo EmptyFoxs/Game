@@ -4,6 +4,8 @@ extends RefCounted
 # weapon sweeps. This controller handles the siege objectives and other units.
 const Gate69=preload("res://saga/gate69.gd")
 var gate69:=Gate69.new()
+const Ward139=preload("res://saga/ward139.gd")
+var ward139:=Ward139.new()
 const Reserve=preload("res://lands21/intervention.gd")
 var reserve21:=-1
 var catapult:=false
@@ -62,6 +64,7 @@ func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	unload()
 	active=true
 	gate69=Gate69.new()
+	ward139=Ward139.new()
 	tide=Tide.new()
 	region=i
 	defending=defend
@@ -160,6 +163,7 @@ func finish(victory:bool):
 	g.saga.witness.Wedge96.finish(self,victory)
 	g.saga.fittings.Tuzik108.finish(self,victory)
 	g.saga.witness.Wall124.finish(self,victory)
+	ward139.finish(self,victory)
 	lost=not victory
 	g.locals.stop()
 	g.grace=2.
@@ -442,6 +446,11 @@ func _shots_tick(dt:float):
 			shot.marker.rotate_y(dt*1.6)
 			shot.marker.scale.y=1.+t*2.
 		if region==19 and defending and shot.enemy and t>=.78 and g.saga.field.wing.rebound(self,shot):continue
+		if shot.enemy and t>=.8 and ward139.intercept(self,shot):
+			shot.marker.queue_free()
+			shot.node.queue_free()
+			shots.remove_at(i)
+			continue
 		if t<1.:continue
 		var p:Vector2=shot.target
 		g.ring(p,shot.radius,RED if shot.enemy else AMBER,.48)
@@ -644,6 +653,9 @@ func command(cmd:String)->bool:
 	if not active or g.page!="" or not cmd.begins_with("siege_"):return false
 	if _ended:return true
 	var key:=cmd.substr(6)
+	if key in Ward139.POSTS:
+		ward139.plant(self,Ward139.POSTS.find(key))
+		return true
 	if key=="wing56" and region==19 and defending:
 		g.saga.field.wing.order(self)
 		return true
@@ -668,6 +680,7 @@ func hud(h):
 		tide.paint(self,h)
 		g.saga.witness.Rain85.tabs(self,h)
 		g.saga.witness.Wall124.tabs(self,h)
+		ward139.tabs(self,h)
 		if region==30 and not defending:g.saga.fittings.Tuzik108.tabs(self,h)
 		if region==15 and defending:g.saga.witness.Wedge96.tabs(self,h)
 		if region==19 and defending:g.saga.field.wing.paint(self,h)

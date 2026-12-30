@@ -85,7 +85,7 @@ func bed_cover(simple):
 				if not mask[z*91+x]:open+=1
 		verify(probes>4700 and open*200<probes,"sparse patch outside crossing "+name)
 		print("WOODLINE34 ",name," gaps at 37 cm ",open," / ",probes," raised surface ",area," m2 lane half width ",lane)
-	verify(vertices<40400,"same mobile vertex budget")
+	verify(vertices<=38912,"same mobile vertex budget")
 	print("WOODLINE34 medium vertices ",vertices)
 
 func camp_cover(simple):
@@ -115,6 +115,42 @@ func sorrel_cover(simple):
 			edges_seen[int(p.x>Trail.center_x(p.y))+2*int(p.y<0.)]+=1
 	verify(edges_seen.min()>=3 and outlying>=6,"four shoulders and exposed rock")
 
+# Inspect the actual shared mesh. The vein stands above the staggered
+# lobes, and the breeze should bend the tips more than the rooted base.
+func dock_shape(simple):
+	var values:Array=simple.get_node("Wayside").mesh.surface_get_arrays(0)
+	var points:PackedVector3Array=values[Mesh.ARRAY_VERTEX]
+	var normals:PackedVector3Array=values[Mesh.ARRAY_NORMAL]
+	var wind:PackedVector2Array=values[Mesh.ARRAY_TEX_UV]
+	var roots:PackedVector3Array=simple.sorrel_roots.duplicate()
+	for p:Vector2 in simple.camp_roots:roots.append(Vector3(p.x,-.012,p.y))
+	var hearth:=Vector2(simple.PIT.x,simple.PIT.z)
+	var clear:=INF
+	var leaves:=0
+	for base:Vector3 in roots:
+		var root:=points.find(base)
+		if root<0 or root+30>=points.size():
+			verify(false,"missing rosette "+str(base))
+			continue
+		verify(is_zero_approx(wind[root].y),"root planted in wind")
+		for i in 5:
+			var k:=root+1+i*6
+			var lower:=points[k].lerp(points[k+1],.5)
+			var upper:=points[k+2].lerp(points[k+3],.5)
+			var tip:=points[k+5]
+			verify(tip.y>Valley.height_at(Vector2(tip.x,tip.z)),"tip above slope")
+			var raised:=(points[k+4]-lower.lerp(upper,.44)).dot(normals[k+4])
+			verify(raised>.02 and points[k].distance_to(points[k+1])>points[k+2].distance_to(points[k+3]),"raised vein and taper")
+			verify(wind[k].y<wind[k+4].y and wind[k+4].y<wind[k+2].y and wind[k+2].y<wind[k+5].y,"progressive wind")
+			for j in 6:
+				var p:=Vector2(points[k+j].x,points[k+j].z)
+				var gust:=.06*wind[k+j].y
+				clear=minf(clear,Trail.distance_m(p)-gust)
+				verify(p.distance_to(hearth)>.83+gust and base.distance_to(points[k+j])<=.96,"leaf span and hearth")
+			leaves+=1
+	verify(leaves==195 and clear>.86,"both banks and camp clear")
+	print("WOODLINE34 curved leaves ",leaves," clear lane half width ",clear)
+
 func fern_cover(simple):
 	var groups:=[0,0]
 	var terrain:={}
@@ -143,6 +179,7 @@ func edges():
 	camp_cover(simple)
 	sorrel_cover(simple)
 	fern_cover(simple)
+	dock_shape(simple)
 	bed_cover(simple)
 	verify(simple.woodline==detail.woodline and simple.woodline.size()==46,"same fringe across all profiles")
 	var n:=0
@@ -173,7 +210,7 @@ func edges():
 			verify(clear,"leaves through coals "+id)
 		if tier>1:
 			var shared:int=simple.get_node("Wayside").mesh.surface_get_array_index_len(0)/3
-			verify(triangles+shared<90000,"combined budget includes shared wayside")
+			verify(shared<=4957 and triangles+shared<90000,"combined budget includes shared wayside")
 			print("WOODLINE34 tier ",tier," including shared wayside ",triangles+shared," shared ",shared)
 		verify(triangles<(22000 if tier==1 else 90000),"phone budget")
 		for p in roots:

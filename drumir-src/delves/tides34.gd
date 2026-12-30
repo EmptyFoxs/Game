@@ -78,7 +78,7 @@ func _smuggler():
 func _coil(p:Vector3,r:float,h:float,turns:int):
 	var old:=start(p)
 	var n:=turns*(sides+2)
-	var a:=X*r
+	var a:=Z*r
 	for i in range(1,n+1):
 		var t:=i/float(n)
 		var b:=polar(0,h*t,0,r,t*TAU*turns)
@@ -254,7 +254,83 @@ func _votive():
 		25:_icewall()
 		26:_cape()
 
+# The bearing is part of the masonry. Only the carriage, screw or
+# impeller moves, as a single mesh in the coordinate system of its axle.
+const AXLE22=Vector3(0,0,.49)
+var spindle_turn:=0.
+
+func _copper_bearing():
+	var old:=start(AXLE22)
+	match stage:
+		0:
+			for s:float in S:
+				box(.53*s,1.46,0,.092,2.184,.102,IRON,METAL)
+				for y in [.411,2.509]:
+					box(.53*s,y,-.212,.194,.114,.578,COPPER,METAL)
+					jewel(.53*s,y,.077,.055,BRASS)
+			# The telescoping ram fits the head even at full extension.
+			rod(U*2.267,U*2.891,.081,IRON,METAL,sides)
+			for y in [2.267,2.826]:band(0,0,y,.109,.066,COPPER,METAL,sides)
+			rod(Vector3(0,2.58,-.491),Vector3(0,2.58,.073),.164,PATINA,METAL,sides)
+			rod(Vector3(0,2.58,.072),Vector3(0,2.58,.111),.065,BRASS,METAL,sides)
+			# The raised bucket uncovers the ore marker.
+			jewel(0,1.039,-.365,.174,SUNSET,GLASS)
+		1:
+			for s:float in S:
+				rod(Vector3(.654*s,1.639,-.431),Vector3(.191*s,1.296,0),.071,COPPER,METAL,sides)
+				for i in 4:
+					box(.609*s,.488+i*.205,-.329,.172,.089,.133,SUNSET if i<3 else BRASS,GLASS)
+			band(0,0,1.197,.319,.256,PATINA,METAL,sides)
+			for y in [1.197,1.411]:band(0,0,y,.344,.046,BRASS,METAL,sides)
+			band(0,0,.167,.364,.099,COAL,TILE,sides)
+			band(0,0,.266,.312,.026,SUNSET,GLASS,sides)
+		4:
+			rod(U*.266,U*2.719,.071,IRON,METAL,sides)
+			for y in [.333,2.602]:
+				box(0,y,-.199,.263,.159,.594,PATINA,METAL)
+				band(0,0,y-.089,.189,.178,COPPER,METAL,sides)
+			ring(0,0,.396,.151,.748,.477,PATINA,METAL,sides*2)
+			band(0,0,.731,.486,.056,BRASS,METAL,sides*2)
+			band(0,0,.784,.423,.014,TIDAL,GLASS,sides*2)
+	frame=old
+
+func _copper_shaft():
+	spindle_turn=0.
+	match stage:
+		0:
+			_basket(U*.753,.897,PATINA,true)
+			box(0,1.612,0,1.145,.115,.117,COPPER,METAL)
+			rod(U*1.612,U*2.294,.047,BRASS,METAL,sides)
+			for s:float in S:
+				box(.53*s,1.612,0,.183,.291,.205,PATINA,METAL)
+				jewel(.53*s,1.612,.116,.071,BRASS)
+				rod(X*.327*s+U*1.2,X*.154*s+U*1.607,.034,ROPE,WOOD,6)
+		1:
+			# Half a revolution drops the press by half the thread pitch.
+			spindle_turn=-PI
+			rod(U*.809,U*2.766,.142,IRON,METAL,sides)
+			_coil(U*.847,.173,absf(travel.y)*4.,2)
+			band(0,0,.767,.254,.109,COPPER,METAL,sides)
+			rod(Vector3(-.382,2.779,0),Vector3(.382,2.779,0),.067,PATINA,METAL,sides)
+			for s:float in S:jewel(.38*s,2.779,0,.094,BRASS if s>0 else COPPER)
+		4:
+			spindle_turn=1.25*PI
+			band(0,0,.921,.127,.832,PATINA,METAL,sides)
+			for y in [.946,1.621]:band(0,0,y,.174,.087,COPPER,METAL,sides)
+			for i in 5:
+				var a:=TAU*i/5.
+				var b:=polar(0,1.068,0,.452,a)
+				var c:=polar(0,1.575,0,.452,a+.733)
+				var root_a:=polar(0,1.068,0,.104,a)
+				var root_b:=polar(0,1.575,0,.104,a+.733)
+				var tint:=COPPER if i==0 else PATINA
+				face([root_a,b,c],tint,METAL)
+				face([root_a,c,root_b],tint,METAL)
+				rod(b,c,.026,BRASS,METAL,5)
+				rod(root_b,c,.031,COPPER,METAL,5)
+
 func _mural():
+	if region==22:_copper_bearing()
 	for s:float in S:
 		var p:=X*1.056*s
 		match region:
@@ -350,16 +426,7 @@ func moving()->ArrayMesh:
 		21:
 			if stage==0:_fluke(p-U*.321,1.157)
 			else:_net(p-X*.498+U*.731,1.012,1.163)
-		22:
-			if stage==0:_basket(p,.819,PATINA,true)
-			if stage==1:_coil(p-U*.364,.334,1.226,4)
-			if stage==4:
-				for i in 6:
-					var a:=TAU*i/6.
-					var v:=Vector3(cos(a),sin(a),.083)
-					var b:=p+v*.697
-					face([p,b,b-v.cross(Z)*.228],PATINA,METAL)
-					rod(p,b,.036,COPPER,METAL,6)
+		22:_copper_shaft()
 		23:
 			if stage==0:_pane(p,.465,.607,SEASHELL)
 			elif stage==1:

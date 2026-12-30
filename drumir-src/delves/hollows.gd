@@ -100,16 +100,22 @@ func sluice_detail(detail:int):
 	else:_drive.mesh=shaft
 	_drive.show()
 	_mount=art.anchor.translated_local(Vector3(0,1.68,.203)) if wells else art.backing
-	_drive.transform=_mount
 	_travel=Vector3.ZERO if wells else art.travel
 	_angle=[-2.13,PI*.5,PI*.75][art.kind] if wells else 0.
+	if _water_plan.region_id==22:
+		_mount=_mount.translated_local(art.AXLE22)
+		_angle=art.spindle_turn
+	_drive.transform=_mount
 	_turn()
 
 func _turn():
 	if is_instance_valid(_drive):
 		var offset:=smoothstep(0.,1.,_stroke)
 		if _travel==Vector3.ZERO:_drive.rotation.z=_angle*offset
-		else:_drive.transform=_mount.translated_local(_travel*offset)
+		else:
+			var pose:=_mount.translated_local(_travel*offset)
+			if _angle!=0.:pose=pose.rotated_local(Vector3.UP,_angle*offset)
+			_drive.transform=pose
 
 func floors(region:int)->int:
 	return Plan.BOOK[region][1].split("|").size()

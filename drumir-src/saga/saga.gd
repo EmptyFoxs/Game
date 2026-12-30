@@ -242,6 +242,7 @@ func read_save(cfg:ConfigFile):
 
 	plaza.read_save(cfg)
 	witness.read_save(cfg)
+	if current()==139 and not receipt and decision<0 and not witness.history.has(witness.Slope.KEY):trace_count=0
 	if current()==137 and not receipt:
 		# A partial generic DEV39 patrol is not an ambush victory. Keep a
 		# previously unlocked rune page and any already signed testimony.
@@ -289,6 +290,8 @@ func encounter()->Array:
 	var base:=scene(i)
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
+	if i==139 and not oath and witness.history.has(witness.Ward.KEY):
+		return ["read","Доложить Дурину",witness.Ward.AFTER[witness.history[witness.Ward.KEY][2]]]
 	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
 		return ["read","Доложить о стене",witness.Wall124.AFTER[witness.history[witness.Wall124.LOG][2]]]
 	if i==137 and witness.history.has(witness.Quiver.RECORD):
@@ -382,6 +385,7 @@ func trace_goal(i:int)->Array:
 	return [key,region]
 
 func trace_needed()->int:
+	if current()==139:return 1
 	if current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return 2
 	var task:=trace_goal(current())
 	return maxi(1,task[3]-int(_has_help(task[0]))) if task.size()==4 else 1
@@ -423,6 +427,7 @@ func _has_help(kind:String)->bool:
 	return false
 
 func assisted()->bool:
+	if current()==139 and tracing:return false
 	if witness.Quiver.applies(self):return false
 	if current()==fittings.Exit117.ID and not tracing and not oath and not scout:return false
 	if (current() in [witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
@@ -437,6 +442,7 @@ func assistance()->String:
 	return "Мира найдёт один образец." if bond()==0 else "Жители принесут один образец."
 
 func needed()->int:
+	if current()==139 and tracing:return 1
 	if witness.Quiver.applies(self):return 1
 	if witness.Vein128.applies(self):return 2
 	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return trace_needed()
@@ -460,6 +466,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Slope.tracing(self):return "Первохрам · Сыпучий откос"
 	if witness.Quiver.live(self):return "Первохрам · шёлк на дороге"
 	if fittings.Exit117.live(self):return fittings.Exit117.TITLES[fittings.Exit117.side(self)]
 	if fittings.Nerve106.live(self):return fittings.Nerve106.TITLES[fittings.Nerve106.hand(self)]
@@ -503,6 +510,9 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if current()==139 and not tracing and not ready():return "Защити Первохрам. Закрепи купол на земле или верни камень при появлении красной метки."
+	if current()==138 and not ready() and not tracing:return "В таверне отыщи ключницу. Сними ключ с подвеса или сделай восковую подмену."
+	if witness.Slope.tracing(self):return witness.Slope.hint(self)
 	if witness.Quiver.live(self):return witness.Quiver.hint(self)
 	if current()==137 and tracing and not ready():return "В глубинах Первохрама сними петли с колчана."
 	if current()==136 and not ready():
@@ -596,6 +606,7 @@ func route_label()->String:
 	return g.locals.saga_label()
 
 func short_goal()->String:
+	if witness.Slope.tracing(self):return "Первохрам · Сыпучий откос"
 	if witness.Quiver.live(self):return destination()
 	if not active:return ""
 	if receipt:return "Книги · Итог главы"
@@ -614,6 +625,13 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==139 and witness.history.has(witness.Keyring.KEY):
+		return witness.Keyring.AFTER[witness.history[witness.Keyring.KEY][2]]
+	if i==140:
+		var signs:=PackedStringArray()
+		for event in [witness.Ward,witness.Slope]:
+			if witness.history.has(event.KEY):signs.append(event.AFTER[witness.history[event.KEY][2]])
+		if not signs.is_empty():return " ".join(signs)
 	if i==138 and witness.history.has(witness.Quiver.RECORD):
 		var report:String=witness.Quiver.AFTER[witness.Quiver.start(self)]
 		if witness.history.has(witness.Quiver.TRACE):report+=" "+witness.Quiver.TRACE_AFTER[witness.history[witness.Quiver.TRACE][2]]
@@ -942,6 +960,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="gather" and witness.Slope.tracing(self):return
 	if kind=="kill" and witness.Quiver.live(self):return
 	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self) or witness.Courier98.tracing(self) or witness.Span99.live(self) or witness.Vein128.live(self) or witness.Bear129.bees(self)):return
 	if kind=="kill" and (fittings.Exit117.live(self) or fittings.Nerve106.live(self) or fittings.Spiral104.live(self) or witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self)):return
@@ -1008,6 +1027,7 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if kind=="gather" and witness.Slope.tracing(self) and not witness.history.has(witness.Slope.KEY):return
 	if kind=="kill" and witness.Quiver.live(self) and not witness.history.has(witness.Quiver.RECORD):return
 	if kind=="chest" and current()==137 and tracing and not witness.history.has(witness.Quiver.TRACE):return
 	# A pack already challenged keeps its identity even with the book shelved.
@@ -1045,6 +1065,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="dungeon" and witness.Echo130.live(self) and not witness.history.has(witness.Echo130.RECORD):return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
 	if kind=="landmark" and witness.Edge.live(self) and not witness.history.has(witness.Edge.KEY):return
+	if kind=="room" and witness.key(self)==witness.Keyring.KEY and not witness.history.has(witness.Keyring.KEY):return
 	if kind=="room" and witness.key(self)==witness.Edge.RACK and not witness.history.has(witness.Edge.RACK):return
 	if kind=="room" and witness.key(self) in witness.Hoist.KEYS and not witness.history.has(witness.key(self)):return
 	if kind=="room" and witness.key(self) in [witness.Captive.DRIVE,witness.Captive.SHADOW] and not witness.history.has(witness.key(self)):return

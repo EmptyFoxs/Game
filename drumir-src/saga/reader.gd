@@ -188,6 +188,8 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	if i==139 and saga.witness.history.has(saga.witness.Ward.KEY):body=saga.echo(140)
+	if i==138 and saga.witness.history.has(saga.witness.Keyring.KEY):body=saga.echo(139)+" "+body
 	if i==102 and saga.witness.history.has(saga.plaza.Gates102.KEY):
 		var gates=saga.plaza.Gates102
 		head=gates.CHANNELS[gates.choice(saga)]
@@ -359,6 +361,8 @@ func _encounter(h,saga,p:Vector2):
 		for n in 2:
 			var at:=p+Vector2(329,137+166*n)
 			var line:="Забота   ·   2 льна" if n==0 else "Дозор   ·   1 кристалл"
+			if saga.current()==138:
+				line=["Мальчик укажет проход к стене","Дурин задержит подъёмник"][n]
 			if saga.current()==32:
 				line=["Пойдут те, кто вызовется сам","Знак сломан. Придёт один маг"][n]
 				if saga.decision==0 and n==0:line="Младшая вольна. Решение за ней."
