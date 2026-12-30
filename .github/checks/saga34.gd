@@ -113,6 +113,9 @@ func inventory():
 					scene="Осмотреть два ископаемых и выбрать место для ширмы"
 				78:
 					main="Победить хранителя и подготовить кладку"
+				79:
+					main="Рынок · Два прилавка и упаковка"
+					variant="Дом · Сверить две метки на ручке кувшина"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):
