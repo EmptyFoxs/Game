@@ -161,6 +161,23 @@ void fragment(){
                 vec3 grit=mix(paving*vec3(.91,.63,.43),chips*vec3(1.28,.95,.69),crumb);
                 body=mix(body,tint*grit*stone*(.81+.16*patch),margin*.73);
                 specular*=1.-.31*margin;
+            }else if(w1_bed34==10){
+                // Layered ochre plates break into orange chips toward the walls.
+                float strata=sin(dot(p.xz,vec2(.72,.52))*5.6+2.3*patch+.68*slope.x);
+                float silt=smoothstep(-.68,.22,strata);
+                float shingle=smoothstep(.38,.69,.59*chips.r+.30*patch+.11*slope.y+margin*.21);
+                vec3 clay=paving*mix(vec3(.87,.49,.32),vec3(1.14,.71,.46),silt);
+                vec3 broken=chips*vec3(1.12,.67,.43);
+                body=mix(body,tint*mix(clay,broken,shingle*.75)*stone,.54+.28*margin);
+                rough=mix(.83,.69,silt);
+            }else if(w1_bed34==15){
+                // Cool basalt on the walk line, grey ash caught in shallow pockets.
+                float settle=smoothstep(.39,.68,.67*patch+.18*paving.r+.15*slope.y+margin*.18);
+                vec3 basalt=chips*vec3(.64,.66,.73);
+                vec3 ash=mix(chips,paving,.40)*vec3(.97,.92,.96);
+                body=mix(body,tint*mix(basalt,ash,settle)*stone,.48+.34*margin);
+                specular*=1.-.38*settle;
+                rough=mix(.63,.90,settle);
             }
         }
     }else if(mat<8.5){

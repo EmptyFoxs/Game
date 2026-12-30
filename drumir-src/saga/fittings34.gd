@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Exit117=preload("res://saga/exit117.gd")
 const Seal116=preload("res://saga/seal116.gd")
 const Photo115=preload("res://saga/photo115.gd")
 const Breach114=preload("res://saga/breach114.gd")
@@ -147,6 +148,8 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	obj.position=Vector3(at.x,0.,at.y)
 	if id in [Scouts101.CORE,Scouts101.BELLS] and label!=PASS:
 		obj.mesh=Scouts101.Art.new().stand(id==Scouts101.BELLS,label==MARK)
+	elif id==Exit117.FIT and label!=PASS:
+		obj.mesh=Exit117.Art.new().door(Exit117.side(l.g.saga) if label==MARK else -1)
 	elif id==Seal116.CASE and label!=PASS:
 		obj.mesh=Seal116.Art.new().casket(int(l.g.saga.answers[116]) if label==MARK else -1)
 	elif id==Photo115.LOCK and label!=PASS:
@@ -228,6 +231,7 @@ func install(l):
 		if id==43:result=archive.get(42,0)%2+2*s.traces.get(21,0)
 		var canine:=id in [42,43] and archive.has(42)
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
+		if id==Exit117.FIT:title="Створка запасного выхода"
 		if id==Seal116.CASE:title="Футляр после передачи печати"
 		if id==Photo115.LOCK:title="Оттиск петли"
 		if id==Breach114.FIT:title="Зарисовка аварийного затвора"
@@ -272,6 +276,9 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if entry.ticket==Exit117.FIT:
+			l.g.note(Exit117.AFTER[Exit117.side(s)],6.)
+			return
 		if entry.ticket==Seal116.CASE and s.answers[116] in [0,1]:
 			l.g.note(Seal116.ROUTE[s.answers[116]],6.)
 			return
@@ -340,6 +347,9 @@ func act(s,cmd:String):
 	notice=""
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,l):
 		Scouts101.control(self,s,a,cmd)
+		return
+	if key(s)==Exit117.FIT and where==PLACE and access(s,l):
+		Exit117.work(self,s,a,cmd)
 		return
 	if key(s)==Seal116.CASE and where==PLACE and access(s,l):
 		Seal116.open_case(self,s,a,cmd)
@@ -504,6 +514,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 func draw(h,s,p:Vector2):
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,s.g.locals):
 		Scouts101.draw(self,h,s,p,bundle(s))
+		return
+	if key(s)==Exit117.FIT and where==PLACE and access(s,s.g.locals):
+		Exit117.draw(self,h,s,p,bundle(s))
 		return
 	if key(s)==Seal116.CASE and where==PLACE and access(s,s.g.locals):
 		Seal116.draw_case(self,h,s,p,bundle(s))

@@ -38,7 +38,8 @@ func run():
 	l=g.locals
 	for key in ["class1","next","next","enter","pause","settings16","settings16_reset","settings16_auto","quality","quality","shadows","settings16_back","resume"]:
 		await button(key)
-	for id in CHECKS34:
+	var areas:Array=[10,15] if OS.get_cmdline_user_args().has("--clay-and-ash") else CHECKS34
+	for id in areas:
 		if not failures.is_empty():break
 		l.enter(id,"dungeon",0)
 		await process_frame
@@ -48,8 +49,8 @@ func run():
 		await process_frame
 		g.update_camera(1.)
 		await bed_pair(id,true)
-	verify(pairs34==6,"ordinary floors and separate halls")
-	if not shots.is_empty() and DisplayServer.get_name()!="headless":verify(captured==12,"six matched rendered pairs")
+	verify(pairs34==areas.size()*2,"ordinary floors and separate halls")
+	if not shots.is_empty() and DisplayServer.get_name()!="headless":verify(captured==pairs34*2,"matched rendered pairs")
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("W1FLOOR34 ",checks," checks ",pairs34," pairs ",failures.size()," errors")

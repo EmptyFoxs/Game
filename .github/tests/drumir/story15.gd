@@ -103,6 +103,10 @@ func step_objective():
 			check(s.count==previous,"entering the square does not explain the breach")
 			s.witness.history[s.witness.Breach114.ASH]=[0,"city",0]
 		if s.plaza.Clay86.tracing(s):s.witness.progress[s.plaza.Clay86.TRACE]=1
+		if s.fittings.Exit117.live(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"a regular road kill cannot clear the escape route")
+			response=s.fittings.Exit117.TITLES[s.fittings.Exit117.side(s)]
 		if s.fittings.Nerve106.live(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"the nerve patrol must be encountered in the correct location")
