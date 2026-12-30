@@ -116,6 +116,8 @@ func inventory():
 				79:
 					main="Рынок · Два прилавка и упаковка"
 					variant="Дом · Сверить две метки на ручке кувшина"
+				80:
+					main="Четыре ладони и доска у арки"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

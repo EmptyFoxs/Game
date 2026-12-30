@@ -413,6 +413,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Palms80.live(self):return witness.Palms80.hint(witness)
 	if current()==79 and not ready():return witness.Parcel79.JUG_HINT if tracing else witness.Parcel79.hint(self)
 	if current()==78 and not oath and not tracing and not ready():return "Спустись к хранителю Арха. После боя подойди к кладке и подготовь её к выносу."
 	if witness.Bagh77.surveying(self):return witness.Bagh77.hint(self)
@@ -497,6 +498,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==81 and witness.history.has(witness.Palms80.KEY):return witness.Palms80.REPORT[witness.history[witness.Palms80.KEY][2]]
 	if i==80 and witness.history.has(witness.Parcel79.KEY):return witness.Parcel79.REPORT[witness.history[witness.Parcel79.KEY][2]]
 	if i==79 and witness.history.has(witness.Clutch78.KEY):return witness.Clutch78.NOTE[witness.history[witness.Clutch78.KEY][2]]
 	if i==78 and witness.history.has(witness.Bagh77.KEY):return witness.Bagh77.REPORT[witness.history[witness.Bagh77.KEY][2]]

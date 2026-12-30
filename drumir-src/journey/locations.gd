@@ -792,7 +792,7 @@ func use(key:String):
 	if key==g.saga.witness.Clutch78.SITE:
 		g.saga.witness.Clutch78.work(self)
 		return
-	if g.saga.witness.Bagh77.use(self,key) or g.saga.witness.Parcel79.use(self,key):return
+	if g.saga.witness.Bagh77.use(self,key) or g.saga.witness.Parcel79.use(self,key) or g.saga.witness.Palms80.use(self,key):return
 	if key==g.saga.witness.Mirror75.PASSAGE:
 		g.saga.witness.Mirror75.cross(g.saga.witness,self)
 		return
@@ -1002,6 +1002,10 @@ func _saga_site(event:String,i:int,detail:String)->String:
 		if survey!="":return survey
 	if active and sites.has(g.saga.witness.Mirror75.PASSAGE) and g.saga.witness.applies(g.saga,self):return g.saga.witness.Mirror75.PASSAGE
 	if active and sites.has("witness34") and g.saga.witness.applies(g.saga,self):
+		var palms=g.saga.witness.Palms80
+		if kind=="city" and region==palms.REGION and palms.live(g.saga):
+			for key in palms.SITES:
+				if sites.has(key) and not sites[key].seen:return key
 		var parcel=g.saga.witness.Parcel79
 		if kind=="market" and region==parcel.REGION and parcel.working(g.saga):
 			for key in parcel.STALLS:

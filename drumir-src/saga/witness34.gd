@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Palms80=preload("res://saga/palms80.gd")
 const Parcel79=preload("res://saga/parcel79.gd")
 const Clutch78=preload("res://saga/clutch78.gd")
 const Bagh77=preload("res://saga/bagh77.gd")
@@ -47,6 +48,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Palms80.KEY and entry not in [[35,"city",0],[35,"city",1]]:continue
 			if k is int and k==Parcel79.KEY and entry not in [[16,"market",0],[16,"market",1]]:continue
 			if k is int and k==Parcel79.JUG and entry not in [[16,"house",0],[16,"house",1]]:continue
 			if k is int and k==Clutch78.KEY and entry not in [[13,"dungeon",0],[13,"dungeon",1]]:continue
@@ -113,6 +115,7 @@ func install(l):
 	var s=l.g.saga
 	Bagh77.install(l)
 	Parcel79.install(l)
+	Palms80.install(l)
 	var doing:=applies(s,l)
 	var id:=-1
 	var result:=-1
@@ -154,6 +157,7 @@ func install(l):
 	if id in Freight.KEYS:prop.mesh=Freight.Art.new().exhibit(id,Freight.phase(self),result)
 	elif id==Mantle.CASE:prop.mesh=Mantle.Rack.new().build(result,s.traces.get(67,-1) if result>=0 else -1)
 	elif id==Throne.CASE:prop.mesh=Throne.Art.new().veil(result)
+	elif id==Palms80.KEY:prop.mesh=Palms80.Art.new().board(result)
 	elif id in [Parcel79.KEY,Parcel79.JUG]:prop.mesh=Parcel79.Art.new().exhibit(id==Parcel79.JUG,result,Parcel79.side(s))
 	elif id==Jade76.KEY:prop.mesh=Jade76.Art.new().build(result)
 	elif id==Mirror75.KEY:prop.mesh=Mirror75.Art.new().build(result)
@@ -187,6 +191,7 @@ func install(l):
 	if id==Throne.CASE:
 		Throne.add(self,l,prop,result)
 		title="Ткань на месте трона" if doing else Throne.END[s.answers[58]]
+	if id==Palms80.KEY:title=Palms80.TITLE if doing else Palms80.AFTER[result]
 	if id==Parcel79.KEY:title=Parcel79.MAIN_TITLE if doing else Parcel79.AFTER[0][result]
 	if id==Parcel79.JUG:title=Parcel79.JUG_TITLE if doing else Parcel79.AFTER[1][result]
 	if id==Jade76.KEY:title=Jade76.TITLE if doing else Jade76.AFTER[result]
@@ -222,6 +227,7 @@ func use(l):
 		if d.case_id in Freight.KEYS:text=Freight.LORE[d.case_id][d.result]
 		elif d.case_id==Mantle.CASE:text=Mantle.return_line(s,d.result)
 		elif d.case_id==Throne.CASE:text=Throne.AFTER[s.answers[58]]
+		elif d.case_id==Palms80.KEY:text=Palms80.REPORT[d.result]
 		elif d.case_id==Parcel79.KEY:text=Parcel79.REPORT[d.result]
 		elif d.case_id==Parcel79.JUG:text=Parcel79.JUG_REPORT[d.result]
 		elif d.case_id==Jade76.KEY:text=Jade76.REPORT[d.result]
@@ -271,7 +277,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY]:continue
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 
@@ -290,6 +296,9 @@ func seed_for(s)->int:
 
 func act(s,cmd:String):
 	if not here(s):return
+	if key(s)==Palms80.KEY:
+		Palms80.act(self,s,cmd)
+		return
 	if key(s) in [Parcel79.KEY,Parcel79.JUG]:
 		Parcel79.act(self,s,cmd)
 		return
@@ -454,6 +463,9 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 	h.button("saga_sign_"+key_name,label,m+Vector2(x,y),w,active,66)
 
 func draw(h,s,p:Vector2):
+	if key(s)==Palms80.KEY:
+		Palms80.draw(self,h,s,p)
+		return
 	if key(s) in [Parcel79.KEY,Parcel79.JUG]:
 		Parcel79.draw(self,h,s,p)
 		return

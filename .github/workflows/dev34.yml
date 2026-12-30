@@ -342,6 +342,7 @@ jobs:
           - {test: jade76, count: 4}
           - {test: clutch78, count: 8}
           - {test: parcel79, count: 4}
+          - {test: palms80, count: 4}
           - {test: cats34, count: 22}
           - {test: cordon34, count: 54}
           - {test: counters34, count: 12}
