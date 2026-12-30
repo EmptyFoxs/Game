@@ -375,6 +375,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Glass119.install(self)
 	g.saga.witness.Echo130.install(self)
 	g.saga.witness.Jade.install(self)
+	g.saga.witness.Reserve.install(self)
 	g.saga.witness.Order133.decorate(self)
 	if i==7 and place=="castle":g.siege.Gate69.castle(self)
 	if i==0:g.saga.field.older.install(self)
@@ -812,6 +813,9 @@ func use(key:String):
 	if key in g.saga.witness.Jade.SITES:
 		g.saga.witness.Jade.use(self,key)
 		return
+	if key in g.saga.witness.Reserve.SITES:
+		g.saga.witness.Reserve.use(self,key)
+		return
 	if key in g.saga.witness.Order133.SITES:
 		g.saga.witness.Order133.use(self,key)
 		return
@@ -1101,6 +1105,8 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if active and kind=="city" and region==14 and g.saga.witness.Tally110.active(g.saga):return g.saga.witness.Tally110.directions(self)
 	var jade143:String=g.saga.witness.Jade.route(self)
 	if jade143!="":return jade143
+	var reserve144:String=g.saga.witness.Reserve.route(self)
+	if reserve144!="":return reserve144
 	var chain:String=g.saga.witness.Order133.route(self)
 	if chain!="":return chain
 	var tremor:String=g.saga.witness.Echo130.route(self)
