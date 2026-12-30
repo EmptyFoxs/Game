@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Pledge100=preload("res://saga/pledge100.gd")
 const Arch100=preload("res://saga/arch100.gd")
 const Span99=preload("res://saga/span99.gd")
 const Courier98=preload("res://saga/courier98.gd")
@@ -67,6 +68,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Pledge100.KEY and entry not in [[17,"city",0],[17,"house",1]]:continue
 			if k is int and k==Arch100.KEY and entry not in [[17,"dungeon",0],[17,"dungeon",1]]:continue
 			if k is int and k==Span99.KEY and entry not in [[17,"city",0],[17,"city",1]]:continue
 			if k is int and k==Span99.BOLT and entry not in [[17,"forge",0],[17,"forge",1]]:continue
@@ -162,13 +164,14 @@ func install(l):
 	Wedge96.after(l)
 	Courier98.install(l)
 	Arch100.install(l)
+	Pledge100.install(l)
 	var doing:=applies(s,l)
 	var id:=-1
 	var result:=-1
 	if doing:id=key(s)
 	else:
 		for k in history:
-			if k not in [Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY] and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
+			if k not in [Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
 				id=k
 				result=history[k][2]
 		if id<Cordon.CASE and history.has(Cordon.CASE) and s.answers.size()>29 and Cordon.available(l):
@@ -203,6 +206,7 @@ func install(l):
 	if id in Freight.KEYS:prop.mesh=Freight.Art.new().exhibit(id,Freight.phase(self),result)
 	elif id==Mantle.CASE:prop.mesh=Mantle.Rack.new().build(result,s.traces.get(67,-1) if result>=0 else -1)
 	elif id==Throne.CASE:prop.mesh=Throne.Art.new().veil(result)
+	elif id==Pledge100.KEY:prop.mesh=Pledge100.Art.new().fixture(1,result>=0)
 	elif id==Span99.BOLT:prop.mesh=Span99.Art.new().joint(maxi(0,result),2 if result>=0 else -1)
 	elif id==Walls97.KEY:prop.mesh=Walls97.Art.new().shield(result)
 	elif id==Charter94.KEY:prop.mesh=Charter94.Art.new().desk(result)
@@ -251,6 +255,7 @@ func install(l):
 		Throne.add(self,l,prop,result)
 		title="Ткань на месте трона" if doing else Throne.END[s.answers[58]]
 	if id==Arch100.KEY:title="Крепления Радужного моста"
+	if id==Pledge100.KEY:title=Pledge100.LABELS[1]
 	if id==Span99.BOLT:title=Span99.BOLT_TITLE if doing else Span99.BOLT_AFTER[result]
 	if id==Walls97.KEY:title=Walls97.TITLE if doing else Walls97.AFTER[result]
 	if id==Charter94.KEY:title=Charter94.TITLE if doing else Charter94.AFTER[result]
@@ -300,6 +305,7 @@ func use(l):
 		if d.case_id in Freight.KEYS:text=Freight.LORE[d.case_id][d.result]
 		elif d.case_id==Mantle.CASE:text=Mantle.return_line(s,d.result)
 		elif d.case_id==Throne.CASE:text=Throne.AFTER[s.answers[58]]
+		elif d.case_id==Pledge100.KEY:text=Pledge100.AFTER[d.result]
 		elif d.case_id==Span99.BOLT:text=Span99.REPORT[d.result]
 		elif d.case_id==Walls97.KEY:text=Walls97.REPORT[d.result]
 		elif d.case_id==Charter94.KEY:text=Charter94.REPORT[d.result]
@@ -363,7 +369,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY]:continue
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 
@@ -381,6 +387,9 @@ func seed_for(s)->int:
 	return s.current()+s.goal()[1]*7+int(s.tracing)*5
 
 func act(s,cmd:String):
+	if Pledge100.near(s):
+		Pledge100.guide(self,s,cmd)
+		return
 	if not here(s):return
 	if key(s)==Charter94.KEY:
 		Charter94.act(self,s,cmd)
@@ -393,6 +402,9 @@ func act(s,cmd:String):
 		return
 	if key(s)==Arch100.KEY:
 		Arch100.act(self,s,cmd)
+		return
+	if key(s)==Pledge100.KEY:
+		Pledge100.window(self,s,cmd)
 		return
 	if key(s)==Garden93.POT:
 		Garden93.tend(self,s,cmd)
@@ -602,6 +614,9 @@ func draw(h,s,p:Vector2):
 		return
 	if key(s)==Arch100.KEY:
 		Arch100.draw(self,h,s,p)
+		return
+	if key(s)==Pledge100.KEY:
+		Pledge100.draw(self,h,s,p)
 		return
 	if key(s)==Garden93.POT:
 		Garden93.pot_hud(self,h,s,p)

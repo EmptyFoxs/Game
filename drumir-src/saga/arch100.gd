@@ -61,7 +61,7 @@ static func install(l):
 		node.position=Vector3(at.x,0.,at.y)
 		node.mesh=Art.new().bridge_foot(i,status)
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.material_override=s.g.wild.scenery._style(true)
+		node.material_override=l.hollows._material
 		l.root.add_child(node)
 		l.sites[key]={"key":key,"title":["Новый хомут настила","Караульная тяга"][i] if status==2 else TITLES[i],"pos":at,"node":node,"state":status}
 

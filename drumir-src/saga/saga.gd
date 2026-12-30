@@ -279,6 +279,8 @@ func encounter()->Array:
 	if i==75 and oath and witness.history.has(witness.Pledge75.KEY):return witness.Pledge75.SCENE[witness.Pledge75.side(self)]
 	if i==fittings.Scouts101.ID and fittings.archive.has(fittings.Scouts101.CORE):
 		return ["read","Отпустить разведчиков",fittings.Scouts101.HUSH[fittings.Scouts101.method(self)]]
+	if i==100 and oath and not passed and witness.Pledge100.record(self)>=0:
+		return ["read","Продолжить путь",witness.Pledge100.AFTER[witness.Pledge100.record(self)]]
 	if i==witness.Arch100.ID and not oath and not passed and witness.history.has(witness.Arch100.KEY):
 		return ["read","Провести людей через арку",witness.Arch100.REPORT[witness.Arch100.side(self)]]
 	if i==witness.Span99.ID and witness.history.has(witness.Span99.KEY):
@@ -541,6 +543,7 @@ func echo(i:int)->String:
 		return witness.Pledge75.OUTCOMES[witness.history[witness.Pledge75.KEY][2]]
 	if i==102 and fittings.archive.has(fittings.Scouts101.CORE):
 		return fittings.Scouts101.HUSH[fittings.Scouts101.method(self)]
+	if i==101 and witness.Pledge100.record(self)>=0:return witness.Pledge100.AFTER[witness.Pledge100.record(self)]
 	if i==101 and witness.history.has(witness.Arch100.KEY):return witness.Arch100.REPORT[witness.Arch100.side(self)]
 	if i==100 and witness.history.has(witness.Span99.KEY):return witness.Span99.REPORT[witness.Span99.route_side(self)]
 	if i==99 and traces.has(98):return witness.Courier98.REPORT[traces[98]]
@@ -762,7 +765,7 @@ func back():
 func arrive(kind:String,region:int,extra:String):
 	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self) or witness.Courier98.tracing(self) or witness.Span99.live(self)):return
 	if kind=="kill" and (witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self)):return
-	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self)):return
+	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self) or (witness.Pledge100.live(self) and promise(100)==0)):return
 	if kind=="landmark" and plaza.live(self):return
 	if kind in ["chest","secret"] and fittings.enabled(self):return
 	if kind in ["room","city","dungeon"] and witness.venue(self)!="":

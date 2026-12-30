@@ -20,6 +20,8 @@ uniform bool cave=false;
 uniform bool terrace_art=false;
 uniform bool brine34=false;
 uniform bool arha34=false;
+uniform int w1_bed34=-1;
+uniform bool w1_surface34=true;
 varying vec3 world;
 varying vec3 axis;
 varying vec3 eye;
@@ -117,6 +119,26 @@ void fragment(){
         if(cave)body*=vec3(.85,.96,1.);
         rough=.38+ao*.36;
         depth=.34;
+        if(w1_surface34 && w1_bed34>=0 && craft24>0){
+            float margin=smoothstep(.23,.65,1.-ao);
+            float loose=smoothstep(.29,.72,patch+.15*slope.x);
+            if(w1_bed34==1){
+                // Warm clay under the chalk flakes at the foot of the ribs.
+                vec3 clay=mix(paving*vec3(.99,.78,.51),chips*vec3(1.12,1.03,.84),loose);
+                body=mix(body,tint*clay*stone*(.67+.24*patch),margin*(.36+.30*loose));
+            }else if(w1_bed34==4){
+                // Pale root beds gradually give way to dark damp leaf mould.
+                vec3 duff=paving*vec3(.73,.66,.48);
+                vec3 moss=mix(duff,paving*vec3(.64,.94,.49),loose);
+                body=mix(body,tint*moss*stone*(.57+.38*patch),margin*.76);
+                rough=mix(rough,.63,margin*loose);
+            }else if(w1_bed34==7){
+                float crumb=smoothstep(.42,.72,patch+.17*slope.y);
+                vec3 grit=mix(paving*vec3(.91,.63,.43),chips*vec3(1.28,.95,.69),crumb);
+                body=mix(body,tint*grit*stone*(.81+.16*patch),margin*.73);
+                specular*=1.-.31*margin;
+            }
+        }
     }else if(mat<8.5){
         vec2 drift=TIME*vec2(.014,.028);
         vec2 field=p.xz*vec2(.094,.13);

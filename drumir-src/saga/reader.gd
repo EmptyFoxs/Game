@@ -401,6 +401,7 @@ func _chapter(h,saga,p:Vector2):
 	elif saga.plaza.Clay86.tracing(saga) and saga.g.locals.near(saga.plaza.Clay86.REPAIR):saga.plaza.Clay86.trace_draw(saga.plaza,h,saga,right)
 	elif saga.plaza.here(saga):saga.plaza.draw(h,saga,right)
 	elif saga.fittings.here(saga):saga.fittings.draw(h,saga,right)
+	elif saga.witness.Pledge100.near(saga):saga.witness.Pledge100.draw(saga.witness,h,saga,right)
 	elif saga.witness.here(saga):saga.witness.draw(h,saga,right)
 	elif not saga.ready():_objective(h,saga,right)
 	elif saga.tracing:_trace(h,saga,i,right)
