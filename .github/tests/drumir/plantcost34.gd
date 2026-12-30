@@ -16,6 +16,9 @@ const POSITIONS=[2293045851,2346639745,1618081151,3572015220,998390649,108713262
 	2968546263,1179740954,3370490962,4022708385,818900224,575751985,
 	2222117484,2156516445,3082775832,399297056,1976723996,2872041475,
 	975575914,2665945421,708837223,646052232,2927957482,3533235444]
+# Only these road plots acquired deliberate hard exclusions after DEV5.
+# Keep the original fingerprints separate for all other regions.
+const ROADWORK={7:[829,1073789284],10:[578,2310074667],13:[1056,1932747560]}
 var samples:={}
 var totals:=[]
 var signatures:=[]
@@ -77,6 +80,19 @@ func measure(k:Vector2i):
 		tally-=extra
 	totals.append(tally)
 	signatures.append(fingerprint(original))
+	if ROADWORK.has(s._area):
+		var props:=0
+		for site in w.objs.values():
+			if site.kind not in ["well84","rain85_mat","mirror75_ash"]:continue
+			var offset:Vector2=site.pos-s._world
+			verify(key[9].any(func(point):return offset.is_equal_approx(point)),"hard exclusion for "+site.key)
+			for batch in layout.values():
+				for frame:Transform3D in batch:
+					var at:=Vector2(frame.origin.x,frame.origin.z)
+					if at.distance_squared_to(offset)<1.21:
+						verify(false,"vegetation occupies "+site.key)
+			props+=1
+		verify(props==2,"two prop footprints "+str(s._area))
 	inspect(0,w.chunks[k].root,layout)
 	var low:=Node3D.new()
 	var high:=Node3D.new()
@@ -143,8 +159,12 @@ func run():
 		var median:float=.5*(times[middle]+times[(times.size()-1)>>1])
 		print("PLANTCOST34 ",name," n=",times.size()," median_us=",median,
 			" p95_us=",times[ceili(.95*times.size())-1]," total_us=",times.reduce(func(x,y):return x+y))
-	verify(totals==COUNTS,"all 36 regions and original counts")
-	verify(signatures==POSITIONS,"ordered markers and species from DEV5")
+	verify(totals.size()==36 and signatures.size()==36,"all 36 regions")
+	for i in totals.size():
+		var expected:Array=ROADWORK.get(i,[COUNTS[i],POSITIONS[i]])
+		verify(totals[i]==expected[0] and signatures[i]==expected[1],"stable count and positions "+str(i))
+		if ROADWORK.has(i):
+			verify(abs(totals[i]-COUNTS[i])<=10,"limited change in vegetation density "+str(i))
 	print("PLANTCOST34 original=",totals.reduce(func(x,y):return x+y,0)," cells=",totals.size())
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
