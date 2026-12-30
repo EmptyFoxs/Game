@@ -280,6 +280,8 @@ func encounter()->Array:
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
 	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
 		return ["read","Доложить о стене",witness.Wall124.AFTER[witness.history[witness.Wall124.LOG][2]]]
+	if i==witness.Bear129.ID and not oath and witness.history.has(witness.Bear129.LOG):
+		return ["read","Подойти к Гумунгусу",witness.Bear129.AFTER[witness.history[witness.Bear129.LOG][2]]]
 	if i==fittings.Cask123.ID and not oath and witness.history.has(fittings.Cask123.RECORD):
 		return ["read","Отдать кофе Бэрримору",fittings.Cask123.AFTER[witness.history[fittings.Cask123.RECORD][2]]]
 	if i==fittings.Ink122.ID and not oath and witness.history.has(fittings.Ink122.RECORD):
@@ -438,6 +440,7 @@ func destination()->String:
 	if witness.Mirror75.ash(self):return "Пещеры Арха · жаровня и щель со сквозняком"
 	if witness.Heart89.open(self):return "Сердце Храма · распорка и тяга первого яруса"
 	if witness.Bell88.hunt(self) and not ready():return ["Дорога к носилкам · восточная тропа","Белая нить · западный подход к храму"][witness.Bell88.side(self)]
+	if witness.Bear129.live(self) and witness.progress.has(witness.Bear129.LOG):return "Освободить Гумунгуса"
 	if witness.Ring118.live(self) and witness.progress.has(witness.Ring118.RECORD):return "Восстановить связь с кольцом"
 	if current()==78 and not tracing and not oath and witness.progress.has(witness.Clutch78.KEY):return "Подготовить кладку"
 	if witness.Bagh77.surveying(self):return "След Багиры · пещеры Арха"
@@ -570,6 +573,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==130 and witness.history.has(witness.Bear129.LOG):return witness.Bear129.AFTER[witness.history[witness.Bear129.LOG][2]]
 	if i==129 and witness.history.has(witness.Vein128.RECORD):
 		var vein=witness.Vein128
 		var passage:String=vein.FOLLOW[witness.history[vein.RECORD][2]]
@@ -904,6 +908,7 @@ func _locate():
 		witness.install(g.locals)
 		witness.Clutch78.install(g.locals)
 		witness.Ring118.install(g.locals)
+		witness.Bear129.install(g.locals)
 		witness.Glass119.install(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
 	if not active or receipt or finished() or ready() or not g.locals.active:return
@@ -989,6 +994,10 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="meet" and extra!=speaker():return
 	if kind=="meet" and plaza.Clay86.tracing(self) and not plaza.Clay86.trace_ready(self):return
 	if kind=="boss" and extra!="dungeon":return
+	if kind=="boss" and witness.Bear129.live(self) and not witness.history.has(witness.Bear129.LOG):
+		witness.progress[witness.Bear129.LOG]=maxi(1,witness.progress.get(witness.Bear129.LOG,0))
+		g.save_game()
+		return
 	if kind=="boss" and witness.Ring118.live(self) and not witness.history.has(witness.Ring118.RECORD):
 		witness.progress[witness.Ring118.RECORD]=maxi(1,witness.progress.get(witness.Ring118.RECORD,0))
 		g.save_game()
@@ -1160,6 +1169,9 @@ func _chapter_command(action:String):
 	if finished() or not active:return
 	if action.begins_with("plaza_"):
 		plaza.step(self,action.trim_prefix("plaza_"))
+		return
+	if witness.Bear129.ready_at(self) and action.begins_with("fit_"):
+		witness.Bear129.work(self,action.trim_prefix("fit_"))
 		return
 	if action.begins_with("fit_"):
 		fittings.act(self,action.trim_prefix("fit_"))

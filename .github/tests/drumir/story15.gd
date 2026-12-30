@@ -115,6 +115,11 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering the floor cannot evacuate the captives")
 			s.witness.history[glass.RECORD]=[glass.REGION,"dungeon",0]
+		if s.witness.Bear129.live(s) and goal[0]=="boss":
+			var bear=s.witness.Bear129
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous and s.witness.progress.has(bear.LOG),"the guardian cannot open the iron clasp")
+			s.witness.history[bear.LOG]=[bear.REGION,"dungeon",0]
 		if s.witness.Ring118.live(s) and goal[0]=="boss":
 			var ring=s.witness.Ring118
 			s.signal_event(goal[0],goal[1],response)

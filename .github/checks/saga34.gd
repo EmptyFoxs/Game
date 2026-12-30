@@ -269,6 +269,9 @@ func inventory():
 				128:
 					main="Открытая дорога · Осмотреть холодную и медную жилы"
 					variant="Ярус 1 · Осмотреть трещину, подпереть породу или снять оттиск"
+				129:
+					main="Последний ярус · Победить хранителя и снять скобу Гумунгуса"
+					scene="Подойти к Гумунгусу"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):
