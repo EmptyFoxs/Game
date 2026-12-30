@@ -972,6 +972,10 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if g.saga.witness.Wedge96.tracing(g.saga):
+		if active and kind=="city" and region==15:return g.saga.witness.Wedge96.trace_site(self)
+		if w.active:return "door"
+		return "gate" if g.in_city else "exit"
 	if g.saga.current() in [51,64] and g.saga.field.playing(g.saga):return g.saga.field.assay.route(self)
 	if g.saga.current()==48 and g.saga.field.playing(g.saga):return g.saga.field.keep.route(self)
 	if g.saga.current() in [44,45] and g.saga.field.playing(g.saga):return g.saga.field.fang.route(self)
@@ -1132,6 +1136,7 @@ func _live_resource()->bool:
 # A different pinned job neither deploys this party nor changes its path.
 func scout_saga(force:=false):
 	var s=g.saga
+	if s.witness.Wedge96.tracing(s):return
 	if s.fittings.Orcus95.live(s):
 		if g.page=="" and g.hp>0. and _in_field(17) and g.tracker.active()==g.tracker.Pin.SAGA:s.fittings.Orcus95.deploy(s)
 		return
@@ -1174,6 +1179,7 @@ func saga_world_point():
 		var key:String=s.witness.Mirror75.find_sample(s)
 		if w.objs.has(key):return w.objs[key].pos
 		return w.center(13)+Vector2(0.,15.)
+	if s.witness.Wedge96.tracing(s):return w.center(15)+DOOR
 	if s.fittings.Orcus95.live(s):return s.fittings.Orcus95.anchor(w,s.fittings.Orcus95.district(s))
 	if s.witness.Bell88.hunt(s):return s.witness.Bell88.approach(w,s.witness.Bell88.side(s))
 	if s.witness.Well84.live(s):

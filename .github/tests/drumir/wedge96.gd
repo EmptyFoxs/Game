@@ -3,6 +3,29 @@ extends "orcus95.gd"
 const Wedge=preload("res://saga/wedge96.gd")
 var returns96:=[]
 
+func standards96(side:int):
+	if not failed.is_empty():return
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	if not ok(l.saga_site()==Wedge.STANDARDS[0] and g.saga.trace_needed()==2,"the guide leads to both banners in the city"):return
+	var first:String=Wedge.STANDARDS[side]
+	var second:String=Wedge.STANDARDS[1-side]
+	await revisit(first)
+	await portable67()
+	if not ok(Wedge.trace_mask(g.saga)==(1<<side),"first inspection survived a save transfer"):return
+	await revisit(first)
+	if not ok(g.saga.trace_count==1 and not g.saga.ready(),"one banner can only be counted once"):return
+	await revisit(second)
+	if not ok(g.saga.ready() and Wedge.trace_mask(g.saga)==3,"both standards examined"):return
+	await menu_action("guide_saga")
+	await press("saga_watch" if side else "saga_care")
+	await press("saga_close")
+	if not ok(g.saga.witness.history.get(Wedge.TRACE)==[15,"city",side],"two flags lead to an independent choice"):return
+	await revisit(second)
+	ok(g.notice==Wedge.TRACE_REPORT[side],"the chosen notice is visible on the wall")
+	await take("memory-lun-wedge-banner-"+str(side))
+
 func defence96(side:int):
 	if not failed.is_empty():return
 	var battle=g.siege
@@ -54,6 +77,7 @@ func defence96(side:int):
 	await process_frame
 	await process_frame
 	if not ok(l.kind=="city" and Wedge.record(g.saga)==side and g.saga.ready(),"Dark Lands and story return after the siege"):return
+	await standards96(side)
 	await menu_action("guide_saga")
 	await press("saga_pick0")
 	await press("saga_next")
@@ -61,7 +85,7 @@ func defence96(side:int):
 	await portable67()
 	if not ok(g.saga.witness.history.get(Wedge.KEY)==[15,"city",side],"battle support retained"):return
 	await revisit(Wedge.SITES[side])
-	if not ok(g.notice==Wedge.REPORT[side] and g.saga.echo(97)==Wedge.REPORT[side],"different survivors after return"):return
+	if not ok(g.notice==Wedge.REPORT[side] and g.saga.echo(97)==Wedge.REPORT[side]+" "+Wedge.TRACE_REPORT[side],"different survivors after return"):return
 	await take("memory-lun-wedge-return-"+str(side))
 	returns96.append(g.notice)
 
@@ -98,6 +122,6 @@ func go():
 		if not failed.is_empty():break
 	if failed.is_empty():
 		ok(returns96.size()==2 and returns96[0]!=returns96[1],"two defence results")
-		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==4,"four rendered frames")
+		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==6,"six rendered frames")
 	print("WEDGE96 ",count," checks ",length_m," m ",reloads," transfers ",taps," taps ",snapshots," frames ",failed.slice(0,3))
 	quit(int(not failed.is_empty()))

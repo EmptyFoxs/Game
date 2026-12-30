@@ -3,6 +3,13 @@ extends RefCounted
 const ID:=96
 const REGION:=15
 const KEY:=384
+const TRACE:=385
+const STANDARDS:=["wedge96_standard_east","wedge96_standard_west"]
+const COLORS:=[Color("61989a"),Color("985755")]
+const TRACE_REPORT:=[
+	"Те, кто услышал знак Анунаха, собрались за воротами. Настоящее знамя оставили над проходом.",
+	"Поддельное знамя снято. Дежурные знают, какой приказ не исполнять. У стены осталось только древко."
+]
 const SITES:=["wedge96_run","wedge96_brace"]
 const TITLES:=["Тревожный шнур у прохода","Запасная опора ворот"]
 const BUTTONS:=["Дать знак клину","Заклинить опору"]
@@ -67,16 +74,78 @@ static func finish(battle,won:bool):
 
 static func after(l):
 	if not l.active or l.region!=REGION or l.kind!="city" or not l.sites.has("landmark"):return
+	place_standards(l)
 	var picked:=record(l.g.saga)
 	if picked<0 or l.g.saga.answers.size()<=ID or l.sites.has(SITES[picked]):return
 	var used:Array[Vector2]=[]
 	var at:Vector2=l.g.saga.witness.Palms80.place(l,l.sites.landmark.pos,1+picked*2,used,SITES)
 	show(l,picked,at,l.streets._material._material,true)
 
+static func tracing(s)->bool:
+	return s.current()==ID and s.active and s.tracing and not s.receipt
+
+static func trace_mask(s)->int:
+	return s.witness.progress.get(TRACE,0)
+
+static func trace_site(l)->String:
+	for i in STANDARDS.size():
+		if l.sites.has(STANDARDS[i]) and not trace_mask(l.g.saga)&(1<<i):return STANDARDS[i]
+	return STANDARDS[0]
+
+static func trace_art(l,i:int,outcome:int):
+	var node:MeshInstance3D=l.sites[STANDARDS[i]].node
+	var true_flag:=i==branch(l.g.saga)
+	node.mesh=Art.new().standard(i,outcome==1 and not true_flag,outcome>=0 and true_flag)
+
+static func place_standards(l):
+	var s=l.g.saga
+	var outcome:int=s.witness.history.get(TRACE,[REGION,"city",-1])[2]
+	if not tracing(s) and outcome<0:
+		for key in STANDARDS:
+			if not l.sites.has(key):continue
+			if l.target==key:l.stop()
+			l.sites[key].node.free()
+			l.sites.erase(key)
+		return
+	var used:Array[Vector2]=[]
+	for i in STANDARDS.size():
+		if not l.sites.has(STANDARDS[i]):
+			var at:Vector2=s.witness.Palms80.place(l,l.sites.landmark.pos,i*2,used,STANDARDS)
+			used.append(at)
+			var node:=MeshInstance3D.new()
+			node.name=STANDARDS[i]
+			node.position=Vector3(at.x,0.,at.y)
+			node.material_override=l.streets._material._material
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			l.root.add_child(node)
+			l.sites[STANDARDS[i]]={"key":STANDARDS[i],"title":["Штандарт у восточной стены","Штандарт у западной лестницы"][i],"pos":at,"node":node}
+		trace_art(l,i,outcome)
+
+static func trace_finish(s):
+	s.witness.history[TRACE]=[REGION,"city",s.decision]
+	s.witness.progress.erase(TRACE)
+
 static func use_after(l,key:String)->bool:
+	if l.kind!="city":return false
 	var i:=SITES.find(key)
-	if i<0 or l.kind!="city":return false
-	l.g.note(REPORT[i],5.)
+	if i>=0:
+		l.g.note(REPORT[i],5.)
+		return true
+	i=STANDARDS.find(key)
+	if i<0:return false
+	var s=l.g.saga
+	var outcome:int=s.witness.history.get(TRACE,[REGION,"city",-1])[2]
+	if outcome>=0:
+		l.g.note(TRACE_REPORT[outcome],5.)
+	elif tracing(s):
+		var mark:=trace_mask(s)
+		var bit:=1<<i
+		if not mark&bit:
+			s.witness.progress[TRACE]=mark|bit
+			s.signal_event("kill",REGION,key)
+		var line:="Под полотном две застёжки и отметка караула. Дежурный подтверждает приказ Анунаха." if i==branch(s) else "Полотно пришито поверх старой нашивки. Дежурный слышал приказ снаружи, со стороны осаждавших."
+		l.g.note(line,6.)
+		l.g.trail.speech.say(l.g.trail,line,"Дежурный")
 	return true
 
 static func tabs(battle,h):
@@ -101,4 +170,18 @@ class Art extends "res://craft24/geometry.gd":
 			rod(Vector3(-.58,.28,.13),Vector3(.39,1.22,.06),.091,OAK,WOOD,12)
 			rod(Vector3(.29,.25,-.17),Vector3(.39,1.22,.06),.069,IRON,METAL,10)
 			if saved:jewel(.31,.86,.261,.087,IVORY,CLOTH)
+		return finish()
+
+
+	func standard(i:int,down:bool,marked:bool)->Mesh:
+		rng.seed=963+i
+		ashlar(Vector3(0.,.112,0.),Vector3(.74,.23,.65),.06,STONE_GREY,STONE)
+		rod(Vector3(0.,.16,0.),Vector3(0.,1.97,0.),.048,OAK,WOOD,11)
+		if not down:
+			rod(Vector3(-.38,1.79,.02),Vector3(.39,1.79,.02),.034,IRON,METAL,9)
+			flag(-.34,1.77,.10,.68,.55,COLORS[0])
+			jewel(.02,1.45,.116,.091,BRASS,METAL)
+			if marked:rod(Vector3(-.21,1.29,.13),Vector3(.23,1.29,.13),.035,IVORY,CLOTH,6)
+		else:
+			ashlar(Vector3(.27,.065,.28),Vector3(.62,.13,.38),.036,COLORS[1],CLOTH)
 		return finish()

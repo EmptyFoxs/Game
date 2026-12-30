@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Walls97=preload("res://saga/walls97.gd")
 const Orcus95=preload("res://saga/orcus95.gd")
 const Fragment92=preload("res://saga/fragment92.gd")
 const Portico87=preload("res://saga/portico87.gd")
@@ -135,7 +136,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	var obj:MeshInstance3D=Hound.new() if kind==HOUND else MeshInstance3D.new()
 	obj.name=label
 	obj.position=Vector3(at.x,0.,at.y)
-	if id==Orcus95.LATCH and label!=PASS:
+	if id==Walls97.PLATE and label!=PASS:
+		obj.mesh=Walls97.Art.new().plate(-1 if label==PLACE else result/2)
+	elif id==Orcus95.LATCH and label!=PASS:
 		obj.mesh=Orcus95.Art.new().build(-1 if label==PLACE else result/2)
 	elif id==Fragment92.CORE and label!=PASS:
 		obj.mesh=Fragment92.Art.new().bench(1,-1 if label==PLACE else result/2)
@@ -294,6 +297,9 @@ func act(s,cmd:String):
 	var n:int=a[1]
 	var success:=false
 	notice=""
+	if key(s)==Walls97.PLATE and where==PLACE and access(s,l):
+		Walls97.plate(self,s,a,cmd)
+		return
 	if key(s)==Orcus95.LATCH and where==PLACE and access(s,l):
 		Orcus95.hook(self,s,a,cmd)
 		return
@@ -431,6 +437,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 	h.button("saga_fit_"+id,text,m+Vector2((i-(count-1)*.5)*step,y),minf(484.,step-13),false,65)
 
 func draw(h,s,p:Vector2):
+	if key(s)==Walls97.PLATE and where==PLACE and access(s,s.g.locals):
+		Walls97.plate_draw(self,h,s,p,bundle(s))
+		return
 	if key(s)==Orcus95.LATCH and where==PLACE and access(s,s.g.locals):
 		Orcus95.hook_draw(self,h,s,p,bundle(s))
 		return

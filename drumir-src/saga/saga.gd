@@ -276,6 +276,8 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i==witness.Walls97.ID and witness.history.has(witness.Walls97.KEY):
+		return ["read","Скрепить договор",witness.Walls97.REPORT[witness.history[witness.Walls97.KEY][2]]]
 	if i==witness.Fragment92.ID and not oath and witness.history.has(witness.Fragment92.KEY):return witness.Fragment92.SCENE
 	if i==witness.Heart89.ID and not oath and not passed and witness.history.has(witness.Heart89.KEY):return witness.Heart89.SCENE
 	if i==plaza.Formation81.ID and witness.history.has(plaza.Formation81.KEY) and not oath:
@@ -323,7 +325,7 @@ func trace_goal(i:int)->Array:
 	return [key,region]
 
 func trace_needed()->int:
-	if current() in [75,witness.Rain85.ID]:return 2
+	if current() in [75,witness.Rain85.ID,witness.Wedge96.ID]:return 2
 	var task:=trace_goal(current())
 	return maxi(1,task[3]-int(_has_help(task[0]))) if task.size()==4 else 1
 
@@ -364,7 +366,7 @@ func _has_help(kind:String)->bool:
 	return false
 
 func assisted()->bool:
-	if (current()==witness.Rain85.ID and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
+	if (current() in [witness.Rain85.ID,witness.Wedge96.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
 	return _has_help(goal()[0]) and goal().size()==4 and goal()[3]>1
 
 func assistance()->String:
@@ -376,7 +378,7 @@ func assistance()->String:
 	return "Мира найдёт один образец." if bond()==0 else "Жители принесут один образец."
 
 func needed()->int:
-	if tracing and current() in [75,witness.Rain85.ID]:return trace_needed()
+	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID]:return trace_needed()
 	var base:int=goal()[3] if goal().size()==4 else 1
 	return maxi(1,base-int(assisted()))
 
@@ -528,7 +530,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
-	if i==97 and witness.Wedge96.record(self)>=0:return witness.Wedge96.REPORT[witness.Wedge96.record(self)]
+	if i==98 and witness.history.has(witness.Walls97.KEY):return witness.Walls97.REPORT[witness.history[witness.Walls97.KEY][2]]
+	if i==97 and witness.Wedge96.record(self)>=0:
+		var line:String=witness.Wedge96.REPORT[witness.Wedge96.record(self)]
+		if traces.has(96):line+=" "+witness.Wedge96.TRACE_REPORT[traces[96]]
+		return line
 	if i==96 and traces.has(95):return fittings.Orcus95.WORDS[traces[95]]
 	if i==95 and witness.history.has(witness.Charter94.KEY):return witness.Charter94.REPORT[witness.history[witness.Charter94.KEY][2]]
 	if i==94 and answers.size()>witness.Garden93.ID:return witness.Garden93.REPORT[answers[witness.Garden93.ID]]
@@ -741,7 +747,7 @@ func back():
 
 func arrive(kind:String,region:int,extra:String):
 	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self)):return
-	if kind=="kill" and (witness.Bell88.hunt(self) or fittings.Orcus95.live(self)):return
+	if kind=="kill" and (witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self)):return
 	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self)):return
 	if kind=="landmark" and plaza.live(self):return
 	if kind in ["chest","secret"] and fittings.enabled(self):return
@@ -832,7 +838,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
 	if witness.Bagh77.surveying(self) and not witness.history.has(witness.Bagh77.KEY):return
-	if kind=="kill" and plaza.Arena71.applies(self):return
+	if kind=="kill" and (plaza.Arena71.applies(self) or (witness.Wedge96.tracing(self) and extra not in witness.Wedge96.STANDARDS)):return
 	if kind=="gather" and witness.Well84.live(self) and not witness.history.has(witness.Well84.KEY):return
 	if kind in ["dungeon","boss","secret","chest"]:
 		if g.locals.vault or g.locals.annex:return
@@ -1034,6 +1040,7 @@ func _chapter_command(action:String):
 			if current()==0 and token.visited and (not token.compared or not token.here(self)):return
 			decision=int(action=="watch")
 			if current()==plaza.Clay86.ID:plaza.Clay86.finish_trace(self)
+			if current()==witness.Wedge96.ID:witness.Wedge96.trace_finish(self)
 			if current()==0 and token.visited and token.here(self):
 				var item=g.locals.root.get_node_or_null("Token34")
 				if item!=null:item.free()
