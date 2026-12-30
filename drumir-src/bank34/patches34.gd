@@ -260,8 +260,63 @@ func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridg
 				cursor-=1
 	if seams.find(0)>=0:
 		_recover(visible,draw,fill,s,cover,grid,seams,special,blocks,bridges)
+	_infill(visible,fill,s,cover)
 	_spread(visible,draw,fill,s,cover,groups)
 	return visible
+
+# Sparse soil can leave gaps even at full density. Find empty 3.2 m
+# windows with an 80 cm stride. Only donate the tail of the understory
+# batch where the denser prefix already covers every affected window.
+# Only dry, rocky or frosted zones have a sparse base seed rate.
+func _infill(visible:Dictionary,fill:Array,s,cover):
+	if s._zone not in [2,3,7,10,11] or fill.is_empty():return
+	var prefix:=ceili(fill.size()*.82)
+	var cursor:=fill.size()-1
+	if cursor<prefix:return
+	var rows:=PackedInt64Array()
+	rows.resize(60)
+	for batch in visible.values()+[fill]:
+		for i in (prefix if is_same(batch,fill) else batch.size()):
+			var p:Vector3=batch[i].origin
+			rows[floori((p.z+24.)/.8)]|=1<<floori((p.x+24.)/.8)
+	var dense:=PackedInt64Array()
+	dense.resize(63)
+	for j in 60:
+		var m:=rows[j]|(rows[j]<<1)
+		m|=m<<2
+		for k in range(j,j+4):dense[k]|=m
+	var full:=dense.duplicate()
+	for i in range(prefix,fill.size()):
+		var p:Vector3=fill[i].origin
+		var z:=floori((p.z+24.)/.8)
+		var mask:=15<<floori((p.x+24.)/.8)
+		for k in range(z,z+4):full[k]|=mask
+	# Reuse candidates that passed the game's slope, shore, river and
+	# building tests. A 1.6 m footprint cannot receive a second root.
+	for slot in field:
+		if space[slot]:continue
+		var bed:Array=beds[slot]
+		var p:Vector2=bed[1]
+		var row:=floori((p.y+24.)/.8)
+		var mask:=15<<floori((p.x+24.)/.8)
+		if mask&FIELD_WINDOWS&~(full[row]&full[row+1]&full[row+2]&full[row+3])==0:continue
+		if row<3 or row>56:
+			var partial:=true
+			for z in range(maxi(3,row),mini(60,row+4)):
+				if mask&FIELD_WINDOWS&~full[z]:partial=false
+			if partial:continue
+		if cover.bits and Roads.distance(p,cover.bits,s.road_edges,s._hub)<9.:continue
+		while cursor>=prefix:
+			var old:Vector3=fill[cursor].origin
+			var j:=floori((old.z+24.)/.8)
+			var bits:=15<<floori((old.x+24.)/.8)
+			if dense[j]&dense[j+1]&dense[j+2]&dense[j+3]&bits==bits and not _reserved(old,cover,s):break
+			cursor-=1
+		if cursor<prefix:return
+		fill[cursor]=plant(bed,s._area,s._relief_tile,s._world)
+		space[slot]=2
+		cursor-=1
+		for k in range(row,row+4):full[k]|=mask
 
 # Slide 3.2 m windows over Pasture's native 80 cm seed grid. A seed can
 # appear in four consecutive windows along each axis. Store a whole

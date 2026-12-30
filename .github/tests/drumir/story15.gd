@@ -6,6 +6,7 @@ const Saga=preload("res://saga/saga.gd")
 const Book=preload("res://saga/volumes.gd")
 const Reserve=preload("res://saga/reserve144.gd")
 const Price=preload("res://saga/price145.gd")
+const Sprout=preload("res://saga/sprout147.gd")
 const Tackle=preload("res://saga/tackle146.gd")
 var game
 var s
@@ -102,6 +103,25 @@ func step_price145(side:int):
 	Price.act(s.witness,s,"confirm145")
 	check(s.ready() and Price.signed(s) and s.count==previous+1,"single payment after verification")
 
+func step_sprout147(side:int):
+	var field:=TackleField.new()
+	field.g=s.g
+	s.arrive("gather",33,"wood")
+	s.signal_event("gather",33,Sprout.SITES[0])
+	check(not s.ready() and s.count==0 and s.needed()==1,"ordinary plants cannot replace the beds")
+	for job in [side,1-side]:
+		var item:={"job":job,"key":Sprout.SITES[job],"pos":Vector2.ZERO}
+		field.at=Vector2(-1 if job==0 else 1,0)
+		Sprout.use(field,item)
+		check(not s.ready() and Sprout.stage(s)&(4<<job)!=0,"wrong direction retained")
+		field.at.x*=-1
+		Sprout.use(field,item)
+		check(not s.ready() and Sprout.stage(s)&(1<<job)!=0,"corrected from inside")
+	check(Sprout.stage(s)==Sprout.BOTH,"both seedlings prepared")
+	field.at=Vector2(-1,0)
+	Sprout.use(field,{"job":2*side,"key":Sprout.SITES[2*side],"pos":Vector2.ZERO})
+	check(s.ready() and s.count==1 and Sprout.stage(s)==0 and s.echo(148).begins_with(Sprout.AFTER[side]),"saved planting outcome")
+
 func step_tackle146(side:int):
 	var field:=TackleField.new()
 	field.g=s.g
@@ -149,6 +169,17 @@ func credit_objective(goal:Array,response:String,side:int):
 		check(s.ready() and s.count==previous+1 and s.encounter()[2]==Reserve.OUT[side],"order on the correct route")
 	elif Price.live(s):
 		step_price145(side)
+	elif s.witness.key(s)==s.witness.Prism.KEY:
+		var prism=s.witness.Prism
+		s.signal_event("room",33,"temple")
+		prism.work(s.witness,s,"focus147")
+		check(not s.ready() and s.count==previous,"entering the temple cannot focus the ray")
+		for cmd in (["north147","east147"] if side else ["west147","south147"]):
+			prism.work(s.witness,s,cmd)
+		prism.work(s.witness,s,"focus147")
+		check(s.ready() and s.witness.history.get(prism.KEY)==[33,"temple",side],"mirror retains the actual contact")
+	elif Sprout.live(s):
+		step_sprout147(side)
 	elif Tackle.tracing(s):
 		step_tackle146(side)
 	elif s.plaza.Arena71.applies(s):
@@ -414,6 +445,15 @@ func prepare(i:int):
 	s.open()
 
 func edge_cases():
+	prepare(Sprout.ID)
+	var old_garden:=ConfigFile.new()
+	s.write(old_garden)
+	old_garden.set_value("saga","count",2)
+	old_garden.set_value("saga","work34",{Sprout.KEY:5})
+	old_garden.set_value("saga","ledger34",{Sprout.KEY:[18,"city",1]})
+	s.read_save(old_garden)
+	check(s.ready() and Sprout.stage(s)==0 and not s.witness.history.has(Sprout.KEY),"keep completed legacy harvest, reject contradictory garden and foreign record")
+
 	prepare(Tackle.ID)
 	s.command("saga_trace")
 	var old_ladder:=ConfigFile.new()

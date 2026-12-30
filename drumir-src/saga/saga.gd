@@ -245,6 +245,10 @@ func read_save(cfg:ConfigFile):
 	if current()==140 and not receipt:
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
+	if current()==147 and not receipt and decision<0 and not witness.history.has(witness.Prism.KEY):trace_count=0
+	if current()==147 and not receipt and not witness.history.has(witness.Sprout.KEY):
+		# A completed harvest in an older build still opens the report.
+		if _integer(cfg,"count")<2-int(_has_help("gather")):main_count=0
 	if current()==146 and not receipt and decision<0 and not witness.history.has(witness.Tackle.KEY):trace_count=0
 	if current()==139 and not receipt and decision<0 and not witness.history.has(witness.Slope.KEY):trace_count=0
 	if current()==137 and not receipt:
@@ -298,6 +302,8 @@ func encounter()->Array:
 	if i==144 and not oath and not tracing and witness.history.has(witness.Reserve.RECORD):return ["read","Передать приказ Оркусу",witness.Reserve.OUT[witness.history[witness.Reserve.RECORD][2]]]
 	if i==142 and not oath and not passed and witness.history.has(witness.Nest.CORE):
 		return ["read","Принять свиток",witness.Nest.EXIT[witness.history[witness.Nest.CORE][2]]]
+	if i==147 and not oath and not tracing and witness.history.has(witness.Sprout.KEY):
+		return ["read","Рассказать Йаванне",witness.Sprout.AFTER[witness.history[witness.Sprout.KEY][2]]]
 	if i==146 and not oath and not tracing and witness.history.has(witness.Ladder.KEY):
 		return ["read","Доложить Черепу",witness.Ladder.AFTER[witness.history[witness.Ladder.KEY][2]]]
 	if i==139 and not oath and witness.history.has(witness.Ward.KEY):
@@ -438,7 +444,7 @@ func _has_help(kind:String)->bool:
 
 func assisted()->bool:
 	if current() in [139,146] and tracing:return false
-	if witness.Loom.applies(self) or witness.Quiver.applies(self):return false
+	if witness.Sprout.applies(self) or witness.Loom.applies(self) or witness.Quiver.applies(self):return false
 	if current()==fittings.Exit117.ID and not tracing and not oath and not scout:return false
 	if (current() in [witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
 	return _has_help(goal()[0]) and goal().size()==4 and goal()[3]>1
@@ -453,7 +459,7 @@ func assistance()->String:
 
 func needed()->int:
 	if current() in [139,146] and tracing:return 1
-	if witness.Loom.applies(self) or witness.Quiver.applies(self):return 1
+	if witness.Sprout.applies(self) or witness.Loom.applies(self) or witness.Quiver.applies(self):return 1
 	if witness.Vein128.applies(self):return 2
 	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return trace_needed()
 	var base:int=goal()[3] if goal().size()==4 else 1
@@ -476,6 +482,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Sprout.live(self):return "Грядка у стен"
 	if witness.Tackle.tracing(self):return "За воротами · лестница Шо"
 	if witness.Reserve.live(self) and not ready():return "Шуйфонг · удержать резерв у восточной стены"
 	if witness.Price.live(self):return "Замок · сверить списки двух кланов"
@@ -524,6 +531,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if current()==147 and tracing and not ready():return "В храме Нефритового Столба направь луч к чаше или звезде."
+	if witness.Sprout.live(self):return witness.Sprout.hint(self)
 	if witness.Tackle.tracing(self):return witness.Tackle.hint(self)
 	if current()==146 and not tracing and not ready():return "Обороняй замок. До прорыва сбрось западную лестницу или приготовь сеть для вожака."
 	if witness.Reserve.live(self) and not ready():return witness.Reserve.hint(self)
@@ -640,7 +649,7 @@ func short_goal()->String:
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
 	if witness.Price.live(self):return "Замок · сверить расписки"
-	if witness.Tackle.tracing(self):return destination()
+	if witness.Sprout.live(self) or witness.Tackle.tracing(self):return destination()
 	match goal()[0]:
 		"kill":return "Книги · Враги %d/%d"%[count,needed()]
 		"gather":return "Книги · Сбор %d/%d"%[count,needed()]
@@ -653,6 +662,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==148:
+		var harvest:=PackedStringArray()
+		for event in [witness.Sprout,witness.Prism]:
+			if witness.history.has(event.KEY):harvest.append(event.AFTER[witness.history[event.KEY][2]])
+		if not harvest.is_empty():return " ".join(harvest)
 	if i==147:
 		var reports:=PackedStringArray()
 		for event in [witness.Ladder,witness.Tackle]:
@@ -1003,6 +1017,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="gather" and witness.Sprout.live(self):return
 	if kind=="kill" and witness.Tackle.tracing(self):return
 	if kind=="gather" and witness.Slope.tracing(self):return
 	if kind=="kill" and witness.Loom.live(self):return
@@ -1074,6 +1089,7 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if kind=="gather" and witness.Sprout.live(self) and not witness.history.has(witness.Sprout.KEY):return
 	if kind=="kill" and witness.Tackle.tracing(self) and not witness.history.has(witness.Tackle.KEY):return
 	if kind=="gather" and witness.Slope.tracing(self) and not witness.history.has(witness.Slope.KEY):return
 	if kind=="kill" and witness.Loom.live(self) and not witness.history.has(witness.Loom.KEY):return
@@ -1126,6 +1142,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="room" and witness.key(self)==witness.Edge.RACK and not witness.history.has(witness.Edge.RACK):return
 	if kind=="room" and witness.key(self) in witness.Hoist.KEYS and not witness.history.has(witness.key(self)):return
 	if kind=="room" and witness.key(self) in [witness.Captive.DRIVE,witness.Captive.SHADOW] and not witness.history.has(witness.key(self)):return
+	if kind=="room" and witness.key(self)==witness.Prism.KEY and not witness.history.has(witness.Prism.KEY):return
 	if kind=="room" and witness.key(self)==witness.Hearth132.RECORD and not witness.history.has(witness.Hearth132.RECORD):return
 	if kind=="room" and witness.key(self)==witness.Dome126.BENCH and witness.progress.get(witness.Dome126.BENCH,0)!=3:return
 	if kind=="room" and witness.key(self)==witness.Axle125.LIST and witness.progress.get(witness.Axle125.LIST,0)!=3:return

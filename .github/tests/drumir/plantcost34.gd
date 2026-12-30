@@ -18,13 +18,13 @@ const POSITIONS=[2293045851,2346639745,1618081151,3572015220,998390649,108713262
 	975575914,2665945421,708837223,646052232,2927957482,3533235444]
 # Only these road plots acquired deliberate hard exclusions after DEV5.
 # Keep the original fingerprints separate for all other regions.
-const ROADWORK={7:[829,1073789284],10:[578,2310074667],12:[1268,2587314008],13:[1054,3064957461],17:[2079,1740601418],18:[1954,2342846729],33:[1936,807184401]}
+const ROADWORK={7:[829,1073789284],10:[578,2310074667],12:[1268,2587314008],13:[1054,3064957461],17:[2079,1740601418],18:[1954,2342846729],33:[1936,4265986590]}
 # Arha also reserves both veins and hives before placing rocks and plants,
 # even when the player has yet to start those leads. Without those four
 # sites the DEV38 scene reproduces the old pair [1056,1932747560].
 const ROAD_PROPS:={
 	7:["well84"],10:["rain85_mat"],12:["stamp90"],
-	13:["mirror75_ash","vein128","bear129_hive"],17:["span99"],18:["string137","slope139","loom140"],33:["tackle146"]}
+	13:["mirror75_ash","vein128","bear129_hive"],17:["span99"],18:["string137","slope139","loom140"],33:["tackle146","sprout147"]}
 var samples:={}
 var totals:=[]
 var signatures:=[]
@@ -60,15 +60,17 @@ func inspect(q:int,parent:Node3D,expected:Dictionary):
 			verify(buffer.mesh!=null and buffer.visible_instance_count==ceili(buffer.instance_count*[0.,.34,.73,1.][q]),"visible "+kind)
 	verify(count==expected.size() and count>0,"groups q="+str(q))
 
-# The three exclusions also precede rock placement. For an independent
-# control, replay the entire chunk without the siege props, not just its
-# grass pass. Every other anchor still comes from the live witness.
-class NoLadder:
+# Quest footprints affect rock placement as well as plants. Replay the
+# entire chunk, first with neither set of devices, then siege props only.
+# All other anchors still come from the live witness.
+class NoSites:
 	static func anchors(_world,_cell,_center,_spots,_things):pass
-class PreSiege:
+class PreGarden:
 	var witness
-	const Tackle=NoLadder
+	const Sprout=NoSites
 	func _get(prop):return witness.get(prop)
+class PreSiege extends PreGarden:
+	const Tackle=NoSites
 
 func rebuild(k:Vector2i):
 	# Rebuild only the selected cells, using real stream inputs.
@@ -85,16 +87,19 @@ func rebuild(k:Vector2i):
 func measure(k:Vector2i):
 	var s=w.scenery
 	if k==Geo.CELLS[33]:
-		var prior:=PreSiege.new()
-		prior.witness=g.saga.witness
-		g.saga.witness=prior
-		rebuild(k)
-		g.saga.witness=prior.witness
-		if s.pasture.recent.size()!=1:return
-		var old:Dictionary=s.pasture.recent.values()[0].layout
-		var count:=0
-		for points in old.values():count+=points.size()
-		verify(count==COUNTS[33] and fingerprint(old)==POSITIONS[33],"pre-siege layout in 33")
+		for prior in [PreSiege.new(),PreGarden.new()]:
+			prior.witness=g.saga.witness
+			g.saga.witness=prior
+			rebuild(k)
+			g.saga.witness=prior.witness
+			if s.pasture.recent.size()!=1:return
+			var old:Dictionary=s.pasture.recent.values()[0].layout
+			var count:=0
+			for points in old.values():count+=points.size()
+			if prior is PreSiege:
+				verify(count==COUNTS[33] and fingerprint(old)==POSITIONS[33],"pre-siege layout in 33")
+			else:
+				verify(count==1936 and fingerprint(old)==807184401,"pre-garden layout in 33")
 	rebuild(k)
 	if s.pasture.recent.size()!=1:return
 	var entry=s.pasture.recent.values()[0]
@@ -116,7 +121,7 @@ func measure(k:Vector2i):
 		# Isolate just the incremental planting cost on the same rock layout.
 		var plain:Array=key[9].duplicate()
 		for site in w.objs.values():
-			if site.kind=="tackle146":plain.erase(site.pos-s._world)
+			if site.kind in ROAD_PROPS[33]:plain.erase(site.pos-s._world)
 		var bare:=Pasture.new()
 		var holder:=Node3D.new()
 		bare.sow(s,holder,key[0],plain,key[10],key[11])
@@ -124,6 +129,7 @@ func measure(k:Vector2i):
 		var count:=0
 		for points in bare.recent[key[0]].layout.values():count+=points.size()
 		verify(abs(tally-count)<=10,"planting delta on fixed siege ground")
+		verify(abs(tally-1936)<=10,"garden delta from the siege")
 	if ROADWORK.has(s._area):
 		var props:={}
 		var batches:Array=layout.values()
@@ -140,7 +146,7 @@ func measure(k:Vector2i):
 						verify(false,"vegetation occupies "+site.key)
 			props[site.kind]=props.get(site.kind,0)+1
 		for kind in ROAD_PROPS[s._area]:
-			verify(props.get(kind,0)==(3 if kind in ["slope139","loom140","tackle146"] else 2),"prop footprints "+kind)
+			verify(props.get(kind,0)==(3 if kind in ["slope139","loom140","tackle146","sprout147"] else 2),"prop footprints "+kind)
 	inspect(0,w.chunks[k].root,layout)
 	var low:=Node3D.new()
 	var high:=Node3D.new()

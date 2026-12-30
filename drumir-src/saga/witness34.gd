@@ -15,6 +15,8 @@ const Hearth132=preload("res://saga/hearth132.gd")
 const Ratchet131=preload("res://saga/ratchet131.gd")
 const Echo130=preload("res://saga/echo130.gd")
 const Bear129=preload("res://saga/bear129.gd")
+const Prism=preload("res://saga/prism147.gd")
+const Sprout=preload("res://saga/sprout147.gd")
 const Tackle=preload("res://saga/tackle146.gd")
 const Ladder=preload("res://saga/ladder146.gd")
 const Ward=preload("res://saga/ward139.gd")
@@ -110,6 +112,8 @@ func read_save(cfg):
 	for k in [Hoist.DRIVE,Hoist.OIL,Hoist.PLEDGE,Edge.KEY,Edge.RACK]:
 		var last:=4 if k==Edge.RACK else (2 if k in [Hoist.OIL,Hoist.PLEDGE] else 3)
 		if progress.get(k,0)>last:progress.erase(k)
+	if progress.get(Prism.KEY,0) not in [0,1,2,3,4,5,7,8,9,10,11]:progress.erase(Prism.KEY)
+	if not Sprout.valid(progress.get(Sprout.KEY,0)):progress.erase(Sprout.KEY)
 	if progress.get(Tackle.KEY,0)>3:progress.erase(Tackle.KEY)
 	if progress.get(Slope.KEY,0)>5:progress.erase(Slope.KEY)
 	if progress.get(Jade.RECORD,0)>5:progress.erase(Jade.RECORD)
@@ -124,7 +128,8 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
-			if k is int and k in [Ladder.KEY,Tackle.KEY] and entry not in [[33,"city",0],[33,"city",1]]:continue
+			if k is int and k==Prism.KEY and entry not in [[33,"temple",0],[33,"temple",1]]:continue
+			if k is int and k in [Ladder.KEY,Tackle.KEY,Sprout.KEY] and entry not in [[33,"city",0],[33,"city",1]]:continue
 			if k is int and k==Ward.KEY and entry not in [[18,"city",0],[18,"city",1]]:continue
 			if k is int and k==Slope.KEY and entry not in [[18,"city",0],[18,"city",1]]:continue
 			if k is int and k in [Jade.RECORD,Jade.TRACE] and entry not in [[33,"dungeon",0],[33,"dungeon",1]]:continue
@@ -297,7 +302,7 @@ func install(l):
 	if doing:id=key(s)
 	else:
 		for k in history:
-			if k not in [Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY,Tuzik108.KEY,Tally110.TRACE,Breach114.RECORD,Breach114.ASH,Photo115.TRACE,Seal116.SEAL,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Ink122.RECORD,Cask123.RECORD,Wall124.LENS,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.COAL,Order133.RECORD,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Tackle.KEY,Loom.KEY,Loom.TRACE,Nest.CORE,Jade.RECORD,Jade.TRACE,Reserve.RECORD] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
+			if k not in [Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY,Tuzik108.KEY,Tally110.TRACE,Breach114.RECORD,Breach114.ASH,Photo115.TRACE,Seal116.SEAL,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Ink122.RECORD,Cask123.RECORD,Wall124.LENS,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.COAL,Order133.RECORD,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Tackle.KEY,Sprout.KEY,Loom.KEY,Loom.TRACE,Nest.CORE,Jade.RECORD,Jade.TRACE,Reserve.RECORD] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
 				id=k
 				result=history[k][2]
 		if id<Stairs112.CASTLE and l.kind=="castle" and l.region==Stairs112.REGION and Stairs112.outcome(s)>=0:
@@ -335,6 +340,7 @@ func install(l):
 	if id in Freight.KEYS:prop.mesh=Freight.Art.new().exhibit(id,Freight.phase(self),result)
 	elif id==Mantle.CASE:prop.mesh=Mantle.Rack.new().build(result,s.traces.get(67,-1) if result>=0 else -1)
 	elif id==Throne.CASE:prop.mesh=Throne.Art.new().veil(result)
+	elif id==Prism.KEY:prop.mesh=Prism.Art.new().lens(result)
 	elif id==Ladder.KEY:prop.mesh=Ladder.Art.new().token(result)
 	elif id==Ward.KEY:prop.mesh=Ward.Art.new().token(result)
 	elif id==Price.RECORD:prop.mesh=Charter94.Art.new().desk(result)
@@ -414,6 +420,7 @@ func install(l):
 	if id==Arch100.KEY:title="Крепления Радужного моста"
 	if id==Pledge100.KEY:title=Pledge100.LABELS[1]
 	if id==Span99.BOLT:title=Span99.BOLT_TITLE if doing else Span99.BOLT_AFTER[result]
+	if id==Prism.KEY:title=Prism.TITLE if doing else Prism.NAMES[result]
 	if id==Ladder.KEY:title="Носилки дозора" if result==0 else "Багор вожака"
 	if id==Ward.KEY:title="Обод Дурина"
 	if id==Price.RECORD:title="Стол писаря · сверка расписок"
@@ -486,6 +493,7 @@ func use(l):
 		if d.case_id in Freight.KEYS:text=Freight.LORE[d.case_id][d.result]
 		elif d.case_id==Mantle.CASE:text=Mantle.return_line(s,d.result)
 		elif d.case_id==Throne.CASE:text=Throne.AFTER[s.answers[58]]
+		elif d.case_id==Prism.KEY:text=Prism.AFTER[d.result]
 		elif d.case_id==Ladder.KEY:text=Ladder.AFTER[d.result]
 		elif d.case_id==Ward.KEY:text=Ward.AFTER[d.result]
 		elif d.case_id==Nest.RIM:text=Nest.FORGE[d.result]
@@ -580,7 +588,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.RECORD,Hearth132.COAL,Order133.RECORD,Captive.SHADOW,Hoist.DRIVE,Hoist.PLEDGE,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Keyring.KEY,Ward.KEY,Ladder.KEY,Tackle.KEY,Loom.KEY,Loom.TRACE,Crutch.KEY,Nest.CORE,Nest.RIM,Jade.RECORD,Jade.TRACE,Reserve.RECORD]:continue
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.RECORD,Hearth132.COAL,Order133.RECORD,Captive.SHADOW,Hoist.DRIVE,Hoist.PLEDGE,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Keyring.KEY,Ward.KEY,Ladder.KEY,Tackle.KEY,Sprout.KEY,Prism.KEY,Loom.KEY,Loom.TRACE,Crutch.KEY,Nest.CORE,Nest.RIM,Jade.RECORD,Jade.TRACE,Reserve.RECORD]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 
@@ -643,6 +651,9 @@ func act(s,cmd:String):
 		return
 	if key(s)==Keyring.KEY:
 		Keyring.act(self,s,cmd)
+		return
+	if key(s)==Prism.KEY:
+		Prism.work(self,s,cmd)
 		return
 	if key(s)==Hearth132.RECORD:
 		Hearth132.work(self,s,cmd)
@@ -918,6 +929,9 @@ func draw(h,s,p:Vector2):
 		return
 	if key(s)==Keyring.KEY:
 		Keyring.draw(self,h,s,p)
+		return
+	if key(s)==Prism.KEY:
+		Prism.draw(self,h,s,p)
 		return
 	if key(s)==Hearth132.RECORD:
 		Hearth132.draw(self,h,s,p)
