@@ -4,6 +4,7 @@ extends SceneTree
 # pre-0.15 saves. The original saga suite also plays every direct route by tap.
 const Saga=preload("res://saga/saga.gd")
 const Book=preload("res://saga/volumes.gd")
+const Reserve=preload("res://saga/reserve144.gd")
 var game
 var s
 var checks:=0
@@ -59,7 +60,24 @@ func resume():
 	s.open()
 	check([s.answers,s.traces,s.tracing,s.trace_count,s.decision,s.main_count,s.state,s.scout,s.receipt,s.paid]==old,"checkpoint")
 
+func step_reserve144():
+	# 144 is resolved by four physical anchors in the castle. A generic
+	# boss/kill event must not advance it. The real location script writes the
+	# record first, then Saga accepts the matching event for the current route.
+	var goal:Array=s.goal()
+	var before:int=s.count
+	if not s.witness.history.has(Reserve.RECORD):
+		s.signal_event(goal[0],goal[1],s.detail())
+		check(s.count==before and not s.ready(),"ordinary assault cannot resolve the reserve")
+		var side:int=s.decision if s.decision in [0,1] else 0
+		s.witness.history[Reserve.RECORD]=[Reserve.REGION,"dungeon",side]
+	s.signal_event(goal[0],goal[1],s.detail())
+	check(s.count>before or s.ready(),"physical reserve record advances the matching route")
+
 func step_objective():
+	if s.current()==Reserve.ID:
+		step_reserve144()
+		return
 	var goal:Array=s.goal()
 	var extra:String=s.detail()
 	var response:String=extra
