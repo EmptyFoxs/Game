@@ -37,6 +37,7 @@ uniform bool hinter34=true;
 uniform bool coppice34=true;
 uniform bool seedbed34=true;
 uniform bool hollow34=true;
+uniform bool verge_litter34=true;
 uniform float road_cover = 1.;
 uniform float rainfall = 0.;
 varying float beach;
@@ -519,6 +520,32 @@ void fragment(){
             bed=mix(bed,cover34,dry34*(.1+.63*root34)*(.65+.35*fringe34));
             n+=vec2(.041,-.058)*(fleck34-.47)*dry34*root34;
             rough=mix(rough,.78,dry34*.61*root34);
+        }
+    }
+    // Match the low layer to the plants already growing on these banks.
+    // The old material remains beneath roads, doorways and shared cell edges.
+    if(verge_litter34 && craft24>0 && (province34==1 || province34==4 || province34==7)){
+        float edge_fade=1.-smoothstep(19.,23.6,max(abs(local.x),abs(local.y)));
+        float dry_bank=field34*edge_fade*(1.-settlement)*(1.-wet)
+            *(1.-smoothstep(.01,.09,beach))*(1.-smoothstep(.32,.75,stone));
+        float texture_mix=smoothstep(.29,.63,.48*mid+.36*broad+.16*grit);
+        if(province34==1){
+            vec3 steppe=mix(soil*vec3(1.19,.82,.49),leaves*vec3(1.14,.89,.48),texture_mix);
+            float straw=smoothstep(.47,.68,grit*.56+mid*.44);
+            bed=mix(bed,mix(steppe,grass*vec3(1.11,.96,.67),.38*straw),dry_bank*(.16+.43*texture_mix));
+            rough=mix(rough,.82,dry_bank*texture_mix*.45);
+        }else if(province34==4){
+            vec3 leaf_duff=leaves*vec3(.74,.63,.47)*(.84+.24*grit);
+            vec3 moss=grass*vec3(.57,.78,.47)*(.70+.30*mid);
+            float sockets=smoothstep(.39,.59,.39*broad+.51*mid+.10*grit);
+            bed=mix(bed,mix(leaf_duff,moss,sockets),dry_bank*(.25+.47*texture_mix));
+            n=mix(n,n*.76,dry_bank*sockets);
+        }else{
+            float gravel=smoothstep(.53,.76,.47*mid+.53*grit);
+            vec3 grit_bed=mix(soil*vec3(1.11,.80,.53),slate*vec3(1.04,.92,.70),gravel);
+            float pocket=smoothstep(.42,.74,.67*broad+.25*mid+.08*grit);
+            bed=mix(bed,grit_bed,dry_bank*pocket*(.29+.32*gravel));
+            n+=vec2(.021,-.031)*dry_bank*pocket*(gravel-.4);
         }
     }
     // A wet road remains darker after the shower passes. Reuse the grain
