@@ -1,47 +1,33 @@
-extends SceneTree
+extends "story15.gd"
 # Drive the book HUD and every encounter without depending on enemy AI or
 # timings. Routes stop at the request. World tests cover streaming and doors.
 
-const Saga=preload("res://saga/saga.gd")
 const BOOK=preload("res://saga/volumes.gd")
 const MAP=preload("res://wild/geo.gd")
-var checks:=0
 var failures:=0
 var taps:=0
 var g
 var h
-var s
 var pictures:=OS.get_environment("CAPTURE")
 
-class Expedition:
+class Expedition extends World:
 	var touchpad=preload("res://input/touchpad.gd").new()
-	var saga=Saga.new()
-	var page:=""
 	var arena14:={"active":false}
 	var legacy20=preload("res://legacy20/book.gd").new()
 	var heirs=preload("res://heirs/hub.gd").new()
 	var hunts14:={"active":false}
-	var build:={"hero_name":"Константин Чернов"}
-	var in_city:=true
-	var locals=preload("res://journey/locations.gd").new()
-	var wild:
-		get:return self
-	var politics:
-		get:return self
 	var consequences:=0
 	func change(_region:int,_good:bool,_title:String):
 		consequences+=1
 	var logbook:=""
 	var xp:=0
 	var coins:=0
-	var items:=[0,0,0,0,0,0]
-	var route:=[]
 	var latest:=""
 	func _init():
+		page=""
+		build.hero_name="Константин Чернов"
 		saga.setup(self)
 		locals.setup(self)
-	func panel(where:String):
-		page=where
 	func command(cmd:String):
 		latest=cmd
 		saga.command(cmd)
@@ -54,13 +40,15 @@ class Expedition:
 		coins+=money
 		for i in 6:items[i]+=loot[i]
 		save_game()
-	func note(_text:String,_duration:float):
-		pass
 	func hub_name(i:int)->String:
 		return MAP.NAMES[i]
 	func saga_route(kind:String,id:int,extra:String):
 		page=""
 		route=[kind,id,extra]
+
+class BookExpedition extends Expedition:
+	var trail:=Dialogue.new()
+	var hud
 
 class TouchPanel:
 	extends "res://hud.gd"
@@ -167,9 +155,10 @@ func migration():
 
 func begin():
 	root.disable_3d=true
-	g=Expedition.new()
+	g=BookExpedition.new()
 	h=TouchPanel.new()
 	h.game=g
+	g.hud=h
 	s=g.saga
 	s.open()
 	root.add_child(h)
@@ -246,7 +235,7 @@ func begin():
 			check(s.count==progress and not s.ready(),"irrelevant events")
 			for n in s.needed():
 				if n>0:reload()
-				s.signal_event(goal[0],goal[1],event_detail)
+				credit_objective(goal,event_detail,path%2)
 			s.signal_event(goal[0],goal[1],event_detail)
 			check(s.ready() and (s.scout==2 or s.count==s.needed()),"goal")
 			reload()

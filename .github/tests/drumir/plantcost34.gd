@@ -18,13 +18,13 @@ const POSITIONS=[2293045851,2346639745,1618081151,3572015220,998390649,108713262
 	975575914,2665945421,708837223,646052232,2927957482,3533235444]
 # Only these road plots acquired deliberate hard exclusions after DEV5.
 # Keep the original fingerprints separate for all other regions.
-const ROADWORK={7:[829,1073789284],10:[578,2310074667],12:[1268,2587314008],13:[1054,3064957461],17:[2079,1740601418],18:[1954,2342846729]}
+const ROADWORK={7:[829,1073789284],10:[578,2310074667],12:[1268,2587314008],13:[1054,3064957461],17:[2079,1740601418],18:[1954,2342846729],33:[1936,807184401]}
 # Arha also reserves both veins and hives before placing rocks and plants,
 # even when the player has yet to start those leads. Without those four
 # sites the DEV38 scene reproduces the old pair [1056,1932747560].
 const ROAD_PROPS:={
 	7:["well84"],10:["rain85_mat"],12:["stamp90"],
-	13:["mirror75_ash","vein128","bear129_hive"],17:["span99"],18:["string137","slope139","loom140"]}
+	13:["mirror75_ash","vein128","bear129_hive"],17:["span99"],18:["string137","slope139","loom140"],33:["tackle146"]}
 var samples:={}
 var totals:=[]
 var signatures:=[]
@@ -60,7 +60,17 @@ func inspect(q:int,parent:Node3D,expected:Dictionary):
 			verify(buffer.mesh!=null and buffer.visible_instance_count==ceili(buffer.instance_count*[0.,.34,.73,1.][q]),"visible "+kind)
 	verify(count==expected.size() and count>0,"groups q="+str(q))
 
-func measure(k:Vector2i):
+# The three exclusions also precede rock placement. For an independent
+# control, replay the entire chunk without the siege props, not just its
+# grass pass. Every other anchor still comes from the live witness.
+class NoLadder:
+	static func anchors(_world,_cell,_center,_spots,_things):pass
+class PreSiege:
+	var witness
+	const Tackle=NoLadder
+	func _get(prop):return witness.get(prop)
+
+func rebuild(k:Vector2i):
 	# Rebuild only the selected cells, using real stream inputs.
 	for old in w.chunks.values():
 		for id in old.ids:w.objs.erase(id)
@@ -70,7 +80,23 @@ func measure(k:Vector2i):
 	s.quality=0
 	s.pasture.recent.clear()
 	w.build_chunk(k)
-	if not verify_entry(s,k):return
+	verify_entry(s,k)
+
+func measure(k:Vector2i):
+	var s=w.scenery
+	if k==Geo.CELLS[33]:
+		var prior:=PreSiege.new()
+		prior.witness=g.saga.witness
+		g.saga.witness=prior
+		rebuild(k)
+		g.saga.witness=prior.witness
+		if s.pasture.recent.size()!=1:return
+		var old:Dictionary=s.pasture.recent.values()[0].layout
+		var count:=0
+		for points in old.values():count+=points.size()
+		verify(count==COUNTS[33] and fingerprint(old)==POSITIONS[33],"pre-siege layout in 33")
+	rebuild(k)
+	if s.pasture.recent.size()!=1:return
 	var entry=s.pasture.recent.values()[0]
 	var key:Array=entry.key
 	var layout:Dictionary=entry.layout
@@ -86,6 +112,18 @@ func measure(k:Vector2i):
 		tally-=extra
 	totals.append(tally)
 	signatures.append(fingerprint(original))
+	if k==Geo.CELLS[33]:
+		# Isolate just the incremental planting cost on the same rock layout.
+		var plain:Array=key[9].duplicate()
+		for site in w.objs.values():
+			if site.kind=="tackle146":plain.erase(site.pos-s._world)
+		var bare:=Pasture.new()
+		var holder:=Node3D.new()
+		bare.sow(s,holder,key[0],plain,key[10],key[11])
+		holder.free()
+		var count:=0
+		for points in bare.recent[key[0]].layout.values():count+=points.size()
+		verify(abs(tally-count)<=10,"planting delta on fixed siege ground")
 	if ROADWORK.has(s._area):
 		var props:={}
 		var batches:Array=layout.values()
@@ -102,7 +140,7 @@ func measure(k:Vector2i):
 						verify(false,"vegetation occupies "+site.key)
 			props[site.kind]=props.get(site.kind,0)+1
 		for kind in ROAD_PROPS[s._area]:
-			verify(props.get(kind,0)==(3 if kind in ["slope139","loom140"] else 2),"prop footprints "+kind)
+			verify(props.get(kind,0)==(3 if kind in ["slope139","loom140","tackle146"] else 2),"prop footprints "+kind)
 	inspect(0,w.chunks[k].root,layout)
 	var low:=Node3D.new()
 	var high:=Node3D.new()
@@ -174,7 +212,7 @@ func run():
 		var expected:Array=ROADWORK.get(i,[COUNTS[i],POSITIONS[i]])
 		verify(totals[i]==expected[0] and signatures[i]==expected[1],"stable count and positions %d: %d, %d"%[i,totals[i],signatures[i]])
 		if ROADWORK.has(i):
-			verify(abs(totals[i]-COUNTS[i])<=(32 if i==12 else 10),"limited change in vegetation density "+str(i))
+			verify(abs(totals[i]-COUNTS[i])<=(38 if i==33 else (32 if i==12 else 10)),"limited change in vegetation density "+str(i))
 	print("PLANTCOST34 original=",totals.reduce(func(x,y):return x+y,0)," cells=",totals.size())
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

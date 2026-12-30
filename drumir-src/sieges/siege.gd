@@ -6,6 +6,8 @@ const Gate69=preload("res://saga/gate69.gd")
 var gate69:=Gate69.new()
 const Ward139=preload("res://saga/ward139.gd")
 var ward139:=Ward139.new()
+const Ladder146=preload("res://saga/ladder146.gd")
+var ladder146:=Ladder146.new()
 const Reserve=preload("res://lands21/intervention.gd")
 var reserve21:=-1
 var catapult:=false
@@ -65,6 +67,7 @@ func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	active=true
 	gate69=Gate69.new()
 	ward139=Ward139.new()
+	ladder146=Ladder146.new()
 	tide=Tide.new()
 	region=i
 	defending=defend
@@ -132,6 +135,7 @@ func start():
 	support.deploy(self)
 	g.lands21.deploy(self)
 	gate69.mount(self)
+	ladder146.mount(self)
 	g.saga.witness.progress.erase(g.saga.witness.Rain85.KEY)
 	g.saga.witness.Rain85.place(self)
 	g.saga.witness.Wedge96.deploy(self)
@@ -164,6 +168,7 @@ func finish(victory:bool):
 	g.saga.fittings.Tuzik108.finish(self,victory)
 	g.saga.witness.Wall124.finish(self,victory)
 	ward139.finish(self,victory)
+	ladder146.finish(self,victory)
 	lost=not victory
 	g.locals.stop()
 	g.grace=2.
@@ -481,7 +486,7 @@ func _breach():
 				f.dead=true
 				f.clock=.0
 				f.wind=.0
-		g.note("Ворота устояли. Враг открыл портал во дворе!",3.)
+		g.note("Ворота устояли. Шо идёт по лестницам!" if ladder146.live(self) else "Ворота устояли. Враг открыл портал во дворе!",3.)
 	else:
 		g.note("Пролом! К знаменосцу идёт подмога" if defending else "Ворота разбиты! Победи коменданта",3.)
 	var entry:=Vector2(12.7 if region%2 else -12.7,-10.9)
@@ -496,7 +501,7 @@ func _breach():
 				break
 		captain=_spawn("warden",entry)
 	if defending:
-		_spawn("scout",Vector2(-entry.x,-10.9))
+		if not ladder146.breach(self):_spawn("scout",Vector2(-entry.x,-10.9))
 	else:
 		_spawn("guard" if power<4 else "shaman",Vector2(-2.15,-7.41))
 	if power>=3 and (not defending or gate_hp<=.0):_spawn("stalker",Vector2(2.43,-7.76))
@@ -653,6 +658,9 @@ func command(cmd:String)->bool:
 	if not active or g.page!="" or not cmd.begins_with("siege_"):return false
 	if _ended:return true
 	var key:=cmd.substr(6)
+	if key in Ladder146.POSTS:
+		ladder146.order(self,Ladder146.POSTS.find(key))
+		return true
 	if key in Ward139.POSTS:
 		ward139.plant(self,Ward139.POSTS.find(key))
 		return true
@@ -681,6 +689,7 @@ func hud(h):
 		g.saga.witness.Rain85.tabs(self,h)
 		g.saga.witness.Wall124.tabs(self,h)
 		ward139.tabs(self,h)
+		ladder146.tabs(self,h)
 		if region==30 and not defending:g.saga.fittings.Tuzik108.tabs(self,h)
 		if region==15 and defending:g.saga.witness.Wedge96.tabs(self,h)
 		if region==19 and defending:g.saga.field.wing.paint(self,h)

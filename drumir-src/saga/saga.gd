@@ -245,6 +245,7 @@ func read_save(cfg:ConfigFile):
 	if current()==140 and not receipt:
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
+	if current()==146 and not receipt and decision<0 and not witness.history.has(witness.Tackle.KEY):trace_count=0
 	if current()==139 and not receipt and decision<0 and not witness.history.has(witness.Slope.KEY):trace_count=0
 	if current()==137 and not receipt:
 		# A partial generic DEV39 patrol is not an ambush victory. Keep a
@@ -297,6 +298,8 @@ func encounter()->Array:
 	if i==144 and not oath and not tracing and witness.history.has(witness.Reserve.RECORD):return ["read","Передать приказ Оркусу",witness.Reserve.OUT[witness.history[witness.Reserve.RECORD][2]]]
 	if i==142 and not oath and not passed and witness.history.has(witness.Nest.CORE):
 		return ["read","Принять свиток",witness.Nest.EXIT[witness.history[witness.Nest.CORE][2]]]
+	if i==146 and not oath and not tracing and witness.history.has(witness.Ladder.KEY):
+		return ["read","Доложить Черепу",witness.Ladder.AFTER[witness.history[witness.Ladder.KEY][2]]]
 	if i==139 and not oath and witness.history.has(witness.Ward.KEY):
 		return ["read","Доложить Дурину",witness.Ward.AFTER[witness.history[witness.Ward.KEY][2]]]
 	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
@@ -392,7 +395,7 @@ func trace_goal(i:int)->Array:
 	return [key,region]
 
 func trace_needed()->int:
-	if current()==139:return 1
+	if current() in [139,146]:return 1
 	if current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return 2
 	var task:=trace_goal(current())
 	return maxi(1,task[3]-int(_has_help(task[0]))) if task.size()==4 else 1
@@ -434,7 +437,7 @@ func _has_help(kind:String)->bool:
 	return false
 
 func assisted()->bool:
-	if current()==139 and tracing:return false
+	if current() in [139,146] and tracing:return false
 	if witness.Loom.applies(self) or witness.Quiver.applies(self):return false
 	if current()==fittings.Exit117.ID and not tracing and not oath and not scout:return false
 	if (current() in [witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
@@ -449,7 +452,7 @@ func assistance()->String:
 	return "Мира найдёт один образец." if bond()==0 else "Жители принесут один образец."
 
 func needed()->int:
-	if current()==139 and tracing:return 1
+	if current() in [139,146] and tracing:return 1
 	if witness.Loom.applies(self) or witness.Quiver.applies(self):return 1
 	if witness.Vein128.applies(self):return 2
 	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return trace_needed()
@@ -473,6 +476,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Tackle.tracing(self):return "За воротами · лестница Шо"
 	if witness.Reserve.live(self) and not ready():return "Шуйфонг · удержать резерв у восточной стены"
 	if witness.Price.live(self):return "Замок · сверить списки двух кланов"
 	if witness.Slope.tracing(self):return "Первохрам · Сыпучий откос"
@@ -520,6 +524,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Tackle.tracing(self):return witness.Tackle.hint(self)
+	if current()==146 and not tracing and not ready():return "Обороняй замок. До прорыва сбрось западную лестницу или приготовь сеть для вожака."
 	if witness.Reserve.live(self) and not ready():return witness.Reserve.hint(self)
 	if witness.Price.live(self):return "В замке найди обоих писцов в любом порядке. Сверь выдачу у стола писаря."
 	if current()==143 and not tracing and not ready():return "Первый ярус. Иди от караула к пруду. У моста выбери отражение или колокол."
@@ -632,6 +638,9 @@ func short_goal()->String:
 	if finished():return ""
 	if field.playing(self):return field.hint(self)
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
+	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
+	if witness.Price.live(self):return "Замок · сверить расписки"
+	if witness.Tackle.tracing(self):return destination()
 	match goal()[0]:
 		"kill":return "Книги · Враги %d/%d"%[count,needed()]
 		"gather":return "Книги · Сбор %d/%d"%[count,needed()]
@@ -644,6 +653,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==147:
+		var reports:=PackedStringArray()
+		for event in [witness.Ladder,witness.Tackle]:
+			if witness.history.has(event.KEY):reports.append(event.AFTER[witness.history[event.KEY][2]])
+		if not reports.is_empty():return " ".join(reports)
 	if i==146 and witness.Price.result(self)>=0:return witness.Price.AFTER[witness.Price.result(self)]
 	if i==145 and witness.history.has(witness.Reserve.RECORD):return witness.Reserve.OUT[witness.history[witness.Reserve.RECORD][2]]
 	if i==144 and witness.history.has(witness.Jade.RECORD):return witness.Jade.OUT[witness.history[witness.Jade.RECORD][2]]
@@ -989,6 +1003,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="kill" and witness.Tackle.tracing(self):return
 	if kind=="gather" and witness.Slope.tracing(self):return
 	if kind=="kill" and witness.Loom.live(self):return
 	if kind=="kill" and witness.Quiver.live(self):return
@@ -1059,6 +1074,7 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if kind=="kill" and witness.Tackle.tracing(self) and not witness.history.has(witness.Tackle.KEY):return
 	if kind=="gather" and witness.Slope.tracing(self) and not witness.history.has(witness.Slope.KEY):return
 	if kind=="kill" and witness.Loom.live(self) and not witness.history.has(witness.Loom.KEY):return
 	if kind=="dungeon" and witness.Jade.live(self) and not witness.history.has(witness.Jade.RECORD):return

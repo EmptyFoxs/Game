@@ -163,7 +163,7 @@ func road(target:Vector2,name:String,site:=""):
 	await take(name)
 	if site.is_empty():return
 	if not ok(w.focus==site and w.objs.has(site),"focus "+site):return
-	if not site.begins_with("loom140_") and not site.begins_with("slope139_") and not site.begins_with("string137_") and not site.begins_with("well84_") and not site.begins_with("rain85_") and not site.begins_with("mirror75_") and not site.begins_with("stamp90_") and not site.begins_with("span99_") and not site.begins_with("vein128_") and not site.begins_with("bear129_"):inspect_gate(w.region(w.pos()))
+	if not site.begins_with("sho_") and not site.begins_with("loom140_") and not site.begins_with("slope139_") and not site.begins_with("string137_") and not site.begins_with("well84_") and not site.begins_with("rain85_") and not site.begins_with("mirror75_") and not site.begins_with("stamp90_") and not site.begins_with("span99_") and not site.begins_with("vein128_") and not site.begins_with("bear129_"):inspect_gate(w.region(w.pos()))
 	var anchor:Dictionary=w.objs[site]
 	if not ok(anchor.node.is_visible_in_tree() and w.pos().distance_to(anchor.pos)<w.DIST,"visible and close "+site):return
 	await press("world_use")

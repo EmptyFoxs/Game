@@ -77,6 +77,13 @@ func use(s):
 			g.ring(s.fort.control,2.1,s.GREEN,.81)
 		"shelter":g.invulnerable=maxf(8.,g.invulnerable)
 		"mend":
+			if s.ladder146.live(s) and g.hp>=g.max_hp:
+				var wounded:=false
+				for ally in s.squad:
+					if not ally.dead and ally.hp<ally.maximum:wounded=true
+				if not wounded:
+					g.note("Раненых пока нет. Сохрани бинты.")
+					return
 			g.hp=minf(g.max_hp,g.hp+g.max_hp*.55)
 			for ally in s.squad:
 				if not ally.dead:ally.hp=ally.maximum

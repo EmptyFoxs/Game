@@ -260,7 +260,84 @@ func advance(draw:Dictionary,fill:Array,s,cover,special:Array,blocks:Array,bridg
 				cursor-=1
 	if seams.find(0)>=0:
 		_recover(visible,draw,fill,s,cover,grid,seams,special,blocks,bridges)
+	_spread(visible,draw,fill,s,cover,groups)
 	return visible
+
+# Slide 3.2 m windows over Pasture's native 80 cm seed grid. A seed can
+# appear in four consecutive windows along each axis. Store a whole
+# row in 63 bits, including the three partial windows on either side.
+# Keep the nearest roads and the full set of roots fixed. Promote the
+# medium prefix first, then thicken only the additional high prefix.
+# Additional matches on partial windows don't earn a promotion: their
+# continuation belongs to the next chunk.
+const FIELD_WINDOWS:=((1<<60)-8)
+func _spread(visible:Dictionary,draw:Dictionary,fill:Array,s,cover,groups:Array):
+	var rows:=PackedInt64Array()
+	var seen:=PackedInt64Array()
+	var extra:=PackedInt64Array()
+	rows.resize(60)
+	seen.resize(63)
+	extra.resize(63)
+	for high in [false,true]:
+		rows.fill(0)
+		for kind in groups:
+			var arr:Array=fill if kind=="" else visible[kind]
+			var medium:=ceili(arr.size()*(.5 if kind=="" else .34))
+			var dense:=ceili(arr.size()*(.82 if kind=="" else .73))
+			for i in range(medium if high else 0,dense if high else medium):
+				var p:Vector3=arr[i].origin
+				rows[floori((p.z+24.)/.8)]|=1<<floori((p.x+24.)/.8)
+		# For each horizontal window, count up to two distinct
+		# occupied seed cells. Merge those counts across four rows.
+		for z in 60:
+			var roots:=rows[z]
+			var pair:=roots|(roots<<1)
+			var both:=roots&(roots<<1)
+			var mask:=pair|(pair<<2)
+			var spare:=both|(both<<2)|(pair&(pair<<2))
+			for j in range(z,z+4):
+				extra[j]|=spare|(seen[j]&mask)
+				seen[j]|=mask
+		for kind in groups:
+			var arr:Array=fill if kind=="" else visible[kind]
+			var medium:=ceili(arr.size()*(.5 if kind=="" else .34))
+			var dense:=ceili(arr.size()*(.82 if kind=="" else .73))
+			var start:=medium if high else 0
+			var stop:=dense if high else medium
+			var cursor:=stop-1
+			for i in range(stop,arr.size()):
+				var p:Vector3=arr[i].origin
+				var row:=floori((p.z+24.)/.8)
+				var mask:=15<<floori((p.x+24.)/.8)
+				var open:=~(seen[row]&seen[row+1]&seen[row+2]&seen[row+3])&mask&FIELD_WINDOWS
+				if not open:continue
+				if row<3 or row>56:
+					var partial_only:=true
+					for j in range(maxi(3,row),mini(60,row+4)):
+						if open&~seen[j]:partial_only=false
+					if partial_only:continue
+				if cover.bits and Roads.distance(Vector2(p.x,p.z),cover.bits,s.road_edges,s._hub)<9.:continue
+				while cursor>=start:
+					var old:Vector3=arr[cursor].origin
+					var bits:=15<<floori((old.x+24.)/.8)
+					var z:=floori((old.z+24.)/.8)
+					if extra[z]&extra[z+1]&extra[z+2]&extra[z+3]&bits==bits and not _reserved(old,cover,s):
+						if kind!="" and is_same(arr,draw[kind]):
+							arr=arr.duplicate()
+							visible[kind]=arr
+						var swap:Transform3D=arr[cursor]
+						arr[cursor]=arr[i]
+						arr[i]=swap
+						# Every donor window still contains a root. Forget
+						# any further spare roots there conservatively.
+						for j in range(z,z+4):extra[j]&=~bits
+						for j in range(row,row+4):
+							extra[j]|=seen[j]&mask
+							seen[j]|=mask
+						break
+					cursor-=1
+				if cursor<start:break
+				cursor-=1
 
 # At the corners of a junction, almost every root is in a protected
 # roadside strip. Allow a swap only if *both* intersecting strips keep a

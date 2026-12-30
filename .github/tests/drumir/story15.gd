@@ -1,10 +1,12 @@
 extends SceneTree
 
-# Both decisions, all 270 physical leads, direct/scout switches, replay and
-# pre-0.15 saves. The original saga suite also plays every direct route by tap.
+# Synthetic book events for all 270 leads, both decisions, scout switches,
+# replay and pre-0.15 saves. saga.gd exercises the book HUD by touch.
 const Saga=preload("res://saga/saga.gd")
 const Book=preload("res://saga/volumes.gd")
 const Reserve=preload("res://saga/reserve144.gd")
+const Price=preload("res://saga/price145.gd")
+const Tackle=preload("res://saga/tackle146.gd")
 var game
 var s
 var checks:=0
@@ -43,6 +45,26 @@ class World:
 		grants+=1
 		for n in 6:items[n]+=loot[n]
 
+# Both synthetic campaigns run the actual desk confirmation logic. The walking
+# suite in price145.gd covers proximity, both scribes and the physical HUD.
+class Dialogue:
+	var speech:
+		get:return self
+	func say(_trail,_message:String,_speaker:String):pass
+	func ending()->int:return -1
+	func choice(_chapter:int)->int:return -1
+
+class Reader extends World:
+	var trail:=Dialogue.new()
+	var hud:
+		get:return self
+	func queue_redraw():pass
+
+class TackleField:
+	var g
+	var at:=Vector2.ZERO
+	func pos()->Vector2:return at
+
 func check(ok:bool,why:String):
 	checks+=1
 	if ok:return
@@ -60,24 +82,45 @@ func resume():
 	s.open()
 	check([s.answers,s.traces,s.tracing,s.trace_count,s.decision,s.main_count,s.state,s.scout,s.receipt,s.paid]==old,"checkpoint")
 
-func step_reserve144():
-	# 144 is resolved by four physical anchors in the castle. A generic
-	# boss/kill event must not advance it. The real location script writes the
-	# record first, then Saga accepts the matching event for the current route.
-	var goal:Array=s.goal()
-	var before:int=s.count
-	if not s.witness.history.has(Reserve.RECORD):
-		s.signal_event(goal[0],goal[1],s.detail())
-		check(s.count==before and not s.ready(),"ordinary assault cannot resolve the reserve")
-		var side:int=s.decision if s.decision in [0,1] else 0
-		s.witness.history[Reserve.RECORD]=[Reserve.REGION,"dungeon",side]
-	s.signal_event(goal[0],goal[1],s.detail())
-	check(s.count>before or s.ready(),"physical reserve record advances the matching route")
+func step_price145(side:int):
+	var previous:int=s.count
+	check(s.witness.history.get(Reserve.RECORD)==[Reserve.REGION,"dungeon",side],"the order survives into the castle")
+	check(s.goal()==["room",Price.REGION,"castle"] and Price.original(s)==side,"prior order identifies the original")
+	for mask in [0,1,2,3]:
+		s.witness.progress[Price.RECORD]=mask
+		s.signal_event("room",Price.REGION,"castle")
+		Price.act(s.witness,s,"confirm145")
+		check(s.count==previous and Price.state(s)==mask and not s.ready(),"no payment without both receipts and a copy")
+	var pens:=["gold145","goose145"]
+	Price.act(s.witness,s,pens[side])
+	Price.act(s.witness,s,"confirm145")
+	check(not s.ready() and Price.state(s)==(7 if side==0 else 11),"cannot strike the original")
+	Price.act(s.witness,s,pens[1-side])
+	s.signal_event("room",Price.REGION,"castle")
+	check(not s.ready() and Price.state(s)==(11 if side==0 else 7),"marking the copy is not confirmation")
+	Price.act(s.witness,s,"confirm145")
+	Price.act(s.witness,s,"confirm145")
+	check(s.ready() and Price.signed(s) and s.count==previous+1,"single payment after verification")
 
-func step_objective():
-	if s.current()==Reserve.ID:
-		step_reserve144()
-		return
+func step_tackle146(side:int):
+	var field:=TackleField.new()
+	field.g=s.g
+	var rack:={"key":Tackle.SITES[2],"job":2,"pos":Vector2.ZERO}
+	check(s.goal()[0]=="kill" and s.goal()[1]==Tackle.REGION and s.needed()==1,"a single field action resolves the lead")
+	s.signal_event("kill",Tackle.REGION,"")
+	s.signal_event("kill",Tackle.REGION,rack.key)
+	check(not s.ready() and s.count==0,"a patrol or an event alone cannot resolve the ladder lead")
+	for job in ([1,1] if side else [0]):
+		Tackle.use(field,{"key":Tackle.SITES[job],"job":job})
+	check(Tackle.stage(s)==(Tackle.WOUND if side else Tackle.FLAG),"choice of the winch or pennant")
+	field.at.y=1. if side else -1.
+	Tackle.use(field,rack)
+	check(not s.ready() and not s.witness.history.has(Tackle.KEY),"wrong side of the ladder")
+	field.at.y*=-1.
+	Tackle.use(field,rack)
+	check(s.ready() and s.count==1 and Tackle.stage(s)==Tackle.FREE,"the field action consumes preparation")
+
+func step_objective(side:=0):
 	var goal:Array=s.goal()
 	var extra:String=s.detail()
 	var response:String=extra
@@ -90,15 +133,33 @@ func step_objective():
 	s.signal_event(goal[0],-1,response)
 	if response!="":s.signal_event(goal[0],goal[1],"wrong")
 	check(s.count==previous,"reject alien event")
-	if s.plaza.Arena71.applies(s):
+	credit_objective(goal,response,side)
+
+# Shared with saga.gd, which drives the HUD independently and checks replays.
+func credit_objective(goal:Array,response:String,side:int):
+	var previous:int=s.count
+	if Reserve.live(s):
+		check(goal==["boss",Reserve.REGION] and response=="dungeon","reserve event route")
+		s.signal_event("boss",Reserve.REGION,"dungeon")
+		check(s.count==previous and not s.ready(),"a boss defeat cannot replace the order")
+		s.witness.history[Reserve.RECORD]=[Reserve.REGION,"dungeon",side]
+		s.signal_event("boss",Reserve.REGION,"")
+		check(s.count==previous,"the order must be filed in the dungeon")
+		s.signal_event(goal[0],goal[1],response)
+		check(s.ready() and s.count==previous+1 and s.encounter()[2]==Reserve.OUT[side],"order on the correct route")
+	elif Price.live(s):
+		step_price145(side)
+	elif Tackle.tracing(s):
+		step_tackle146(side)
+	elif s.plaza.Arena71.applies(s):
 		var arena=s.plaza.Arena71
-		game.active=true
+		s.g.active=true
 		s.witness.progress[arena.RESCUE]=1
 		s.signal_event(goal[0],goal[1],response)
 		arena.credit(s,"another patrol",false)
 		check(s.count==previous,"unrelated enemies cannot clear the rescue")
-		arena.credit(s,game._quest_key(arena.approach(s)),previous+1<s.needed())
-		game.active=false
+		arena.credit(s,s.g._quest_key(arena.approach(s)),previous+1<s.needed())
+		s.g.active=false
 	else:
 		if s.witness.Bagh77.surveying(s):
 			s.signal_event(goal[0],goal[1],response)
@@ -302,8 +363,10 @@ func run_campaign(side:int):
 		if side==0:
 			for attempt in 4:
 				if s.ready():break
-				step_objective()
+				step_objective(1-side)
 			if s.encounter()[0]=="runes":s.command("saga_pick"+str(s.trials.hint(s.encounter(),s.state)))
+		if i==Reserve.ID:check(task[0]=="landmark","separate seal at the monument")
+		if i==Price.ID:check(task[0]=="meet","separate testimony by Orkus")
 		var saved:Array=[s.state,s.count,s.ready()]
 		s.command("saga_trace")
 		check(s.tracing and s.goal()==task and not s.ready(),"switch to lead")
@@ -311,20 +374,27 @@ func run_campaign(side:int):
 		s.command("saga_pick0")
 		check(s.decision==-1 and not s.receipt,"no early decision")
 		for j in s.needed():
-			step_objective()
+			step_objective(1-side)
 			if not s.ready():resume()
 		check(s.ready(),"found lead")
+		if i==Reserve.ID:
+			check(s.witness.history.get(Reserve.RECORD)==([Reserve.REGION,"dungeon",1] if side==0 else null),"the seal cannot issue or replace the order")
+		if i==Price.ID:
+			check(Price.state(s)==(15 if side==0 else 0),"testimony cannot sign or erase a receipt")
+		if i==Tackle.ID:
+			check(not s.witness.history.has(s.witness.Ladder.KEY),"the lead cannot decide the siege")
 		s.command("saga_trace")
 		check([s.state,s.count,s.ready()]==saved,"independent progress")
 		s.command("saga_trace")
 		resume()
+		if i==Tackle.ID:check(s.witness.history.get(Tackle.KEY)==[Tackle.REGION,"city",1-side],"field evidence survives reload before the decision")
 		s.command("saga_care" if side==0 else "saga_watch")
 		s.command("saga_trace")
 		check(s.decision==side and not s.tracing,"lock answer")
 		resume()
 		for attempt in 4:
 			if s.ready():break
-			step_objective()
+			step_objective(1-side)
 		complete_primary(side)
 		if not s.receipt:return
 		check(s.traces.get(i,-1)==side and s.answers.size()==i+1,"durable choice")
@@ -344,6 +414,18 @@ func prepare(i:int):
 	s.open()
 
 func edge_cases():
+	prepare(Tackle.ID)
+	s.command("saga_trace")
+	var old_ladder:=ConfigFile.new()
+	s.write(old_ladder)
+	old_ladder.set_value("saga","trace_count",1)
+	s.read_save(old_ladder)
+	check(s.tracing and not s.ready() and s.trace_count==0,"a legacy patrol cannot resolve the ladder")
+	for side in 2:
+		old_ladder.set_value("saga","trace_count",2)
+		old_ladder.set_value("saga","decision",side)
+		s.read_save(old_ladder)
+		check(s.decision==side and not s.tracing and not s.witness.history.has(Tackle.KEY),"keep the signed decision without inventing a field action")
 	prepare(135)
 	s.command("saga_trace")
 	var oil:=ConfigFile.new()
@@ -484,7 +566,7 @@ func _initialize():
 		OS.set_environment("ECHO_QA","1")
 		call_deferred("check_live")
 		return
-	game=World.new()
+	game=Reader.new()
 	game.locals.setup(game)
 	s=game.saga
 	s.setup(game)
