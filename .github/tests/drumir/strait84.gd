@@ -5,7 +5,7 @@ extends "narrows34.gd"
 var dock_states:=[]
 
 func take(label:String):
-	if label.begins_with("strait-"):await super.take(label)
+	if label.begins_with("strait-") or label.begins_with("Strait destination"):await super.take(label)
 
 func seam(a:Vector2i,b:Vector2i):
 	if a==b:return
@@ -50,7 +50,7 @@ func across(side:int):
 	if not ok(w.region(w.pos())==to and w.data.land(w.pos()) and not w.sail(),"landfall by the target city"):return
 	if not ok(transfer_at_sea and entries>entered_before and launches>launch_before and restored==reloads_before+1,"walk, launch and land with reload at sea"):return
 	if not ok(dry_steps-dry_before>500 and water_steps-wet_before>110,"time travelling on both surfaces"):return
-	await road(w.center(to)+l.DOOR,"Strait destination","door"+str(to))
+	await road(w.center(to)+l.DOOR,"Strait destination "+str(side),"door"+str(to))
 	if not ok(l.region==to and l.kind=="city" and l.origin=="world","the last gate is entered by touch"):return
 	await press("pause")
 	await press("title")

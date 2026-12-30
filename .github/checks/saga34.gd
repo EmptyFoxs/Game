@@ -150,6 +150,8 @@ func inventory():
 				90:
 					main="Дорога · Сравнить разлом у подпорки и пробу в отвале"
 					variant="Кузница · Осмотреть головку, подобрать рукоять или клин"
+				91:
+					variant="Храм · Смочить глину, выбрать направление валика и снять форму"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

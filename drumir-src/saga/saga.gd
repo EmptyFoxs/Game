@@ -526,6 +526,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==92 and witness.history.has(witness.Mould91.KEY):return witness.Mould91.GUIDE[witness.history[witness.Mould91.KEY][2]]
 	if i==91 and answers.size()>witness.Stamp90.ID:return witness.Stamp90.RETURN[answers[witness.Stamp90.ID]]
 	if i==90 and witness.history.has(witness.Heart89.KEY):return witness.Heart89.REPORT[witness.history[witness.Heart89.KEY][2]]
 	if i==88 and answers.size()>plaza.Portico87.ID:return plaza.Portico87.RETURN[answers[plaza.Portico87.ID]]

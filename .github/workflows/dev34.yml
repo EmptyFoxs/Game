@@ -353,6 +353,7 @@ jobs:
           - {test: bell88, count: 4}
           - {test: heart89, count: 4}
           - {test: stamp90, count: 4}
+          - {test: mould91, count: 4}
           - {test: strait84, count: 10}
           - {test: seedbed34, count: 12}
           - {test: hollow34, count: 12}
