@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Wedge96=preload("res://saga/wedge96.gd")
 const Charter94=preload("res://saga/charter94.gd")
 const Garden93=preload("res://saga/garden93.gd")
 const Fragment92=preload("res://saga/fragment92.gd")
@@ -61,6 +62,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Wedge96.KEY and entry not in [[15,"city",0],[15,"city",1]]:continue
 			if k is int and k==Charter94.KEY and entry not in [[16,"castle",0],[16,"castle",1]]:continue
 			if k is int and k==Garden93.POT and entry not in [[32,"temple",0],[32,"temple",1]]:continue
 			if k is int and k==Fragment92.KEY and entry not in [[18,"forge",0],[18,"forge",1]]:continue
@@ -146,13 +148,14 @@ func install(l):
 	Palms80.install(l)
 	Dana82.install(l)
 	Rain85.after(l)
+	Wedge96.after(l)
 	var doing:=applies(s,l)
 	var id:=-1
 	var result:=-1
 	if doing:id=key(s)
 	else:
 		for k in history:
-			if k not in [Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE] and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY] and s.current()==floori(k/4.))):
+			if k not in [Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY] and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY] and s.current()==floori(k/4.))):
 				id=k
 				result=history[k][2]
 		if id<Cordon.CASE and history.has(Cordon.CASE) and s.answers.size()>29 and Cordon.available(l):
@@ -337,7 +340,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY]:continue
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 

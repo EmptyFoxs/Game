@@ -131,6 +131,7 @@ func start():
 	gate69.mount(self)
 	g.saga.witness.progress.erase(g.saga.witness.Rain85.KEY)
 	g.saga.witness.Rain85.place(self)
+	g.saga.witness.Wedge96.deploy(self)
 	if region==19 and defending:g.saga.field.wing.deploy(self)
 func unload():
 	reserve21=-1
@@ -153,6 +154,7 @@ func finish(victory:bool):
 		g.saga.witness.Rain85.finish(self)
 	elif defending and region==g.saga.witness.Rain85.REGION:
 		g.saga.witness.progress.erase(g.saga.witness.Rain85.KEY)
+	g.saga.witness.Wedge96.finish(self,victory)
 	lost=not victory
 	g.locals.stop()
 	g.grace=2.
@@ -564,6 +566,7 @@ func tick(dt:float):
 
 func usable(key:String)->bool:
 	if not active or _ended:return false
+	if key in g.saga.witness.Wedge96.SITES:return g.saga.witness.Wedge96.usable(self,key)
 	if key in g.saga.witness.Rain85.SITES:return g.saga.witness.Rain85.usable(self,key)
 	match key:
 		"exit","engine":return true
@@ -573,6 +576,9 @@ func usable(key:String)->bool:
 	return false
 func use(key:String):
 	if not usable(key) or g.page!="" or not g.locals.near(key):return
+	if key in g.saga.witness.Wedge96.SITES:
+		g.saga.witness.Wedge96.work(self,key)
+		return
 	if key in g.saga.witness.Rain85.SITES:
 		g.saga.witness.Rain85.use(self,key)
 		return
@@ -648,4 +654,5 @@ func hud(h):
 		support.paint(self,h)
 		tide.paint(self,h)
 		g.saga.witness.Rain85.tabs(self,h)
+		if region==15 and defending:g.saga.witness.Wedge96.tabs(self,h)
 		if region==19 and defending:g.saga.field.wing.paint(self,h)

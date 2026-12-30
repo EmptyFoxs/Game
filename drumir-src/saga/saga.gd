@@ -528,6 +528,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==97 and witness.Wedge96.record(self)>=0:return witness.Wedge96.REPORT[witness.Wedge96.record(self)]
 	if i==96 and traces.has(95):return fittings.Orcus95.WORDS[traces[95]]
 	if i==95 and witness.history.has(witness.Charter94.KEY):return witness.Charter94.REPORT[witness.history[witness.Charter94.KEY][2]]
 	if i==94 and answers.size()>witness.Garden93.ID:return witness.Garden93.REPORT[answers[witness.Garden93.ID]]
