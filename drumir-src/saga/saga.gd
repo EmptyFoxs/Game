@@ -276,6 +276,7 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i==75 and oath and witness.history.has(witness.Pledge75.KEY):return witness.Pledge75.SCENE[witness.Pledge75.side(self)]
 	if i==fittings.Scouts101.ID and fittings.archive.has(fittings.Scouts101.CORE):
 		return ["read","Отпустить разведчиков",fittings.Scouts101.HUSH[fittings.Scouts101.method(self)]]
 	if i==witness.Arch100.ID and not oath and not passed and witness.history.has(witness.Arch100.KEY):
@@ -536,6 +537,8 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==76 and witness.history.has(witness.Pledge75.KEY):
+		return witness.Pledge75.OUTCOMES[witness.history[witness.Pledge75.KEY][2]]
 	if i==102 and fittings.archive.has(fittings.Scouts101.CORE):
 		return fittings.Scouts101.HUSH[fittings.Scouts101.method(self)]
 	if i==101 and witness.history.has(witness.Arch100.KEY):return witness.Arch100.REPORT[witness.Arch100.side(self)]

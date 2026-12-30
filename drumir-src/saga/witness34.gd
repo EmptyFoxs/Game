@@ -30,6 +30,7 @@ const Parcel79=preload("res://saga/parcel79.gd")
 const Clutch78=preload("res://saga/clutch78.gd")
 const Bagh77=preload("res://saga/bagh77.gd")
 const Jade76=preload("res://saga/jade76.gd")
+const Pledge75=preload("res://saga/pledge75.gd")
 const Mirror75=preload("res://saga/mirror75.gd")
 const Lathe74=preload("res://saga/lathe74.gd")
 const Roll73=preload("res://saga/roll73.gd")
@@ -92,6 +93,7 @@ func read_save(cfg):
 			if k is int and k==Clutch78.KEY and entry not in [[13,"dungeon",0],[13,"dungeon",1]]:continue
 			if k is int and k==Bagh77.KEY and entry not in [[13,"dungeon",0],[13,"dungeon",1]]:continue
 			if k is int and k==Jade76.KEY and entry not in [[33,"castle",0],[33,"castle",1]]:continue
+			if k is int and k==Pledge75.KEY and entry not in [[13,"temple",0],[13,"forge",1]]:continue
 			if k is int and k==Mirror75.KEY and entry not in [[13,"dungeon",0],[13,"dungeon",1]]:continue
 			if k is int and k==Portal70.KEY and entry not in [[7,"city",0],[7,"city",1]]:continue
 			if k is int and k==Gate69.METHOD and entry not in [[7,"castle",0],[7,"castle",1]]:continue
@@ -216,6 +218,7 @@ func install(l):
 	elif id==Palms80.KEY:prop.mesh=Palms80.Art.new().board(result)
 	elif id in [Parcel79.KEY,Parcel79.JUG]:prop.mesh=Parcel79.Art.new().exhibit(id==Parcel79.JUG,result,Parcel79.side(s))
 	elif id==Jade76.KEY:prop.mesh=Jade76.Art.new().build(result)
+	elif id==Pledge75.KEY:prop.mesh=Pledge75.Art.new().frame75(Pledge75.side(s) if result<0 else result,result>=0)
 	elif id==Mirror75.KEY:prop.mesh=Mirror75.Art.new().build(result)
 	elif id==Lathe74.KEY:prop.mesh=Lathe74.Art.new().build(result,true)
 	elif id==Roll73.KEY:prop.mesh=Roll73.Art.new().build(result)
@@ -264,6 +267,7 @@ func install(l):
 	if id==Parcel79.KEY:title=Parcel79.MAIN_TITLE if doing else Parcel79.AFTER[0][result]
 	if id==Parcel79.JUG:title=Parcel79.JUG_TITLE if doing else Parcel79.AFTER[1][result]
 	if id==Jade76.KEY:title=Jade76.TITLE if doing else Jade76.AFTER[result]
+	if id==Pledge75.KEY:title=s.path(75)[1] if doing else Pledge75.LABELS[result]
 	if id==Mirror75.KEY:title=Mirror75.TITLE if doing else Mirror75.AFTER[result]
 	if id==Lathe74.KEY:title=Lathe74.TITLE if doing else Lathe74.AFTER[result]
 	if id==Roll73.KEY:title=Roll73.TITLE if doing else Roll73.AFTER[result]
@@ -312,6 +316,7 @@ func use(l):
 		elif d.case_id==Parcel79.KEY:text=Parcel79.REPORT[d.result]
 		elif d.case_id==Parcel79.JUG:text=Parcel79.JUG_REPORT[d.result]
 		elif d.case_id==Jade76.KEY:text=Jade76.REPORT[d.result]
+		elif d.case_id==Pledge75.KEY:text=Pledge75.OUTCOMES[d.result]
 		elif d.case_id==Mirror75.KEY:text=Mirror75.REPORT[d.result]
 		elif d.case_id==Lathe74.KEY:text=Lathe74.REPORT[d.result]
 		elif d.case_id==Roll73.KEY:text=Roll73.REPORT[d.result]
@@ -358,7 +363,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY]:continue
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 
@@ -427,6 +432,9 @@ func act(s,cmd:String):
 		return
 	if key(s)==Mirror75.KEY:
 		Mirror75.act(self,s,cmd)
+		return
+	if key(s)==Pledge75.KEY:
+		Pledge75.act(self,s,cmd)
 		return
 	if key(s)==Lathe74.KEY:
 		Lathe74.main(self,s,cmd)
@@ -633,6 +641,9 @@ func draw(h,s,p:Vector2):
 		return
 	if key(s)==Mirror75.KEY:
 		Mirror75.draw(self,h,s,p)
+		return
+	if key(s)==Pledge75.KEY:
+		Pledge75.draw(self,h,s,p)
 		return
 	if key(s)==Lathe74.KEY:
 		Lathe74.draw(self,h,s,p)
