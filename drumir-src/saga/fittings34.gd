@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Ratchet131=preload("res://saga/ratchet131.gd")
 const Echo130=preload("res://saga/echo130.gd")
 const Vein128=preload("res://saga/vein128.gd")
 const Dome126=preload("res://saga/dome126.gd")
@@ -154,6 +155,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	obj.position=Vector3(at.x,0.,at.y)
 	if id in [Scouts101.CORE,Scouts101.BELLS] and label!=PASS:
 		obj.mesh=Scouts101.Art.new().stand(id==Scouts101.BELLS,label==MARK)
+	elif id==Ratchet131.FIT and label!=PASS:
+		var code:int=l.g.saga.witness.history.get(Ratchet131.KEY,[13,"dungeon",-1])[2]
+		obj.mesh=Ratchet131.Art.new().drive(code if label==MARK else -1)
 	elif id==Echo130.FIT and label!=PASS:
 		var watch:int=l.g.saga.witness.history.get(Echo130.WATCH,[13,"dungeon",-1])[2]
 		obj.mesh=Echo130.Art.new().watch(watch if label==MARK else -1)
@@ -253,6 +257,7 @@ func install(l):
 		if id==43:result=archive.get(42,0)%2+2*s.traces.get(21,0)
 		var canine:=id in [42,43] and archive.has(42)
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
+		if id==Ratchet131.FIT:title="Привод Дроидов"
 		if id==Echo130.FIT:title="Часы под сводом"
 		if id==Vein128.FIT:title="Медная перегородка"
 		if id==Dome126.FIT:title="Оболочка накопителя"
@@ -304,6 +309,9 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if entry.ticket==Ratchet131.FIT:
+			l.g.note(Ratchet131.REPLY[s.witness.history.get(Ratchet131.KEY,[13,"dungeon",0])[2]],6.)
+			return
 		if entry.ticket==Echo130.FIT:
 			l.g.note(Echo130.WATCH_AFTER[s.witness.history.get(Echo130.WATCH,[13,"dungeon",0])[2]],6.)
 			return
@@ -393,6 +401,9 @@ func act(s,cmd:String):
 	notice=""
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,l):
 		Scouts101.control(self,s,a,cmd)
+		return
+	if key(s)==Ratchet131.FIT and where==PLACE and access(s,l):
+		Ratchet131.adjust(self,s,a,cmd)
 		return
 	if key(s)==Echo130.FIT and where==PLACE and access(s,l):
 		Echo130.clock(self,s,a,cmd)
@@ -578,6 +589,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 func draw(h,s,p:Vector2):
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,s.g.locals):
 		Scouts101.draw(self,h,s,p,bundle(s))
+		return
+	if key(s)==Ratchet131.FIT and where==PLACE and access(s,s.g.locals):
+		Ratchet131.draw(self,h,s,p,bundle(s))
 		return
 	if key(s)==Echo130.FIT and where==PLACE and access(s,s.g.locals):
 		Echo130.draw_clock(self,h,s,p,bundle(s))

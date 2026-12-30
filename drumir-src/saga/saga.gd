@@ -280,6 +280,8 @@ func encounter()->Array:
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
 	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
 		return ["read","Доложить о стене",witness.Wall124.AFTER[witness.history[witness.Wall124.LOG][2]]]
+	if i==fittings.Ratchet131.ID and not oath and not passed and witness.history.has(fittings.Ratchet131.KEY):
+		return ["read","Доложить Приблуде",fittings.Ratchet131.REPLY[witness.history[fittings.Ratchet131.KEY][2]]]
 	if i==witness.Echo130.ID and not oath and witness.history.has(witness.Echo130.RECORD):
 		return ["read","Передать услышанное",witness.Echo130.AFTER[witness.history[witness.Echo130.RECORD][2]]]
 	if i==witness.Bear129.ID and not oath and witness.history.has(witness.Bear129.LOG):
@@ -575,6 +577,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==132 and witness.history.has(fittings.Ratchet131.KEY):return fittings.Ratchet131.REPLY[witness.history[fittings.Ratchet131.KEY][2]]
 	if i==131 and witness.history.has(witness.Echo130.RECORD):
 		var pulse=witness.Echo130
 		var report:String=pulse.AFTER[witness.history[pulse.RECORD][2]]
