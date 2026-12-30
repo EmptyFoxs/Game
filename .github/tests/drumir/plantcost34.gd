@@ -18,7 +18,7 @@ const POSITIONS=[2293045851,2346639745,1618081151,3572015220,998390649,108713262
 	975575914,2665945421,708837223,646052232,2927957482,3533235444]
 # Only these road plots acquired deliberate hard exclusions after DEV5.
 # Keep the original fingerprints separate for all other regions.
-const ROADWORK={7:[829,1073789284],10:[578,2310074667],12:[1268,2587314008],13:[1056,1932747560]}
+const ROADWORK={7:[829,1073789284],10:[578,2310074667],12:[1268,2587314008],13:[1056,1932747560],17:[2079,1740601418]}
 var samples:={}
 var totals:=[]
 var signatures:=[]
@@ -83,7 +83,7 @@ func measure(k:Vector2i):
 	if ROADWORK.has(s._area):
 		var props:=0
 		for site in w.objs.values():
-			if site.kind not in ["well84","rain85_mat","mirror75_ash","stamp90"]:continue
+			if site.kind not in ["well84","rain85_mat","mirror75_ash","stamp90","span99"]:continue
 			var offset:Vector2=site.pos-s._world
 			verify(key[9].any(func(point):return offset.is_equal_approx(point)),"hard exclusion for "+site.key)
 			for batch in layout.values():

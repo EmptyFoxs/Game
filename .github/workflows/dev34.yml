@@ -362,6 +362,7 @@ jobs:
           - {test: wedge96, count: 6}
           - {test: walls97, count: 4}
           - {test: courier98, count: 4}
+          - {test: span99, count: 4}
           - {test: strait84, count: 10}
           - {test: seedbed34, count: 12}
           - {test: hollow34, count: 12}

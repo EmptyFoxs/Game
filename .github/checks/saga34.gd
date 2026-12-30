@@ -172,6 +172,9 @@ func inventory():
 					variant="Ярус 1 · Найти метку под воском и вырезать запись"
 				98:
 					variant="Город · Проверить лён и клапан на двух стойках"
+				99:
+					main="Дорога · Снять мерку с балки и ушка на двух берегах тропы"
+					variant="Кузница · Приложить скобу и поставить привязь или трос"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):
