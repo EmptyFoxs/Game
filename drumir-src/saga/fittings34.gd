@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Cradle83=preload("res://saga/cradle83.gd")
 const Lathe74=preload("res://saga/lathe74.gd")
 const Arena71=preload("res://saga/arena71.gd")
 const Portal70=preload("res://saga/portal70.gd")
@@ -85,7 +86,7 @@ func applies(s,l)->bool:
 func bundle(s)->Array:
 	var a:Array=work.get(key(s),[0,0,0])
 	var k:=family(s)
-	var max_state:int=[2,3,7,7,3,2,5,3,3,3][k]
+	var max_state:int=5 if key(s)==Cradle83.CORE else [2,3,7,7,3,2,5,3,3,3][k]
 	return [a[0],0,0] if a[1]>max_state else a
 
 # 0..2 = detour movement, 3 = brace installed. The other two fields
@@ -131,7 +132,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	var obj:MeshInstance3D=Hound.new() if kind==HOUND else MeshInstance3D.new()
 	obj.name=label
 	obj.position=Vector3(at.x,0.,at.y)
-	if id==Lathe74.SCREW and label!=PASS:
+	if id==Cradle83.CORE and label!=PASS:
+		obj.mesh=Cradle83.Art.new().build(false,Cradle83.support_type(l.g.saga),result)
+	elif id==Lathe74.SCREW and label!=PASS:
 		obj.mesh=Lathe74.Art.new().build(-1 if label==PLACE else result/2,false)
 	elif id==Arena71.ID and label!=PASS:
 		obj.mesh=Arena71.Art.new().build(-1 if label==PLACE else int(not Arena71.lever(l.g.saga)))
@@ -279,6 +282,9 @@ func act(s,cmd:String):
 	var n:int=a[1]
 	var success:=false
 	notice=""
+	if key(s)==Cradle83.CORE and where==PLACE and access(s,l):
+		Cradle83.finish_fit(self,s,a,cmd)
+		return
 	if key(s)==Lathe74.SCREW and where==PLACE and access(s,l):
 		Lathe74.under(self,s,a,cmd)
 		return
@@ -404,6 +410,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 	h.button("saga_fit_"+id,text,m+Vector2((i-(count-1)*.5)*step,y),minf(484.,step-13),false,65)
 
 func draw(h,s,p:Vector2):
+	if key(s)==Cradle83.CORE and where==PLACE and access(s,s.g.locals):
+		Cradle83.diagram(self,h,s,p,bundle(s))
+		return
 	if key(s)==Lathe74.SCREW and where==PLACE and access(s,s.g.locals):
 		Lathe74.draw_screw(self,h,s,p,bundle(s))
 		return

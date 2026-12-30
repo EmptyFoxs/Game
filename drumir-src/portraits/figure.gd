@@ -62,6 +62,10 @@ func animate(dt:float):
 		arms[1].rotation.z+=.12
 	elif who=="Зена":
 		arms[1].rotation.z-=.052*pow(maxf(.0,beat),3.)
+	elif who=="Дана":
+		arms[0].rotation.x=-.087-.027*beat
+		arms[0].rotation.z=.08+.017*sin(time*1.6)
+		head.rotation.x+=.039*pow(maxf(.0,beat),4.)
 	if tail:
 		tail.rotation.x=.038*sin(time*2.171)
 		tail.rotation.y=(.252 if animal else .033)*sin(time*2.02)

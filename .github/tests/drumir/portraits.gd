@@ -86,6 +86,17 @@ func models():
 		cast.tick(.122,Vector2(4,2))
 		check(actor.rotation.y>0. and initial!=actor.body.position.y,"Turn and breathe "+who)
 		match who:
+			"Дана":
+				var jug:MeshInstance3D=actor.arms[0].get_node("Relic")
+				var hold:Transform3D=jug.transform
+				var moving:Transform3D=jug.global_transform
+				for j in 24:actor.animate(.065)
+				check(hold.is_equal_approx(jug.transform) and not moving.is_equal_approx(jug.global_transform),"Dana keeps her grip on the handle")
+				check(jug.get_aabb().size.x>.25 and jug.get_aabb().size.y>.26,"Ceramic silhouette")
+				var head:MeshInstance3D=actor.head
+				var triangle_count:=0
+				for part in parts:triangle_count+=part.mesh.surface_get_array_len(0)/3
+				check(triangle_count<=8400 and head.get_aabb().size.x>.38,"Dana model triangle budget and width")
 			"Шад":check(actor.arms.size()==4 and actor.wings.size()==2,"Extra arms and two dragon heads")
 			"Тяньлунь","Асмодей":check(actor.wings.size()==2,"Animated wings "+who)
 			"Ллос":check(actor.has_node("Carapace"),"Eight-legged form")

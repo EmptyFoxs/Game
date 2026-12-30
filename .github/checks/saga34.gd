@@ -124,6 +124,9 @@ func inventory():
 				82:
 					main="Встреча у выбранной лестницы"
 					variant="Замок · Перевернуть указ и сверить дату"
+				83:
+					main="Ярус 1 · Мягкое ложе и основание"
+					variant="Кузница · Подогнать крышку люльки"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

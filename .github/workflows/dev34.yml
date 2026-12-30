@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV30 · Кузница Фритауна и пещеры Арха
+name: Эхо Друмира · 0.34 DEV31 · Изначальный город и Город Тысячи Статуй
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -344,7 +344,9 @@ jobs:
           - {test: parcel79, count: 4}
           - {test: palms80, count: 4}
           - {test: statues81, count: 4}
-          - {test: dana82, count: 4}
+          - {test: dana82, count: 5}
+          - {test: cradle83, count: 4}
+          - {test: seedbed34, count: 12}
           - {test: cats34, count: 22}
           - {test: cordon34, count: 54}
           - {test: counters34, count: 12}

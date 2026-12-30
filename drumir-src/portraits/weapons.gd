@@ -178,6 +178,16 @@ func wield(actor,arm,k,w:String,hand:Vector3,s:float):
 					rod(v,p,.087,.013,IVORY,8)
 					band(v,.126,.126,.031,GOLD,10)
 					rod(p+Vector3(.109*s2,-.164,0),p+Vector3(.109*s2,.164,0),.013,.013,GOLD)
+			elif k.who=="Дана":
+				var at:=Vector3(.127,.106,-.02)
+				profile([at-Vector3.UP*.145,at-Vector3.UP*.108,at,at+Vector3.UP*.104,at+Vector3.UP*.157],
+					[.076,.116,.136,.084,.064],[.077,.117,.132,.086,.068],Color("b4a087"),14,.32)
+				var rim:=at+Vector3.UP*.165
+				band(rim,.076,.079,.024,Color("c9c3a5"),14)
+				orb(rim-Vector3.UP*.006,Vector3(.061,.008,.064),Color("e2d6b8"),12,4)
+				line([at+Vector3(-.102,.093,.001),Vector3(.008,.146,0),Vector3(-.022,.047,0),Vector3(.006,-.029,0),at+Vector3(-.111,-.057,0)],.017,Color("9e8d79"),9)
+				band(at+Vector3.UP*.058,.119,.115,.019,Color("7a5861"),14)
+				gem(at+Vector3(0,-.015,.134),.018,.025,k.light)
 			else:
 				orb(p,Vector3(.114,.154,.117),Color("b55438"))
 				band(p+Vector3.UP*.157,.076,.076,.064,GOLD)

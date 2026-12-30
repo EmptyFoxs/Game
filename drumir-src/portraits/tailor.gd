@@ -141,11 +141,30 @@ func _torso(actor,k):
 				point(p+Vector3(.029*side,.135,.064),p+Vector3(.058*side,.194,.015),.018,GOLD)
 				leaf(p,p+Vector3(.156*side,.125,-.113),.062,GREEN)
 				pearl(p+Vector3(.031*side,.104,.111),.01,GOLD)
+	if k.who=="Дана":_dana_coat(k,hem)
 	if k.who in Stubborn.TEAM:Stubborn.new().coat(self,k)
 	settle(actor.body,"Coat")
 	if k.who in ["Лаит","Акилум"]:
 		gem(Vector3.ZERO,.018,.036,k.light)
 		actor.gems.append(settle(actor.body,"ChestInlay",Vector3(0,1.372,.269),true))
+
+func _dana_coat(k,hem:float):
+	var upper:=Vector3(0,.986,-.021)
+	for i in 9:
+		var t:=(i-4)*.39
+		var rise:=.028*sin(t*3.)
+		var a:=upper+Vector3(.181*sin(t),0,.183*cos(t))
+		var b:=Vector3(.286*sin(t),.54,.233*cos(t))
+		var c:=Vector3(.385*sin(t),hem+.048+rise,.296*cos(t)-.028)
+		line([a,b,c],.012 if i%3 else .018,k.cloth.lightened(.11) if i%2 else k.cloth.darkened(.20),6)
+	for side in [-1.,1.]:
+		var p:=Vector3(.116*side,1.417,.174)
+		var open:=Vector3(.209*side,1.277,.164)
+		var end:=Vector3(.125*side,1.093,.161)
+		line([p,open,end],.011,k.light.lightened(.12),7)
+		for i in 3:
+			var pin:=p.lerp(open,.32+i*.219)+Vector3(0,0,.008)
+			disc(pin,.011,.007,GOLD,7)
 
 func _arm(actor,k,side:float):
 	var p:=Vector3(.313*side,1.407,.012)
@@ -154,6 +173,9 @@ func _arm(actor,k,side:float):
 	var high:=weapon in ["void","mask","cage","ruby","hour","ember","fire","slate","book","flowers","jug","silk","vial","clay","coin"]
 	var hand:=Vector3(.132*side,-.497,.222) if weapon!="none" else Vector3(.067*side,-.62,.107)
 	if high:hand=Vector3(.183*side,-.221,.341)
+	if k.who=="Дана" and weapon=="jug":
+		elbow=Vector3(-.024,-.244,.118)
+		hand=Vector3(.064,-.17,.324)
 	if weapon in ["scepter","pillar","hammer","trident","club","crook","portal","scythe","mace","tree","cane","staff","serpent"]:hand=Vector3(.246*side,-.283,.266)
 	if weapon in ["knife","dagger","fang","rapier","sword","great","axe"]:hand=Vector3(.137*side,-.441,.278)
 	if k.who=="Вжик":

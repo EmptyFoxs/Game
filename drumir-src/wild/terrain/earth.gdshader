@@ -35,6 +35,7 @@ uniform int craft24=0;
 uniform bool drift34=true;
 uniform bool hinter34=true;
 uniform bool coppice34=true;
+uniform bool seedbed34=true;
 uniform float road_cover = 1.;
 uniform float rainfall = 0.;
 varying float beach;
@@ -479,6 +480,21 @@ void fragment(){
             vec3 tone34=province34==20?vec3(.77,.71,.38):vec3(.54,.72,.46);
             bed=mix(bed,leaves*tone34+grass*.16,mat34*(.39+.29*fleck34));
             n+=vec2(.068,-.043)*mat34;
+        }
+        // Low growth fills the ground between the larger plants. Use
+        // the same grain and leaf samples at all supported phone tiers.
+        if(seedbed34 && (province34==12 || province34==13 || province34==23)){
+            float seed34=clamp(.47*mid+.34*broad+.19*grit+.1*n.x,0.,1.);
+            float root34=smoothstep(.33,.61,seed34);
+            float fringe34=1.-smoothstep(.026,.092,abs(seed34-.46+.055*grit));
+            float dry34=strength34*(1.-settlement)*(1.-smoothstep(.0,.071,beach))*(1.-arid)*(1.-lava)*(1.-snow);
+            float fleck34=smoothstep(.31,.76,grass.g*.52+grit*.48);
+            vec3 base34=province34==12?vec3(.58,.72,.33):(province34==13?vec3(.43,.67,.42):vec3(.41,.70,.63));
+            vec3 leaf34=province34==12?vec3(.95,.81,.43):(province34==13?vec3(.79,.91,.57):vec3(.92,1.02,.71));
+            vec3 cover34=mix(leaves*base34,grass*leaf34,fleck34)*(.73+.43*mid);
+            bed=mix(bed,cover34,dry34*(.1+.63*root34)*(.65+.35*fringe34));
+            n+=vec2(.041,-.058)*(fleck34-.47)*dry34*root34;
+            rough=mix(rough,.78,dry34*.61*root34);
         }
     }
     // A wet road remains darker after the shower passes. Reuse the grain

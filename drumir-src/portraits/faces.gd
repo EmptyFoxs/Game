@@ -6,10 +6,12 @@ func build(actor,k):
 	var length:=.092 if big else (.043 if k.slim else .064)
 	var stern:bool=k.who in ["Гунар","Тавор","Грым","Череп","Седой","Умка","Кремень","Стас","Бомба","Бурый"] or k.race in ["demon","machine","lich"]
 	var mild:bool=k.who in ["Таали","Гестия","Лена","Кирилл","Эрик","Таня","Мира","Асклепий","Макария","Пуха","Лана","Анастасия Павловна"] or k.race in ["girl","boy"]
+	var dana:bool=k.who=="Дана"
 	var skin:Color=k.skin
 	var chin:=.126 if big else (.072 if k.slim else .088)
 	var brow:Color=k.mane.darkened(.44) if k.hair!="none" else INK
 	if k.who in Stubborn.TEAM:Stubborn.new().likeness(self,k)
+	elif dana:_dana_face(skin)
 	else:
 		_cheeks(skin,chin,big,length)
 	var lips:=Vector3(0,-.099,.159)
@@ -36,6 +38,7 @@ func build(actor,k):
 			"snow","demon","drow":iris=RED
 			"elf":iris=Color("2a8b8b")
 			"goblin":iris=Color("7e9f37")
+		if dana:iris=Color("a33b4d")
 		if k.who=="Грым":iris=Color("ffba3d") if s>0 else Color("369eff")
 		if k.who in ["Лаит","Кремень"]:iris=Color("90a5d6")
 		eyelid(eye,axis,iris,big,k.race not in ["shadow","machine"])
@@ -47,7 +50,7 @@ func build(actor,k):
 		rod(arch-Vector3(.037*s,slope,-.016),out,thick*.69,thick,brow,6)
 		point(out,arch+Vector3(.059*s,-.008,-.041),thick,brow)
 		var smile:=.018 if mild else (-.007 if stern else .006)
-		var tint:=Color("994544") if k.slim else skin.darkened(.5)
+		var tint:=Color("6b455a") if dana else (Color("994544") if k.slim else skin.darkened(.5))
 		var edge:=lips+Vector3(.052*s,smile,-.011)
 		rod(lips,lips+Vector3(.029*s,.001,-.003),.007,.006,tint)
 		point(lips+Vector3(.029*s,.001,-.003),edge,.006,tint)
@@ -60,11 +63,7 @@ func build(actor,k):
 			block(ear,Vector3(.082,.216,.191),k.mail)
 			disc(ear+Vector3(0,.032,.102),.028,.017,k.light)
 	if k.who=="Приблуда":line([Vector3(.106,-.028,.145),Vector3(.08,-.05,.159),Vector3(.086,-.063,.15),Vector3(.064,-.077,.158)],.006,Color("8b382c"))
-	if k.who=="Дана":
-		var p:=Vector3(.092,-.069,.152)
-		for j in [-1,0,1]:
-			point(p+Vector3(.01*j,0,0),p+Vector3(.016*j,.021,0),.006,GOLD)
-		gem(p-Vector3.UP*.016,.013,.014,k.light)
+	if dana:_dana_seal(k.light)
 	if k.who=="Гунар":
 		for j in 3:
 			var p:=Vector3(-.111+.019*j,-.038,.147)
@@ -72,12 +71,40 @@ func build(actor,k):
 		rod(Vector3(.078,.106,.157),Vector3(.111,-.081,.146),.007,.003,Color("8f4839"))
 	_hair(k)
 	if k.who in Stubborn.TEAM:Stubborn.new().crown(self,k)
+	elif dana:_dana_diadem(k.light)
 	else:_crown(k)
 	actor.head=settle(actor.body,"Head",Vector3(0,1.743,.048))
 	actor.head.scale=Vector3(.91 if big else 1.08,1.08 if k.race=="goblin" else 1.,1.)
 	if k.race=="goblin":actor.head.scale*=1.13
 	if k.race in ["boy","girl"]:actor.head.scale*=1.22
 	if k.who=="Асклепий":actor.head.scale.x*=.86
+
+func _dana_face(skin:Color):
+	profile([Vector3(0,-.171,.051),Vector3(0,-.133,.036),Vector3(0,-.083,.013),Vector3(0,-.045,.001),Vector3(0,.027,-.014),Vector3(0,.121,-.034),Vector3(0,.167,-.046)],
+		[.057,.108,.131,.147,.161,.153,.102],[.067,.107,.128,.149,.167,.141,.103],skin,16,.4)
+	profile([Vector3(0,-.072,.153),Vector3(.003,-.052,.195),Vector3(.002,-.019,.187),Vector3(0,.036,.152)],
+		[.023,.033,.022,.013],[.013,.027,.025,.016],skin.lightened(.052),10)
+	for side in [-1.,1.]:
+		orb(Vector3(.103*side,-.039,.121),Vector3(.041,.028,.025),skin.lightened(.027),8,4)
+		orb(Vector3(.027*side,-.062,.173),Vector3(.013,.008,.014),skin.darkened(.065),6,3)
+
+func _dana_seal(light:Color):
+	var p:=Vector3(.105,-.074,.139)
+	line([p+Vector3(-.018,.014,.008),p+Vector3(-.011,0,.006),p+Vector3(.010,.0,-.003),p+Vector3(.018,.014,-.007)],.0025,Color("c5a47a"),5)
+	for j in [-1.,0.,1.]:
+		pearl(p+Vector3(.016*j,.017+.008*(1.-absf(j)),-.008*j),.0038,GOLD)
+	gem(p+Vector3(0,-.013,.004),.008,.009,light)
+
+func _dana_diadem(light:Color):
+	for side in [-1.,1.]:
+		var outer:=Vector3(.179*side,.171,-.046)
+		var temple:=Vector3(.152*side,.185,.081)
+		var arch:=Vector3(.087*side,.216,.134)
+		var crest:=Vector3(0,.244,.16)
+		line([outer,temple,arch,crest],.008,Color("926e56"),8)
+		line([outer,temple-Vector3.UP*.011,arch-Vector3.UP*.024,crest-Vector3.UP*.037],.0065,GOLD,8)
+		pearl(arch+Vector3(0,-.012,.007),.007,light.darkened(.17))
+	gem(Vector3(0,.229,.172),.018,.028,light)
 
 func _hair(k):
 	var c:Color=k.mane

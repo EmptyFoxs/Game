@@ -10,6 +10,22 @@ func meeting(side:int):
 	await venue("companion")
 	if not ok(g.saga.accounts.line(g.saga).begins_with(Dana.BEFORE[side]),"Dana recalls the entrance actually used"):return
 	await take("memory-lun-dana-talk-"+str(side))
+	if not side:
+		await press("guide_back")
+		await press("guide_open")
+		await press("guide_heroes")
+		await press("castbook_book3")
+		for page in 6:
+			if g.castbook.gallery.items.slice(g.castbook.gallery.page*g.castbook.gallery.ROWS,(g.castbook.gallery.page+1)*g.castbook.gallery.ROWS).has("Дана"):break
+			await press("castbook_next")
+		var index:int=g.castbook.gallery.items.find("Дана")
+		await press("castbook_pick"+str(index))
+		await press("castbook_zoom")
+		if not ok(g.castbook.gallery.selected=="Дана","actual gallery portrait"):return
+		await take("memory-lun-dana-gallery")
+		await press("castbook_back")
+		await press("guide_back")
+		await venue("companion")
 	if side:
 		await press("talk34_ask")
 		for i in 1100:
@@ -79,6 +95,6 @@ func go():
 		if not failed.is_empty():break
 	if failed.is_empty():
 		if city_sites.size()!=2 or city_sites[0].distance_to(city_sites[1])<3.:failed.append("different actual meeting places "+str(city_sites))
-		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless" and snapshots!=4:failed.append("four rendered frames")
+		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless" and snapshots!=5:failed.append("five rendered frames")
 	print("DANA82 ",count," checks ",length_m," m ",reloads," transfers ",taps," taps ",snapshots," frames ",city_sites," ",failed.slice(0,3))
 	quit(int(not failed.is_empty()))
