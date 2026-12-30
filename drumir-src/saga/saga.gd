@@ -276,6 +276,7 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i==witness.Fragment92.ID and not oath and witness.history.has(witness.Fragment92.KEY):return witness.Fragment92.SCENE
 	if i==witness.Heart89.ID and not oath and not passed and witness.history.has(witness.Heart89.KEY):return witness.Heart89.SCENE
 	if i==plaza.Formation81.ID and witness.history.has(plaza.Formation81.KEY) and not oath:
 		return ["runes","Перенеси порядок щитов от живого левого края. "+plaza.Formation81.reflection(self),plaza.Formation81.RUNES,plaza.Formation81.order(self),base[4]]
@@ -526,6 +527,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==93 and witness.history.has(witness.Fragment92.KEY):return witness.Fragment92.REPORT[witness.history[witness.Fragment92.KEY][2]]
 	if i==92 and witness.history.has(witness.Mould91.KEY):return witness.Mould91.GUIDE[witness.history[witness.Mould91.KEY][2]]
 	if i==91 and answers.size()>witness.Stamp90.ID:return witness.Stamp90.RETURN[answers[witness.Stamp90.ID]]
 	if i==90 and witness.history.has(witness.Heart89.KEY):return witness.Heart89.REPORT[witness.history[witness.Heart89.KEY][2]]
