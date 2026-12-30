@@ -48,6 +48,7 @@ func verify(condition:bool,note:String):
 
 func actions()->Array:
 	match f.key(s):
+		Fit.Breach114.FIT:return ["joint","ring" if Fit.Breach114.side(s) else "slot","sketch"]
 		Fit.Tuzik108.LATCH:return ["look","prop" if Fit.Tuzik108.side(s) else "pad","pass"]
 		Fit.Nerve106.MASK:return ["inspect","pleat" if Fit.Nerve106.trace_hand(s) else "strap","seat"]
 		Fit.Pipes104.CORE:return ["listen","upper" if Fit.Pipes104.side(s) else "lower","seal"]

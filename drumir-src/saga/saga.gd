@@ -278,6 +278,8 @@ func encounter()->Array:
 	var base:=scene(i)
 	if i==fittings.Nerve106.ID and not oath and not scout:
 		return ["read","Позвать Лаита",fittings.Nerve106.END[fittings.Nerve106.hand(self)]]
+	if i==fittings.Breach114.ID and not oath and not passed and witness.history.has(fittings.Breach114.RECORD):
+		return ["read","Передать зарисовку Стасу",fittings.Breach114.AFTER[witness.history[fittings.Breach114.RECORD][2]]]
 	if i==fittings.Pipes104.ID and not passed and fittings.archive.has(fittings.Pipes104.CORE):
 		return ["read","Выслушать Зену",fittings.Pipes104.FOLLOW[fittings.Pipes104.side(self)]]
 	if i==plaza.Gates102.ID and not oath and witness.history.has(plaza.Gates102.KEY):
@@ -549,6 +551,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==115 and witness.history.has(fittings.Breach114.RECORD):return fittings.Breach114.AFTER[witness.history[fittings.Breach114.RECORD][2]]
 	if i==114 and witness.history.has(witness.Table113.ROOM):return witness.Table113.AFTER[witness.history[witness.Table113.ROOM][2]]
 	if i==113:
 		var news:String=witness.Stairs112.memory(self)
