@@ -273,6 +273,9 @@ func inventory():
 					main="Последний ярус · Победить хранителя и снять скобу Гумунгуса"
 					scene="Подойти к Гумунгусу"
 					variant="Открытая дорога · Найти мёд в ивовом дупле и у россыпи"
+				130:
+					main="Ярус 1 · Сравнить два отзвука и проверить опору"
+					scene="Передать услышанное"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

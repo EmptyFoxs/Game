@@ -280,6 +280,8 @@ func encounter()->Array:
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
 	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
 		return ["read","Доложить о стене",witness.Wall124.AFTER[witness.history[witness.Wall124.LOG][2]]]
+	if i==witness.Echo130.ID and not oath and witness.history.has(witness.Echo130.RECORD):
+		return ["read","Передать услышанное",witness.Echo130.AFTER[witness.history[witness.Echo130.RECORD][2]]]
 	if i==witness.Bear129.ID and not oath and witness.history.has(witness.Bear129.LOG):
 		return ["read","Подойти к Гумунгусу",witness.Bear129.AFTER[witness.history[witness.Bear129.LOG][2]]]
 	if i==fittings.Cask123.ID and not oath and witness.history.has(fittings.Cask123.RECORD):
@@ -573,6 +575,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==131 and witness.history.has(witness.Echo130.RECORD):return witness.Echo130.AFTER[witness.history[witness.Echo130.RECORD][2]]
 	if i==130 and witness.history.has(witness.Bear129.LOG):
 		var healed:String=witness.Bear129.AFTER[witness.history[witness.Bear129.LOG][2]]
 		if witness.history.has(witness.Bear129.HONEY):healed+=" "+witness.Bear129.HIVE_CLUES[witness.history[witness.Bear129.HONEY][2]]
@@ -913,6 +916,7 @@ func _locate():
 		witness.Ring118.install(g.locals)
 		witness.Bear129.install(g.locals)
 		witness.Glass119.install(g.locals)
+		witness.Echo130.install(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
 	if not active or receipt or finished() or ready() or not g.locals.active:return
 	var kind:String=g.locals.kind
@@ -965,6 +969,7 @@ func signal_event(kind:String,region:int,extra:String):
 		return
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
+	if kind=="dungeon" and witness.Echo130.live(self) and not witness.history.has(witness.Echo130.RECORD):return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
 	if kind=="room" and witness.key(self)==witness.Dome126.BENCH and witness.progress.get(witness.Dome126.BENCH,0)!=3:return
 	if kind=="room" and witness.key(self)==witness.Axle125.LIST and witness.progress.get(witness.Axle125.LIST,0)!=3:return
