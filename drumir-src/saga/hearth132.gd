@@ -3,6 +3,9 @@ extends RefCounted
 const ID:=132
 const REGION:=13
 const RECORD:=528
+const COAL:=529
+const STANDS:=["hearth132_glow","hearth132_guard"]
+const MARKS:=["Уголёк у надписи","Ожидающий голем"]
 const TITLE:="Поклон Очагу"
 const CLUES:=[
 	"Рамка просела к старой трещине. По ней можно провести людей по одному, если голем держит опору.",
@@ -12,6 +15,86 @@ const AFTER:=[
 	"Голем держал опору. Отряд вышел по узкой трещине и услышал голос Василька.",
 	"Уголь закрыли жаростойкой плитой. Голем опустил платформу, и Василька увели вместе со всеми."
 ]
+
+const ASH:=[
+	"Уголёк лег на плиту с именами. Караул оставил место для тех, чьих имён ещё не знает.",
+	"Голем наклонился к жару. На нагрудной плите отразился знак нижнего хода."
+]
+const VIEWS:=[
+	"В углублении на плите держится уголёк. Под ним различимы три имени защитников.",
+	"У голема на груди медный паз. Он указывает на нижний ход под площадью."
+]
+
+static func trace(s)->bool:
+	return s.active and s.current()==ID and s.tracing and not s.ready() and not s.receipt
+
+static func known(s)->int:
+	return s.witness.progress.get(COAL,0)&3
+
+static func place(l):
+	if not l.active or l.kind!="city" or l.region!=REGION:return
+	var s=l.g.saga
+	var result:int=s.witness.history.get(COAL,[REGION,"city",-1])[2]
+	var active:=trace(s)
+	var points:Array[Vector2]=[]
+	for i in STANDS.size():
+		var key:=String(STANDS[i])
+		var mark:=-1 if not active and result!=i else (2 if not active else int(bool(known(s)&(1<<i))))
+		var at:=Vector2.INF
+		if l.sites.has(key):
+			at=l.sites[key].pos
+			if l.sites[key].mark==mark:
+				points.append(at)
+				continue
+			if l.target==key:l.stop()
+			l.sites[key].node.queue_free()
+			l.sites.erase(key)
+		if mark<0:continue
+		if not at.is_finite():at=s.witness.Palms80.place(l,l.sites.landmark.pos,2*i,points,STANDS)
+		points.append(at)
+		var node:=MeshInstance3D.new()
+		node.name=key
+		node.mesh=Art.new().coal(i,mark)
+		node.material_override=l.streets._material._material
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.position=Vector3(at.x,0.,at.y)
+		l.root.add_child(node)
+		l.sites[key]={"key":key,"pos":at,"node":node,"title":MARKS[i],"mark":mark}
+
+static func observe(l,key:String):
+	if not l.near(key):return
+	var s=l.g.saga
+	var index:=STANDS.find(key)
+	if index<0:return
+	if l.sites[key].mark==2:l.g.note(ASH[index],5.)
+	elif trace(s):
+		s.witness.progress[COAL]=known(s)|(1<<index)
+		l.g.note(VIEWS[index],5.)
+		l.g.save_game()
+		place(l)
+
+static func choose(p,s,cmd:String):
+	if cmd not in ["keep132","hail132"]:return
+	if known(s)!=3:p.problem="Осмотри уголёк и голема у площади."
+	else:
+		var mode:=int(cmd=="hail132")
+		s.witness.history[COAL]=[REGION,"city",mode]
+		s.witness.progress.erase(COAL)
+		s.signal_event("landmark",REGION,"")
+		p.decorate(s.g.locals)
+		s.g.trail.speech.say(s.g.trail,ASH[mode],"Лаит")
+	s.g.hud.queue_redraw()
+
+static func draw_coal(p,h,s,o:Vector2):
+	var m:=o+Vector2(329,0)
+	var r=s.reader
+	r._fit(h,"Чёрный уголёк",m.x,m.y+40,576,h.GOLD,h.TITLE,31)
+	r._paragraph(h,"На площади ждут големы. Рассмотри живой уголёк и нагрудную плиту. Реши, где оставить тепло.",o+Vector2(43,72),575,93)
+	for i in 2:
+		r._paragraph(h,VIEWS[i] if known(s)&(1<<i) else MARKS[i]+" ещё не осмотрен.",o+Vector2(43,167+69*i),575,66)
+	p.button(h,m,"keep132","Оставить на плите",-145,387,272,known(s)==3)
+	p.button(h,m,"hail132","Подозвать голема",145,387,272,known(s)==3)
+	r._fit(h,p.problem,m.x,m.y+444,575,h.GOLD,h.BODY,18)
 
 static func work(w,s,cmd:String):
 	var state:int=w.progress.get(RECORD,0)&3
@@ -48,6 +131,20 @@ static func draw(w,h,s,o:Vector2):
 	r._fit(h,w.notice,m.x,m.y+444,575,h.GOLD,h.BODY,18)
 
 class Art extends "res://craft24/geometry.gd":
+	func coal(side:int,phase:int)->Mesh:
+		rng.seed=1328+side
+		ashlar(Vector3(0.,.15,0.),Vector3(.59,.23,.39),.045,STONE_GREY,STONE)
+		if side:
+			ashlar(Vector3(0.,.57,0.),Vector3(.39,.24,.20),.051,IRON,METAL)
+			stone(Vector3(0.,.94,0.),Vector3(.22,.18,.20),STONE_GREY,STONE,12)
+			for x:float in [-.47,.47]:rod(Vector3(x,.29,0.),Vector3(x*.71,.76,0.),.082,IRON,METAL,9)
+		else:
+			box(0.,.302,0.,.93,.087,.66,STONE_GREY,STONE)
+			for i in 5:box(-.31+i*.148,.355,-.06,.074,.018,.023,BRASS,STONE)
+		var stage_colour:=Color("ce7b4d") if phase==2 else Color("906147")
+		stone(Vector3(0.,.578 if side else .38,.12),Vector3(.101,.055,.093),stage_colour,STONE,9)
+		return finish()
+
 	func firepit(answer:int)->Mesh:
 		rng.seed=1320
 		for i in 11:

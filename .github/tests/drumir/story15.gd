@@ -145,6 +145,10 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"the armor exchange requires seeing both parts")
 			s.witness.progress[s.witness.Mirror109.CASTLE]=3
+		if s.witness.Hearth132.trace(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"the monument alone does not identify the ember")
+			s.witness.history[s.witness.Hearth132.COAL]=[13,"city",0]
 		if s.witness.Shadow127.live(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"the monument cannot compare the shadows alone")

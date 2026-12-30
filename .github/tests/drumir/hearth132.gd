@@ -2,6 +2,28 @@ extends "ratchet131.gd"
 
 const Hearth=preload("res://saga/hearth132.gd")
 
+func ash132(side:int):
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	await venue("landmark")
+	await press("guide_saga")
+	var cue:="saga_plaza_keep132" if not side else "saga_plaza_hail132"
+	await press(cue)
+	if not ok(not g.saga.ready(),"both clues needed before placing the ember"):return
+	await press("saga_close")
+	if g.page=="district":await press("guide_back")
+	await revisit(Hearth.STANDS[side])
+	await portable67()
+	await revisit(Hearth.STANDS[1-side])
+	await venue("landmark")
+	await press("guide_saga")
+	await press(cue)
+	if not ok(g.saga.witness.history.get(Hearth.COAL)==[13,"city",side],"ash at the square has its own result"):return
+	await press("saga_watch" if not side else "saga_care")
+	await press("saga_close")
+	if g.page=="district":await press("guide_back")
+
 func work132(side:int):
 	await venue("temple")
 	await inspect_vessel()
@@ -19,7 +41,7 @@ func work132(side:int):
 	await press("saga_close")
 	await portable67()
 	await revisit("witness34")
-	ok(g.notice==Hearth.AFTER[side] and g.saga.echo(133)==Hearth.AFTER[side],"the Hearth remembers and the next chapter sees the rescued man")
+	ok(g.notice==Hearth.AFTER[side] and g.saga.echo(133)==Hearth.AFTER[side]+" "+Hearth.ASH[side],"the Hearth remembers and the next chapter sees the rescued man")
 
 func go():
 	root.disable_3d=true
@@ -43,6 +65,7 @@ func go():
 		await press("saga_play")
 		await press("saga_close")
 		await road(w.center(Hearth.REGION)+l.DOOR,"Arha gate","door13")
+		await ash132(side)
 		await work132(side)
 		await retire()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save))

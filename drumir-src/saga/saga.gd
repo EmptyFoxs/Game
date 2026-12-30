@@ -579,7 +579,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
-	if i==133 and witness.history.has(witness.Hearth132.RECORD):return witness.Hearth132.AFTER[witness.history[witness.Hearth132.RECORD][2]]
+	if i==133 and witness.history.has(witness.Hearth132.RECORD):
+		var hearth=witness.Hearth132
+		var exit_report:String=hearth.AFTER[witness.history[hearth.RECORD][2]]
+		if witness.history.has(hearth.COAL):exit_report+=" "+hearth.ASH[witness.history[hearth.COAL][2]]
+		return exit_report
 	if i==132 and witness.history.has(fittings.Ratchet131.KEY):return fittings.Ratchet131.REPLY[witness.history[fittings.Ratchet131.KEY][2]]
 	if i==131 and witness.history.has(witness.Echo130.RECORD):
 		var pulse=witness.Echo130
@@ -990,6 +994,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="room" and witness.key(self)==witness.Clock120.BELL and (int(witness.progress.get(witness.Clock120.BELL,0))&3)!=3:return
 	if kind=="room" and witness.key(self)==witness.Clock120.LITTER and not witness.history.has(witness.Clock120.LITTER):return
 	if kind=="room" and witness.Mirror109.live(self) and witness.Mirror109.found(self)!=3:return
+	if kind=="landmark" and witness.Hearth132.trace(self) and not witness.history.has(witness.Hearth132.COAL):return
 	if kind=="landmark" and witness.Shadow127.live(self) and not witness.history.has(witness.Shadow127.KEY):return
 	if kind=="landmark" and witness.Breach114.tracing(self) and not witness.history.has(witness.Breach114.ASH):return
 	if kind=="landmark" and plaza.Border103.live(self) and plaza.Border103.known(self)!=3:return

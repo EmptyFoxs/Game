@@ -283,6 +283,7 @@ func inventory():
 				132:
 					main="Храм · Проверить трещину и платформу, выбрать путь отряда"
 					scene="Вывести отряд из Очага"
+					variant="Площадь · Осмотреть уголёк и голема, выбрать плиту или нижний ход"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

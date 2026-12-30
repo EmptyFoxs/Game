@@ -227,6 +227,7 @@ func decorate(l):
 	Border103.install(l)
 	s.witness.Breach114.place(l)
 	s.witness.Shadow127.place(l)
+	s.witness.Hearth132.place(l)
 	s.witness.Heart89.install_cloth(l)
 	s.witness.Arch100.install_views(l)
 	s.witness.Garden93.install(l)
@@ -332,6 +333,9 @@ func step(s,cmd:String):
 		return
 	if not here(s):return
 	var i:int=s.current()
+	if s.witness.Hearth132.trace(s):
+		s.witness.Hearth132.choose(self,s,cmd)
+		return
 	if s.witness.Shadow127.live(s):
 		s.witness.Shadow127.act(self,s,cmd)
 		return
@@ -414,6 +418,9 @@ func button(h,m:Vector2,k:String,label:String,x:float,y:float,w:=183.,on:=false)
 	h.button("saga_plaza_"+k,label,m+Vector2(x,y),w,on,67)
 
 func draw(h,s,p:Vector2):
+	if s.witness.Hearth132.trace(s):
+		s.witness.Hearth132.draw_coal(self,h,s,p)
+		return
 	if s.witness.Shadow127.live(s):
 		s.witness.Shadow127.draw(self,h,s,p)
 		return
