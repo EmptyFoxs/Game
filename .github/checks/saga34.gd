@@ -130,6 +130,9 @@ func inventory():
 				84:
 					main="Колодец · Штифт, стойка и два бурдюка"
 					variant="Рынок · Сверить горлышко и карту"
+				85:
+					main="Оборона · Два укрытия и бой за знамя"
+					variant="Дорога · Осмотреть две циновки"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

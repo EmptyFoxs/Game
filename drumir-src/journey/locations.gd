@@ -827,6 +827,7 @@ func use(key:String):
 	if region==15 and g.saga.field.silk.use(self,key):return
 	if region==0 and g.saga.field.satchel.use(self,key):return
 	if region==29 and g.saga.field.agate.use(self,key):return
+	if region==10 and g.saga.witness.Rain85.revisit(self,key):return
 	if region==35 and (g.saga.plaza.Formation81.use(self,key) or g.saga.witness.Dana82.use(self,key)):return
 	if region==7 and g.saga.plaza.Landing.opened(self,key):return
 	if region==7 and g.saga.plaza.Portal70.use(self,key):return
@@ -1114,7 +1115,7 @@ func scout_saga(force:=false):
 	if s.plaza.Arena71.applies(s):
 		if g.page=="" and g.hp>0:s.plaza.Arena71.step_out(s)
 		return
-	if s.field.playing(s) or s.witness.Well84.live(s):return
+	if s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s):return
 	if not s.active or s.finished() or s.receipt or s.ready():return
 	if g.tracker.active()!=g.tracker.Pin.SAGA or g.page!="" or g.hp<=0:return
 	var task:Array=s.goal()
@@ -1147,6 +1148,10 @@ func saga_world_point():
 	if s.plaza.Arena71.applies(s):
 		if s.witness.progress.get(s.plaza.Arena71.RESCUE,0)>0:return s.plaza.Arena71.approach(s)
 		return w.center(7)+DOOR
+	if s.witness.Rain85.tracing(s):
+		var key:String=s.witness.Rain85.next_mat(s)
+		if w.objs.has(key):return w.objs[key].pos
+		return w.center(s.witness.Rain85.REGION)+Vector2(0.,14.)
 	var event:String=s.goal()[0]
 	var i:int=s.goal()[1]
 	var center:Vector2=w.center(i)
@@ -1181,6 +1186,9 @@ func route(event:String,i:int,detail:String):
 		if event=="gather" and _in_field(i):
 			if g.saga.witness.Well84.live(g.saga):
 				var target:String=g.saga.witness.Well84.next(g.saga)
+				if w.objs.has(target):w.auto_interact=target
+			elif g.saga.witness.Rain85.tracing(g.saga):
+				var target:String=g.saga.witness.Rain85.next_mat(g.saga)
 				if w.objs.has(target):w.auto_interact=target
 			elif _live_resource():w.auto_interact=_field_resource
 			else:g.note("Рядом нет сырья. Осмотри окрестности города.")

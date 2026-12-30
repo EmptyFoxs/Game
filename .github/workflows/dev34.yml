@@ -347,6 +347,7 @@ jobs:
           - {test: dana82, count: 5}
           - {test: cradle83, count: 4}
           - {test: well84, count: 4}
+          - {test: rain85, count: 4}
           - {test: strait84, count: 10}
           - {test: seedbed34, count: 12}
           - {test: cats34, count: 22}

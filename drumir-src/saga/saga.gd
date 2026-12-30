@@ -312,6 +312,7 @@ func trace_goal(i:int)->Array:
 	return [key,region]
 
 func trace_needed()->int:
+	if current()==witness.Rain85.ID:return 2
 	var task:=trace_goal(current())
 	return maxi(1,task[3]-int(_has_help(task[0]))) if task.size()==4 else 1
 
@@ -352,6 +353,7 @@ func _has_help(kind:String)->bool:
 	return false
 
 func assisted()->bool:
+	if (current()==witness.Rain85.ID and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
 	return _has_help(goal()[0]) and goal().size()==4 and goal()[3]>1
 
 func assistance()->String:
@@ -415,6 +417,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Rain85.tracing(self):return witness.Rain85.mat_hint()
+	if witness.Rain85.live(self) and not ready():return witness.Rain85.briefing(self)
 	if witness.Well84.live(self):return witness.Well84.hint(self)
 	if witness.key(self)==witness.Cradle83.FORGE and not ready():return "Подойди к люльке в кузнице Арха. Подними петлю и реши, оставить ли окно для осмотра скорлупы."
 	if witness.key(self)==witness.Dana82.ORDER and not ready():return "Подойди к указу в замке. Сверь дату на обороте с подписью у печати."
@@ -504,6 +508,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==86 and witness.history.has(witness.Rain85.KEY):return witness.Rain85.RETURN[witness.history[witness.Rain85.KEY][2]]
 	if i==85 and witness.history.has(witness.Well84.KEY):return witness.Well84.REPORT[witness.history[witness.Well84.KEY][2]]
 	if i==84 and witness.history.has(witness.Cradle83.FORGE):return witness.Cradle83.REPORT[witness.history[witness.Cradle83.FORGE][2]]
 	if i==83 and answers.size()>witness.Dana82.ID:return witness.Dana82.WORDS[answers[witness.Dana82.ID]]
@@ -800,6 +805,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind in ["dungeon","boss","secret","chest"]:
 		if g.locals.vault or g.locals.annex:return
 		if kind!="boss" and g.locals.level!=0:return
+	if kind=="gather" and witness.Rain85.tracing(self) and extra not in witness.Rain85.MAT_SITES:return
 	if detail()!="" and detail()!=extra:return
 	if kind=="meet" and extra!=speaker():return
 	if kind=="boss" and extra!="dungeon":return
