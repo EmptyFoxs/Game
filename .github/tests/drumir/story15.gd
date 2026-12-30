@@ -86,6 +86,12 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering Arha cannot erect a screen")
 			s.witness.history[s.witness.Bagh77.KEY]=[13,"dungeon",0]
+		var axle=s.witness.Axle125
+		if s.witness.key(s) in [axle.LIST,axle.FORGE] and goal[0]=="room":
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"arrival does not measure the carts")
+			if s.tracing:s.witness.history[axle.FORGE]=[axle.REGION,"forge",0]
+			else:s.witness.progress[axle.LIST]=3
 		if s.witness.key(s)==s.witness.Cask123.MARKET and goal[0]=="room":
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"market entry does not compare the coffee")

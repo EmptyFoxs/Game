@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Wall124=preload("res://saga/wall124.gd")
 const Cask123=preload("res://saga/cask123.gd")
 const Ink122=preload("res://saga/ink122.gd")
 const Exit117=preload("res://saga/exit117.gd")
@@ -150,6 +151,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	obj.position=Vector3(at.x,0.,at.y)
 	if id in [Scouts101.CORE,Scouts101.BELLS] and label!=PASS:
 		obj.mesh=Scouts101.Art.new().stand(id==Scouts101.BELLS,label==MARK)
+	elif id==Wall124.FIT and label!=PASS:
+		var ray:int=l.g.saga.witness.history.get(Wall124.LENS,[18,"dungeon",-1])[2]
+		obj.mesh=Wall124.Art.new().reflector(ray if label==MARK else -1)
 	elif id==Cask123.FIT and label!=PASS:
 		obj.mesh=Cask123.Art.new().cask(label==MARK)
 	elif id==Ink122.FIT and label!=PASS:
@@ -237,6 +241,7 @@ func install(l):
 		if id==43:result=archive.get(42,0)%2+2*s.traces.get(21,0)
 		var canine:=id in [42,43] and archive.has(42)
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
+		if id==Wall124.FIT:title="Отражатель под парапетом"
 		if id==Cask123.FIT:title="Кофейная бочка у лаза"
 		if id==Ink122.FIT:title="Стол со свитками Грыма"
 		if id==Exit117.FIT:title="Створка запасного выхода"
@@ -284,6 +289,9 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if entry.ticket==Wall124.FIT:
+			l.g.note(Wall124.LENS_AFTER[s.witness.history.get(Wall124.LENS,[18,"dungeon",0])[2]],6.)
+			return
 		if entry.ticket==Cask123.FIT:
 			l.g.note(Cask123.AFTER[s.witness.history.get(Cask123.RECORD,[18,"dungeon",0])[2]],6.)
 			return
@@ -361,6 +369,9 @@ func act(s,cmd:String):
 	notice=""
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,l):
 		Scouts101.control(self,s,a,cmd)
+		return
+	if key(s)==Wall124.FIT and where==PLACE and access(s,l):
+		Wall124.lens(self,s,a,cmd)
 		return
 	if key(s)==Cask123.FIT and where==PLACE and access(s,l):
 		Cask123.work(self,s,a,cmd)
@@ -534,6 +545,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 func draw(h,s,p:Vector2):
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,s.g.locals):
 		Scouts101.draw(self,h,s,p,bundle(s))
+		return
+	if key(s)==Wall124.FIT and where==PLACE and access(s,s.g.locals):
+		Wall124.draw_lens(self,h,s,p,bundle(s))
 		return
 	if key(s)==Cask123.FIT and where==PLACE and access(s,s.g.locals):
 		Cask123.draw(self,h,s,p,bundle(s))

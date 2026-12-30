@@ -278,6 +278,8 @@ func encounter()->Array:
 	var base:=scene(i)
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
+	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
+		return ["read","Доложить о стене",witness.Wall124.AFTER[witness.history[witness.Wall124.LOG][2]]]
 	if i==fittings.Cask123.ID and not oath and witness.history.has(fittings.Cask123.RECORD):
 		return ["read","Отдать кофе Бэрримору",fittings.Cask123.AFTER[witness.history[fittings.Cask123.RECORD][2]]]
 	if i==fittings.Ink122.ID and not oath and witness.history.has(fittings.Ink122.RECORD):
@@ -468,6 +470,9 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Wall124.live(self) and not ready():
+		var report:int=witness.history.get(fittings.Cask123.RECORD,[18,"dungeon",0])[2]
+		return witness.Wall124.GUIDE[report]+" Затем удержи крепость."
 	if plaza.Border103.live(self):return plaza.Border103.hint(self)
 	if plaza.Gates102.live(self):return plaza.Gates102.hint(self)
 	if plaza.Portico87.live(self):return plaza.Portico87.hint(self)
@@ -564,6 +569,14 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==126 and witness.history.has(witness.Axle125.FORGE):return witness.Axle125.AFTER[witness.history[witness.Axle125.FORGE][2]]
+	if i==125:
+		var wall=witness.Wall124
+		var record:String=wall.AFTER[witness.history[wall.LOG][2]] if witness.history.has(wall.LOG) else ""
+		if witness.history.has(wall.LENS):
+			if not record.is_empty():record+=" "
+			record+=wall.LENS_AFTER[witness.history[wall.LENS][2]]
+		if not record.is_empty():return record
 	if i==124 and witness.history.has(fittings.Cask123.RECORD):return fittings.Cask123.AFTER[witness.history[fittings.Cask123.RECORD][2]]
 	if i==123 and witness.history.has(fittings.Ink122.RECORD):return fittings.Ink122.REPORT[witness.history[fittings.Ink122.RECORD][2]]
 	if i==122 and answers.size()>witness.Ember121.ID and answers[witness.Ember121.ID] in [0,1]:
@@ -937,6 +950,8 @@ func signal_event(kind:String,region:int,extra:String):
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
+	if kind=="room" and witness.key(self)==witness.Axle125.LIST and witness.progress.get(witness.Axle125.LIST,0)!=3:return
+	if kind=="room" and witness.key(self)==witness.Axle125.FORGE and not witness.history.has(witness.Axle125.FORGE):return
 	if kind=="room" and witness.key(self)==witness.Cask123.MARKET and not witness.history.has(witness.Cask123.MARKET):return
 	if kind=="room" and witness.key(self)==witness.Ember121.CUP and not witness.history.has(witness.Ember121.CUP):return
 	if kind=="room" and witness.key(self)==witness.Clock120.BELL and (int(witness.progress.get(witness.Clock120.BELL,0))&3)!=3:return
@@ -1007,6 +1022,8 @@ func _resolve(choice:=-1):
 	var i:=current()
 	if i==witness.Clock120.ID and not oath and choice in [0,1] and witness.progress.get(witness.Clock120.BELL,0)==3:
 		witness.history[witness.Clock120.BELL]=[witness.Clock120.REGION,"temple",choice]
+	if i==witness.Axle125.ID and not oath and witness.progress.get(witness.Axle125.LIST,0)==3:
+		witness.history[witness.Axle125.LIST]=[witness.Axle125.REGION,"castle",0]
 	accounts.sign(i)
 	fittings.sign(self)
 	if i==71:

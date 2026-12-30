@@ -48,6 +48,7 @@ func verify(condition:bool,note:String):
 
 func actions()->Array:
 	match f.key(s):
+		Fit.Wall124.FIT:return ["look_lens","road"]
 		Fit.Cask123.FIT:return ["look"]+Fit.Cask123.ORDER
 		Fit.Ink122.FIT:return ["stroke","wax","gray"]
 		Fit.Exit117.FIT:return ["lean","chain" if Fit.Exit117.side(s) else "shore","open"]
