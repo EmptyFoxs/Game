@@ -408,6 +408,7 @@ func assistance()->String:
 	return "Мира найдёт один образец." if bond()==0 else "Жители принесут один образец."
 
 func needed()->int:
+	if witness.Vein128.applies(self):return 2
 	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID]:return trace_needed()
 	var base:int=goal()[3] if goal().size()==4 else 1
 	return maxi(1,base-int(assisted()))
@@ -569,6 +570,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==129 and witness.history.has(witness.Vein128.RECORD):return witness.Vein128.FOLLOW[witness.history[witness.Vein128.RECORD][2]]
 	if i==128 and witness.history.has(witness.Shadow127.KEY):return witness.Shadow127.AFTER[witness.history[witness.Shadow127.KEY][2]]
 	if i==127 and witness.history.has(witness.Dome126.CELL):return witness.Dome126.NOTE[witness.history[witness.Dome126.CELL][2]]
 	if i==126 and witness.history.has(witness.Axle125.FORGE):return witness.Axle125.AFTER[witness.history[witness.Axle125.FORGE][2]]
@@ -858,7 +860,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
-	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self) or witness.Courier98.tracing(self) or witness.Span99.live(self)):return
+	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self) or witness.Courier98.tracing(self) or witness.Span99.live(self) or witness.Vein128.live(self)):return
 	if kind=="kill" and (fittings.Exit117.live(self) or fittings.Nerve106.live(self) or fittings.Spiral104.live(self) or witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self)):return
 	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self) or (witness.Pledge100.live(self) and promise(100)==0)):return
 	if kind=="landmark" and plaza.live(self):return
@@ -973,6 +975,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind in ["dungeon","boss","secret","chest"]:
 		if g.locals.vault or g.locals.annex:return
 		if kind!="boss" and g.locals.level!=0:return
+	if kind=="gather" and witness.Vein128.live(self) and extra not in witness.Vein128.SITES:return
 	if kind=="gather" and witness.Span99.live(self) and (witness.Span99.mask(self)!=3 or extra not in witness.Span99.SITES):return
 	if kind=="gather" and witness.Courier98.tracing(self) and extra not in witness.Courier98.SITES:return
 	if kind=="gather" and witness.Rain85.tracing(self) and extra not in witness.Rain85.MAT_SITES:return
