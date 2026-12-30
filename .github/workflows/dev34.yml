@@ -339,6 +339,7 @@ jobs:
           - {test: dome70, count: 16}
           - {test: gate71, count: 22}
           - {test: mirror75, count: 42}
+          - {test: jade76, count: 4}
           - {test: cats34, count: 22}
           - {test: cordon34, count: 54}
           - {test: counters34, count: 12}

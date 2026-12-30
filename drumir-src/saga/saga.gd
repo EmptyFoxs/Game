@@ -411,6 +411,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.key(self)==witness.Jade76.KEY and not ready():return "Зайди в замок Нефритового Столба. На столе секретаря лежит яшмовая печать."
 	if witness.key(self)==witness.Mirror75.KEY and not ready():
 		return witness.Mirror75.WALK if (int(witness.progress.get(witness.Mirror75.KEY,0))&4)!=0 else "В пещерах Арха найди щиты. Багира покажет, как пройти мимо василиска."
 	if witness.key(self)==witness.Lathe74.KEY and not ready():return "Во Фритауне подойди к верстаку Приблуды. Подопри груз и проверь резьбу."
@@ -491,6 +492,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==77 and witness.history.has(witness.Jade76.KEY):return witness.Jade76.REPORT[witness.history[witness.Jade76.KEY][2]]
 	if i==76 and witness.history.has(witness.Mirror75.KEY):return witness.Mirror75.REPORT[witness.history[witness.Mirror75.KEY][2]]
 	if i==75 and witness.history.has(witness.Lathe74.KEY):return witness.Lathe74.REPORT[witness.history[witness.Lathe74.KEY][2]]
 	if i==74 and witness.history.has(witness.Roll73.KEY):return witness.Roll73.REPORT[witness.history[witness.Roll73.KEY][2]]
