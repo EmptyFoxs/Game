@@ -48,6 +48,7 @@ func verify(condition:bool,note:String):
 
 func actions()->Array:
 	match f.key(s):
+		Fit.Photo115.LOCK:return ["edge","outer" if Fit.Photo115.orientation(s) else "inner","press"]
 		Fit.Breach114.FIT:return ["joint","ring" if Fit.Breach114.side(s) else "slot","sketch"]
 		Fit.Tuzik108.LATCH:return ["look","prop" if Fit.Tuzik108.side(s) else "pad","pass"]
 		Fit.Nerve106.MASK:return ["inspect","pleat" if Fit.Nerve106.trace_hand(s) else "strap","seat"]

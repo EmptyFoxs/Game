@@ -2,6 +2,34 @@ extends "breach114.gd"
 
 const Photo=preload("res://saga/photo115.gd")
 
+func trace115(side:int):
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	await venue("dungeon")
+	fight_inside()
+	var fit=g.saga.fittings
+	if side:await approach77("chest")
+	else:
+		await inside_walk(fit.PASS)
+		await press("saga_fit_left")
+		await press("saga_fit_wedge")
+	await inside_walk(fit.PLACE)
+	await press("saga_fit_edge")
+	await portable67()
+	fit=g.saga.fittings
+	await inside_walk(fit.PLACE)
+	var choices:=["saga_fit_inner","saga_fit_outer"]
+	await press(choices[1-side])
+	await press("saga_fit_press")
+	if not ok(not g.saga.ready(),"reject the opposite edge"):return
+	await press(choices[side])
+	await press("saga_fit_press")
+	if not ok(g.saga.ready() and g.saga.witness.history.get(Photo.TRACE)==[27,"dungeon",side],"stored hinge impression"):return
+	await press("saga_watch" if side==0 else "saga_care")
+	await press("saga_close")
+	await inside_walk("exit")
+
 func photo115(side:int):
 	await venue("cellar")
 	await inspect_vessel()
@@ -15,11 +43,16 @@ func photo115(side:int):
 	await press(checks[1-side])
 	await press(option)
 	if not ok(g.saga.ready() and g.saga.encounter()[0]=="read" and g.saga.witness.history.get(Photo.CELLAR)==[27,"cellar",side],"story replaces the rune sequence"):return
+	await press("saga_close")
+	await venue("exit")
+	await trace115(side)
+	await menu_action("guide_saga")
 	await press("saga_pick0")
 	await press("saga_next")
 	await press("saga_close")
 	await portable67()
-	if not ok(g.saga.current()==116 and g.saga.echo(116)==Photo.AFTER[side],"different instructions for the seal"):return
+	if not ok(g.saga.current()==116 and g.saga.echo(116)==Photo.AFTER[side]+" "+Photo.TRACE_AFTER[side],"different instructions for the seal"):return
+	await venue("cellar")
 	await revisit("witness34")
 	if not ok(g.notice==Photo.AFTER[side],"cellar keeps the chalk or glass mark"):return
 	await venue("exit")

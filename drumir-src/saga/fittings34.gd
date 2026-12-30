@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Photo115=preload("res://saga/photo115.gd")
 const Breach114=preload("res://saga/breach114.gd")
 const Tuzik108=preload("res://saga/tuzik108.gd")
 const Nerve106=preload("res://saga/nerve106.gd")
@@ -145,6 +146,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	obj.position=Vector3(at.x,0.,at.y)
 	if id in [Scouts101.CORE,Scouts101.BELLS] and label!=PASS:
 		obj.mesh=Scouts101.Art.new().stand(id==Scouts101.BELLS,label==MARK)
+	elif id==Photo115.LOCK and label!=PASS:
+		var mode:int=l.g.saga.witness.history.get(Photo115.TRACE,[27,"dungeon",-1])[2]
+		obj.mesh=Photo115.Art.new().hinge(mode if label==MARK else -1)
 	elif id==Breach114.FIT and label!=PASS:
 		var mode:int=l.g.saga.witness.history.get(Breach114.RECORD,[0,"dungeon",Breach114.side(l.g.saga)])[2]
 		obj.mesh=Breach114.Art.new().gate(mode,label==MARK)
@@ -221,6 +225,7 @@ func install(l):
 		if id==43:result=archive.get(42,0)%2+2*s.traces.get(21,0)
 		var canine:=id in [42,43] and archive.has(42)
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
+		if id==Photo115.LOCK:title="Оттиск петли"
 		if id==Breach114.FIT:title="Зарисовка аварийного затвора"
 		place(l,MARK,title,position_at(l,l.data.start),id,-2 if canine else -1,result)
 	# The hound must still be waiting on her slack chain when the hero
@@ -263,6 +268,10 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if entry.ticket==Photo115.LOCK:
+			var mode:int=s.witness.history.get(Photo115.TRACE,[27,"dungeon",0])[2]
+			l.g.note(Photo115.TRACE_AFTER[mode],6.)
+			return
 		if entry.ticket==Breach114.FIT:
 			var mode:int=s.witness.history.get(Breach114.RECORD,[0,"dungeon",0])[2]
 			l.g.note(Breach114.AFTER[mode],6.)
@@ -324,6 +333,9 @@ func act(s,cmd:String):
 	notice=""
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,l):
 		Scouts101.control(self,s,a,cmd)
+		return
+	if key(s)==Photo115.LOCK and where==PLACE and access(s,l):
+		Photo115.align(self,s,a,cmd)
 		return
 	if key(s)==Breach114.FIT and where==PLACE and access(s,l):
 		Breach114.operate(self,s,a,cmd)
@@ -482,6 +494,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 func draw(h,s,p:Vector2):
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,s.g.locals):
 		Scouts101.draw(self,h,s,p,bundle(s))
+		return
+	if key(s)==Photo115.LOCK and where==PLACE and access(s,s.g.locals):
+		Photo115.draw_lock(self,h,s,p,bundle(s))
 		return
 	if key(s)==Breach114.FIT and where==PLACE and access(s,s.g.locals):
 		Breach114.draw(self,h,s,p,bundle(s))

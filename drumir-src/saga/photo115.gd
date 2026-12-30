@@ -3,6 +3,8 @@ extends RefCounted
 const ID:=115
 const REGION:=27
 const CELLAR:=460
+const LOCK:=231
+const TRACE:=461
 const PANEL:=[
 	"Цепь на снимке держит декоративную решётку. На настоящей стене цепь стягивает прозрачную створку.",
 	"У самого пола есть камень с белым сколом. Тавор передвинул его, чтобы скрыть крепление створки."
@@ -11,6 +13,50 @@ const AFTER:=[
 	"На столе оставлен лист с настоящей цепью. Оркус велел искать прозрачную створку за кольцом.",
 	"В подвале отмечен камень с белым сколом. Младкор получил место, где можно закрепить запасную печать."
 ]
+
+const EDGE:=[
+	"На снимке линия цепи сходится с обратной стороной петли. Приложи её к внутренней щёчке.",
+	"Скол под скобой совпадает с плоской стороной петли. Сверь её по наружному ребру."
+]
+const TRACE_AFTER:=[
+	"В описи подшит оттиск внутренней щёчки. Лаит знает, где искать пустую камеру.",
+	"К описи пришит рисунок наружного ребра. Лаит знает, какая дверь ведёт в крыло."
+]
+
+static func orientation(s)->int:
+	return s.witness.history.get(CELLAR,[REGION,"cellar",0])[2]
+
+static func align(f,s,a:Array,cmd:String):
+	f.notice=""
+	match cmd:
+		"edge":a[1]=1
+		"inner","outer":
+			if a[1]>0:a[1]=2+int(cmd=="outer")
+			else:f.notice="Сначала сравни край снимка с петлей."
+		"press":
+			var mode:=orientation(s)
+			if a[1]!=2+mode:f.notice="Кромки разошлись. Поверни петлю и сверь её снова."
+			else:
+				s.witness.history[TRACE]=[REGION,"dungeon",mode]
+				f.finish(s,s.g.locals,a)
+				s.g.trail.speech.say(s.g.trail,TRACE_AFTER[mode],"Оркус")
+				return
+		_:return
+	f.work[LOCK]=a
+	s.g.save_game()
+	s.g.hud.queue_redraw()
+
+static func draw_lock(f,h,s,o:Vector2,a:Array):
+	var m:=o+Vector2(329,0)
+	var r=s.reader
+	r._fit(h,"Край снимка",m.x,m.y+40,576,h.GOLD,h.TITLE,31)
+	r._paragraph(h,"Кладка указывает на одну из двух кромок. Приложи найденную петлю к снимку и сними оттиск.",o+Vector2(43,75),575,97)
+	r._paragraph(h,EDGE[orientation(s)] if a[1]>0 else "Образец ещё не осмотрен.",o+Vector2(43,181),575,84)
+	f.btn(h,m,0,3,"edge","Осмотреть край",290)
+	f.btn(h,m,1,3,"inner","Внутренняя щёчка",290)
+	f.btn(h,m,2,3,"outer","Наружное ребро",290)
+	f.btn(h,m,0,1,"press","Снять оттиск",374)
+	r._fit(h,f.notice,m.x,m.y+432,582,h.GOLD,h.BODY,18)
 
 static func act(w,s,cmd:String):
 	var state:int=w.progress.get(CELLAR,0)&3
@@ -46,6 +92,16 @@ static func draw(w,h,s,o:Vector2):
 	r._fit(h,w.notice,m.x,m.y+443,575,h.GOLD,h.BODY,18)
 
 class Art extends "res://craft24/geometry.gd":
+	func hinge(mode:int)->Mesh:
+		rng.seed=1158
+		ashlar(Vector3(0.,.38,0.),Vector3(.63,.42,.38),.049,STONE_GREY,STONE)
+		box(0.,.835,0.,.84,.108,.51,OAK,WOOD)
+		for x:float in [-.19,.11]:
+			box(x,.91,.044,.47,.046,.13,BRONZE,METAL)
+			for z:float in [-.086,.193]:band(x,z,1.01,.061,.14,IRON,METAL,11)
+		if mode>=0:box(mode*.41-.20,.917,.22,.234,.037,.107,IVORY,CLOTH)
+		return finish()
+
 	func wall(result:int)->Mesh:
 		rng.seed=1151
 		for i in 3:

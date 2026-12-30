@@ -553,7 +553,10 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
-	if i==116 and witness.history.has(witness.Photo115.CELLAR):return witness.Photo115.AFTER[witness.history[witness.Photo115.CELLAR][2]]
+	if i==116 and witness.history.has(witness.Photo115.CELLAR):
+		var picture:String=witness.Photo115.AFTER[witness.history[witness.Photo115.CELLAR][2]]
+		if witness.history.has(witness.Photo115.TRACE):picture+=" "+witness.Photo115.TRACE_AFTER[witness.history[witness.Photo115.TRACE][2]]
+		return picture
 	if i==115 and witness.history.has(fittings.Breach114.RECORD):
 		var gate:String=fittings.Breach114.AFTER[witness.history[fittings.Breach114.RECORD][2]]
 		if witness.history.has(fittings.Breach114.ASH):gate+=" "+fittings.Breach114.TRACE_AFTER[witness.history[fittings.Breach114.ASH][2]]
