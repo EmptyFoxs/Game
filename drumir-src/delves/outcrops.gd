@@ -258,16 +258,28 @@ class Form extends "res://wild/places/atelier.gd":
 
 	func _mesa(c:Color,id:int):
 		var h:float=[3.78,2.46,1.34][id]
-		var width:=1.
-		for k in 8:
-			var h1:=h*k*.125
-			var h2:=h*(k+1)*.125
-			var next:=rng.randf_range(.71,.95) if k<7 else .96
-			var tone:=vary(c,.81,1.16)
-			if k%3==1:tone=Color("dfaf77")
-			ring(.0,.0,h1,width,h2,next,tone,ROCK,7)
-			width=next
-		ring(.0,.0,h,width,h+.081,.0,c.lightened(.12),ROCK,7)
+		var strata:=[0.,.103,.229,.391,.478,.621,.733,.857,.957,1.]
+		var crown:=[1.,.938,.912,.852,.87,.743,.797,.639,.661,.564]
+		var layers:=[.74,.93,1.07,.87,.72,.98,1.055,.83,.97,1.08]
+		var below:=PackedVector3Array()
+		var phase:=rng.randf_range(0.,TAU)
+		for k in strata.size():
+			var t:float=strata[k]
+			var row:=PackedVector3Array()
+			for j in 11:
+				var a:=j*TAU/11.+phase
+				var r:float=crown[k]*(1.+.11*sin(a*3.+id)+.056*cos(a*5.))
+				var split:=.024*sin(a*2.4+k*1.17)
+				row.append(Vector3(sin(a)*r-.21*t,h*(t+split),cos(a)*r+.115*t))
+			if k>0:
+				var tone:=vary(c,.94,1.06)*float(layers[k])
+				for j in 11:
+					var n:=(j+1)%11
+					face([below[j],below[n],row[n]],vary(tone,.91,1.09),ROCK)
+					face([below[j],row[n],row[j]],vary(tone,.95,1.07),ROCK)
+			below=row
+		for j in 11:
+			face([below[j],below[(j+1)%11],Vector3(-.21,h+.035,.115)],vary(c,.99,1.11),ROCK)
 		_crag(Vector3(.56,.0,.31),.49,h*.51,Vector2(.14,.02),c)
 
 	func _gears(c:Color,id:int):

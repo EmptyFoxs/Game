@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Portal70=preload("res://saga/portal70.gd")
 const Gate69=preload("res://saga/gate69.gd")
 const Art=preload("res://saga/ironwork34.gd")
 const ITEM={
@@ -128,7 +129,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	var obj:MeshInstance3D=Hound.new() if kind==HOUND else MeshInstance3D.new()
 	obj.name=label
 	obj.position=Vector3(at.x,0.,at.y)
-	if id==Gate69.SECOND_WAVE and label!=PASS:
+	if id==Portal70.SHIELD and label!=PASS:
+		obj.mesh=Portal70.Art.new().build(2,0 if label==PLACE else 1+result/2)
+	elif id==Gate69.SECOND_WAVE and label!=PASS:
 		obj.mesh=Gate69.Art.new().build(5 if label==PLACE else 3+result/2)
 	elif id==133 and label!=PASS and ((l.g.saga.field.step>0 and l.g.saga.current()==66) or l.g.saga.field.choice.has(66)):
 		obj.mesh=l.g.saga.field.Agate.Art.new().shaft(result/2 if label==MARK else -1)
@@ -218,6 +221,9 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if entry.ticket==Portal70.SHIELD and s.traces.has(70):
+			l.g.note(Portal70.MARK[s.traces[70]],5.)
+			return
 		if entry.ticket==Gate69.SECOND_WAVE and s.traces.has(69):
 			l.g.note(Gate69.DRAIN_REPORT[s.traces[69]],5.)
 			return
@@ -261,6 +267,9 @@ func act(s,cmd:String):
 	var n:int=a[1]
 	var success:=false
 	notice=""
+	if key(s)==Portal70.SHIELD and where==PLACE and access(s,l):
+		Portal70.shift(self,s,a,cmd)
+		return
 	if key(s)==Gate69.SECOND_WAVE and where==PLACE and access(s,l):
 		Gate69.work(self,s,a,cmd)
 		return
@@ -377,6 +386,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 	h.button("saga_fit_"+id,text,m+Vector2((i-(count-1)*.5)*step,y),minf(484.,step-13),false,65)
 
 func draw(h,s,p:Vector2):
+	if key(s)==Portal70.SHIELD and where==PLACE and access(s,s.g.locals):
+		Portal70.draw_shield(self,h,s,p,bundle(s))
+		return
 	if key(s)==Gate69.SECOND_WAVE and where==PLACE and access(s,s.g.locals):
 		Gate69.draw_drain(self,h,s,p,bundle(s))
 		return

@@ -366,7 +366,9 @@ func needed()->int:
 
 func ready()->bool:
 	if tracing:return trace_count>=trace_needed()
-	return scout>=2 if scout>0 else count>=needed()
+	if scout>0:return scout>=2
+	if plaza.Portal70.has_plan(self) and witness.history.has(plaza.Portal70.KEY):return true
+	return count>=needed()
 
 func where()->String:
 	if current()==33 and field.playing(self) and not field.drop.marked:return g.wild.hub_name(4)
@@ -409,6 +411,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if plaza.Portal70.has_plan(self):
+		return "В квартале Фронтира найди носилки или сигнальную стойку Умки. К бою и разведке можно перейти через книгу."
 	if plaza.Landing.active(self):
 		return "На площади Фронтира осмотри тропу посыльного или трос у плиты. Можно проверить оба места перед отправкой отряда."
 	if current()==67 and tracing:return "Подойди к плащу Вонга в доме на Фронтире. Список зашит в подоле."
@@ -483,6 +487,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==71 and witness.history.has(plaza.Portal70.KEY):return plaza.Portal70.RESULT[witness.history[plaza.Portal70.KEY][2]]
 	if i==70 and witness.history.has(witness.Gate69.METHOD):return witness.Gate69.STORY[witness.history[witness.Gate69.METHOD][2]]
 	if i==69 and witness.history.has(plaza.Landing.WORK):return plaza.Landing.REMEMBER[witness.history[plaza.Landing.WORK][2]]
 	if i==68 and traces.has(67):

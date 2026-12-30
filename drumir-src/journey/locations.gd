@@ -807,6 +807,7 @@ func use(key:String):
 	if region==0 and g.saga.field.satchel.use(self,key):return
 	if region==29 and g.saga.field.agate.use(self,key):return
 	if region==7 and g.saga.plaza.Landing.opened(self,key):return
+	if region==7 and g.saga.plaza.Portal70.use(self,key):return
 	if region==18 and g.saga.field.lun.use(self,key):return
 	if region==28 and g.saga.field.dome.use(self,key):return
 	if key.begins_with("lilim34_"):
@@ -972,6 +973,8 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if active and kind=="city" and region==7 and g.saga.plaza.Landing.active(g.saga):
 		for key in g.saga.plaza.Landing.SITES:
 			if sites.has(key) and not sites[key].phase:return key
+	if active and kind=="city" and region==7 and g.saga.plaza.Portal70.has_plan(g.saga):
+		if sites.has(g.saga.plaza.Portal70.SITES[0]):return g.saga.plaza.Portal70.SITES[0]
 	var talk:String=g.saga.accounts.route(self)
 	if talk!="":return talk
 	var fit:String=g.saga.fittings.route(self)
