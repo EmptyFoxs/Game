@@ -560,6 +560,10 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==121 and witness.history.has(witness.Clock120.BELL):
+		var cue:String=witness.Clock120.LINES[witness.history[witness.Clock120.BELL][2]]
+		if witness.history.has(witness.Clock120.LITTER):cue+=" "+witness.Clock120.HOME[witness.history[witness.Clock120.LITTER][2]]
+		return cue
 	if i==120 and witness.history.has(witness.Glass119.RECORD):return witness.Glass119.AFTER[witness.Glass119.report(self)]
 	if i==119 and witness.history.has(witness.Ring118.RECORD):return witness.Ring118.AFTER[witness.history[witness.Ring118.RECORD][2]]
 	if i==118 and witness.history.has(fittings.Exit117.LATCH):return fittings.Exit117.AFTER[witness.history[fittings.Exit117.LATCH][2]]
@@ -923,6 +927,8 @@ func signal_event(kind:String,region:int,extra:String):
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
+	if kind=="room" and witness.key(self)==witness.Clock120.BELL and (int(witness.progress.get(witness.Clock120.BELL,0))&3)!=3:return
+	if kind=="room" and witness.key(self)==witness.Clock120.LITTER and not witness.history.has(witness.Clock120.LITTER):return
 	if kind=="room" and witness.Mirror109.live(self) and witness.Mirror109.found(self)!=3:return
 	if kind=="landmark" and witness.Breach114.tracing(self) and not witness.history.has(witness.Breach114.ASH):return
 	if kind=="landmark" and plaza.Border103.live(self) and plaza.Border103.known(self)!=3:return
@@ -987,6 +993,8 @@ func _complete():
 
 func _resolve(choice:=-1):
 	var i:=current()
+	if i==witness.Clock120.ID and not oath and choice in [0,1] and witness.progress.get(witness.Clock120.BELL,0)==3:
+		witness.history[witness.Clock120.BELL]=[witness.Clock120.REGION,"temple",choice]
 	accounts.sign(i)
 	fittings.sign(self)
 	if i==71:
