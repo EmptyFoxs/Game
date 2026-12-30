@@ -370,6 +370,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.install(self)
 	g.saga.witness.Clutch78.install(self)
 	g.saga.witness.Ring118.install(self)
+	g.saga.witness.Glass119.install(self)
 	if i==7 and place=="castle":g.siege.Gate69.castle(self)
 	if i==0:g.saga.field.older.install(self)
 	if i==0 and place in ["dungeon","temple"]:g.saga.field.lilim.install(self)
@@ -802,6 +803,9 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key.begins_with("glass119_"):
+		g.saga.witness.Glass119.use(self,key)
+		return
 	if key.begins_with("ring118_"):
 		g.saga.witness.Ring118.use(self,key)
 		return
@@ -1059,6 +1063,8 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if active and kind=="city" and region==7 and g.saga.plaza.Portal70.has_plan(g.saga):
 		if sites.has(g.saga.plaza.Portal70.SITES[0]):return g.saga.plaza.Portal70.SITES[0]
 	if active and kind=="city" and region==14 and g.saga.witness.Tally110.active(g.saga):return g.saga.witness.Tally110.directions(self)
+	var glass:String=g.saga.witness.Glass119.route(self)
+	if glass!="":return glass
 	var talk:String=g.saga.accounts.route(self)
 	if talk!="":return talk
 	if active and region==7 and kind=="city" and g.saga.plaza.Arena71.applies(g.saga):

@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Glass119=preload("res://saga/glass119.gd")
 const Ring118=preload("res://saga/ring118.gd")
 const Exit117=preload("res://saga/exit117.gd")
 const Seal116=preload("res://saga/seal116.gd")
@@ -81,6 +82,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Glass119.RECORD and entry not in [[30,"dungeon",0],[30,"dungeon",1]]:continue
 			if k is int and k==Ring118.RECORD and entry not in [[30,"dungeon",0],[30,"dungeon",1]]:continue
 			if k is int and k==Exit117.LATCH and entry not in [[15,"dungeon",0],[15,"dungeon",1]]:continue
 			if k is int and k==Seal116.PRESS and entry not in [[18,"temple",0],[18,"temple",1]]:continue
@@ -139,6 +141,7 @@ func key(s)->int:
 	return 4*s.current()+(1 if s.tracing else (2 if s.oath else (3 if s.scout else 0)))
 
 func venue(s)->String:
+	if Glass119.live(s):return ""
 	if key(s)==Bagh77.KEY:return ""
 	if s.current()==57 and s.field.playing(s):return ""
 	if s.current()==60 and s.field.playing(s):return ""
@@ -205,7 +208,7 @@ func install(l):
 	if doing:id=key(s)
 	else:
 		for k in history:
-			if k not in [Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY,Tuzik108.KEY,Tally110.TRACE,Breach114.RECORD,Breach114.ASH,Photo115.TRACE,Seal116.SEAL,Exit117.LATCH,Ring118.RECORD] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
+			if k not in [Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY,Tuzik108.KEY,Tally110.TRACE,Breach114.RECORD,Breach114.ASH,Photo115.TRACE,Seal116.SEAL,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
 				id=k
 				result=history[k][2]
 		if id<Stairs112.CASTLE and l.kind=="castle" and l.region==Stairs112.REGION and Stairs112.outcome(s)>=0:

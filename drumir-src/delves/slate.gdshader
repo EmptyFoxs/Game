@@ -128,9 +128,16 @@ void fragment(){
                 float seams=smoothstep(.46,.73,.81*paving.r+.19*patch);
                 vec3 compact=paving*vec3(.96,.70,.52)*(.69+.21*seams);
                 vec3 chips_mix=chips*vec3(1.28,1.17,1.03);
+                // Irregular seams expose chalk in the clay shelves. The
+                // contrast follows the wall and leaves the walk line clear.
+                vec2 bands=vec2(p.x+.36*p.z,p.z-.24*p.x);
+                float fractures=abs(fract(bands.x*1.58+.35*floor(bands.y*1.17)+patch*.55)-.5);
+                float rim=clamp(fwidth(bands.x)*2.4,.022,.17);
+                float chalk_line=(1.-smoothstep(.09-rim,.09+rim,fractures))*chalk*margin;
                 vec3 clay=mix(compact,chips_mix,chalk*.64);
+                clay=mix(clay,vec3(.68,.57,.44),chalk_line*.75);
                 body=mix(body,tint*clay*stone*(.96+.29*patch),.42+.41*margin);
-                rough=mix(.87,.64,(1.-margin)*loose);
+                rough=mix(.87,.64,(1.-margin)*loose)*(1.-.11*chalk_line);
             }else if(w1_bed34==4){
                 // Packed earth on the walk line, shaggy moss and old
                 // leaves in the pockets along the roots.

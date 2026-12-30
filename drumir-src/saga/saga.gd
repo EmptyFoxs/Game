@@ -276,6 +276,8 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
+		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
 	if i==fittings.Exit117.ID and not oath and not scout and answers.size()>116:
 		return ["read","Дать знать Младкору",fittings.Exit117.REPORT[fittings.Exit117.side(self)]]
 	if i==fittings.Nerve106.ID and not oath and not scout:
@@ -558,6 +560,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==120 and witness.history.has(witness.Glass119.RECORD):return witness.Glass119.AFTER[witness.Glass119.report(self)]
 	if i==119 and witness.history.has(witness.Ring118.RECORD):return witness.Ring118.AFTER[witness.history[witness.Ring118.RECORD][2]]
 	if i==118 and witness.history.has(fittings.Exit117.LATCH):return fittings.Exit117.AFTER[witness.history[fittings.Exit117.LATCH][2]]
 	if i==117 and answers.size()>116 and answers[116] in [0,1]:
@@ -866,6 +869,7 @@ func _locate():
 		witness.install(g.locals)
 		witness.Clutch78.install(g.locals)
 		witness.Ring118.install(g.locals)
+		witness.Glass119.install(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
 	if not active or receipt or finished() or ready() or not g.locals.active:return
 	var kind:String=g.locals.kind
@@ -918,6 +922,7 @@ func signal_event(kind:String,region:int,extra:String):
 		return
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
+	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
 	if kind=="room" and witness.Mirror109.live(self) and witness.Mirror109.found(self)!=3:return
 	if kind=="landmark" and witness.Breach114.tracing(self) and not witness.history.has(witness.Breach114.ASH):return
 	if kind=="landmark" and plaza.Border103.live(self) and plaza.Border103.known(self)!=3:return

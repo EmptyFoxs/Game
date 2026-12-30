@@ -86,6 +86,11 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering Arha cannot erect a screen")
 			s.witness.history[s.witness.Bagh77.KEY]=[13,"dungeon",0]
+		if s.witness.Glass119.live(s) and goal[0]=="dungeon":
+			var glass=s.witness.Glass119
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"entering the floor cannot evacuate the captives")
+			s.witness.history[glass.RECORD]=[glass.REGION,"dungeon",0]
 		if s.witness.Ring118.live(s) and goal[0]=="boss":
 			var ring=s.witness.Ring118
 			s.signal_event(goal[0],goal[1],response)
