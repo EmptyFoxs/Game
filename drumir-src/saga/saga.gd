@@ -447,6 +447,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if plaza.Border103.live(self):return plaza.Border103.hint(self)
 	if plaza.Gates102.live(self):return plaza.Gates102.hint(self)
 	if plaza.Portico87.live(self):return plaza.Portico87.hint(self)
 	if plaza.Clay86.tracing(self):return plaza.Clay86.trace_scene(self)
@@ -542,6 +543,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==104 and traces.has(plaza.Border103.ID):return plaza.Border103.REPORT[traces[plaza.Border103.ID]]
 	if i==103 and witness.history.has(plaza.Gates102.KEY):return plaza.Gates102.FOLLOW[plaza.Gates102.choice(self)]
 	if i==76 and witness.history.has(witness.Pledge75.KEY):
 		return witness.Pledge75.OUTCOMES[witness.history[witness.Pledge75.KEY][2]]
@@ -858,6 +860,7 @@ func signal_event(kind:String,region:int,extra:String):
 		return
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
+	if kind=="landmark" and plaza.Border103.live(self) and plaza.Border103.known(self)!=3:return
 	if kind=="landmark" and plaza.Gates102.live(self) and not witness.history.has(plaza.Gates102.KEY):return
 	if witness.Bagh77.surveying(self) and not witness.history.has(witness.Bagh77.KEY):return
 	if kind=="kill" and (plaza.Arena71.applies(self) or (witness.Wedge96.tracing(self) and extra not in witness.Wedge96.STANDARDS)):return
@@ -1063,6 +1066,7 @@ func _chapter_command(action:String):
 		if ready() and action in ["care","watch"]:
 			if current()==0 and token.visited and (not token.compared or not token.here(self)):return
 			decision=int(action=="watch")
+			if current()==plaza.Border103.ID:witness.progress.erase(plaza.Border103.KEY)
 			if current()==plaza.Clay86.ID:plaza.Clay86.finish_trace(self)
 			if current()==witness.Wedge96.ID:witness.Wedge96.trace_finish(self)
 			if current()==witness.Courier98.ID:witness.Courier98.finish(self)

@@ -109,6 +109,10 @@ func step_objective():
 			var span=s.witness.Span99
 			s.witness.progress[span.KEY]=3
 			response=span.SITES[1]
+		if s.plaza.Border103.live(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"the map needs two survey points")
+			s.witness.progress[s.plaza.Border103.KEY]=3
 		if s.plaza.Gates102.live(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"the landmark alone cannot resolve the approach")
