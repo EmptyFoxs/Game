@@ -569,6 +569,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==127 and witness.history.has(witness.Dome126.CELL):return witness.Dome126.NOTE[witness.history[witness.Dome126.CELL][2]]
 	if i==126 and witness.history.has(witness.Axle125.FORGE):return witness.Axle125.AFTER[witness.history[witness.Axle125.FORGE][2]]
 	if i==125:
 		var wall=witness.Wall124
@@ -950,6 +951,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
+	if kind=="room" and witness.key(self)==witness.Dome126.BENCH and witness.progress.get(witness.Dome126.BENCH,0)!=3:return
 	if kind=="room" and witness.key(self)==witness.Axle125.LIST and witness.progress.get(witness.Axle125.LIST,0)!=3:return
 	if kind=="room" and witness.key(self)==witness.Axle125.FORGE and not witness.history.has(witness.Axle125.FORGE):return
 	if kind=="room" and witness.key(self)==witness.Cask123.MARKET and not witness.history.has(witness.Cask123.MARKET):return
@@ -1024,6 +1026,8 @@ func _resolve(choice:=-1):
 		witness.history[witness.Clock120.BELL]=[witness.Clock120.REGION,"temple",choice]
 	if i==witness.Axle125.ID and not oath and witness.progress.get(witness.Axle125.LIST,0)==3:
 		witness.history[witness.Axle125.LIST]=[witness.Axle125.REGION,"castle",0]
+	if i==witness.Dome126.ID and not oath and witness.progress.get(witness.Dome126.BENCH,0)==3:
+		witness.history[witness.Dome126.BENCH]=[witness.Dome126.REGION,"cellar",0]
 	accounts.sign(i)
 	fittings.sign(self)
 	if i==71:
