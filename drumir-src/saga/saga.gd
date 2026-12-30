@@ -417,6 +417,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if plaza.Portico87.live(self):return plaza.Portico87.hint(self)
 	if plaza.Clay86.tracing(self):return plaza.Clay86.trace_scene(self)
 	if plaza.Clay86.live(self):return plaza.Clay86.SCENE
 	if witness.Rain85.tracing(self):return witness.Rain85.mat_hint()
@@ -510,6 +511,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==88 and answers.size()>plaza.Portico87.ID:return plaza.Portico87.RETURN[answers[plaza.Portico87.ID]]
 	if i==87 and witness.history.has(plaza.Clay86.KEY):return plaza.Clay86.WORDS[witness.history[plaza.Clay86.KEY][2]]
 	if i==86 and witness.history.has(witness.Rain85.KEY):return witness.Rain85.RETURN[witness.history[witness.Rain85.KEY][2]]
 	if i==85 and witness.history.has(witness.Well84.KEY):return witness.Well84.REPORT[witness.history[witness.Well84.KEY][2]]

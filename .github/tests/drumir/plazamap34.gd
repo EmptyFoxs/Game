@@ -2,7 +2,17 @@ extends "saga.gd"
 
 # Deliberately staged objectives, real chapter HUD and pointer events.
 # clock34 is the independent walking route for the sundial and the cellar.
+class Speech:
+	var heard:=""
+	func say(_trail,message:String,_speaker:String):heard=message
+
+class Trail:
+	var speech:=Speech.new()
+	func ending()->int:return -1
+	func choice(_chapter:int)->int:return -1
+
 class Stand extends Expedition:
+	var trail:=Trail.new()
 	var hero:={"position":Vector3.ZERO}
 	var hud
 	func xz(p:Vector3)->Vector2:return Vector2(p.x,p.z)
@@ -45,6 +55,29 @@ func trial(i:int,extra:bool):
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
 	check(a.here(s) and not s.ready(),"arriving is not enough")
+	var bespoke:={81:[a.Formation81,"set"],86:[a.Clay86,"mark"],87:[a.Portico87,"rank"]}
+	if not extra and bespoke.has(i):
+		var route=bespoke[i][0]
+		var action:String=bespoke[i][1]
+		await tap("plaza_"+action,true)
+		check(not s.ready(),"incomplete evidence")
+		for key in route.SITES:
+			check(l.sites.has(key),"physical clue "+key)
+			if not l.sites.has(key):return
+			var at:Vector2=l.sites[key].pos
+			g.hero.position=Vector3(at.x,0.,at.y)
+			route.use(l,key)
+		var cfg:=ConfigFile.new()
+		check(cfg.parse(g.logbook)==OK and s.witness.progress.get(route.KEY)==3,"both clues saved")
+		s.witness.read_save(cfg)
+		check(s.witness.progress.get(route.KEY)==3,"restore clues")
+		a.step(s,action)
+		check(not s.ready(),"out of reach")
+		g.hero.position=Vector3.ZERO
+		await tap("plaza_"+action,true)
+		check(s.ready() and not g.trail.speech.heard.is_empty(),"resolved with spoken reply")
+		g.trail.speech.heard=""
+		return
 	var inputs:=[]
 	var mode:int=a.CASES[i][0]
 	match mode:
@@ -101,6 +134,7 @@ func begin():
 	l.active=true
 	l.kind="city"
 	l.nav.bounds=Rect2(-10,-10,20,20)
+	l.data={"start":Vector2(0.,4.)}
 	l.streets=Stone.new()
 	l.sites={"landmark":{"title":"Двор","pos":Vector2.ZERO,"say":"Часы"}}
 	l.root=Node3D.new()

@@ -41,6 +41,8 @@ func verify(condition:bool,note:String):
 
 func actions()->Array:
 	match f.key(s):
+		Fit.Cradle83.CORE:return ["pad","frame" if Fit.Cradle83.support_type(s) else "felt","lift"]
+		Fit.Portico87.GRILLE:return ["brush","key%d"%Fit.Portico87.mark(s),"pull"]
 		Fit.Gate69.SECOND_WAVE:return ["0","2","check","lift"]
 		Fit.Portal70.SHIELD:return ["cover","pin","pull"]
 		Fit.Arena71.ID:return ["wedge","chain","open"]

@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Portico87=preload("res://saga/portico87.gd")
 const Cradle83=preload("res://saga/cradle83.gd")
 const Lathe74=preload("res://saga/lathe74.gd")
 const Arena71=preload("res://saga/arena71.gd")
@@ -132,7 +133,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	var obj:MeshInstance3D=Hound.new() if kind==HOUND else MeshInstance3D.new()
 	obj.name=label
 	obj.position=Vector3(at.x,0.,at.y)
-	if id==Cradle83.CORE and label!=PASS:
+	if id==Portico87.GRILLE and label!=PASS:
+		obj.mesh=Portico87.Model.new().beam(-1 if label==PLACE else result/2)
+	elif id==Cradle83.CORE and label!=PASS:
 		obj.mesh=Cradle83.Art.new().build(false,Cradle83.support_type(l.g.saga),result)
 	elif id==Lathe74.SCREW and label!=PASS:
 		obj.mesh=Lathe74.Art.new().build(-1 if label==PLACE else result/2,false)
@@ -230,6 +233,9 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if entry.ticket==Portico87.GRILLE:
+			l.g.note(s.lead(Portico87.ID)[3+s.traces.get(Portico87.ID,0)],5.)
+			return
 		if entry.ticket==Lathe74.SCREW:
 			l.g.note(Lathe74.REPORT[entry.result/2],5.)
 			return
@@ -282,6 +288,9 @@ func act(s,cmd:String):
 	var n:int=a[1]
 	var success:=false
 	notice=""
+	if key(s)==Portico87.GRILLE and where==PLACE and access(s,l):
+		Portico87.fit(self,s,a,cmd)
+		return
 	if key(s)==Cradle83.CORE and where==PLACE and access(s,l):
 		Cradle83.finish_fit(self,s,a,cmd)
 		return
@@ -410,6 +419,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 	h.button("saga_fit_"+id,text,m+Vector2((i-(count-1)*.5)*step,y),minf(484.,step-13),false,65)
 
 func draw(h,s,p:Vector2):
+	if key(s)==Portico87.GRILLE and where==PLACE and access(s,s.g.locals):
+		Portico87.fit_draw(self,h,s,p,bundle(s))
+		return
 	if key(s)==Cradle83.CORE and where==PLACE and access(s,s.g.locals):
 		Cradle83.diagram(self,h,s,p,bundle(s))
 		return

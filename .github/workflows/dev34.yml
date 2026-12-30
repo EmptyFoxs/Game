@@ -349,6 +349,7 @@ jobs:
           - {test: well84, count: 4}
           - {test: rain85, count: 4}
           - {test: clay86, count: 4}
+          - {test: portico87, count: 4}
           - {test: strait84, count: 10}
           - {test: seedbed34, count: 12}
           - {test: cats34, count: 22}

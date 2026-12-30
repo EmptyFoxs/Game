@@ -14,6 +14,21 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	var clay=s.plaza.Clay86
+	if clay.tracing(s):
+		if not ok(l.sites.has(clay.REPAIR) and not s.ready(),"physical clay witness"):return
+		await venue(clay.REPAIR)
+		await press("saga_plaza_clay_clear")
+		if not ok(s.ready() and clay.trace_ready(s),"comparison at the guard"):return
+		await press("saga_watch" if side else "saga_care")
+		await press("saga_close")
+		var cfg:=ConfigFile.new()
+		s.write(cfg)
+		s.read_save(cfg)
+		if not ok(s.witness.history.get(clay.TRACE)==[region,"city",side],"clay testimony restored"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if not ok(l.sites.has("companion") and l.visitor==s.speaker() and s.accounts.live(s),"correct district "+str(i)):return
 	var key:String=s.accounts.witness(i)
 	if not ok(l.sites.has(key),"no witness "+key+" "+str(i)):return
