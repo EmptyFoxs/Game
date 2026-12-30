@@ -34,6 +34,15 @@ const BED_SAMPLES:={
 	8:[464,572,712],9:[275,488,513],11:[229,366,465],12:[309,436,572],
 	13:[625,872,1050],14:[160,290,430],16:[167,334,334],17:[168,191,215]}
 
+# DEV42 remaining districts. Keep the two baselines independent.
+const OUTER_SAMPLES:={
+	0:[193,283,369],1:[433,635,724],4:[225,436,617],7:[75,112,137],
+	10:[189,254,315],15:[505,599,599],18:[329,343,348],19:[420,531,622],
+	20:[372,671,744],21:[213,402,559],22:[182,368,471],23:[471,568,663],
+	24:[403,605,752],25:[373,663,675],26:[191,395,594],27:[236,466,677],
+	28:[249,370,486],29:[450,733,941],30:[205,341,409],31:[140,232,324],
+	32:[234,452,633],33:[301,412,490],34:[452,524,524],35:[143,248,331]}
+
 func canopy_cells(mesh:Mesh)->int:
 	var seen:={}
 	var pts:=mesh.get_faces()
@@ -62,13 +71,30 @@ func connected_leaf(beds,id:int):
 		6:beds._sedge_arch(0)
 		9:beds._salt_fork(0)
 		12:beds._husk(0,id)
+		0,23,31:beds._spike(0,id)
+		1:beds._wormwood(0)
+		4,32:beds._fringe(0,id)
+		7:beds._pear(3)
+		10:beds._yucca(0)
+		15:beds._shelf(0)
+		18,24,27:beds._fan(0,id)
+		19,30,34:beds._root(0,id)
+		20,25,29:beds._rosette(0,id)
+		21,26:beds._arc(0,true)
+		22:beds._heather(0)
+		28:beds._mint(0)
+		33:beds._cane(0)
+		35:beds._cypress(0)
 	var mesh:ArrayMesh=beds._s.commit()
 	var data:=mesh.surface_get_arrays(0)
 	var pts:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
 	var uv:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
 	var linked:={}
 	for j in pts.size():
-		verify(uv[j].x>=10. and uv[j].x<=12. and absf(uv[j].y-maxf(pts[j].y,0.))<.001,"joint wind "+str(id))
+		if id in [19,30]:
+			verify(uv[j]==Vector2(2.,0.),"burnt limbs stay rigid "+str(id))
+		else:
+			verify(uv[j].x>=10. and uv[j].x<=12. and absf(uv[j].y-maxf(pts[j].y,0.))<.001,"joint wind "+str(id))
 		if pts[j].y<0.:linked[pts[j]]=true
 	var old_size:=-1
 	while old_size!=linked.size():
@@ -84,8 +110,12 @@ func shape_budget():
 	var samples:=Vector3i.ZERO
 	var faces:=Vector3i.ZERO
 	var vertices:=Vector3i.ZERO
+	var outer:=Vector3i.ZERO
+	var outer_faces:=Vector3i.ZERO
+	var outer_vertices:=Vector3i.ZERO
 	for id in 36:
-		if BED_SAMPLES.has(id):connected_leaf(maker,id)
+		verify(BED_SAMPLES.has(id)!=OUTER_SAMPLES.has(id),"one canopy baseline "+str(id))
+		connected_leaf(maker,id)
 		var last:=0
 		for q in [1,2,3]:
 			var mesh:=maker._bed(id,q)
@@ -99,6 +129,12 @@ func shape_budget():
 				samples[q-1]+=cells
 				faces[q-1]+=count
 				vertices[q-1]+=mesh.surface_get_array_len(0)
+			else:
+				var cells:=canopy_cells(mesh)
+				verify(cells>OUTER_SAMPLES[id][q-1],"expanded outer canopy "+str([id,q,cells]))
+				outer[q-1]+=cells
+				outer_faces[q-1]+=count
+				outer_vertices[q-1]+=mesh.surface_get_array_len(0)
 			var box:=mesh.get_aabb()
 			verify(box.position.y<0. and box.end.y<.85 and maxf(box.size.x,box.size.z)<1.24,"mesh bounds "+str([id,q,box]))
 			for n:Vector3 in data[Mesh.ARRAY_NORMAL]:
@@ -110,6 +146,8 @@ func shape_budget():
 	verify(signatures.size()==36,"all regional variants")
 	for j in 3:
 		verify(faces[j]<=[246,367,449][j] and vertices[j]<=[698,1037,1271][j],"W2/W3 mobile geometry")
+		verify(outer_faces[j]<=[478,789,970][j] and outer_vertices[j]<=[1346,2215,2714][j],"outer mobile geometry")
+	print("RANGE34 24 canopy samples ",outer," 2cm cells, faces ",outer_faces," vertices ",outer_vertices)
 	print("RANGE34 12 canopy samples ",samples," 2cm cells, faces ",faces," vertices ",vertices)
 
 func inspect(k:Vector2i,entry:Dictionary):

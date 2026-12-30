@@ -95,23 +95,39 @@ func _bed(id:int,q:int)->ArrayMesh:
 	_s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	match id:
 		7:
-			var a:=BED+UP*.318+Vector3.RIGHT*.074
-			_pad(BED,a,.129,Color("678752"))
-			_pad(a-UP*.128,a+UP*.145-Vector3.RIGHT*.306+Vector3.BACK*.127,.092,Color("85a455"))
-			if q>=2:_pad(a-UP*.186,a+UP*.05+Vector3.RIGHT*.229-Vector3.BACK*.198,.079,Color("89a960"))
-			if q==3:
-				_thorn(0)
+			_pear(q)
+			if q==3:_thorn(0)
 		10:
 			for i in q:_flake(i,true)
-			for i in q+1:_spear(i,1.18)
+			for i in q+1:_yucca(i)
 		_:
 			_copse(id,q)
 	_s.index()
 	return _s.commit()
 
+# Join the arms of the prickly pear at existing rim vertices, so both
+# pads bend at the same point. An exposed fruit caps each upper edge.
+func _pear(q:int):
+	var tip:=BED+UP*.347+Vector3.RIGHT*.103
+	var rim:=_pad(BED,tip,.164,Color("678752"))
+	_pad(rim[5],tip-UP*.017-Vector3.RIGHT*.418+Vector3.BACK*.153,.118,Color("85a455"))
+	if q>=2:_pad(rim[2],tip+UP*.036+Vector3.RIGHT*.301-Vector3.BACK*.199,.103,Color("89a960"))
+
+func _yucca(i:int):
+	var axis:=_d(STEP*i)
+	var edge:=axis.cross(UP)
+	var t:=.5+.5*sin(i*4.7+.91)
+	var p:=BED+axis*.045
+	var elbow:=p+axis*(.17+.112*t)+UP*(.337-.112*t)
+	var tip:=p+axis*(.263+.193*t)+UP*(.609-.415*t)
+	var hue:=Color("538461").lerp(Color("bec477"),t)
+	_blade(p,elbow,tip,edge*.042,edge*.113,hue)
+	if i%2==0:
+		_tri(tip,tip-edge*.026+UP*.026,tip+(tip-elbow)*.27,Color("d99844"),12)
+
 # Convex pads, shallow vertical pleats and a scarlet pear, in a single
 # double-sided scatter surface. UV class 12 inherits the weather response.
-func _pad(base:Vector3,tip:Vector3,r:float,tone:Color):
+func _pad(base:Vector3,tip:Vector3,r:float,tone:Color)->Array:
 	var rise:=tip-base
 	var wide:=rise.cross(Vector3.BACK).normalized()*r
 	var face:=Vector3.BACK*r*.48
@@ -124,8 +140,9 @@ func _pad(base:Vector3,tip:Vector3,r:float,tone:Color):
 		_tri(a,center+face,b,tone,12)
 		_tri(a,center-face,b,hue,12)
 	var bud:=tip+rise*.17
-	_tri(tip-wide*.27,tip+wide*.24,bud,Color("b74337"),12)
-	_tri(tip-face*.46,tip+face*.39,bud,Color("d9503f"),12)
+	_tri(rim[3],rim[4],bud,Color("b74337"),12)
+	_tri(rim[4],tip+face*.65,bud,Color("d9503f"),12)
+	return rim
 
 # Most of these dry or wet flats have no access roads. Keep one root per
 # 3.2 m square in the first prefix when the existing budget permits it.

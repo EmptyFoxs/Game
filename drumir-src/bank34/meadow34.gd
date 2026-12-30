@@ -204,12 +204,12 @@ func _wormwood(i:int):
 	var tint:=Color("71854b").lerp(Color("b0c38e"),.22*i)
 	_blade(p,bend,end,w*.027,w*.042,tint)
 	for j in 3:
-		var from:=p.lerp(bend,.62) if j==0 else bend.lerp(end,.31*j)
 		var side:=w*(1. if j%2==0 else -1.)
-		var ridge:=from+a*.114+side*(.177-.024*j)+UP*.082
-		var tip:=ridge+side*.1-a*.15+UP*(.074-.029*j)
-		_tri(from-a*.043,from+side*.016+a*.059,ridge,tint,12)
-		_tri(ridge,from-a*.043,tip,Color("c5cc9a"),12)
+		var from:=bend+side*.042 if j<2 else end
+		var tip:=from+side*(.326-.046*j)+a*(.129 if j<2 else -.034)+UP*(.186-.037*j)
+		var ridge:=from.lerp(tip,.54)+UP*.061
+		_tri(from,ridge+a*.107,tip,tint,12)
+		_tri(from,ridge-a*.097,tip,Color("c5cc9a"),12)
 
 func _arc(i:int,sea:bool):
 	var a:=_d(STEP*i+.46)
@@ -223,13 +223,17 @@ func _arc(i:int,sea:bool):
 		end.y*=.42
 	var tone:=Color("718b36").lerp(Color("39947b"),rise)
 	if sea:tone=Color("996034").lerp(Color("a49132"),rise)
-	_blade(base,mid,end,w*.044,w*(.119 if sea else .057),tone)
+	var shoulder:=w*(.141 if sea else .057)
+	_blade(base,mid,end,w*.044,shoulder,tone)
 	if sea:
+		# Two folded, wet ribbons splay in opposite directions from the
+		# central frond, leaving the stone chips between them exposed.
 		for j:float in [-1.,1.]:
-			var stem:=mid.lerp(end,.32+j*.127)
-			var side:=stem+w*.189*j+UP*.07-a*.043
-			_tri(stem-a*.091,stem+a*.026,side,tone.darkened(.23))
-			_tri(side,side+a*.094-UP*.036,stem,tone.lightened(.12))
+			var stem:=mid+shoulder*j
+			var side:=stem+w*.252*j+UP*(.096+.045*j)-a*.047
+			var fold:=stem.lerp(side,.55)+UP*.067
+			_tri(stem,fold-a*.13,side,tone.darkened(.23))
+			_tri(stem,side,fold+a*.145,tone.lightened(.12))
 
 func _brine(i:int):
 	# Salt stars with undercut edges on the shore side of the clump.
@@ -264,11 +268,11 @@ func _mint(i:int):
 	var a:=_d(i*STEP+.76)
 	var w:=a.cross(UP)
 	var base:=BED+UP*.008
-	var leaf:=base+a*.221+UP*(.209-.021*i)
-	var tip:=leaf+a*.202-UP*(.076-.037*i)
+	var leaf:=base+a*.245+UP*(.217-.021*i)
+	var tip:=leaf+a*.267-UP*(.098-.047*i)
 	var tint:=Color("33846a").lerp(Color("80aa42"),.26*i)
-	_tri(BED-w*.026,BED+w*.026,leaf+UP*.022,tint.lightened(.2))
+	_tri(BED-w*.026,BED+w*.026,leaf,tint.lightened(.2))
 	for sign34:float in [-1.,1.]:
-		var edge:=leaf+w*.114*sign34-UP*.06
+		var edge:=leaf+w*.191*sign34-UP*.071+a*(.053*sign34)
 		_tri(base,leaf,edge,tint.darkened(.27))
 		_tri(edge,leaf,tip,tint.lightened(sign34*.115+.15))

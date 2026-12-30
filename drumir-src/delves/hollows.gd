@@ -102,7 +102,7 @@ func sluice_detail(detail:int):
 	_mount=art.anchor.translated_local(Vector3(0,1.68,.203)) if wells else art.backing
 	_travel=Vector3.ZERO if wells else art.travel
 	_angle=[-2.13,PI*.5,PI*.75][art.kind] if wells else 0.
-	if _water_plan.region_id in [22,23,24]:
+	if _water_plan.region_id in [22,23,24,25,26]:
 		_mount=_mount*art.spindle_mount()
 		_angle=art.spindle_turn
 	_drive.transform=_mount

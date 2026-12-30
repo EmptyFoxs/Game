@@ -293,6 +293,9 @@ func encounter()->Array:
 	var base:=scene(i)
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
+	if i==143 and not oath and witness.history.has(witness.Jade.RECORD):return ["read","Передать план Оркусу",witness.Jade.OUT[witness.history[witness.Jade.RECORD][2]]]
+	if i==142 and not oath and not passed and witness.history.has(witness.Nest.CORE):
+		return ["read","Принять свиток",witness.Nest.EXIT[witness.history[witness.Nest.CORE][2]]]
 	if i==139 and not oath and witness.history.has(witness.Ward.KEY):
 		return ["read","Доложить Дурину",witness.Ward.AFTER[witness.history[witness.Ward.KEY][2]]]
 	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
@@ -514,6 +517,9 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if current()==143 and not tracing and not ready():return "Первый ярус. Иди от караула к пруду. У моста выбери отражение или колокол."
+	if current()==142 and tracing and not ready():return "В кузнице загни край трещины под серебро или сделай звонкий обод."
+	if current()==142 and not oath and not ready():return "На первом ярусе найди рычаг или боковой лаз. Сохрани свет под сводом."
 	if current()==141 and tracing and not ready():return "В доме у стены помоги часовому встать или нащупай границу запрета."
 	if current()==139 and not tracing and not ready():return "Защити Первохрам. Закрепи купол на земле или верни камень при появлении красной метки."
 	if current()==138 and not ready() and not tracing:return "В таверне отыщи ключницу. Сними ключ с подвеса или сделай восковую подмену."
@@ -633,6 +639,8 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==144 and witness.history.has(witness.Jade.RECORD):return witness.Jade.OUT[witness.history[witness.Jade.RECORD][2]]
+	if i==143 and witness.history.has(witness.Nest.CORE):return witness.Nest.echo(self)
 	if i==142 and witness.history.has(witness.Crutch.KEY):
 		return witness.Crutch.AFTER[witness.history[witness.Crutch.KEY][2]]
 	if i==141 and witness.history.has(witness.Loom.KEY):
@@ -1020,6 +1028,7 @@ func _locate():
 		witness.Bear129.install(g.locals)
 		witness.Glass119.install(g.locals)
 		witness.Echo130.install(g.locals)
+		witness.Jade.install(g.locals)
 		witness.Order133.decorate(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
 	if not active or receipt or finished() or ready() or not g.locals.active:return
@@ -1044,6 +1053,10 @@ func _expedition_credit()->bool:
 func signal_event(kind:String,region:int,extra:String):
 	if kind=="gather" and witness.Slope.tracing(self) and not witness.history.has(witness.Slope.KEY):return
 	if kind=="kill" and witness.Loom.live(self) and not witness.history.has(witness.Loom.KEY):return
+	if kind=="dungeon" and witness.Jade.live(self) and not witness.history.has(witness.Jade.RECORD):return
+	if kind=="chest" and witness.key(self)==witness.Jade.TRACE and not witness.history.has(witness.Jade.TRACE):return
+	if kind=="secret" and witness.key(self)==witness.Nest.CORE and not witness.history.has(witness.Nest.CORE):return
+	if kind=="room" and witness.key(self)==witness.Nest.RIM and not witness.history.has(witness.Nest.RIM):return
 	if kind=="secret" and current()==140 and tracing and not witness.history.has(witness.Loom.TRACE):return
 	if kind=="kill" and witness.Quiver.live(self) and not witness.history.has(witness.Quiver.RECORD):return
 	if kind=="chest" and current()==137 and tracing and not witness.history.has(witness.Quiver.TRACE):return

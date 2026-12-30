@@ -7,6 +7,8 @@ const PASS="fit34_pass"
 const MARK="fit34_mark"
 const Ratchet131=preload("res://saga/ratchet131.gd")
 const Echo130=preload("res://saga/echo130.gd")
+const Pass143=preload("res://saga/pass143.gd")
+const Nest=preload("res://saga/nest142.gd")
 const Loom=preload("res://saga/loom140.gd")
 const Quiver=preload("res://saga/quiver137.gd")
 const Vein128=preload("res://saga/vein128.gd")
@@ -110,6 +112,8 @@ func bundle(s)->Array:
 	var a:Array=work.get(key(s),[0,0,0])
 	var k:=family(s)
 	var max_state:int=5 if key(s)==Cradle83.CORE else [2,3,7,7,3,2,5,3,3,3][k]
+	if key(s)==Pass143.FIT:return [a[0],0,0] if a[1]>3 or a[2]>2 else a
+	if key(s)==Nest.FIT:return [a[0],0,0] if a[1]>4 or a[2]>2 or (a[1]>0 and a[2]==0) else a
 	if key(s)==Loom.FIT:return [a[0],0,0] if a[1]>4 or a[2]>1 else a
 	return [a[0],0,0] if a[1]>max_state else a
 
@@ -164,6 +168,14 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	elif id==Echo130.FIT and label!=PASS:
 		var watch:int=l.g.saga.witness.history.get(Echo130.WATCH,[13,"dungeon",-1])[2]
 		obj.mesh=Echo130.Art.new().watch(watch if label==MARK else -1)
+	elif id==Pass143.FIT and label!=PASS:
+		var item143:Array=work.get(id,[0,0,0])
+		var mode143:int=l.g.saga.witness.history.get(Pass143.RECORD,[33,"dungeon",-1])[2] if label==MARK else -1
+		obj.mesh=Pass143.Art.new().press(mode143,Pass143.notch(l.g.saga,item143) if mode143<0 else 0,item143[2])
+	elif id==Nest.FIT and label!=PASS:
+		var result142:int=l.g.saga.witness.history.get(Nest.CORE,[18,"dungeon",-1])[2] if label==MARK else -1
+		var state142:Array=work.get(id,[0,0,0])
+		obj.mesh=Nest.Art.new().dome(result142,state142[1],state142[2])
 	elif id==Loom.FIT and label!=PASS:
 		var s=l.g.saga
 		var outcome:int=s.witness.history.get(Loom.TRACE,[18,"dungeon",-1])[2] if label==MARK else -1
@@ -270,6 +282,8 @@ func install(l):
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
 		if id==Ratchet131.FIT:title="Привод Дроидов"
 		if id==Echo130.FIT:title="Часы под сводом"
+		if id==Pass143.FIT:title="Оттиск жетона"
+		if id==Nest.FIT:title="Пустое гнездо"
 		if id==Loom.FIT:title="Коромысло у решётки"
 		if id==Quiver.FIT:title="Узел лучника"
 		if id==Vein128.FIT:title="Медная перегородка"
@@ -327,6 +341,12 @@ func use(l,label:String):
 			return
 		if entry.ticket==Echo130.FIT:
 			l.g.note(Echo130.WATCH_AFTER[s.witness.history.get(Echo130.WATCH,[13,"dungeon",0])[2]],6.)
+			return
+		if entry.ticket==Pass143.FIT and s.witness.history.has(Pass143.RECORD):
+			l.g.note(Pass143.MEMO[s.witness.history[Pass143.RECORD][2]],6.)
+			return
+		if entry.ticket==Nest.FIT and s.witness.history.has(Nest.CORE):
+			l.g.note(Nest.EXIT[s.witness.history[Nest.CORE][2]],6.)
 			return
 		if entry.ticket==Loom.FIT:
 			l.g.note(Loom.BELOW[s.witness.history.get(Loom.TRACE,[18,"dungeon",0])[2]],6.)
@@ -390,6 +410,8 @@ func use(l,label:String):
 		s.open()
 		return
 	if not applies(s,l) or l.sites[label].ticket!=key(s):return
+	if key(s)==Nest.FIT and label==PLACE and access(s,l):
+		l.g.trail.speech.say(l.g.trail,Nest.VOICE,"Приблуда")
 	where=label
 	visiting=key(s)
 	notice=""
@@ -426,6 +448,12 @@ func act(s,cmd:String):
 		return
 	if key(s)==Echo130.FIT and where==PLACE and access(s,l):
 		Echo130.clock(self,s,a,cmd)
+		return
+	if key(s)==Pass143.FIT and where==PLACE and access(s,l):
+		Pass143.act(self,s,a,cmd)
+		return
+	if key(s)==Nest.FIT and where==PLACE and access(s,l):
+		Nest.adjust(self,s,a,cmd)
 		return
 	if key(s)==Loom.FIT and where==PLACE and access(s,l):
 		Loom.adjust(self,s,a,cmd)
@@ -620,6 +648,12 @@ func draw(h,s,p:Vector2):
 		return
 	if key(s)==Echo130.FIT and where==PLACE and access(s,s.g.locals):
 		Echo130.draw_clock(self,h,s,p,bundle(s))
+		return
+	if key(s)==Pass143.FIT and where==PLACE and access(s,s.g.locals):
+		Pass143.draw(self,h,s,p,bundle(s))
+		return
+	if key(s)==Nest.FIT and where==PLACE and access(s,s.g.locals):
+		Nest.draw(self,h,s,p,bundle(s))
 		return
 	if key(s)==Loom.FIT and where==PLACE and access(s,s.g.locals):
 		Loom.draw(self,h,s,p,bundle(s))

@@ -336,6 +336,8 @@ const GLASS_HUB=Vector3(0,1.42,.313)
 const STEM_FOOT=Vector3(0,0,.546)
 
 func spindle_mount()->Transform3D:
+	if region==25:return Transform3D(Basis.IDENTITY,RIME_TRACK)
+	if region==26:return Transform3D(Basis.IDENTITY,CAPE_AXIS)
 	if region==23:return Transform3D(Basis(X,PI*.5),GLASS_HUB)
 	return Transform3D(Basis.IDENTITY,AXLE22 if region==22 else STEM_FOOT)
 
@@ -459,10 +461,153 @@ func _flower_lift():
 			_leaf(tip-U*.165,v*.529+U*.071,.081,KELP)
 		_lotus(U*1.261,.364)
 
+# White Watch. The teeth ride two black iron tracks. At the end of each
+# stroke the brass snowflake on the fixed backplate becomes visible.
+const RIME_TRACK=Vector3(0,0,.473)
+const CAPE_AXIS=Vector3(0,0,.583)
+
+func _frost_bed():
+	var old:=start(RIME_TRACK)
+	for s:float in S:
+		var x:=s*.533
+		rod(X*x+U*.374,X*x+U*2.339,.042,IRON,METAL,sides)
+		for y in [.359,2.345]:
+			box(x,y,-.185,.177,.142,.549,IRON,METAL)
+			jewel(x,y,.116,.077,BRASS)
+			_prism(Vector3(x,y-.066,-.205),Vector3(x+.038*s,y-.281,-.179),.069,HOAR)
+	var y_mark:float=[.847,1.861,.889,0.,.756][stage]
+	var mark:=U*y_mark-Z*.346
+	rod(mark-Z*.133,mark,.282,ICE_CORE,TILE,sides)
+	for j in 6:
+		var d:=Vector3(sin(j*PI/3.),cos(j*PI/3.),0)
+		var k:=d.cross(Z)
+		rod(mark,mark+d*.222,.024,BRASS,METAL,5)
+		for s:float in S:
+			rod(mark+d*.124,mark+d*.162+k*s*.06,.018,SILVER,METAL,4)
+	jewel(0.,mark.y,mark.z+.029,.084,BRASS)
+	frame=old
+
+func _frost_slide():
+	travel=U*[.678,-.593,.753,0.,.739][stage]
+	var carriage:float=[1.142,1.861,1.009,0.,.756][stage]
+	for s:float in S:
+		box(.533*s,carriage,0,.143,.228,.174,BLUED,METAL)
+		jewel(.533*s,carriage,.103,.057,SILVER)
+	box(0,carriage,0,1.086,.118,.139,IRON,METAL)
+	match stage:
+		0:
+			# Fractured blue keystone held by two straps.
+			for s:float in S:
+				var p:=X*.123*s+U*.657
+				_prism(p,p+U*1.042+X*.137*s,.19,GLACIER if s<0 else HOAR)
+				rod(Vector3(.433*s,1.155,.053),Vector3(.158*s,.765,.183),.042,BLUED,METAL,6)
+			box(0,.847,.146,.489,.141,.058,IRON,METAL)
+			jewel(0.,.847,.186,.067,SILVER)
+		1:
+			# Clutch of hanging icicles. The release drops the comb.
+			_drift(U*1.842,.917,5,HOAR)
+			for j in 5:
+				var p:=Vector3((j-2)*.182,1.877,.035)
+				_prism(p,p+U*(.226+.097*cos(j)),.082,GLACIER)
+				jewel(p.x,1.863,.099,.063,SILVER)
+		2:
+			# A battlement with three merlons and a slit over its two keys.
+			ashlar(U*.929,Vector3(.461,.196,.134),.056,ICE_CORE,TILE)
+			for j in 3:
+				var p:=X*.314*(j-1)+U*1.253
+				ashlar(p,Vector3(.109,.13,.117),.032,HOAR,TILE)
+				_prism(p+U*.129,p+U*(.422 if j==1 else .275),.087,GLACIER)
+			for s:float in S:
+				box(.268*s,.923,.146,.072,.414,.047,IRON,METAL)
+				jewel(.268*s,.923,.185,.053,BRASS)
+		4:
+			# The vault's first winter crystal hangs between two jaw tips.
+			for s:float in S:
+				var p:=Vector3(.417*s,.782,.024)
+				_prism(p,Vector3(.249*s,1.742,.016),.119,HOAR)
+				rod(p,Vector3(0.,1.211,.022),.06,BLUED,METAL,sides)
+				rod(p,Vector3(.072*s,.506,.031),.041,BRASS,METAL,sides)
+			_prism(U*.488+Z*.038,U*1.274+Z*.064,.204,GLACIER)
+			_prism(U*.713+Z*.151,U*.403+Z*.204,.084,HOAR)
+
+# The cape's lens, paddles, breakwater and hood turn around a fixed
+# spindle. A brass tooth on the rail indicates the height of the stop.
+func _cape_bed():
+	var old:=start(CAPE_AXIS)
+	rod(U*.285,U*2.579,.062,IRON,METAL,sides)
+	for y in [.297,2.572]:
+		box(0,y,-.233,.18,.126,.762,BRONZE,METAL)
+		band(0,0,y-.097,.142,.197,COAL,TILE,sides)
+		band(0,0,y-.037,.151,.044,BRASS,METAL,sides)
+	for s:float in S:
+		rod(Vector3(.589*s,.293,-.513),Vector3(.589*s,2.342,-.513),.04,BEAM,WOOD,sides)
+		rod(Vector3(.589*s,.293,-.513),Vector3(0,.293,-.053),.051,BRONZE,METAL,sides)
+		var y_stop:float=[1.676,1.13,1.64,0.,1.833][stage]
+		rod(Vector3(.589*s,y_stop,-.513),Vector3(.49*s,y_stop,-.29),.088,BRASS,METAL,sides,.01)
+		_kelp(Vector3(.58*s,.023,-.318),.721,3)
+	if stage==4:
+		# The dark hood slides clear of the suspended amber wick.
+		rod(Vector3(.229,1.062,-.539),Vector3(.229,1.811,-.539),.042,LEAD,METAL,sides)
+		_prism(Vector3(.229,1.096,-.494),Vector3(.186,1.476,-.482),.082,SUNSET)
+	frame=old
+
+func _cape_rotor():
+	travel=U*[.526,-.501,.441,0.,.628][stage]
+	spindle_turn=[PI*.75,-PI*1.5,PI*.4,0.,-PI*.5][stage]
+	var hub:float=[1.15,1.631,1.199,0.,1.205][stage]
+	band(0,0,hub-.187,.117,.374,BRONZE,METAL,sides)
+	for shift in [-.185,.138]:band(0,0,hub+shift,.143,.047,BRASS,METAL,sides)
+	match stage:
+		0:
+			# Last Watch. A one-sided amber lens and its soot-black reflector.
+			for j in 7:
+				var a:=(j-3)*PI/7.
+				var p:=polar(0,hub,0,.371,PI+a)
+				rod(p-U*.378,p+U*.37,.078,COAL,TILE,sides)
+				rod(p+U*.35,U*(hub+.51),.045,COPPER,METAL,5)
+			for y in [hub-.389,hub+.343]:band(0,0,y,.426,.053,RUSSET,METAL,sides*2)
+			stone(Vector3(0,hub,.182),Vector3(.292,.31,.234),SUNSET,GLASS,sides,.014)
+			for s:float in S:rod(Vector3(.32*s,hub-.345,.146),Vector3(.32*s,hub+.36,.146),.026,BRASS,METAL,5)
+		1:
+			# Five cupped tidal paddles twist up the shaft.
+			for j in 5:
+				var a:=TAU*j/5.
+				var d:=Vector3(sin(a),0,cos(a))
+				var k:=U.cross(d)
+				var tint:=COPPER if j==0 else TIDAL
+				var p:=U*(hub-.331)+d*.369
+				var q:=U*(hub+.287)+d*.369+k*.106
+				var a0:=U*(hub-.135)+d*.068
+				var a1:=U*(hub+.132)+d*.068
+				face([a0,p,q],tint,METAL)
+				face([a0,q,a1],tint.darkened(.16),METAL)
+				face([p,p-k*.137+d*.092,q-k*.137+d*.092,q],tint,METAL)
+				rod(p,q,.027,BRASS,METAL,5)
+				rod(a1,q,.038,LEAD,METAL,6)
+		2:
+			# A basalt breaker built around a two-level copper cage.
+			for j in 7:
+				var v:=polar(0,hub-.351,0,.247,TAU*j/7.)
+				_prism(v,v+U*(.639+.092*(j%3)),.105,COAL)
+				rod(U*hub,v+U*.311,.057,IRON,METAL,sides)
+				_prism(v+U*.148,v+U*.382+Vector3(v.x,0,v.z)*.69,.048,LAVA)
+			for y in [hub-.196,hub+.157]:band(0,0,y,.362,.069,COPPER,METAL,sides*2)
+		4:
+			# Half-hood pivots away, leaving an open side facing the aisle.
+			for i in 7:
+				var p:=polar(0,hub,0,.354,(i-3)*PI/8.)
+				rod(p-U*.311,p+U*.295,.084,TAR,TILE,sides)
+				rod(p+U*.29,U*(hub+.486),.037,COPPER,METAL,6)
+				jewel(p.x*1.19,p.y+.186,p.z*1.19,.042,BRASS)
+			for y in [hub-.336,hub+.283]:band(0,0,y,.426,.054,BRONZE,METAL,sides*2)
+			rod(Vector3(0,hub-.294,.416),Vector3(0,hub+.313,.416),.05,BRASS,METAL,6)
+
 func _mural():
 	if region==22:_copper_bearing()
 	elif region==23:_glass_support()
 	elif region==24:_reed_support()
+	elif region==25:_frost_bed()
+	elif region==26:_cape_bed()
 	for s:float in S:
 		var p:=X*1.056*s
 		match region:
@@ -561,20 +706,6 @@ func moving()->ArrayMesh:
 		22:_copper_shaft()
 		23:_glass_dial()
 		24:_flower_lift()
-		25:
-			if stage==0:_prism(p-U*.721,p+U*.709,.239,GLACIER)
-			elif stage==1:_drift(p+U*.781,1.328,5,HOAR)
-			elif stage==2:
-				ashlar(p,Vector3(.498,.277,.103),.062,ICE_CORE,TILE)
-				for j in 3:_prism(p+X*.341*(j-1),p+X*.341*(j-1)+U*.611,.163,HOAR)
-			else:
-				for s:float in S:_chain(p+X*.281*s-U*.638,1.418,6)
-		26:
-			if stage==0:lantern(0,.331,.861,.879)
-			elif stage==1:_kelp(p-U*.477,1.094,7)
-			elif stage==2:
-				for i in 4:
-					var v:=p+X*(i-1.5)*.286
-					_prism(v,v+U*(.578+.243*(i%2)),.161,COAL)
-			else:_beacon(p-U*.631,.687,TAR)
+		25:_frost_slide()
+		26:_cape_rotor()
 	return finish()

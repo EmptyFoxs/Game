@@ -15,6 +15,10 @@ func travel73():
 	if not ok(w.active,"exit the Frontier by its gate"):return
 	for target:Vector2 in [Vector2(-80,265),Vector2(-188,253),Vector2(-291,224),Vector2(-405,193),Vector2(-511,166),Vector2(-559,127)]:
 		await road(target,"westbound")
+	# Approach the plaza through the south opening. Aiming straight at the
+	# east door from outside can make the stick reverse at the outer posts.
+	await road(w.center(14)+Vector2(2,17),"Freetown south approach")
+	await road(w.center(14)+Vector2(-.5,4),"Freetown plaza")
 	await road(w.center(14)+l.DOOR,"Freetown gate","door14")
 
 func compare73(side:int):

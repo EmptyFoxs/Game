@@ -123,6 +123,14 @@ func step_objective():
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.current()==143 and not s.oath:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"a chest or an arrival cannot deliver the plan")
+			s.witness.history[s.witness.key(s)]=[33,"dungeon",0]
+		if s.current()==142 and not s.oath:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"a lever or an arrival cannot extract the guest")
+			s.witness.history[s.witness.key(s)]=[18,"forge" if s.tracing else "dungeon",0]
 		if s.current()==141 and s.tracing:
 			s.signal_event("room",18,"house")
 			check(s.count==previous,"a doorstep alone cannot bear the injured man's weight")
