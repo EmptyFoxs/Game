@@ -372,6 +372,7 @@ jobs:
           - {test: pipes104, count: 6}
           - {test: voice105, count: 6}
           - {test: nerve106, count: 6}
+          - {test: pact107, count: 4}
           - {test: strait84, count: 10}
           - {test: seedbed34, count: 12}
           - {test: hollow34, count: 12}

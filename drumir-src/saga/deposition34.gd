@@ -141,6 +141,8 @@ func line(s)->String:
 		var pact:int=s.witness.history[s.witness.Walls97.KEY][2]
 		var opening: String=["Под поручительством князя двое раненых вернулись к заставе.","Караул записал время прохода. Сейчас через ворота идёт обоз мастеров."][pact]
 		return opening+" "+(TEXT[i][2] if evidence.has(i) else TEXT[i][1])
+	if i==107 and s.traces.has(s.fittings.Nerve106.ID):
+		return s.echo(i)+" "+(TEXT[i][2] if evidence.has(i) else TEXT[i][1])
 	if i==103 and s.witness.history.has(s.plaza.Gates102.KEY):
 		return s.echo(i)+" "+(TEXT[i][2] if evidence.has(i) else TEXT[i][1])
 	if i==94:
@@ -155,7 +157,7 @@ func line(s)->String:
 func speak(l):
 	if not nearby(l) or l.guide!="companion" or not l.near("companion"):return
 	var s=l.g.saga
-	l.g.trail.speech.say(l.g.trail,line(s) if s.current() in [82,94,98,103] else TEXT[s.current()][1],s.speaker())
+	l.g.trail.speech.say(l.g.trail,line(s) if s.current() in [82,94,98,103,107] else TEXT[s.current()][1],s.speaker())
 
 func choose(l,cmd:String):
 	if not nearby(l) or l.g.page!="district" or l.guide!="companion" or not l.near("companion"):return
