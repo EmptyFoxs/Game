@@ -329,8 +329,140 @@ func _copper_shaft():
 				rod(b,c,.026,BRASS,METAL,5)
 				rod(root_b,c,.031,COPPER,METAL,5)
 
+# The glassmakers' shift glass, leaf mirrors and sun wheel share a spindle
+# perpendicular to the wall. Their exposed brass key and glasswork advance
+# together, clearing the back plate. No hinge nodes or transparent layers.
+const GLASS_HUB=Vector3(0,1.42,.313)
+const STEM_FOOT=Vector3(0,0,.546)
+
+func spindle_mount()->Transform3D:
+	if region==23:return Transform3D(Basis(X,PI*.5),GLASS_HUB)
+	return Transform3D(Basis.IDENTITY,AXLE22 if region==22 else STEM_FOOT)
+
+func _glass_support():
+	var old:=start(GLASS_HUB)
+	rod(-Z*.343,Z*.408,.068,LEAD,METAL,sides)
+	rod(-Z*.261,-Z*.167,.16,BRONZE,METAL,sides)
+	if stage==0:
+		# Half-scale around the glass. The thin hand travels to the
+		# opposite stop when the amber chamber is tipped upwards.
+		for i in 13:
+			var a:=PI*i/12.
+			var d:=X*sin(a)+U*cos(a)
+			rod(d*.711-Z*.264,d*(.792 if i%3==0 else .753)-Z*.264,.023,BRASS,METAL,5)
+		for s:float in S:
+			rod(X*.473*s-Z*.231,U*.542-Z*.231,.035,LEAD,METAL,5)
+			rod(X*.473*s-Z*.231,-U*.542-Z*.231,.035,LEAD,METAL,5)
+	elif stage==1:
+		for s:float in S:
+			_pane(X*.394*s-Z*.272,.213,.308,SUNSET)
+			jewel(0.,.61*s,-.165,.089,GLACIER,GLASS)
+	else:
+		for i in 6:
+			var a:=TAU*i/6.
+			var d:=X*cos(a)+U*sin(a)
+			rod(d*.238-Z*.246,d*.889-Z*.246,.041,BRASS,METAL,6)
+			jewel(d.x*.537,d.y*.537,-.201,.12,SUNSET,GLASS)
+			_prism(d*.725-Z*.242,d*.976-Z*.242,.068,SEASHELL)
+	frame=old
+
+func _glass_dial():
+	# Author the ornament in the wall plane, then mount it on its axle.
+	frame=frame.rotated_local(X,-PI*.5)
+	travel=U*.361
+	rod(-Z*.094,Z*.083,.123,PATINA,METAL,sides)
+	rod(Z*.054,Z*.121,.085,BRASS,METAL,sides)
+	jewel(0.,0.,.13,.073,SUNSET,GLASS)
+	match stage:
+		0:
+			spindle_turn=PI
+			for s:float in S:
+				var p:=U*s*.568
+				rod(p-X*.357,p+X*.357,.053,BRONZE,METAL,sides)
+				stem([U*.047*s,U*.169*s,U*.351*s,U*.468*s,p],[.049,.067,.201,.232,.207],GLACIER if s>0 else SUNSET,GLASS,sides*2)
+				box(0.,p.y,0.,.438,.053,.426,BRONZE,METAL)
+				rod(Vector3(.303*s,-.563,0.),Vector3(.303*s,.563,0.),.026,BRASS,METAL,6)
+				for z:float in S:jewel(.303*s,.568*z,0,.071,BRASS)
+			face([U*.54-X*.098,U*.681,U*.54+X*.098],SEASHELL,METAL)
+		1:
+			spindle_turn=-PI*.5
+			for s:float in S:
+				var p:=X*.387*s
+				_pane(p,.34,.407,OPAL if s>0 else GLACIER)
+				rod(Vector3(.387*s,-.417,0),Vector3(.387*s,.417,0),.018,SILVER,METAL,6)
+				rod(X*.082*s,X*.76*s,.033,LEAD,METAL,sides)
+				jewel(.756*s,0.,0.,.055,BRASS)
+		4:
+			spindle_turn=PI/6.
+			for i in 6:
+				var a:=TAU*i/6.
+				var d:=X*cos(a)+U*sin(a)
+				var edge:=U*cos(a)-X*sin(a)
+				var root:=d*.077
+				var tip:=d*.821
+				var high:=d*.522+Z*.16
+				for s:float in S:
+					var v:=d*.417+edge*s*.184
+					face([root,v,high],GLACIER if s>0 else INLAY,GLASS)
+					face([high,v,tip],HOAR if s>0 else OPAL,GLASS)
+					rod(root,v,.022,LEAD,METAL,5)
+					rod(v,tip,.023,BRONZE,METAL,5)
+			jewel(0,0,.161,.114,BRASS)
+	frame=Transform3D.IDENTITY
+
+func _reed_support():
+	var old:=start(STEM_FOOT)
+	_mirror(Vector3.ZERO,.518,.573,FIR)
+	band(0,0,.471,.115,.427,PATINA,METAL,sides)
+	for j in 3:band(0,0,.486+.179*j,.131,.039,BRASS,METAL,sides)
+	for s:float in S:
+		var p:=Vector3(.487*s,0.,-.241)
+		_kelp(p,1.132,3)
+		rod(p,p+U*.935,.045,FIR,WOOD,sides)
+		jewel(p.x,.942,p.z,.066,BRASS)
+		_cable(p+U*.89,U*.776,.126,COPPER,.029)
+	if stage==0:
+		# Tide scale behind the float.
+		rod(Vector3(.573,.21,-.447),Vector3(.573,2.079,-.447),.045,FIR,WOOD,sides)
+		for i in 7:
+			var p:=Vector3(.573,.975+i*.181,-.447)
+			rod(p,p-X*(.25 if i%3==0 else .114),.027,SEASHELL,METAL,6)
+	else:
+		# A pearl inside three curved reeds, visible as the petals rise.
+		for j in 3:
+			var v:=polar(0,0,0,.382,j*TAU/3.)
+			stem([v+U*.524,v*1.343+U*1.326,v*1.231+U*1.941],[.066,.054,.037],FIR,WOOD,sides)
+			_leaf(v*1.3+U*1.557,v*.412+U*.267,.093,KELP)
+		var at:=Vector3(.139,1.333,-.337)
+		rod(at-U*.211-Z*.187,at,.063,BRASS,METAL,sides)
+		stone(at,Vector3(.15,.16,.12),IVORY,GLASS,sides,.014)
+	frame=old
+
+func _flower_lift():
+	travel=U*.556
+	spindle_turn=-PI*.68 if stage==0 else PI*.5
+	rod(U*.285,U*1.285,.057,FIR,WOOD,sides)
+	if stage==0:
+		# Reed float. Its brass lip points to the highest tide notch.
+		ring(0,0,.955,.097,1.11,.351,PATINA,METAL,sides*2)
+		band(0,0,1.11,.354,.047,BRASS,METAL,sides*2)
+		_lotus(U*1.156,.454)
+		var d:=X.rotated(U,-spindle_turn)
+		rod(U*1.142,d*.459+U*1.142,.025,COPPER,METAL,5)
+		jewel(d.x*.459,1.142,d.z*.459,.067,BRASS)
+	else:
+		for i in 3:
+			var v:=polar(0,0,0,.211,i*TAU/3.)
+			var tip:=v+U*(1.334+i*.16)
+			stem([U*.935,U*1.073+v*.767,tip],[.044,.037,.026],FIR,WOOD,6)
+			_lotus(tip,.148+i*.028)
+			_leaf(tip-U*.165,v*.529+U*.071,.081,KELP)
+		_lotus(U*1.261,.364)
+
 func _mural():
 	if region==22:_copper_bearing()
+	elif region==23:_glass_support()
+	elif region==24:_reed_support()
 	for s:float in S:
 		var p:=X*1.056*s
 		match region:
@@ -427,17 +559,8 @@ func moving()->ArrayMesh:
 			if stage==0:_fluke(p-U*.321,1.157)
 			else:_net(p-X*.498+U*.731,1.012,1.163)
 		22:_copper_shaft()
-		23:
-			if stage==0:_pane(p,.465,.607,SEASHELL)
-			elif stage==1:
-				for s:float in S:_pane(p+X*.274*s,.27,.712,OPAL)
-			else:
-				_pane(p,.561,.765,HOAR)
-				_pane(p+Z*.104,.303,.413,SUNSET)
-		24:
-			if stage==0:_lotus(p,.523)
-			else:
-				for i in 3:_lotus(p+X*.353*(i-1)+U*.181*(i%2),.287)
+		23:_glass_dial()
+		24:_flower_lift()
 		25:
 			if stage==0:_prism(p-U*.721,p+U*.709,.239,GLACIER)
 			elif stage==1:_drift(p+U*.781,1.328,5,HOAR)

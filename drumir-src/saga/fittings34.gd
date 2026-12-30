@@ -7,6 +7,7 @@ const PASS="fit34_pass"
 const MARK="fit34_mark"
 const Ratchet131=preload("res://saga/ratchet131.gd")
 const Echo130=preload("res://saga/echo130.gd")
+const Loom=preload("res://saga/loom140.gd")
 const Quiver=preload("res://saga/quiver137.gd")
 const Vein128=preload("res://saga/vein128.gd")
 const Dome126=preload("res://saga/dome126.gd")
@@ -109,6 +110,7 @@ func bundle(s)->Array:
 	var a:Array=work.get(key(s),[0,0,0])
 	var k:=family(s)
 	var max_state:int=5 if key(s)==Cradle83.CORE else [2,3,7,7,3,2,5,3,3,3][k]
+	if key(s)==Loom.FIT:return [a[0],0,0] if a[1]>4 or a[2]>1 else a
 	return [a[0],0,0] if a[1]>max_state else a
 
 # 0..2 = detour movement, 3 = brace installed. The other two fields
@@ -162,6 +164,11 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	elif id==Echo130.FIT and label!=PASS:
 		var watch:int=l.g.saga.witness.history.get(Echo130.WATCH,[13,"dungeon",-1])[2]
 		obj.mesh=Echo130.Art.new().watch(watch if label==MARK else -1)
+	elif id==Loom.FIT and label!=PASS:
+		var s=l.g.saga
+		var outcome:int=s.witness.history.get(Loom.TRACE,[18,"dungeon",-1])[2] if label==MARK else -1
+		var setting:Array=work.get(id,[0,0,0])
+		obj.mesh=Loom.Art.new().balance(outcome,setting[1] if outcome<0 else Loom.load_units(s),setting[2] if outcome<0 else outcome)
 	elif id==Quiver.FIT and label!=PASS:
 		var mode137:int=l.g.saga.witness.history.get(Quiver.TRACE,[18,"dungeon",-1])[2]
 		obj.mesh=Quiver.Art.new().quiver(mode137 if label==MARK else -1)
@@ -263,6 +270,7 @@ func install(l):
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
 		if id==Ratchet131.FIT:title="Привод Дроидов"
 		if id==Echo130.FIT:title="Часы под сводом"
+		if id==Loom.FIT:title="Коромысло у решётки"
 		if id==Quiver.FIT:title="Узел лучника"
 		if id==Vein128.FIT:title="Медная перегородка"
 		if id==Dome126.FIT:title="Оболочка накопителя"
@@ -319,6 +327,9 @@ func use(l,label:String):
 			return
 		if entry.ticket==Echo130.FIT:
 			l.g.note(Echo130.WATCH_AFTER[s.witness.history.get(Echo130.WATCH,[13,"dungeon",0])[2]],6.)
+			return
+		if entry.ticket==Loom.FIT:
+			l.g.note(Loom.BELOW[s.witness.history.get(Loom.TRACE,[18,"dungeon",0])[2]],6.)
 			return
 		if entry.ticket==Quiver.FIT:
 			l.g.note(Quiver.TRACE_AFTER[s.witness.history.get(Quiver.TRACE,[18,"dungeon",0])[2]],6.)
@@ -415,6 +426,9 @@ func act(s,cmd:String):
 		return
 	if key(s)==Echo130.FIT and where==PLACE and access(s,l):
 		Echo130.clock(self,s,a,cmd)
+		return
+	if key(s)==Loom.FIT and where==PLACE and access(s,l):
+		Loom.adjust(self,s,a,cmd)
 		return
 	if key(s)==Quiver.FIT and where==PLACE and access(s,l):
 		Quiver.trace_work(self,s,a,cmd)
@@ -606,6 +620,9 @@ func draw(h,s,p:Vector2):
 		return
 	if key(s)==Echo130.FIT and where==PLACE and access(s,s.g.locals):
 		Echo130.draw_clock(self,h,s,p,bundle(s))
+		return
+	if key(s)==Loom.FIT and where==PLACE and access(s,s.g.locals):
+		Loom.draw(self,h,s,p,bundle(s))
 		return
 	if key(s)==Quiver.FIT and where==PLACE and access(s,s.g.locals):
 		Quiver.trace_draw(self,h,s,p,bundle(s))

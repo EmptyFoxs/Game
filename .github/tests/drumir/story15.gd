@@ -123,10 +123,18 @@ func step_objective():
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.current()==141 and s.tracing:
+			s.signal_event("room",18,"house")
+			check(s.count==previous,"a doorstep alone cannot bear the injured man's weight")
+			s.witness.history[s.witness.Crutch.KEY]=[18,"house",0]
 		if s.current()==138 and goal[0]=="room":
 			s.signal_event("room",18,"inn")
 			check(s.count==previous,"a visit alone cannot move the key")
 			s.witness.history[s.witness.Keyring.KEY]=[18,"inn",0]
+		if s.current()==140 and (s.tracing or s.witness.Loom.applies(s)):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"a patrol or a lever cannot release the net")
+			s.witness.history[s.witness.key(s)]=[18,"dungeon" if s.tracing else "city",0]
 		if s.current()==137:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"ordinary kills or loot cannot resolve the ambush")

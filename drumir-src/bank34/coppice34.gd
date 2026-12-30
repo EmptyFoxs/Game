@@ -21,9 +21,15 @@ func _copse(id:int,q:int):
 			_pillow(0,"cushion")
 			for i in q:_sprout(i,5)
 			_nut(1)
+		6: # the clump fans out horizontally after flooding
+			for i in mini(q,2):_cattail(i,false)
+			for i in q+1:_sedge_arch(i)
 		8: # low bilberry branches over a fallen trunk
 			_log(false)
 			for i in q:_sprout(i,8)
+		9:
+			for i in q:_salt_fork(i)
+			for i in mini(q,2):_brine(i)
 		11: # snow collects on the windward face of dwarf pines
 			for i in mini(q,2):_needle(i,11)
 			if q==3:_flake(0)
@@ -97,7 +103,7 @@ func _copse(id:int,q:int):
 			_log(false)
 			for i in mini(q,2):_root(i,34)
 		35:
-			for i in q:_needle(i,35)
+			for i in q:_cypress(i)
 			_spire(2,"iris")
 		_:
 			_understory(id,q)
@@ -151,26 +157,88 @@ func _needle(i:int,id:int):
 			length=.41
 			height=.243
 			tint=Color("3e8257")
-		35:
-			length=.163
-			height=.593-.036*i
-			tint=Color("5c8457")
 	var end:=root+d*length+UP*height
 	var bend:=root.lerp(end,.41)+UP*.048
-	_blade(root,bend,end,w*.043,w*.029,Color("796042") if id!=35 else tint.darkened(.3))
+	# Attach the three boughs to the leader's knee and tip. Every pair
+	# of faces shares a ridge, including the snow on a dwarf pine.
+	var left:=bend-w*.029
+	var right:=bend+w*.029
+	_blade(root,bend,end,w*.043,w*.029,Color("796042"))
+	for j in 3:
+		var stem:=left if j==1 else (right if j==0 else end)
+		var side:=w*(-1. if j==1 and id!=17 else 1.)
+		var reach:=(.303-.026*j)*(1.+.117*sin(i*4.+j*3.7))
+		var climb:=.06 if id==11 else (.184 if id==16 else .119)
+		var ahead:=.119-.032*j
+		if j==2 and id in [11,17]:ahead=-.078 if id==11 else -.19
+		var tip:=stem+side*reach+d*ahead+UP*climb
+		var ridge:=stem.lerp(tip,.61)+UP*(.043+.029*cos(i*2.7+j))
+		var front:=ridge+d*.148-UP*.073
+		var back:=ridge-d*.152-UP*.031
+		var heel:=stem-d*.167-side*.04+UP*.016
+		_tri(stem,tip,front,tint.darkened(.16))
+		_tri(stem,tip,back,tint)
+		_tri(heel,back,stem,tint.lightened(.13))
+		if id==11:_tri(heel,back,tip+UP*.03,Color("c5dcdf"),12)
+	if id==16:_tri(end,end+w*.082,end+UP*.076,Color("d14b28"),12)
+
+func _cypress(i:int):
+	var d:=_d(STEP*i+.28)
+	var w:=d.cross(UP)
+	var root:=BED+d*.048
+	var tint:=Color("5c8457")
+	var end:=root+d*.163+UP*(.593-.036*i)
+	var bend:=root.lerp(end,.41)+UP*.048
+	_blade(root,bend,end,w*.043,w*.029,tint.darkened(.3))
 	for j in 3:
 		var stem:=bend.lerp(end,.09+.267*j)
-		var side:=w*(1. if id==17 or j%2==0 else -1.)
-		var wing:=side*(.222-.039*j)
-		if id==35:wing*=.79
-		var ridge:=stem+wing+d*.065+UP*(.048 if id==11 else .121)
+		var side:=w*(1. if j%2==0 else -1.)
+		var wing:=side*(.222-.039*j)*.79
+		var ridge:=stem+wing+d*.065+UP*.121
 		_tri(stem-d*.077,stem+d*.068,ridge,tint.darkened(.25))
 		_tri(stem-d*.063,stem+UP*.048+d*.09,ridge+d*.068,tint)
-		if id in [2,11,16,17]:
-			var bright:=Color("dbe1df") if id==11 else tint.lightened(.2)
-			_tri(stem+UP*.058-d*.08,stem+d*.11+UP*.058,ridge+UP*.034,bright)
-			if id==11:_tri(ridge+UP*.034,stem+UP*.058+d*.068,ridge+d*.057,Color("acc5d3"))
-	if id==16:_tri(end-w*.049,end+w*.049,end+UP*.076,Color("d14b28"),12)
+
+# A folded ribbon from mud to the hooked end. Alternate the steep and
+# fallen stems, keeping a broad canopy on the first two at medium quality.
+func _sedge_arch(i:int):
+	var d:=_d(STEP*i+.79)
+	var w:=d.cross(UP)
+	var rise:=.5+.5*cos(i*3.42)
+	var foot:=BED+d*.052
+	var knee:=foot+d*.222+UP*(.242+.184*rise)
+	var tip:=foot+d*(.501-.126*rise)-w*.063+UP*(.087+.164*rise)
+	_blade(foot,knee,tip,w*.046,(w+d*.317)*.081,Color("81973c").lerp(Color("389478"),rise))
+
+func _salt_fork(i:int):
+	var d:=_d(STEP*i+.5)
+	var w:=d.cross(UP)
+	var foot:=BED+d*.04
+	var fork:=foot+d*.109+UP*(.179+.045*cos(3.2*i))
+	var end:=fork+d*.199+UP*(.198-.036*i)
+	# Shared central rib keeps both branches attached under the wind.
+	var leaf:=Color("6d9d6c")
+	for sign34:float in [-1.,1.]:
+		var arm:=w*sign34
+		var base:=fork+arm*.062
+		var tip:=fork+arm*(.251+.021*i)+d*.102+UP*(.073+.039*sign34)
+		_point(foot,UP,leaf.darkened(.33),10)
+		_point(base,UP,leaf,10)
+		_point(end,UP,leaf.lightened(.08),10)
+		var lower:=tip-d*.095
+		var upper:=tip+d*.091
+		var facing:=(UP+arm*.43).normalized()
+		var green:=Color("9fc264")
+		var warm:=Color("d9a14d")
+		_point(base,facing,Color("759953"),12)
+		_point(lower,facing,green,12)
+		_point(upper,facing,warm,12)
+		_point(lower,facing,green,12)
+		_point(upper,facing,warm,12)
+		_point(tip+UP*.121+arm*.04,facing,Color("c57a3d"),12)
+	var knob:=end+UP*.035+d*.062
+	var tip:=end+UP*.106+d*.048
+	_tri(end,knob-w*.072,tip,Color("ae552c"),12)
+	_tri(end,knob+w*.072,tip,Color("d67d32"),12)
 
 func _fan(i:int,id:int):
 	var d:=_d(STEP*i+.94)
@@ -186,7 +254,7 @@ func _fan(i:int,id:int):
 			height=.093
 		13:
 			ink=Color("a4b769")
-			width=.221
+			width=.249
 			length=.475
 			height=.26
 		18:
@@ -201,17 +269,41 @@ func _fan(i:int,id:int):
 			ink=Color("759342")
 			width=.164
 			height=.205
+	if id==3 or id==13:
+		_field_leaf(i,id,p,d,w,length,width,height,ink)
+		return
 	var mid:=p+d*length*.47+UP*height
-	var peak:=p+d*length+UP*height*(.53 if id!=13 else 1.21)
+	var peak:=p+d*length+UP*height*.53
 	for j:float in [-1.,1.]:
 		var edge:=mid+w*width*j-UP*.041
-		var lip:=peak+w*width*j*(.63 if id in [13,24,27] else .09)
-		if id==3:edge-=d*.074
+		var lip:=peak+w*width*j*(.63 if id in [24,27] else .09)
 		_tri(p,mid,edge,ink.darkened(.16))
 		_tri(edge,mid,lip,ink.lightened(.093+.087*j))
-	var tip:=peak
-	if id==3:tip+=d*.087+UP*.023
-	_tri(mid-w*.014,mid+UP*.022+w*.016,tip,ink.lightened(.36))
+	_tri(mid-w*.014,mid+UP*.022+w*.016,peak,ink.lightened(.36))
+
+func _field_leaf(i:int,id:int,p:Vector3,d:Vector3,w:Vector3,length:float,width:float,height:float,ink:Color):
+	# A continuous five-segment margin. The previous pair of triangles
+	# met only at the stem and left daylight through the central vein.
+	var side:=w*width*(1.+.131*sin(i*4.3))
+	var mid:=p+d*length*.47+UP*height
+	var peak:=p+d*length+UP*(height*(1.21 if id==13 else .53))
+	var tip:=peak+UP*(.022+.027*cos(i*4.))
+	if id==3:tip+=d*.093
+	var near:=mid-d*(.119 if id==3 else .095)-UP*.046
+	var outer:=peak-d*(.138 if id==3 else .071)
+	var left:=near-side
+	var span:=1.29 if id==3 else .91
+	var a:=outer-side*span-UP*.034
+	var b:=outer+side*span+UP*.024
+	var fold:=mid+UP*.041
+	var margin:=[p,left,a,tip,b]
+	var pigments:=[ink.darkened(.39),ink.darkened(.1),ink.lightened(.08),ink.lightened(.175),ink.lightened(.096)]
+	var axis:=(UP-d*height).normalized()
+	for j in 5:
+		for k in [j,(j+1)%5]:
+			var normal:Vector3=(axis+(margin[k]-fold)*1.48).normalized()
+			_point(margin[k],normal,pigments[k],10)
+		_point(fold,axis,ink.lightened(.22),10)
 
 func _fringe(i:int,id:int):
 	var d:=_d(STEP*i+.53)
@@ -235,18 +327,26 @@ func _sprout(i:int,id:int):
 	var top:=stem+d*.24+UP*(.27 if id==8 else .39)
 	var bend:=stem.lerp(top,.46)+UP*.056
 	var hue:=Color("96a740") if id==8 else Color("519955") if id==14 else Color("719e45")
+	# Hazel spreads low, bilberry droops over fallen wood, and hollyhock
+	# leaves turn upwards on the last joint. The three lobes spread at
+	# different angles instead of lying in parallel planes.
 	_tri(stem-w*.018,stem+w*.018,bend,Color("774625"))
-	_tri(bend-w*.015,bend+w*.015,top,hue)
+	_tri(bend,bend+w*.03,top,hue)
 	for j in 3:
-		var leaf:=bend.lerp(top,.31*j)
-		var side:=w*(-1. if j%2 else 1.)
-		var mid:=leaf+side*(.117-.011*j)+UP*.082
-		var tip:=leaf+side*(.247-.019*j)+d*.079
-		_tri(leaf,tip,mid-d*.084,hue.darkened(.19))
-		_tri(leaf,tip,mid+d*.079,hue)
+		var leaf:=bend if j==0 else top
+		var side:=_d(STEP*(i+j)+.45)
+		var span:=side.cross(UP)
+		var width:=.138 if id==5 else (.099 if id==8 else .152)
+		var reach:=.303-.021*j+.03*sin(i*5.+j)
+		var rise:=-.106 if id==8 else .118 if id==14 else -.049
+		var tip:=leaf+side*reach+UP*(rise+.047*sin(i*4.81+j*5.))
+		var mid:=leaf.lerp(tip,.48)+UP*(.074+.014*j)
+		_tri(leaf,tip,mid-span*width,hue.darkened(.19))
+		_tri(leaf,tip,mid+span*width*.94+UP*.031,hue.lightened(.046*j))
 	if id==8:
-		_tri(top-w*.037,top+w*.037,top+UP*.064,Color("5f5598"),12)
-		_tri(top-d*.033,top+d*.033,top+UP*.064,Color("55457c"),12)
+		var keel:=top+UP*.088
+		_tri(top,top-w*.051+UP*.029,keel,Color("55457c"),12)
+		_tri(top,top+d*.054+UP*.033,keel,Color("8275bd"),12)
 
 func _husk(i:int,id:int):
 	var d:=_d(STEP*i+.33)
@@ -256,10 +356,11 @@ func _husk(i:int,id:int):
 	var colour:=Color("db9747") if id==12 else Color("936243") if id==19 else Color("997044")
 	_tri(p-w*.029,p+w*.029,end,colour.darkened(.29))
 	for j in 3:
-		var a:=_d(STEP*j)
+		var a:=_d(STEP*j+(i*1.53 if id==12 else 0.))
 		var edge:=a.cross(UP)
-		var tip:=end+a*(.281 if id==12 else .174)+UP*(.12 if id==27 else -.028 if id==19 else .045)
+		var tip:=end+a*(.296 if id==12 else .174)+UP*(.12 if id==27 else -.028 if id==19 else .076*cos(i*2.9+j*1.67))
 		var bend:=end.lerp(tip,.49)+UP*.076
+		if id==12:edge*=1.33
 		_tri(end,bend-edge*.059,tip,colour.darkened(.12))
 		_tri(end,bend+edge*.067,tip,colour.lightened(.24))
 

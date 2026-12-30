@@ -437,6 +437,7 @@ func kill(f:Dictionary):
 		g.saga.fittings.Nerve106.credit(g.saga,a.group)
 		g.saga.fittings.Exit117.credit(g.saga,a.group)
 		g.saga.witness.Quiver.credit(g.saga,a.group)
+		g.saga.witness.Loom.credit(g.saga,a.group)
 	g.emit_event("kill",a.region,a.role)
 	if boss:g.emit_event("boss",a.region,"world")
 	w.gain(xp,silver,loot)

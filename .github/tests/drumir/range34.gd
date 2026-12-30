@@ -26,10 +26,66 @@ var tier_counts:=[0,0,0,0]
 var added:=0
 var new_in_hubs:=0
 
+# DEV41, one patch in metres, three visible profiles. Count each 2 cm
+# square once even where many blades overlap. This is a geometry check,
+# not a screenshot or a measurement of a rendered world or device.
+const BED_SAMPLES:={
+	2:[264,412,562],3:[339,475,599],5:[344,447,581],6:[149,227,289],
+	8:[464,572,712],9:[275,488,513],11:[229,366,465],12:[309,436,572],
+	13:[625,872,1050],14:[160,290,430],16:[167,334,334],17:[168,191,215]}
+
+func canopy_cells(mesh:Mesh)->int:
+	var seen:={}
+	var pts:=mesh.get_faces()
+	for i in range(0,pts.size(),3):
+		var a:=Vector2(pts[i].x,pts[i].z)*50.
+		var b:=Vector2(pts[i+1].x,pts[i+1].z)*50.
+		var c:=Vector2(pts[i+2].x,pts[i+2].z)*50.
+		if absf((b-a).cross(c-a))<.00001:continue
+		var lo:=a.min(b).min(c).floor()
+		var hi:=a.max(b).max(c).ceil()
+		for y in range(int(lo.y),int(hi.y)):
+			for x in range(int(lo.x),int(hi.x)):
+				if Geometry2D.point_is_inside_triangle(Vector2(x+.5,y+.5),a,b,c):seen[Vector2i(x,y)]=true
+	return seen.size()
+
+# Test the new leaf families in isolation. A disconnected wing or frost
+# sheet may still pass projected-area checks. Follow shared positions
+# through material seams and require the same wind coordinate on each.
+func connected_leaf(beds,id:int):
+	beds._s=SurfaceTool.new()
+	beds._s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	match id:
+		2,11,16,17:beds._needle(0,id)
+		3,13:beds._fan(0,id)
+		5,8,14:beds._sprout(0,id)
+		6:beds._sedge_arch(0)
+		9:beds._salt_fork(0)
+		12:beds._husk(0,id)
+	var mesh:ArrayMesh=beds._s.commit()
+	var data:=mesh.surface_get_arrays(0)
+	var pts:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var uv:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
+	var linked:={}
+	for j in pts.size():
+		verify(uv[j].x>=10. and uv[j].x<=12. and absf(uv[j].y-maxf(pts[j].y,0.))<.001,"joint wind "+str(id))
+		if pts[j].y<0.:linked[pts[j]]=true
+	var old_size:=-1
+	while old_size!=linked.size():
+		old_size=linked.size()
+		for j in range(0,pts.size(),3):
+			if linked.has(pts[j]) or linked.has(pts[j+1]) or linked.has(pts[j+2]):
+				for k in 3:linked[pts[j+k]]=true
+	verify(linked.has_all(Array(pts)),"all foliage connected to a rooted stem "+str(id))
+
 func shape_budget():
 	var maker:=Beds.new()
 	var signatures:=[]
+	var samples:=Vector3i.ZERO
+	var faces:=Vector3i.ZERO
+	var vertices:=Vector3i.ZERO
 	for id in 36:
+		if BED_SAMPLES.has(id):connected_leaf(maker,id)
 		var last:=0
 		for q in [1,2,3]:
 			var mesh:=maker._bed(id,q)
@@ -37,6 +93,12 @@ func shape_budget():
 			var count:int=mesh.surface_get_array_index_len(0)/3
 			verify(mesh.get_surface_count()==1 and count>=last and count*Beds.CAP[id]<=7500,"budget "+str([id,q,count]))
 			last=count
+			if BED_SAMPLES.has(id):
+				var cells:=canopy_cells(mesh)
+				verify(cells>BED_SAMPLES[id][q-1],"expanded canopy "+str([id,q,cells]))
+				samples[q-1]+=cells
+				faces[q-1]+=count
+				vertices[q-1]+=mesh.surface_get_array_len(0)
 			var box:=mesh.get_aabb()
 			verify(box.position.y<0. and box.end.y<.85 and maxf(box.size.x,box.size.z)<1.24,"mesh bounds "+str([id,q,box]))
 			for n:Vector3 in data[Mesh.ARRAY_NORMAL]:
@@ -46,6 +108,9 @@ func shape_budget():
 				verify(not signatures.has(signature),"distinct silhouette "+str(id))
 				signatures.append(signature)
 	verify(signatures.size()==36,"all regional variants")
+	for j in 3:
+		verify(faces[j]<=[246,367,449][j] and vertices[j]<=[698,1037,1271][j],"W2/W3 mobile geometry")
+	print("RANGE34 12 canopy samples ",samples," 2cm cells, faces ",faces," vertices ",vertices)
 
 func inspect(k:Vector2i,entry:Dictionary):
 	var data:Array=entry.key

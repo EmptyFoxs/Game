@@ -120,6 +120,11 @@ func hint(s)->String:
 	if asked.has(i) and nearby(s.g.locals):return "Найди на улицах · "+title(s.g.locals)+". Можно поговорить наедине на площади."
 	return "Можно расспросить прохожего до встречи. На площади реши, кому доверить услышанное."
 
+func statement(s,i:int)->String:
+	if i==141 and s.witness.history.has(s.witness.Crutch.KEY):
+		return s.witness.Crutch.SEEN[s.witness.history[s.witness.Crutch.KEY][2]]
+	return TEXT[i][2]
+
 func testimony(l,key:String)->String:
 	var s=l.g.saga
 	if not (l.active and l.kind=="city" and l.near(key)):return ""
@@ -128,14 +133,23 @@ func testimony(l,key:String)->String:
 	if nearby(l) and key==witness(i):
 		evidence[i]=1
 		l.g.save_game()
-		return TEXT[i][2]
+		return statement(s,i)
 	for j in range(s.answers.size()-1,27,-1):
 		if not told.has(j) or s.BOOK.CHAPTERS[j][3][1]!=l.region or witness(j)!=key:continue
-		return TEXT[j][2]+"  "+("Имя я оставил при себе." if told[j]==0 else "Мои слова теперь подшиты к делу.")
+		return statement(s,j)+"  "+("Имя я оставил при себе." if told[j]==0 else "Мои слова теперь подшиты к делу.")
 	return ""
 
 func line(s)->String:
 	var i:int=s.current()
+	if i==141 and not s.tracing:
+		var heard:=PackedStringArray()
+		var aid=s.witness.Crutch
+		if s.witness.history.has(s.witness.Loom.KEY):heard.append(aid.WALL[aid.edge(s)-2])
+		if s.witness.history.has(aid.KEY):
+			heard.append(aid.NEWS[s.witness.history[aid.KEY][2]])
+			if evidence.has(i):heard.append("Его слова можно огласить при всех.")
+		else:heard.append(TEXT[i][2] if evidence.has(i) else TEXT[i][1])
+		return " ".join(heard)
 	if i==138 and s.witness.history.has(s.witness.Quiver.RECORD):return s.witness.Keyring.boy(s)+" "+(TEXT[i][2] if evidence.has(i) else TEXT[i][1])
 	if i==32 and s.decision>=0:
 		return ["Сестра осталась, хотя ты стёр её долг. Сама, понимаешь? А если я прикажу, как узнаю, пришла ли она ради меня?","Портос не оставил имени. Если сломаешь знак, маг пойдёт один. Что мне сказать детям, когда они спросят, куда он ушёл?"][s.decision]
@@ -177,7 +191,7 @@ func line(s)->String:
 func speak(l):
 	if not nearby(l) or l.guide!="companion" or not l.near("companion"):return
 	var s=l.g.saga
-	l.g.trail.speech.say(l.g.trail,line(s) if s.current() in [82,94,98,103,107,110,111,113,121,127,131,134,138] else TEXT[s.current()][1],s.speaker())
+	l.g.trail.speech.say(l.g.trail,line(s) if s.current() in [82,94,98,103,107,110,111,113,121,127,131,134,138,141] else TEXT[s.current()][1],s.speaker())
 
 func choose(l,cmd:String):
 	if not nearby(l) or l.g.page!="district" or l.guide!="companion" or not l.near("companion"):return
