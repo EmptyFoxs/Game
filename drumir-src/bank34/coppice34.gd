@@ -110,9 +110,9 @@ func _spike(i:int,id:int):
 	var hair:=Color("e4cb8e")
 	var straw:=Color("a4aa56")
 	if id==23:
-		tip+=UP*.094-d*.122
-		hair=Color("f1daab")
-		straw=Color("977838")
+		tip+=UP*.112-d*.078
+		hair=Color("d9df9e")
+		straw=Color("7b9464")
 	elif id==31:
 		tip+=d*.071-UP*.14
 		hair=Color("ffbf4e")
@@ -123,7 +123,7 @@ func _spike(i:int,id:int):
 		var f:=.33+.209*j
 		var stem:=knee.lerp(tip,f)
 		var side:=w*(1. if j%2==0 else -1.)
-		var end:=stem+side*(.17-.022*j)+d*.094+UP*(.112 if id==23 else -.097)
+		var end:=stem+side*((.237 if id==23 else .17)-.022*j)+d*.094+UP*(.112 if id==23 else -.097)
 		var rise:=stem.lerp(end,.47)+UP*.065
 		_tri(stem,end,rise-d*.062,hair.darkened(.14),12)
 		_tri(stem,end,rise+d*.053,hair,12)
@@ -185,9 +185,10 @@ func _fan(i:int,id:int):
 			ink=Color("41774d")
 			height=.093
 		13:
-			ink=Color("90a65d")
-			width=.119
-			length=.35
+			ink=Color("a0ba60")
+			width=.183
+			length=.47
+			height=.232
 		18:
 			ink=Color("698f47")
 			width=.099
@@ -251,13 +252,13 @@ func _husk(i:int,id:int):
 	var d:=_d(STEP*i+.33)
 	var w:=d.cross(UP)
 	var p:=BED+d*.078
-	var end:=p+d*.178+UP*(.302+.097*cos(3.7*i))
+	var end:=p+d*.178+UP*(.302+.097*cos(3.7*i)+(0.145 if id==12 else .0))
 	var colour:=Color("db9747") if id==12 else Color("936243") if id==19 else Color("997044")
 	_tri(p-w*.029,p+w*.029,end,colour.darkened(.29))
 	for j in 3:
 		var a:=_d(STEP*j)
 		var edge:=a.cross(UP)
-		var tip:=end+a*.174+UP*(.12 if id==27 else -.028 if id==19 else .045)
+		var tip:=end+a*(.246 if id==12 else .174)+UP*(.12 if id==27 else -.028 if id==19 else .045)
 		var bend:=end.lerp(tip,.49)+UP*.076
 		_tri(end,bend-edge*.059,tip,colour.darkened(.12))
 		_tri(end,bend+edge*.067,tip,colour.lightened(.24))

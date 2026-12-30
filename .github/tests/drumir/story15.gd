@@ -21,6 +21,14 @@ class World:
 	var grants:=0
 	# This test runs the book outside the streamed world.
 	var active:=false
+	var data:
+		get:return self
+	var packs:
+		get:return self
+	func center(_i:int)->Vector2:return Vector2.ZERO
+	func region(_at:Vector2)->int:return 7
+	func land(_at:Vector2)->bool:return true
+	func _quest_key(at:Vector2)->String:return str(at)
 	var wild:
 		get:return self
 	var politics:
@@ -64,7 +72,16 @@ func step_objective():
 	s.signal_event(goal[0],-1,response)
 	if response!="":s.signal_event(goal[0],goal[1],"wrong")
 	check(s.count==previous,"reject alien event")
-	s.signal_event(goal[0],goal[1],response)
+	if s.plaza.Arena71.applies(s):
+		var arena=s.plaza.Arena71
+		game.active=true
+		s.witness.progress[arena.RESCUE]=1
+		s.signal_event(goal[0],goal[1],response)
+		arena.credit(s,"another patrol",false)
+		check(s.count==previous,"unrelated enemies cannot clear the rescue")
+		arena.credit(s,game._quest_key(arena.approach(s)),previous+1<s.needed())
+		game.active=false
+	else:s.signal_event(goal[0],goal[1],response)
 
 func complete_primary(side:int):
 	for t in 16:
