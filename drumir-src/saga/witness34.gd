@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Bianca72=preload("res://saga/bianca72.gd")
 const Portal70=preload("res://saga/portal70.gd")
 const Gate69=preload("res://saga/gate69.gd")
 const Landing=preload("res://saga/landing34.gd")
@@ -132,6 +133,7 @@ func install(l):
 	if id in Freight.KEYS:prop.mesh=Freight.Art.new().exhibit(id,Freight.phase(self),result)
 	elif id==Mantle.CASE:prop.mesh=Mantle.Rack.new().build(result,s.traces.get(67,-1) if result>=0 else -1)
 	elif id==Throne.CASE:prop.mesh=Throne.Art.new().veil(result)
+	elif id==Bianca72.KEY:prop.mesh=Bianca72.Art.new().build(result)
 	elif id==145:prop.mesh=s.field.Wardrobe.Art.new().build("mitten",result,0)
 	elif id==189:prop.mesh=s.field.Promise47.Art.new().duct(result)
 	elif id==Durin.ID:prop.mesh=Durin.Stand.new().build(result)
@@ -158,6 +160,7 @@ func install(l):
 	if id==Throne.CASE:
 		Throne.add(self,l,prop,result)
 		title="Ткань на месте трона" if doing else Throne.END[s.answers[58]]
+	if id==Bianca72.KEY:title=Bianca72.TITLE if doing else Bianca72.AFTER[result]
 	if id==145:title="Детская рукавица" if doing else "Отложено для сестры"
 	if id==189:title="Полая кладка" if doing else s.field.Promise47.TRACE[result]
 	if id==Mantle.CASE:title="Плащ Вонга" if doing else Mantle.TITLES[result]
@@ -185,6 +188,7 @@ func use(l):
 		if d.case_id in Freight.KEYS:text=Freight.LORE[d.case_id][d.result]
 		elif d.case_id==Mantle.CASE:text=Mantle.return_line(s,d.result)
 		elif d.case_id==Throne.CASE:text=Throne.AFTER[s.answers[58]]
+		elif d.case_id==Bianca72.KEY:text=Bianca72.REPORT[d.result]
 		elif d.case_id==145:text=s.field.Wardrobe.CUFF[d.result]
 		elif d.case_id==Durin.ID:text=Durin.STORY[d.result]
 		elif d.case_id==261:text=s.field.Sap.RETOLD[d.result]
@@ -209,6 +213,7 @@ func use(l):
 	elif here(s):
 		notice=""
 		s.open()
+		if d.case_id==Bianca72.KEY and phase(s)==0:l.g.trail.speech.say(l.g.trail,Bianca72.TALK,"Бьянка")
 		if d.case_id==Mantle.CASE and Mantle.at(self)==0:l.g.trail.speech.say(l.g.trail,Mantle.SPEECH,"Оксана")
 		if d.case_id==Throne.CASE and Throne.read(self)==0:l.g.trail.speech.say(l.g.trail,Throne.SAY,"Руата")
 		if d.case_id==Freight.DEPOT and Freight.phase(self)==0:l.g.trail.speech.say(l.g.trail,Freight.SPOKEN,"Бэрримор")
@@ -241,6 +246,9 @@ func seed_for(s)->int:
 
 func act(s,cmd:String):
 	if not here(s):return
+	if key(s)==Bianca72.KEY:
+		Bianca72.act(self,s,cmd)
+		return
 	if key(s)==Durin.ID:
 		Durin.act(self,s,cmd)
 		return
@@ -387,6 +395,9 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 	h.button("saga_sign_"+key_name,label,m+Vector2(x,y),w,active,66)
 
 func draw(h,s,p:Vector2):
+	if key(s)==Bianca72.KEY:
+		Bianca72.draw(self,h,s,p)
+		return
 	if key(s)==Durin.ID:
 		Durin.draw(self,h,s,p)
 		return
