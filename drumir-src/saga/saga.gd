@@ -278,6 +278,8 @@ func encounter()->Array:
 	var base:=scene(i)
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
+	if i==fittings.Cask123.ID and not oath and witness.history.has(fittings.Cask123.RECORD):
+		return ["read","Отдать кофе Бэрримору",fittings.Cask123.AFTER[witness.history[fittings.Cask123.RECORD][2]]]
 	if i==fittings.Ink122.ID and not oath and witness.history.has(fittings.Ink122.RECORD):
 		return ["read","Забрать защитный свиток",fittings.Ink122.REPORT[witness.history[fittings.Ink122.RECORD][2]]]
 	if i==fittings.Exit117.ID and not oath and not scout and answers.size()>116:
@@ -562,6 +564,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==124 and witness.history.has(fittings.Cask123.RECORD):return fittings.Cask123.AFTER[witness.history[fittings.Cask123.RECORD][2]]
 	if i==123 and witness.history.has(fittings.Ink122.RECORD):return fittings.Ink122.REPORT[witness.history[fittings.Ink122.RECORD][2]]
 	if i==122 and answers.size()>witness.Ember121.ID and answers[witness.Ember121.ID] in [0,1]:
 		var after:String=witness.Ember121.AFTER[answers[witness.Ember121.ID]]
@@ -934,6 +937,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
+	if kind=="room" and witness.key(self)==witness.Cask123.MARKET and not witness.history.has(witness.Cask123.MARKET):return
 	if kind=="room" and witness.key(self)==witness.Ember121.CUP and not witness.history.has(witness.Ember121.CUP):return
 	if kind=="room" and witness.key(self)==witness.Clock120.BELL and (int(witness.progress.get(witness.Clock120.BELL,0))&3)!=3:return
 	if kind=="room" and witness.key(self)==witness.Clock120.LITTER and not witness.history.has(witness.Clock120.LITTER):return

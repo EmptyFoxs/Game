@@ -87,6 +87,7 @@ func stop():
 		_fall.queue_free()
 	if _bridge:
 		_game.rim.light_energy=_rim_energy
+		_game.abbey.daylight34=1.
 		if _river:_river.set_shader_parameter("bridge_weather",Vector2.ZERO)
 		surfaces34(true)
 		_river=null
@@ -287,6 +288,7 @@ func _crossing():
 	# brazier reflections stay visible after the skylight fades.
 	var height:=-cos(_game.watch.hour()*TAU/24.)
 	var dark:=1.-smoothstep(-.21,.28,height)
+	_game.abbey.daylight34=(1.-dark)*(1.-.64*_rain)
 	var sun:DirectionalLight3D=_game.sun
 	var daylight:Color=_sun_state.light_color
 	sun.light_color=daylight.lerp(Color("bdcee1"),_rain*.81).lerp(Color("829fe7"),dark)

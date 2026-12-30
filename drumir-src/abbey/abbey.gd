@@ -15,6 +15,8 @@ const FADE_WIDTH := 2.5
 var lights:Array[OmniLight3D]=[]
 var distances:=PackedFloat32Array()
 var elapsed:=0.0
+var daylight34:=1.
+var glows34:Array[ShaderMaterial]=[]
 var cloud:=NoiseTexture2D.new()
 
 func _ready():
@@ -48,15 +50,9 @@ func make_hearths():
 	glow.gradient=Gradient.new()
 	glow.gradient.offsets=PackedFloat32Array([0,.1,.23,.53,1])
 	glow.gradient.colors=PackedColorArray([Color("fff3aadc"),Color("ffac4b94"),Color("ff862248"),Color("f451181a"),Color("eb430700")])
-	var glow_mat:=StandardMaterial3D.new()
-	glow_mat.albedo_texture=glow
-	glow_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow_mat.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
-	glow_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow_mat.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
 	var halo:=QuadMesh.new()
-	halo.material=glow_mat
-	halo.size=Vector2(3.42,3.42)
+	halo.size=Vector2(2.94,2.94)
+	var halo_shader:=preload("res://abbey/halo34.gdshader")
 	var quad:=QuadMesh.new()
 	quad.size=Vector2(1.61,1.84)
 	for i in BRAZIERS.size():
@@ -74,6 +70,11 @@ func make_hearths():
 		add_child(fire)
 		var flare:=MeshInstance3D.new()
 		flare.mesh=halo
+		var spread:=ShaderMaterial.new()
+		spread.shader=halo_shader
+		spread.set_shader_parameter("glow",glow)
+		flare.material_override=spread
+		glows34.append(spread)
 		flare.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flare.position=center
 		add_child(flare)
@@ -84,7 +85,7 @@ func make_hearths():
 		lamp.omni_range=5.5
 		lamp.omni_attenuation=.69
 		lamp.light_energy=1.64
-		lamp.light_specular=.23
+		lamp.light_specular=.14
 		lamp.shadow_enabled=false
 		lamp.distance_fade_enabled=true
 		lamp.distance_fade_begin=24
@@ -111,11 +112,13 @@ func _process(delta:float):
 	var edge:=minf(15.0,ranked[MAX_HEARTH_LIGHTS])
 	elapsed+=delta
 	for i in lights.size():
+		var distance:=camera.global_position.distance_to(lights[i].global_position)
+		var near_fade:=smoothstep(2.,7.,distance)
+		glows34[i].set_shader_parameter("strength",lerpf(.36,.71,1.-daylight34)*lerpf(.29,1.,near_fade))
 		var active:=distances[i]<edge
 		if lights[i].visible!=active:lights[i].visible=active
 		if not active:continue
 		var strength:=1.0-smoothstep(edge-FADE_WIDTH,edge,distances[i])
 		var t:=elapsed*5.3+i*17.8
-		var distance:=camera.global_position.distance_to(lights[i].global_position)
-		var near_fade:=lerpf(.27,1.,smoothstep(2.,7.,distance))
-		lights[i].light_energy=near_fade*strength*(1.91+.21*sin(t)+.14*cos(t*2.7))
+		var local_energy:=lerpf(1.68,1.04,daylight34)
+		lights[i].light_energy=lerpf(.25,1.,near_fade)*strength*(local_energy+.16*sin(t)+.09*cos(t*2.7))

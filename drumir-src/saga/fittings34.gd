@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Cask123=preload("res://saga/cask123.gd")
 const Ink122=preload("res://saga/ink122.gd")
 const Exit117=preload("res://saga/exit117.gd")
 const Seal116=preload("res://saga/seal116.gd")
@@ -149,6 +150,8 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	obj.position=Vector3(at.x,0.,at.y)
 	if id in [Scouts101.CORE,Scouts101.BELLS] and label!=PASS:
 		obj.mesh=Scouts101.Art.new().stand(id==Scouts101.BELLS,label==MARK)
+	elif id==Cask123.FIT and label!=PASS:
+		obj.mesh=Cask123.Art.new().cask(label==MARK)
 	elif id==Ink122.FIT and label!=PASS:
 		obj.mesh=Ink122.Art.new().rack(int(label==MARK)-1)
 	elif id==Exit117.FIT and label!=PASS:
@@ -234,6 +237,7 @@ func install(l):
 		if id==43:result=archive.get(42,0)%2+2*s.traces.get(21,0)
 		var canine:=id in [42,43] and archive.has(42)
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
+		if id==Cask123.FIT:title="Кофейная бочка у лаза"
 		if id==Ink122.FIT:title="Стол со свитками Грыма"
 		if id==Exit117.FIT:title="Створка запасного выхода"
 		if id==Seal116.CASE:title="Футляр после передачи печати"
@@ -280,6 +284,9 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if entry.ticket==Cask123.FIT:
+			l.g.note(Cask123.AFTER[s.witness.history.get(Cask123.RECORD,[18,"dungeon",0])[2]],6.)
+			return
 		if entry.ticket==Ink122.FIT:
 			l.g.note(Ink122.REPORT[s.witness.history.get(Ink122.RECORD,[18,"dungeon",0])[2]],6.)
 			return
@@ -354,6 +361,9 @@ func act(s,cmd:String):
 	notice=""
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,l):
 		Scouts101.control(self,s,a,cmd)
+		return
+	if key(s)==Cask123.FIT and where==PLACE and access(s,l):
+		Cask123.work(self,s,a,cmd)
 		return
 	if key(s)==Ink122.FIT and where==PLACE and access(s,l):
 		Ink122.inspect(self,s,a,cmd)
@@ -524,6 +534,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 func draw(h,s,p:Vector2):
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,s.g.locals):
 		Scouts101.draw(self,h,s,p,bundle(s))
+		return
+	if key(s)==Cask123.FIT and where==PLACE and access(s,s.g.locals):
+		Cask123.draw(self,h,s,p,bundle(s))
 		return
 	if key(s)==Ink122.FIT and where==PLACE and access(s,s.g.locals):
 		Ink122.draw(self,h,s,p,bundle(s))
