@@ -831,6 +831,7 @@ func use(key:String):
 	if region==3 and g.saga.plaza.Portico87.use(self,key):return
 	if region==32 and g.saga.witness.Garden93.use(self,key):return
 	if region==15 and g.saga.witness.Wedge96.use_after(self,key):return
+	if region==17 and g.saga.witness.Courier98.use(self,key):return
 	if region==10 and (g.saga.witness.Rain85.revisit(self,key) or g.saga.plaza.Clay86.use(self,key)):return
 	if region==35 and (g.saga.plaza.Formation81.use(self,key) or g.saga.witness.Dana82.use(self,key)):return
 	if region==7 and g.saga.plaza.Landing.opened(self,key):return
@@ -972,6 +973,10 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if g.saga.witness.Courier98.tracing(g.saga):
+		if active and kind=="city" and region==17:return g.saga.witness.Courier98.route(self)
+		if w.active:return "door"
+		return "gate" if g.in_city else "exit"
 	if g.saga.witness.Wedge96.tracing(g.saga):
 		if active and kind=="city" and region==15:return g.saga.witness.Wedge96.trace_site(self)
 		if w.active:return "door"
@@ -1136,7 +1141,7 @@ func _live_resource()->bool:
 # A different pinned job neither deploys this party nor changes its path.
 func scout_saga(force:=false):
 	var s=g.saga
-	if s.witness.Wedge96.tracing(s):return
+	if s.witness.Wedge96.tracing(s) or s.witness.Courier98.tracing(s):return
 	if s.fittings.Orcus95.live(s):
 		if g.page=="" and g.hp>0. and _in_field(17) and g.tracker.active()==g.tracker.Pin.SAGA:s.fittings.Orcus95.deploy(s)
 		return
@@ -1180,6 +1185,7 @@ func saga_world_point():
 		if w.objs.has(key):return w.objs[key].pos
 		return w.center(13)+Vector2(0.,15.)
 	if s.witness.Wedge96.tracing(s):return w.center(15)+DOOR
+	if s.witness.Courier98.tracing(s):return w.center(17)+DOOR
 	if s.fittings.Orcus95.live(s):return s.fittings.Orcus95.anchor(w,s.fittings.Orcus95.district(s))
 	if s.witness.Bell88.hunt(s):return s.witness.Bell88.approach(w,s.witness.Bell88.side(s))
 	if s.witness.Well84.live(s):

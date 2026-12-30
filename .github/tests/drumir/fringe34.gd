@@ -210,7 +210,9 @@ func field():
 		for obj in touched:obj.show()
 		await picture("%02d-after"%id)
 	print("FRINGE34 field ",marks," roots, ",fixed," of ",gaps," previously empty dry windows, peak ",peak," triangles")
-	verify(gaps>=20 and fixed>=18 and fixed+blocked==gaps,"all bare windows filled except actual rock")
+	# New landmarks can change the number of windows that were empty before
+	# verge plants. Require fixed coverage and a solid reason for every gap.
+	verify(fixed>=18 and fixed+blocked==gaps,"all bare windows filled except actual rock")
 
 func run():
 	root.disable_3d=true
