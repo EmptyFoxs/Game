@@ -50,6 +50,7 @@ func actions()->Array:
 	match f.key(s):
 		Fit.Ratchet131.FIT:return ["listen131"]+Fit.Ratchet131.PATTERNS[Fit.Ratchet131.side(s)]
 		Fit.Echo130.FIT:return ["clock130","beat130","signal130"]
+		Fit.Wax149.FIT:return ["warm149","warm149","rise149","rise149","freeze149"]
 		Fit.Pass143.FIT:return ["turn143","leaf143","press143"]
 		Fit.Nest.FIT:return ["west142","drain142","hand142","seal142"]
 		Fit.Loom.FIT:return ["out140","out140","release140"]
@@ -115,6 +116,7 @@ func at(label:String):
 	f.visiting=f.key(s)
 
 func exercise(detour:bool):
+	if f.key(s)==Fit.Wax149.FIT:s.witness.history.erase(Fit.Wax149.RECORD)
 	g.page="saga"
 	var event:String=s.goal()[0]
 	l.marks.clear()
@@ -139,6 +141,7 @@ func exercise(detour:bool):
 		verify(f.route(l)==Fit.PLACE,"old receipt")
 	at(Fit.PLACE)
 	var sequence:=actions()
+	if f.key(s)==Fit.Wax149.FIT and detour:sequence=["warm149","warm149","rise149","rise149","warm149","warm149","pour149"]
 	for cmd in sequence:
 		s.command("saga_fit_"+cmd)
 		var cfg=ConfigFile.new()

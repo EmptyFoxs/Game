@@ -245,6 +245,7 @@ func read_save(cfg:ConfigFile):
 	if current()==140 and not receipt:
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
+	if current()==149 and not receipt and decision<0 and not witness.history.has(witness.Pillar.TRACE):trace_count=0
 	if current()==148 and not receipt and decision<0 and not witness.history.has(witness.Ticket.KEY):trace_count=0
 	if current()==147 and not receipt and decision<0 and not witness.history.has(witness.Prism.KEY):trace_count=0
 	if current()==147 and not receipt and not witness.history.has(witness.Sprout.KEY):
@@ -299,6 +300,7 @@ func encounter()->Array:
 	var base:=scene(i)
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
+	if i==149 and not tracing and not oath and witness.history.has(witness.Pillar.KEY):return ["read","Передать оттиск Луккезе",witness.Pillar.AFTER[witness.history[witness.Pillar.KEY][2]]]
 	if i==148 and not tracing and not oath and witness.history.has(witness.Lock148.KEY):return ["read","Передать матрицу Бэрримору",witness.Lock148.AFTER[witness.history[witness.Lock148.KEY][2]]]
 	if i==143 and not oath and witness.history.has(witness.Jade.RECORD):return ["read","Передать план Оркусу",witness.Jade.OUT[witness.history[witness.Jade.RECORD][2]]]
 	if i==144 and not oath and not tracing and witness.history.has(witness.Reserve.RECORD):return ["read","Передать приказ Оркусу",witness.Reserve.OUT[witness.history[witness.Reserve.RECORD][2]]]
@@ -484,6 +486,8 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Pillar.live(self) and not ready():return "Столб · Свет и печать"
+	if witness.key(self)==witness.Pillar.TRACE and not ready():return "Столб · Воск на ступенях"
 	if witness.Lock148.live(self) and not ready():return "Первохрам · Замок и орган"
 	if witness.key(self)==witness.Ticket.KEY and not ready():return "Первохрам · Таверна"
 	if witness.Sprout.live(self):return "Грядка у стен"
@@ -535,6 +539,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Pillar.live(self) and not ready():return witness.Pillar.HINT[witness.Pillar.stage(self)]
+	if witness.key(self)==witness.Pillar.TRACE and not ready():return "На первом ярусе подними решётку рычагом или найди лаз. Подогрей воск и подними каплю по ступеням."
 	if witness.Lock148.live(self) and not ready():return witness.Lock148.HINT[witness.Lock148.stage(self)]
 	if witness.key(self)==witness.Ticket.KEY and not ready():return "В таверне Первохрама передай номерок слуге или подложи писарю копию. Следи за обходом дозора."
 	if current()==147 and tracing and not ready():return "В храме Нефритового Столба направь луч к чаше или звезде."
@@ -655,6 +661,7 @@ func short_goal()->String:
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
 	if witness.Price.live(self):return "Замок · сверить расписки"
+	if witness.Pillar.live(self) or witness.key(self)==witness.Pillar.TRACE:return destination()
 	if witness.Lock148.live(self) or witness.key(self)==witness.Ticket.KEY:return destination()
 	if witness.Sprout.live(self) or witness.Tackle.tracing(self):return destination()
 	match goal()[0]:
@@ -669,6 +676,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==150:
+		var signs:=PackedStringArray()
+		if witness.history.has(witness.Pillar.KEY):signs.append(witness.Pillar.AFTER[witness.history[witness.Pillar.KEY][2]])
+		if witness.history.has(witness.Pillar.TRACE):signs.append(fittings.Wax149.MEMO[witness.history[witness.Pillar.TRACE][2]])
+		if not signs.is_empty():return " ".join(signs)
 	if i==149:
 		var queue:=PackedStringArray()
 		for event in [witness.Lock148,witness.Ticket]:
@@ -1029,6 +1041,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="city" and witness.Pillar.live(self):return
 	if kind=="chest" and witness.Lock148.live(self):return
 	if kind=="gather" and witness.Sprout.live(self):return
 	if kind=="kill" and witness.Tackle.tracing(self):return
@@ -1080,6 +1093,7 @@ func _locate():
 		witness.Echo130.install(g.locals)
 		witness.Jade.install(g.locals)
 		witness.Lock148.install(g.locals)
+		witness.Pillar.install(g.locals)
 		witness.Reserve.install(g.locals)
 		witness.Order133.decorate(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
@@ -1103,6 +1117,8 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if kind=="city" and witness.key(self)==witness.Pillar.KEY and not witness.history.has(witness.Pillar.KEY):return
+	if kind=="secret" and witness.key(self)==witness.Pillar.TRACE and not witness.history.has(witness.Pillar.TRACE):return
 	if kind=="gather" and witness.Sprout.live(self) and not witness.history.has(witness.Sprout.KEY):return
 	if kind=="kill" and witness.Tackle.tracing(self) and not witness.history.has(witness.Tackle.KEY):return
 	if kind=="gather" and witness.Slope.tracing(self) and not witness.history.has(witness.Slope.KEY):return

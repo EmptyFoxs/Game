@@ -47,7 +47,7 @@ func journey149(side:int):
 		await crossing_inside("secret")
 		if not ok(l.near("secret") and l.done("secret") and l.saga_site()==g.saga.fittings.PLACE and not g.saga.ready(),"lift the real grille to expose the wax"):return
 	else:
-		if not ok(l.saga_site()==g.saga.witness.SITE and not g.saga.ready(),"city gate points to the witness, no automatic credit"):return
+		if not ok(l.saga_site() in ["pillar149_root","pillar149_roof"] and not g.saga.ready(),"city gate points to an imprint, no automatic credit"):return
 	if not ok(crossings>edges and length_m-start_m>=before.distance_to(goal)-3.,"walk the full road"):return
 	await portable67()
 	if side and not ok(l.done("secret") and l.saga_site()==g.saga.fittings.PLACE,"grille still lifted after transfer"):return

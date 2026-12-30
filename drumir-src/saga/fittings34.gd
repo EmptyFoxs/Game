@@ -7,6 +7,7 @@ const PASS="fit34_pass"
 const MARK="fit34_mark"
 const Ratchet131=preload("res://saga/ratchet131.gd")
 const Echo130=preload("res://saga/echo130.gd")
+const Wax149=preload("res://saga/wax149.gd")
 const Pass143=preload("res://saga/pass143.gd")
 const Nest=preload("res://saga/nest142.gd")
 const Loom=preload("res://saga/loom140.gd")
@@ -113,6 +114,7 @@ func bundle(s)->Array:
 	var a:Array=work.get(key(s),[0,0,0])
 	var k:=family(s)
 	var max_state:int=5 if key(s)==Cradle83.CORE else [2,3,7,7,3,2,5,3,3,3][k]
+	if key(s)==Wax149.FIT:return a if Wax149.valid(a) else [a[0],0,0]
 	if key(s)==Pass143.FIT:return [a[0],0,0] if a[1]>3 or a[2]>2 else a
 	if key(s)==Nest.FIT:return [a[0],0,0] if a[1]>4 or a[2]>2 or (a[1]>0 and a[2]==0) else a
 	if key(s)==Loom.FIT:return [a[0],0,0] if a[1]>4 or a[2]>1 else a
@@ -169,6 +171,11 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	elif id==Echo130.FIT and label!=PASS:
 		var watch:int=l.g.saga.witness.history.get(Echo130.WATCH,[13,"dungeon",-1])[2]
 		obj.mesh=Echo130.Art.new().watch(watch if label==MARK else -1)
+	elif id==Wax149.FIT and label!=PASS:
+		var item149:Array=work.get(id,[0,0,0])
+		if not Wax149.valid(item149):item149=[0,0,0]
+		var mode149:int=l.g.saga.witness.history.get(Wax149.RECORD,[33,"dungeon",-1])[2] if label==MARK else -1
+		obj.mesh=Wax149.Art.new().steps(mode149,item149[1],item149[2])
 	elif id==Pass143.FIT and label!=PASS:
 		var item143:Array=work.get(id,[0,0,0])
 		var mode143:int=l.g.saga.witness.history.get(Pass143.RECORD,[33,"dungeon",-1])[2] if label==MARK else -1
@@ -283,6 +290,7 @@ func install(l):
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
 		if id==Ratchet131.FIT:title="Привод Дроидов"
 		if id==Echo130.FIT:title="Часы под сводом"
+		if id==Wax149.FIT:title="Восковые ступени"
 		if id==Pass143.FIT:title="Оттиск жетона"
 		if id==Nest.FIT:title="Пустое гнездо"
 		if id==Loom.FIT:title="Коромысло у решётки"
@@ -342,6 +350,9 @@ func use(l,label:String):
 			return
 		if entry.ticket==Echo130.FIT:
 			l.g.note(Echo130.WATCH_AFTER[s.witness.history.get(Echo130.WATCH,[13,"dungeon",0])[2]],6.)
+			return
+		if entry.ticket==Wax149.FIT and s.witness.history.has(Wax149.RECORD):
+			l.g.note(Wax149.MEMO[s.witness.history[Wax149.RECORD][2]],6.)
 			return
 		if entry.ticket==Pass143.FIT and s.witness.history.has(Pass143.RECORD):
 			l.g.note(Pass143.MEMO[s.witness.history[Pass143.RECORD][2]],6.)
@@ -449,6 +460,9 @@ func act(s,cmd:String):
 		return
 	if key(s)==Echo130.FIT and where==PLACE and access(s,l):
 		Echo130.clock(self,s,a,cmd)
+		return
+	if key(s)==Wax149.FIT and where==PLACE and access(s,l):
+		Wax149.act(self,s,a,cmd)
 		return
 	if key(s)==Pass143.FIT and where==PLACE and access(s,l):
 		Pass143.act(self,s,a,cmd)
@@ -649,6 +663,9 @@ func draw(h,s,p:Vector2):
 		return
 	if key(s)==Echo130.FIT and where==PLACE and access(s,s.g.locals):
 		Echo130.draw_clock(self,h,s,p,bundle(s))
+		return
+	if key(s)==Wax149.FIT and where==PLACE and access(s,s.g.locals):
+		Wax149.draw(self,h,s,p,bundle(s))
 		return
 	if key(s)==Pass143.FIT and where==PLACE and access(s,s.g.locals):
 		Pass143.draw(self,h,s,p,bundle(s))

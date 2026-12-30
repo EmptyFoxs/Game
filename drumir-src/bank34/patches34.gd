@@ -286,6 +286,17 @@ func _covered(donor:Vector3,groups:Array,fill:Array,prefix:int)->bool:
 		if hi-lo>=3.199:return false
 	return true
 
+# Prefer roots near the centre of several bare windows. Their indices
+# identify the last 80 cm seed cell on each axis. The same score works
+# for placing spare tufts and deciding which plants survive a detail cut.
+func _gap_score(p:Vector2,col:int,row:int,taken:PackedInt64Array)->float:
+	var weight:=0.
+	for j in range(maxi(3,row),mini(60,row+4)):
+		for k in range(maxi(3,col),mini(60,col+4)):
+			if not taken[j]&(1<<k):
+				weight+=1./(.25+p.distance_squared_to(Vector2(k,j)*.8-Vector2.ONE*24.8))
+	return weight
+
 # Sparse soil can leave gaps even at full density. Find empty 3.2 m
 # windows with an 80 cm stride. Only donate the tail of the understory
 # batch where the denser prefix already covers every affected window.
@@ -320,8 +331,6 @@ func _infill(visible:Dictionary,fill:Array,s,cover):
 		for k in range(z,z+4):full[k]|=mask
 	# Reuse candidates that passed the game's slope, shore, river and
 	# building tests. A 1.6 m footprint cannot receive a second root.
-	# Rank approved beds by distance to the centres of the empty windows.
-	# Their indices denote the last seed cell on each axis.
 	var candidates:=[]
 	for slot in field:
 		if space[slot]:continue
@@ -330,10 +339,7 @@ func _infill(visible:Dictionary,fill:Array,s,cover):
 		var col:=floori((p.x+24.)/.8)
 		var mask:=15<<col
 		if mask&FIELD_WINDOWS&~(full[row]&full[row+1]&full[row+2]&full[row+3])==0:continue
-		var weight:=0.
-		for j in range(maxi(3,row),mini(60,row+4)):
-			for k in range(maxi(3,col),mini(60,col+4)):
-				if not full[j]&(1<<k):weight+=1./(.25+p.distance_squared_to(Vector2(k,j)*.8-Vector2.ONE*24.8))
+		var weight:=_gap_score(p,col,row,full)
 		if weight>0.:candidates.append([slot,weight])
 	candidates.sort_custom(func(a,b):return a[1]>b[1])
 	for option in candidates:
@@ -379,6 +385,8 @@ func _spread(visible:Dictionary,draw:Dictionary,fill:Array,s,cover,groups:Array)
 	rows.resize(60)
 	seen.resize(63)
 	extra.resize(63)
+	var third:=PackedInt64Array()
+	third.resize(63)
 	for high in [false,true]:
 		rows.fill(0)
 		for kind in groups:
@@ -388,8 +396,8 @@ func _spread(visible:Dictionary,draw:Dictionary,fill:Array,s,cover,groups:Array)
 			for i in range(medium if high else 0,dense if high else medium):
 				var p:Vector3=arr[i].origin
 				rows[floori((p.z+24.)/.8)]|=1<<floori((p.x+24.)/.8)
-		# For each horizontal window, count up to two distinct
-		# occupied seed cells. Merge those counts across four rows.
+		# Count up to two occupied cells horizontally. When merging
+		# rows, also retain a third independent root when known.
 		for z in 60:
 			var roots:=rows[z]
 			var pair:=roots|(roots<<1)
@@ -397,6 +405,7 @@ func _spread(visible:Dictionary,draw:Dictionary,fill:Array,s,cover,groups:Array)
 			var mask:=pair|(pair<<2)
 			var spare:=both|(both<<2)|(pair&(pair<<2))
 			for j in range(z,z+4):
+				third[j]|=(extra[j]&mask)|(seen[j]&spare)
 				extra[j]|=spare|(seen[j]&mask)
 				seen[j]|=mask
 		for group in groups.size():
@@ -407,7 +416,18 @@ func _spread(visible:Dictionary,draw:Dictionary,fill:Array,s,cover,groups:Array)
 			var start:=medium if high else 0
 			var stop:=dense if high else medium
 			var cursor:=stop-1
+			var ranked:=[]
 			for i in range(stop,arr.size()):
+				var p:Vector3=arr[i].origin
+				var row:=floori((p.z+24.)/.8)
+				var col:=floori((p.x+24.)/.8)
+				var mask:=15<<col
+				if mask&FIELD_WINDOWS&~(seen[row]&seen[row+1]&seen[row+2]&seen[row+3])==0:continue
+				var weight:=_gap_score(Vector2(p.x,p.z),col,row,seen)
+				if weight>0.:ranked.append([i,weight])
+			ranked.sort_custom(func(a,b):return a[1]>b[1])
+			for option in ranked:
+				var i:int=option[0]
 				var p:Vector3=arr[i].origin
 				var row:=floori((p.z+24.)/.8)
 				var mask:=15<<floori((p.x+24.)/.8)
@@ -430,10 +450,13 @@ func _spread(visible:Dictionary,draw:Dictionary,fill:Array,s,cover,groups:Array)
 						var swap:Transform3D=arr[cursor]
 						arr[cursor]=arr[i]
 						arr[i]=swap
-						# Every donor window still contains a root. Forget
-						# any further spare roots there conservatively.
-						for j in range(z,z+4):extra[j]&=~bits
+						# Only a window known to hold three roots may
+						# donate twice. Keep the last root in every window.
+						for j in range(z,z+4):
+							extra[j]&=(~bits|third[j])
+							third[j]&=~bits
 						for j in range(row,row+4):
+							third[j]|=extra[j]&mask
 							extra[j]|=seen[j]&mask
 							seen[j]|=mask
 						break
