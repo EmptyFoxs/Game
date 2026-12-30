@@ -280,6 +280,9 @@ func inventory():
 				131:
 					main="Ярус 1 · Выслушать привод и ответить ритмом"
 					scene="Доложить Приблуде"
+				132:
+					main="Храм · Проверить трещину и платформу, выбрать путь отряда"
+					scene="Вывести отряд из Очага"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

@@ -280,6 +280,8 @@ func encounter()->Array:
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
 	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
 		return ["read","Доложить о стене",witness.Wall124.AFTER[witness.history[witness.Wall124.LOG][2]]]
+	if i==witness.Hearth132.ID and not oath and not passed and witness.history.has(witness.Hearth132.RECORD):
+		return ["read","Вывести отряд из Очага",witness.Hearth132.AFTER[witness.history[witness.Hearth132.RECORD][2]]]
 	if i==fittings.Ratchet131.ID and not oath and not passed and witness.history.has(fittings.Ratchet131.KEY):
 		return ["read","Доложить Приблуде",fittings.Ratchet131.REPLY[witness.history[fittings.Ratchet131.KEY][2]]]
 	if i==witness.Echo130.ID and not oath and witness.history.has(witness.Echo130.RECORD):
@@ -577,6 +579,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==133 and witness.history.has(witness.Hearth132.RECORD):return witness.Hearth132.AFTER[witness.history[witness.Hearth132.RECORD][2]]
 	if i==132 and witness.history.has(fittings.Ratchet131.KEY):return fittings.Ratchet131.REPLY[witness.history[fittings.Ratchet131.KEY][2]]
 	if i==131 and witness.history.has(witness.Echo130.RECORD):
 		var pulse=witness.Echo130
@@ -978,6 +981,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if goal()[0]!=kind or goal()[1]!=region:return
 	if kind=="dungeon" and witness.Echo130.live(self) and not witness.history.has(witness.Echo130.RECORD):return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
+	if kind=="room" and witness.key(self)==witness.Hearth132.RECORD and not witness.history.has(witness.Hearth132.RECORD):return
 	if kind=="room" and witness.key(self)==witness.Dome126.BENCH and witness.progress.get(witness.Dome126.BENCH,0)!=3:return
 	if kind=="room" and witness.key(self)==witness.Axle125.LIST and witness.progress.get(witness.Axle125.LIST,0)!=3:return
 	if kind=="room" and witness.key(self)==witness.Axle125.FORGE and not witness.history.has(witness.Axle125.FORGE):return

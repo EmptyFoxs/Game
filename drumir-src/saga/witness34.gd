@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Hearth132=preload("res://saga/hearth132.gd")
 const Ratchet131=preload("res://saga/ratchet131.gd")
 const Echo130=preload("res://saga/echo130.gd")
 const Bear129=preload("res://saga/bear129.gd")
@@ -94,6 +95,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Hearth132.RECORD and entry not in [[13,"temple",0],[13,"temple",1]]:continue
 			if k is int and k==Ratchet131.KEY and entry not in [[13,"dungeon",0],[13,"dungeon",1]]:continue
 			if k is int and k==Echo130.WATCH and entry not in [[13,"dungeon",0],[13,"dungeon",1]]:continue
 			if k is int and k==Echo130.RECORD and entry not in [[13,"dungeon",0],[13,"dungeon",1]]:continue
@@ -279,6 +281,7 @@ func install(l):
 	if id in Freight.KEYS:prop.mesh=Freight.Art.new().exhibit(id,Freight.phase(self),result)
 	elif id==Mantle.CASE:prop.mesh=Mantle.Rack.new().build(result,s.traces.get(67,-1) if result>=0 else -1)
 	elif id==Throne.CASE:prop.mesh=Throne.Art.new().veil(result)
+	elif id==Hearth132.RECORD:prop.mesh=Hearth132.Art.new().firepit(result)
 	elif id==Dome126.BENCH:prop.mesh=Dome126.Art.new().field_unit(false,result)
 	elif id in [Axle125.LIST,Axle125.FORGE]:prop.mesh=Axle125.Art.new().wagon(id==Axle125.FORGE,result)
 	elif id==Wall124.LOG:prop.mesh=Wall124.Art.new().signal_post(result,true)
@@ -348,6 +351,7 @@ func install(l):
 	if id==Arch100.KEY:title="Крепления Радужного моста"
 	if id==Pledge100.KEY:title=Pledge100.LABELS[1]
 	if id==Span99.BOLT:title=Span99.BOLT_TITLE if doing else Span99.BOLT_AFTER[result]
+	if id==Hearth132.RECORD:title=Hearth132.TITLE
 	if id==Dome126.BENCH:title="Ведомость куполов"
 	if id in [Axle125.LIST,Axle125.FORGE]:title=Axle125.TITLES[int(id==Axle125.FORGE)]
 	if id==Wall124.LOG:title="Запись с парапета"
@@ -410,6 +414,7 @@ func use(l):
 		if d.case_id in Freight.KEYS:text=Freight.LORE[d.case_id][d.result]
 		elif d.case_id==Mantle.CASE:text=Mantle.return_line(s,d.result)
 		elif d.case_id==Throne.CASE:text=Throne.AFTER[s.answers[58]]
+		elif d.case_id==Hearth132.RECORD:text=Hearth132.AFTER[d.result]
 		elif d.case_id==Dome126.BENCH:text="Младкор отправил два купола. Три оставшихся заряда лежат у выхода."
 		elif d.case_id==Axle125.LIST:text="Череп вычеркнул лишние ящики. Четыре повозки приняли шестнадцать."
 		elif d.case_id==Axle125.FORGE:text=Axle125.RESULT[d.result]
@@ -492,7 +497,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY]:continue
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.RECORD]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 
@@ -534,6 +539,9 @@ func act(s,cmd:String):
 		return
 	if key(s)==Fragment92.KEY:
 		Fragment92.act(self,s,cmd)
+		return
+	if key(s)==Hearth132.RECORD:
+		Hearth132.work(self,s,cmd)
 		return
 	if key(s)==Dome126.BENCH:
 		Dome126.bench(self,s,cmd)
@@ -785,6 +793,9 @@ func draw(h,s,p:Vector2):
 		return
 	if key(s)==Fragment92.KEY:
 		Fragment92.draw(self,h,s,p)
+		return
+	if key(s)==Hearth132.RECORD:
+		Hearth132.draw(self,h,s,p)
 		return
 	if key(s)==Dome126.BENCH:
 		Dome126.draw_bench(self,h,s,p)
