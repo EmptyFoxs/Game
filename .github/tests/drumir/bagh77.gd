@@ -34,7 +34,7 @@ func play77(side:int):
 	if not ok(not g.saga.ready() and Survey.progress(g.saga)==0 and not g.saga.witness.history.has(Survey.KEY),"no blind installation"):return
 	await approach77(Survey.SAMPLE_KEYS[side])
 	if not ok(Survey.progress(g.saga)==(1<<side) and not g.saga.ready(),"first fossil counts once"):return
-	await take("arha-bagh-sample-"+str(side))
+	await take("memory-lun-arha-bagh-sample-"+str(side))
 	await portable67()
 	if not ok(Survey.progress(g.saga)==(1<<side) and l.sites[Survey.SAMPLE_KEYS[side]].stage==1,"fossil and mark restored"):return
 	await approach77(Survey.SAMPLE_KEYS[side])
@@ -51,7 +51,7 @@ func play77(side:int):
 	if not ok(l.sites.has(Survey.SCREEN_KEYS[side]) and not l.sites.has(Survey.SCREEN_KEYS[1-side]),"one screen remains after return"):return
 	await approach77(Survey.SCREEN_KEYS[side])
 	if not ok(g.notice==Survey.REPORT[side] and g.saga.echo(78)==Survey.REPORT[side],"the next chapter and return remember the choice"):return
-	await take("arha-bagh-screen-"+str(side))
+	await take("memory-lun-arha-bagh-screen-"+str(side))
 	screen_places.append(l.sites[Survey.SCREEN_KEYS[side]].pos)
 	receipts.append(g.notice)
 

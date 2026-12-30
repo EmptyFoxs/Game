@@ -14,7 +14,7 @@ func play78(side:int):
 	if not failed.is_empty():return
 	if not ok(old_pos.distance_to(l._pos())>1. and l.done("boss") and not g.saga.ready() and l.sites.has(Clutch.SITE),"fight through the input before approaching the eggs"):return
 	if not ok(g.saga.witness.progress.has(Clutch.KEY) and l.saga_site()==Clutch.SITE,"egg clue after the fight"):return
-	await take("arha-nest-clear-"+str(side))
+	await take("memory-lun-arha-nest-clear-"+str(side))
 	await portable67()
 	if not ok(l.done("boss") and l.sites[Clutch.SITE].title==Clutch.TITLE[side],"checkpoint retains the cleared keeper and previous choice"):return
 	await approach77(Clutch.SITE,true)
@@ -26,7 +26,7 @@ func play78(side:int):
 	await portable67()
 	await approach77(Clutch.SITE)
 	if not ok(g.notice==Clutch.NOTE[side] and g.saga.echo(79)==Clutch.NOTE[side] and l.sites[Clutch.SITE].title==Clutch.AFTER[side],"different packed eggs and story after returning"):return
-	await take("arha-nest-packed-"+str(side))
+	await take("memory-lun-arha-nest-packed-"+str(side))
 	nest_reports.append(g.notice)
 
 func down78():
@@ -71,7 +71,7 @@ func go():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save))
 		if not failed.is_empty():break
 	if failed.is_empty():
-		ok(nest_reports.size()==2 and nest_reports[0]!=nest_reports[1],"two different memories")
-		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==8,"eight rendered frames")
+		if nest_reports.size()!=2 or nest_reports[0]==nest_reports[1]:failed.append("two different memories")
+		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless" and snapshots!=8:failed.append("eight rendered frames")
 	print("CLUTCH78 ",count," checks ",length_m," m ",reloads," transfers ",taps," taps ",snapshots," frames ",failed.slice(0,3))
 	quit(int(not failed.is_empty()))
