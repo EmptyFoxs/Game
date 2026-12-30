@@ -29,7 +29,7 @@ func play77(side:int):
 		for old in places:
 			if not ok(p.distance_to(old)>2.2,"separate visit "+key):return
 		places.append(p)
-	if not ok(not g.saga.ready(),"entering cave does not credit work"):return
+	if not ok(not g.saga.ready() and l.root.has_node("Cast_Багира"),"visible companion, no credit from entering"):return
 	await approach77(Survey.SCREEN_KEYS[side])
 	if not ok(not g.saga.ready() and Survey.progress(g.saga)==0 and not g.saga.witness.history.has(Survey.KEY),"no blind installation"):return
 	await approach77(Survey.SAMPLE_KEYS[side])

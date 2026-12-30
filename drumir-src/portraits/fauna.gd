@@ -9,6 +9,7 @@ var dog:=false
 var fangs:=false
 var armed:=false
 var gnoll:=false
+var puma:=false
 
 func build(actor,k:String):
 	match k:
@@ -21,7 +22,8 @@ func build(actor,k:String):
 			fangs=k=="Саблезуб"
 			armed=dog or bear
 			gnoll=k=="Тузик"
-			coat=Color({"Тузик":"887554","Бэтээр":"70826a","Гумунгус":"ae4332","Багира":"75524a","Саблезуб":"454854","Белка":"595970"}[k])
+			puma=k=="Багира"
+			coat=Color({"Тузик":"887554","Бэтээр":"70826a","Гумунгус":"ae4332","Багира":"38353a","Саблезуб":"454854","Белка":"595970"}[k])
 			trim=Color("658983") if k=="Бэтээр" else (Color("8b98b7") if armed else coat.lightened(.11))
 			accent=ICE if dog or fangs else (Color("9eff63") if gnoll else GOLD)
 			if gnoll:_hyena(actor)
@@ -106,8 +108,8 @@ func _muzzle(actor):
 	var size:=1.14 if bear else (.894 if gnoll else 1.)
 	var long:=dog or bear or gnoll
 	var pale:=Color("d4b68f") if bear or gnoll else Color("96a1b4")
-	if not long and not fangs:pale=Color("d1ab82")
-	var snout:=.398 if long else .292
+	if not long and not fangs:pale=Color("a59480") if puma else Color("d1ab82")
+	var snout:=.398 if long else (.264 if puma else .292)
 	orb(Vector3(0,.031,.033),Vector3(.279,.249,.274),coat)
 	profile([Vector3(0,.061,.118),Vector3(0,.014,.238),Vector3(0,-.032,snout)],
 	[.194,.126,.107],[.159,.134,.093],pale,9)
@@ -118,6 +120,10 @@ func _muzzle(actor):
 		if bear:
 			pearl(ear,.1,coat)
 			disc(ear+Vector3.BACK*.089,.064,.016,LEATHER)
+		elif puma:
+			var top:Vector3=ear+Vector3(side*.034,.087,-.01)
+			orb(top,Vector3(.077,.088,.039),coat,10,6)
+			orb(top+Vector3(0.,.002,.032),Vector3(.043,.053,.012),Color("665b60"),8,5)
 		else:
 			var tip:=ear+Vector3(side*.071,.206 if long else .121,-.062)
 			point(ear,tip,.11,coat)

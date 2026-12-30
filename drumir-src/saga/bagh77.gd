@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Figure=preload("res://portraits/figure.gd")
 const CHAPTER:=77
 const KEY:=308
 const REGION:=13
@@ -64,6 +65,31 @@ static func install(l):
 		l.root.add_child(mesh)
 		var title:String=SAMPLES[index] if sample else (AFTER[index] if stage==2 else SCREENS[index])
 		l.sites[key]={"key":key,"node":mesh,"title":title,"pos":target,"stage":stage}
+	place_cat(l,anchors,working)
+
+static func place_cat(l,anchors:Array[Vector2],working:bool):
+	var s=l.g.saga
+	var found:=progress(s)
+	var wanted:=0 if found==0 else (1 if found==1 else (0 if found==2 else 2+int(s.answers[76])))
+	var cat=l.root.get_node_or_null("Cast_Багира")
+	if not working:
+		if cat!=null:cat.queue_free()
+		return
+	if cat==null:
+		cat=Figure.new()
+		cat.preview=l.g.quality>=2
+		l.root.add_child(cat)
+		cat.make("Багира")
+		cat.scale*=.83
+	var target:=anchors[wanted]
+	var spot:=target
+	for dir:Vector2 in [Vector2.RIGHT,Vector2.LEFT,Vector2.DOWN,Vector2.UP]:
+		var p:=target+dir*1.14
+		if l.valid(p,.32) and l.clear_path(p,target,.10):
+			spot=p
+			break
+	cat.position=Vector3(spot.x,0.,spot.y)
+	if spot!=target:cat.rotation.y=atan2(target.x-spot.x,target.y-spot.y)
 
 static func anchor(l,index:int,chosen:Array[Vector2])->Vector2:
 	var start:Vector2=l.data.start
