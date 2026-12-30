@@ -9,7 +9,14 @@ const Plan=preload("res://delves/strata.gd")
 const Halls=preload("res://delves/hollows.gd")
 const Chamber=preload("res://delves/chamber.gd")
 
+class Speech:
+	func say(_trail,_words:String,_speaker:String):pass
+
+class Trail:
+	var speech:=Speech.new()
+
 class Game:
+	var trail:=Trail.new()
 	var saga=Saga.new()
 	var page:="saga"
 	var locals=Loc.new()
@@ -41,6 +48,10 @@ func verify(condition:bool,note:String):
 
 func actions()->Array:
 	match f.key(s):
+		Fit.Tuzik108.LATCH:return ["look","prop" if Fit.Tuzik108.side(s) else "pad","pass"]
+		Fit.Nerve106.MASK:return ["inspect","pleat" if Fit.Nerve106.trace_hand(s) else "strap","seat"]
+		Fit.Pipes104.CORE:return ["listen","upper" if Fit.Pipes104.side(s) else "lower","seal"]
+		Fit.Gates102.VALVE:return ["inspect","wall" if Fit.Gates102.choice(s) else "drain","open"]
 		Fit.Scouts101.CORE,Fit.Scouts101.BELLS:return ["inspect","low","free"]
 		Fit.Walls97.PLATE:return ["warm","house","engrave"]
 		Fit.Orcus95.LATCH:return ["trace","latch" if Fit.Orcus95.district(s) else "strap","release"]

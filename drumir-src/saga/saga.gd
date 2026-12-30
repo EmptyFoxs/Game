@@ -549,6 +549,9 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==110:
+		var result:int=witness.Mirror109.castle_result(self)
+		if result>=0:return witness.Mirror109.AFTER[result]
 	if i==109 and witness.history.has(fittings.Tuzik108.KEY):
 		return fittings.Tuzik108.AFTER[witness.history[fittings.Tuzik108.KEY][2]]
 	if i==108 and witness.history.has(witness.Pact107.KEY):
@@ -883,6 +886,7 @@ func signal_event(kind:String,region:int,extra:String):
 		return
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
+	if kind=="room" and witness.Mirror109.live(self) and witness.Mirror109.found(self)!=3:return
 	if kind=="landmark" and plaza.Border103.live(self) and plaza.Border103.known(self)!=3:return
 	if kind=="landmark" and plaza.Gates102.live(self) and not witness.history.has(plaza.Gates102.KEY):return
 	if witness.Bagh77.surveying(self) and not witness.history.has(witness.Bagh77.KEY):return

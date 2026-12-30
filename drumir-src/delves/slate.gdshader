@@ -132,11 +132,27 @@ void fragment(){
                 body=mix(body,tint*clay*stone*(.96+.29*patch),.42+.41*margin);
                 rough=mix(.87,.64,(1.-margin)*loose);
             }else if(w1_bed34==4){
-                // Pale root beds gradually give way to dark damp leaf mould.
-                vec3 duff=paving*vec3(.73,.66,.48);
-                vec3 moss=mix(duff,paving*vec3(.64,.94,.49),loose);
-                body=mix(body,tint*moss*stone*(.57+.38*patch),margin*.76);
-                rough=mix(rough,.63,margin*loose);
+                // Packed earth on the walk line, shaggy moss and old
+                // leaves in the pockets along the roots.
+                float moss_cover=smoothstep(.42,.69,.74*patch+.26*chips.g+margin*.16);
+                vec3 packed_earth=mix(chips,paving,.45)*vec3(.87,.74,.56);
+                vec3 moss=mix(chips,paving,.62)*vec3(.61,.91,.45);
+                vec2 cells=p.xz*3.15;
+                vec2 cell=floor(cells);
+                vec2 q=fract(cells)-.5;
+                float seed=fract(dot(cell,vec2(.618034,.414214)));
+                float turn=seed*6.283185;
+                vec2 fibre=vec2(cos(turn),sin(turn));
+                q=vec2(dot(q,fibre),dot(q,vec2(-fibre.y,fibre.x)));
+                float shape=abs(q.x)*2.7+abs(q.y)*3.35+.68*abs(q.x*q.y);
+                float rim=max(.027,fwidth(shape));
+                float leaf=(1.-smoothstep(.71-rim,.71+rim,shape))*smoothstep(.34,.65,seed+margin*.23)*loose;
+                float vein=(1.-smoothstep(.015,.045+rim*.15,abs(q.y+.038*q.x)))*leaf;
+                vec3 litter=vec3(.21,.127,.062)*mix(.71,1.28,seed)*(1.+vein*.20);
+                vec3 earth=mix(packed_earth,moss,moss_cover)*(.68+.28*patch);
+                earth=mix(earth,litter,leaf*.73);
+                body=mix(body,tint*earth*stone,.47+.35*margin);
+                rough=mix(.87,.70,moss_cover*(1.-leaf));
             }else if(w1_bed34==7){
                 float crumb=smoothstep(.42,.72,patch+.17*slope.y);
                 vec3 grit=mix(paving*vec3(.91,.63,.43),chips*vec3(1.28,.95,.69),crumb);
