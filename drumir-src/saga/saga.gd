@@ -549,6 +549,9 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==113:
+		var news:String=witness.Stairs112.memory(self)
+		if not news.is_empty():return news
 	if i==112 and witness.history.has(witness.Tally110.MARKET):return witness.Tally110.MARKET_AFTER[witness.history[witness.Tally110.MARKET][2]]
 	if i==111:
 		var courier:int=witness.Tally110.result(self)
