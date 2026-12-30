@@ -86,6 +86,11 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering Arha cannot erect a screen")
 			s.witness.history[s.witness.Bagh77.KEY]=[13,"dungeon",0]
+		if s.witness.Ring118.live(s) and goal[0]=="boss":
+			var ring=s.witness.Ring118
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous and s.witness.progress.has(ring.RECORD),"the keeper cannot restore the ring by himself")
+			s.witness.history[ring.RECORD]=[ring.REGION,"dungeon",0]
 		if s.current()==78 and goal[0]=="boss":
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous and s.witness.progress.has(s.witness.Clutch78.KEY),"keeper alone does not secure the eggs")

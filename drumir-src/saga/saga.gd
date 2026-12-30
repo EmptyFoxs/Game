@@ -429,6 +429,7 @@ func destination()->String:
 	if witness.Mirror75.ash(self):return "Пещеры Арха · жаровня и щель со сквозняком"
 	if witness.Heart89.open(self):return "Сердце Храма · распорка и тяга первого яруса"
 	if witness.Bell88.hunt(self) and not ready():return ["Дорога к носилкам · восточная тропа","Белая нить · западный подход к храму"][witness.Bell88.side(self)]
+	if witness.Ring118.live(self) and witness.progress.has(witness.Ring118.RECORD):return "Восстановить связь с кольцом"
 	if current()==78 and not tracing and not oath and witness.progress.has(witness.Clutch78.KEY):return "Подготовить кладку"
 	if witness.Bagh77.surveying(self):return "След Багиры · пещеры Арха"
 	if current()==47 and field.playing(self):return field.promise47.hint(self)
@@ -557,6 +558,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==119 and witness.history.has(witness.Ring118.RECORD):return witness.Ring118.AFTER[witness.history[witness.Ring118.RECORD][2]]
 	if i==118 and witness.history.has(fittings.Exit117.LATCH):return fittings.Exit117.AFTER[witness.history[fittings.Exit117.LATCH][2]]
 	if i==117 and answers.size()>116 and answers[116] in [0,1]:
 		var route:String=witness.Seal116.ROUTE[answers[116]]
@@ -863,6 +865,7 @@ func _locate():
 	if current()>=17 and g.locals.active:
 		witness.install(g.locals)
 		witness.Clutch78.install(g.locals)
+		witness.Ring118.install(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
 	if not active or receipt or finished() or ready() or not g.locals.active:return
 	var kind:String=g.locals.kind
@@ -937,6 +940,10 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="meet" and extra!=speaker():return
 	if kind=="meet" and plaza.Clay86.tracing(self) and not plaza.Clay86.trace_ready(self):return
 	if kind=="boss" and extra!="dungeon":return
+	if kind=="boss" and witness.Ring118.live(self) and not witness.history.has(witness.Ring118.RECORD):
+		witness.progress[witness.Ring118.RECORD]=maxi(1,witness.progress.get(witness.Ring118.RECORD,0))
+		g.save_game()
+		return
 	if kind=="boss" and current()==78 and not oath and not tracing and not witness.history.has(witness.Clutch78.KEY):
 		witness.progress[witness.Clutch78.KEY]=1
 		g.save_game()

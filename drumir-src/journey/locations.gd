@@ -320,6 +320,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
+			if k=="boss" and g.saga.witness.Ring118.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Ring118.RECORD):continue
 			if k=="boss" and g.saga.current()==78 and g.saga.witness.progress.has(g.saga.witness.Clutch78.KEY):continue
 			if k=="boss" and g.saga.current() in [25,43] and g.saga.field.step>0:continue
 			if k=="secret" and g.saga.current() in [14,33,55,61] and g.saga.field.playing(g.saga):continue
@@ -368,6 +369,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		if i==6:g.saga.field.claw.install(self)
 	g.saga.witness.install(self)
 	g.saga.witness.Clutch78.install(self)
+	g.saga.witness.Ring118.install(self)
 	if i==7 and place=="castle":g.siege.Gate69.castle(self)
 	if i==0:g.saga.field.older.install(self)
 	if i==0 and place in ["dungeon","temple"]:g.saga.field.lilim.install(self)
@@ -565,6 +567,7 @@ func kill(f:Dictionary):
 	if boss:
 		g.emit_event("boss",region,"dungeon")
 		g.saga.witness.Clutch78.install(self)
+		g.saga.witness.Ring118.install(self)
 	w.gain(xp,50+g.town.Growth.tier(f.level) if boss else 4,loot)
 	g.note(("Страж побеждён" if boss else f.title)+"  ·  +%d опыта"%xp+("  ·  Кристалл +2" if f.get("veteran",false) else ""))
 func stop():
@@ -798,6 +801,9 @@ func use(key:String):
 	if key==g.siege.Gate69.NOTE:
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
+		return
+	if key.begins_with("ring118_"):
+		g.saga.witness.Ring118.use(self,key)
 		return
 	if key==g.saga.witness.Clutch78.SITE:
 		g.saga.witness.Clutch78.work(self)
@@ -1107,6 +1113,9 @@ func _saga_site(event:String,i:int,detail:String)->String:
 		if event in CAVE_GOALS:return "dungeon"
 	if kind=="dungeon":
 		if event=="boss" and sites.has(g.saga.witness.Clutch78.SITE) and g.saga.witness.Clutch78.available(self):return g.saga.witness.Clutch78.SITE
+		if event=="boss":
+			var ring:String=g.saga.witness.Ring118.route(self)
+			if ring!="":return ring
 		if event=="boss" and sites.has("down"):return "down"
 		if event in ["boss","chest","secret"] and (level==0 or event=="boss") and not done(event):return event
 	return "exit"
