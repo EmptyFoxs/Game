@@ -299,6 +299,7 @@ jobs:
         include:
           - {test: reserve144, count: 4}
           - {test: price145, count: 4}
+          - {test: story15, count: 0}
           - {test: leads34, count: 12}
           - {test: millorder34, count: 8}
           - {test: bays34, count: 12}
