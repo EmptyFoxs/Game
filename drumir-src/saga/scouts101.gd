@@ -37,6 +37,17 @@ static func draw(f,h,s,p:Vector2,a:Array):
 	var trail_clue:String=["Дрожит широкий язычок.","Дрожит тонкий крючок."][method(s)]
 	var gate_clue:String=["Паз держит поперечную распорку.","Шнур нужно вывести вдоль стены."][method(s)]
 	r._fit(h,(trail_clue if trail else gate_clue) if a[1]>0 else "Ещё не осмотрено",m.x,m.y+208,578,h.IVORY,h.BODY,21)
+	if trail and a[1]>0:
+		var tone:=Color("88cbbc")
+		var symbol:=m+Vector2(0,160)
+		var broad:=method(s)==0
+		var height:=18. if broad else 11.
+		var width:=27. if broad else 18.
+		h.draw_polyline(PackedVector2Array([
+			symbol+Vector2(-width*2,0),symbol+Vector2(-width*.7,0),
+			symbol+Vector2(-width*.3,-height),symbol+Vector2(width*.2,height*.54),
+			symbol+Vector2(width*.8,-height*.16),symbol+Vector2(width*2,0)
+		]),tone,3.,true)
 	f.btn(h,m,0,3,"inspect","Проверить отклик" if trail else "Осмотреть паз")
 	f.btn(h,m,1,3,"low","Широкий язычок" if trail else "Поставить упор")
 	f.btn(h,m,2,3,"high","Тонкий крючок" if trail else "Отвести шнур")
