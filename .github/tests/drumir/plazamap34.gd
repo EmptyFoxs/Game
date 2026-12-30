@@ -55,7 +55,7 @@ func trial(i:int,extra:bool):
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
 	check(a.here(s) and not s.ready(),"arriving is not enough")
-	var bespoke:={81:[a.Formation81,"set"],86:[a.Clay86,"mark"],87:[a.Portico87,"rank"]}
+	var bespoke:={81:[a.Formation81,"set"],86:[a.Clay86,"mark"],87:[a.Portico87,"rank"],93:[s.witness.Garden93,"garden"]}
 	if (not extra and bespoke.has(i)) or (extra and i==89):
 		var cloth:=extra and i==89
 		var route=s.witness.Heart89 if cloth else bespoke[i][0]

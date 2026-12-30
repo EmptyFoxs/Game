@@ -156,6 +156,9 @@ func inventory():
 					main="Кузница · Примерить слепок и переставить упор"
 					scene="Пробный удар возле формы"
 					variant="Ярус 1 · Чаша, контакт с молотом и крошка"
+				93:
+					main="Сад · Осмотреть вымытую ямку и проём"
+					variant="Храм · Проверить грунт и выбрать полив или сток"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):
