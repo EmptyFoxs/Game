@@ -14,11 +14,11 @@ var peak:=0
 var total:=0.
 var passes:=0
 
-func picture(key:String):
+func picture(key:String,update_view:=true):
 	var out:=OS.get_environment("WELLS34_SHOTS")
 	if out.is_empty() or DisplayServer.get_name()=="headless":return
 	root.disable_3d=false
-	g.update_camera(1.)
+	if update_view:g.update_camera(1.)
 	g.hud.queue_redraw()
 	for j in 2:
 		await process_frame
@@ -61,6 +61,13 @@ func verge():
 		arches[int(vertex.z<0.)]+=1
 	verify(arches[0]>20 and arches[1]>20,"two sheltered gates")
 	for p in bank.feet:verify(absf(p.y)>6.5 and Trail.distance_m(p)>=1.119,"dry verge")
+	var margins:=[INF,0.]
+	for p in bank.runners:
+		var meters:float=Trail.distance_m(p)
+		verify(absf(p.y)>6.9 and meters>=1.079,"the edge stays clear of wheels and deck")
+		margins[0]=minf(margins[0],meters)
+		margins[1]=maxf(margins[1],meters)
+	verify(margins[1]-margins[0]>.45,"grass shoulders break up in depth")
 	var low:=999
 	for side in [-1,1]:
 		for direction in [-1,1]:
@@ -114,6 +121,16 @@ func near_terrain():
 			await picture("road-%d-before"%i)
 			scene.show()
 			await picture("road-%d-after"%i)
+		if i in [1,5]:
+			var terraces=g.abbey.get_node("GnollHill")
+			var soil:ShaderMaterial=terraces.get_node("Meadow").material_override
+			var camera:Transform3D=g.camera.global_transform
+			var here:Vector2=w.pos()
+			soil.set_shader_parameter("ragged_bank34",false)
+			await picture("edge-%d-before"%i,false)
+			soil.set_shader_parameter("ragged_bank34",true)
+			await picture("edge-%d-after"%i,false)
+			verify(camera.is_equal_approx(g.camera.global_transform) and here==w.pos(),"hold camera and hero for paired ground frames")
 		if i==7:
 			preset(3,2)
 			g.command("zoom")
@@ -225,7 +242,7 @@ func run():
 	await near_terrain()
 	if failures.is_empty():await field()
 	if not OS.get_environment("WELLS34_SHOTS").is_empty() and DisplayServer.get_name()!="headless":
-		verify(photos==30,"complete comparisons")
+		verify(photos==34,"complete comparisons")
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("FRINGE34 ",checks," checks ",snappedf(total,.1),"m ",photos," shots, ",failures.size()," errors")

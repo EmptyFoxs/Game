@@ -422,7 +422,7 @@ jobs:
           - {test: chapter2334, count: 6}
           - {test: chapter2434, count: 9}
           - {test: rooms34, count: 72}
-          - {test: fringe34, count: 30}
+          - {test: fringe34, count: 34}
           - {test: briar34, count: 14}
           - {test: chapter1734, count: 6}
           - {test: chapter1834, count: 6}

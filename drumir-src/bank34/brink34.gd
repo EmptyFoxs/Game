@@ -209,6 +209,11 @@ func _fans(bank:int):
 # Keep the approach sparse where the orchard fork and the cart track cross.
 # A runner is rooted in the same spot and bends in the same wind on every
 # phone. Its second leaf leans back across the first on the richer profiles.
+static func shoulder_mass(z:float,side:int)->float:
+	var pocket:=sin(z*.89+side*1.91)
+	var local:=cos(z*2.21+side*.92)
+	return clampf(.49+.34*pocket+.15*local,0.,1.)
+
 static func _runners(mesh,bank:int,rich:bool):
 	var n:=48 if bank>0 else 60
 	var depth:=12.5 if bank>0 else 16.1
@@ -217,18 +222,19 @@ static func _runners(mesh,bank:int,rich:bool):
 	for sign_x:int in [-1,1]:
 		for j in n:
 			var z:=bank*(6.99+(j+.45)*depth/n)
-			var x:=Track.center_x(z)+sign_x*(1.32+sin(z*2.17+sign_x*1.71)*.14)
+			var pocket:=shoulder_mass(z,sign_x)
+			var x:=Track.center_x(z)+sign_x*(1.31+.51*(1.-pocket)+sin(z*2.17+sign_x*1.71)*.19)
 			var p:=Vector2(x,z)
 			if Track.distance_m(p)<1.08 or p.distance_squared_to(Vector2(PIT.x,PIT.z))<PIT_GAP_SQ:continue
 			mesh.runners.append(p)
 			var foot:=Vector3(x,-.012,z)
-			var mass:=.48+.33*sin(1.53*z+.76*x)+.16*cos(4.34*z-2.78*x)
+			var mass:=clampf(.44*pocket+.31+.15*sin(1.53*z+.76*x)+.13*cos(4.34*z-2.78*x),0.,1.)
 			var dye:=green.lerp(ripe,mass)
 			for k in (2 if rich else 1):
 				var lean:=.64+.47*sin(j*2.387+sign_x+k*1.33)
 				var axis:=Vector3(sign_x*lean,0.,(1. if k==0 else -1.)*bank).normalized()
 				var width:=axis.cross(UP)*(.033+.013*mass)
-				var h:=(.175+.134*mass+.044*lean)*(1.-.19*k)
+				var h:=(.08+.17*mass+.039*lean)*(1.-.19*k)
 				var curl:=foot+(UP*.89+axis*.39)*h
 				var tip:=foot+(UP*(.66-.21*lean)+axis*.89)*h
 				var shade:=(UP-axis*.72).normalized()

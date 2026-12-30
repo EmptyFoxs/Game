@@ -3,6 +3,7 @@ uniform float rain34=0.;
 render_mode cull_disabled, diffuse_burley;
 
 uniform int craft24=0;
+uniform bool ragged_bank34=true;
 uniform sampler2D meadow : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D meadow_n : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D path : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -32,8 +33,19 @@ void fragment(){
 	// ripple much smaller than the width of the grass shoulder.
 	float verge = UV2.x + .31*noise + .13*(mid-.5) + .10*(grit-.5);
 	float roots = 0.;
+	float colonize = 0.;
 	if(craft24>0){
+		if(ragged_bank34){
+			// Let short moss and duff interrupt the worn edge. One noise
+			// patch extends across several treads, with finer broken tips.
+			float coast=smoothstep(6.46,7.14,abs(p.y));
+			float scatter = (mid-.5)*.43 + (grit-.5)*.31;
+			float merge=smoothstep(.30,.66,.61*mid+.39*grit);
+			verge+=coast*scatter;
+			colonize=coast*(1.-smoothstep(0.,.47,abs(verge-1.22)))*merge;
+		}
 		trail=1.-smoothstep(.77,1.60,verge);
+		trail*=1.-colonize*.42;
 		// Keep shade under the bending runners. Use the same track
 		// distance as the meshes, even where the orchard path forks.
 		roots=1.-smoothstep(.0,.49,abs(verge-1.31));
@@ -93,6 +105,11 @@ void fragment(){
 		water34=rain34*(1.-wet)*(.36+.64*pool34);
 		earth*=mix(vec3(1.),vec3(.57,.664,.709),water34);
 		smoothing+=water34*.24;
+	}
+	if(craft24>0 && ragged_bank34){
+		vec3 low_leaf=mix(litter*vec3(.66,.75,.56),grass*vec3(.73,.76,.63),.36+.39*mid);
+		float freckle=colonize*(1.-wet)*(1.-edge);
+		earth=mix(earth,low_leaf,freckle*.57);
 	}
 	ALBEDO = earth * canopy * (1.-.42*edge) * (1.-.94*smoothstep(1.,2.,UV.y)) * (1.-.55*wet) * mix(vec3(1.),vec3(.7,.78,.65),UV.y*.57);
 	vec3 rgb = mix(mix(texture(meadow_n,uv1).rgb,texture(path_n,uv2).rgb,trail),texture(leaves_n,uv3).rgb,fall);
