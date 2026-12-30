@@ -546,6 +546,10 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==106 and answers.size()>witness.Voice105.ID and witness.history.has(witness.Voice105.MAIN):
+		var line:String=witness.Voice105.AFTER[clampi(answers[105],0,1)]
+		if traces.has(105):line+=" "+witness.Voice105.TRACE[traces[105]]
+		return line
 	if i==105:
 		var echo:=""
 		if fittings.archive.has(fittings.Pipes104.CORE):echo=fittings.Pipes104.FOLLOW[fittings.Pipes104.side(self)]

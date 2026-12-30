@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Voice105=preload("res://saga/voice105.gd")
 const Gates102=preload("res://saga/gates102.gd")
 const Pledge100=preload("res://saga/pledge100.gd")
 const Arch100=preload("res://saga/arch100.gd")
@@ -69,6 +70,8 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Voice105.MAIN and entry not in [[30,"city",0],[30,"city",1]]:continue
+			if k is int and k==Voice105.TEMPLE and entry not in [[30,"temple",0],[30,"temple",1]]:continue
 			if k is int and k==Gates102.KEY and entry not in [[30,"city",0],[30,"city",1]]:continue
 			if k is int and k==Pledge100.KEY and entry not in [[17,"city",0],[17,"house",1]]:continue
 			if k is int and k==Arch100.KEY and entry not in [[17,"dungeon",0],[17,"dungeon",1]]:continue
@@ -208,6 +211,11 @@ func install(l):
 	if id in Freight.KEYS:prop.mesh=Freight.Art.new().exhibit(id,Freight.phase(self),result)
 	elif id==Mantle.CASE:prop.mesh=Mantle.Rack.new().build(result,s.traces.get(67,-1) if result>=0 else -1)
 	elif id==Throne.CASE:prop.mesh=Throne.Art.new().veil(result)
+	elif id in [Voice105.MAIN,Voice105.TEMPLE]:
+		var picked:=result
+		if result>=0 and s.answers.size()>Voice105.ID:
+			picked=s.traces.get(Voice105.ID,result) if id==Voice105.TEMPLE else clampi(s.answers[Voice105.ID],0,1)
+		prop.mesh=Voice105.Art.new().vessel(id==Voice105.TEMPLE,picked)
 	elif id==Pledge100.KEY:prop.mesh=Pledge100.Art.new().fixture(1,result>=0)
 	elif id==Span99.BOLT:prop.mesh=Span99.Art.new().joint(maxi(0,result),2 if result>=0 else -1)
 	elif id==Walls97.KEY:prop.mesh=Walls97.Art.new().shield(result)
@@ -259,6 +267,7 @@ func install(l):
 	if id==Arch100.KEY:title="Крепления Радужного моста"
 	if id==Pledge100.KEY:title=Pledge100.LABELS[1]
 	if id==Span99.BOLT:title=Span99.BOLT_TITLE if doing else Span99.BOLT_AFTER[result]
+	if id in [Voice105.MAIN,Voice105.TEMPLE]:title=Voice105.LABELS[int(id==Voice105.TEMPLE)]
 	if id==Walls97.KEY:title=Walls97.TITLE if doing else Walls97.AFTER[result]
 	if id==Charter94.KEY:title=Charter94.TITLE if doing else Charter94.AFTER[result]
 	if id==Garden93.POT:title=Garden93.POT_TITLE if doing else Garden93.POT_AFTER[result]
@@ -307,6 +316,8 @@ func use(l):
 		if d.case_id in Freight.KEYS:text=Freight.LORE[d.case_id][d.result]
 		elif d.case_id==Mantle.CASE:text=Mantle.return_line(s,d.result)
 		elif d.case_id==Throne.CASE:text=Throne.AFTER[s.answers[58]]
+		elif d.case_id==Voice105.MAIN:text=Voice105.AFTER[clampi(s.answers[105],0,1)]
+		elif d.case_id==Voice105.TEMPLE:text=Voice105.TRACE[s.traces.get(105,d.result)]
 		elif d.case_id==Pledge100.KEY:text=Pledge100.AFTER[d.result]
 		elif d.case_id==Span99.BOLT:text=Span99.REPORT[d.result]
 		elif d.case_id==Walls97.KEY:text=Walls97.REPORT[d.result]
@@ -371,7 +382,7 @@ func sign(s):
 		progress.erase(id)
 		if not history.has(id):continue
 		if id%4==1 and s.decision<0:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY]:continue
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 
@@ -413,6 +424,9 @@ func act(s,cmd:String):
 		return
 	if key(s)==Fragment92.KEY:
 		Fragment92.act(self,s,cmd)
+		return
+	if key(s) in [Voice105.MAIN,Voice105.TEMPLE]:
+		Voice105.work(self,s,cmd)
 		return
 	if key(s)==Mould91.KEY:
 		Mould91.act(self,s,cmd)
@@ -625,6 +639,9 @@ func draw(h,s,p:Vector2):
 		return
 	if key(s)==Fragment92.KEY:
 		Fragment92.draw(self,h,s,p)
+		return
+	if key(s) in [Voice105.MAIN,Voice105.TEMPLE]:
+		Voice105.draw(self,h,s,p)
 		return
 	if key(s)==Mould91.KEY:
 		Mould91.draw(self,h,s,p)
