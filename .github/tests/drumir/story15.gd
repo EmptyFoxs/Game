@@ -95,6 +95,10 @@ func step_objective():
 			check(s.count==previous,"ordinary gatherings cannot fill the skins")
 			s.witness.history[s.witness.Well84.KEY]=[7,"city",0]
 		if s.plaza.Clay86.tracing(s):s.witness.progress[s.plaza.Clay86.TRACE]=1
+		if s.fittings.Spiral104.live(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"unrelated kills cannot clear Zena's route")
+			response=s.fittings.Spiral104.TITLES[s.fittings.Spiral104.side(s)]
 		if s.witness.Wedge96.tracing(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"a normal patrol cannot identify a false standard")

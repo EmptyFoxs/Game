@@ -369,7 +369,7 @@ jobs:
           - {test: scouts101, count: 4}
           - {test: gates102, count: 4}
           - {test: border103, count: 4}
-          - {test: pipes104, count: 4}
+          - {test: pipes104, count: 6}
           - {test: strait84, count: 10}
           - {test: seedbed34, count: 12}
           - {test: hollow34, count: 12}

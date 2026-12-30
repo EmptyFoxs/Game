@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Spiral104=preload("res://saga/spiral104.gd")
 const Pipes104=preload("res://saga/pipes104.gd")
 const Gates102=preload("res://saga/gates102.gd")
 const Scouts101=preload("res://saga/scouts101.gd")

@@ -338,7 +338,7 @@ func trace_goal(i:int)->Array:
 	return [key,region]
 
 func trace_needed()->int:
-	if current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID]:return 2
+	if current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID]:return 2
 	var task:=trace_goal(current())
 	return maxi(1,task[3]-int(_has_help(task[0]))) if task.size()==4 else 1
 
@@ -379,7 +379,7 @@ func _has_help(kind:String)->bool:
 	return false
 
 func assisted()->bool:
-	if (current() in [witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
+	if (current() in [witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
 	return _has_help(goal()[0]) and goal().size()==4 and goal()[3]>1
 
 func assistance()->String:
@@ -391,7 +391,7 @@ func assistance()->String:
 	return "Мира найдёт один образец." if bond()==0 else "Жители принесут один образец."
 
 func needed()->int:
-	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID]:return trace_needed()
+	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID]:return trace_needed()
 	var base:int=goal()[3] if goal().size()==4 else 1
 	return maxi(1,base-int(assisted()))
 
@@ -412,6 +412,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if fittings.Spiral104.live(self):return fittings.Spiral104.TITLES[fittings.Spiral104.side(self)]
 	if fittings.Orcus95.live(self):return fittings.Orcus95.SIDES[fittings.Orcus95.district(self)]
 	if witness.Stamp90.live(self):return "Рудники Эльдорадо · подпорка и отвал"
 	if witness.Mirror75.ash(self):return "Пещеры Арха · жаровня и щель со сквозняком"
@@ -545,7 +546,13 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
-	if i==105 and fittings.archive.has(fittings.Pipes104.CORE):return fittings.Pipes104.FOLLOW[fittings.Pipes104.side(self)]
+	if i==105:
+		var echo:=""
+		if fittings.archive.has(fittings.Pipes104.CORE):echo=fittings.Pipes104.FOLLOW[fittings.Pipes104.side(self)]
+		if traces.has(fittings.Spiral104.ID):
+			if not echo.is_empty():echo+=" "
+			echo+=fittings.Spiral104.RESULT[traces[fittings.Spiral104.ID]]
+		if not echo.is_empty():return echo
 	if i==104 and traces.has(plaza.Border103.ID):return plaza.Border103.REPORT[traces[plaza.Border103.ID]]
 	if i==103 and witness.history.has(plaza.Gates102.KEY):return plaza.Gates102.FOLLOW[plaza.Gates102.choice(self)]
 	if i==76 and witness.history.has(witness.Pledge75.KEY):
@@ -773,7 +780,7 @@ func back():
 
 func arrive(kind:String,region:int,extra:String):
 	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self) or witness.Courier98.tracing(self) or witness.Span99.live(self)):return
-	if kind=="kill" and (witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self)):return
+	if kind=="kill" and (fittings.Spiral104.live(self) or witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self)):return
 	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self) or (witness.Pledge100.live(self) and promise(100)==0)):return
 	if kind=="landmark" and plaza.live(self):return
 	if kind in ["chest","secret"] and fittings.enabled(self):return
@@ -866,6 +873,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="landmark" and plaza.Border103.live(self) and plaza.Border103.known(self)!=3:return
 	if kind=="landmark" and plaza.Gates102.live(self) and not witness.history.has(plaza.Gates102.KEY):return
 	if witness.Bagh77.surveying(self) and not witness.history.has(witness.Bagh77.KEY):return
+	if kind=="kill" and fittings.Spiral104.live(self) and extra!=fittings.Spiral104.TITLES[fittings.Spiral104.side(self)]:return
 	if kind=="kill" and (plaza.Arena71.applies(self) or (witness.Wedge96.tracing(self) and extra not in witness.Wedge96.STANDARDS)):return
 	if kind=="gather" and witness.Well84.live(self) and not witness.history.has(witness.Well84.KEY):return
 	if kind in ["dungeon","boss","secret","chest"]:
