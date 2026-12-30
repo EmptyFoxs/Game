@@ -549,6 +549,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==112 and witness.history.has(witness.Tally110.MARKET):return witness.Tally110.MARKET_AFTER[witness.history[witness.Tally110.MARKET][2]]
 	if i==111:
 		var courier:int=witness.Tally110.result(self)
 		if courier>=0:return witness.Tally110.AFTER[courier]

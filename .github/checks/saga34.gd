@@ -215,6 +215,7 @@ func inventory():
 					variant="Найти курьера, выслушать его или сменить пароль сети"
 				111:
 					main="Сверить список и ярлык у телеги, передать подсчёт Клопу"
+					variant="Рынок · Сверить кухни и оставить заказ или отметку для караула"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

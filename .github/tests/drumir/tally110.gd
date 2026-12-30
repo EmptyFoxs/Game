@@ -38,6 +38,25 @@ func courier110(side:int):
 	await press("saga_watch" if side==0 else "saga_care")
 	await press("saga_close")
 
+func market111(side:int):
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	await venue("market")
+	await inspect_vessel()
+	await press("saga_sign_order")
+	if not ok(not g.saga.ready(),"unmeasured supplies are not allocated"):return
+	var inputs:=["saga_sign_measure","saga_sign_count"]
+	await press(inputs[side])
+	await portable67()
+	await inspect_vessel()
+	await press(inputs[1-side])
+	await press("saga_sign_order" if side==0 else "saga_sign_column")
+	if not ok(g.saga.witness.history.get(Tally.MARKET)==[14,"market",side] and g.saga.ready(),"local supply resolution"):return
+	await press("saga_watch" if side==0 else "saga_care")
+	await press("saga_close")
+	await venue("exit")
+
 func solve110(side:int):
 	await road(w.center(Tally.REGION)+Vector2(6,11),"Freetown road")
 	await road(w.center(Tally.REGION)+l.DOOR,"Freetown gate","door14")
@@ -57,13 +76,18 @@ func solve110(side:int):
 	if not ok(g.saga.current()==111 and Tally.result(g.saga)==side and g.saga.echo(111)==Tally.AFTER[side],"register affects next chapter"):return
 	await revisit(Tally.SITES[2])
 	if not ok(g.notice==Tally.AFTER[side],"result physically remains at checkpoint"):return
+	if side:await market111(side)
 	await reckon110(side)
+	if not side:await market111(side)
 	await menu_action("guide_saga")
 	await press("saga_pick2")
 	await press("saga_next")
 	await press("saga_close")
 	await portable67()
-	ok(g.saga.current()==112 and Tally.result(g.saga)==side,"route remains open for headquarters")
+	if not ok(g.saga.current()==112 and Tally.result(g.saga)==side and g.saga.echo(112)==Tally.MARKET_AFTER[side],"route remains open for headquarters"):return
+	await venue("market")
+	await revisit("witness34")
+	ok(g.notice==Tally.MARKET_AFTER[side],"the chosen market contract stays at the market")
 
 func go():
 	root.disable_3d=true

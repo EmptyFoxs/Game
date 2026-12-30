@@ -5,6 +5,8 @@ const TALLY:=111
 const REGION:=14
 const MAIN:=444
 const TRACE:=441
+const MARKET:=445
+const MARKET_TITLE:="Цена ста тысяч"
 const SITES:=["tally110_roll","tally110_axle","tally110_courier"]
 const LABELS:=["Поверочный список Клопа","Ведомость у пустой телеги","Курьер без шнура"]
 const CLUES:=[
@@ -14,6 +16,14 @@ const CLUES:=[
 const AFTER:=[
 	"Курьер оставил чужой пароль на сверке у ворот. Стас выслушал его отдельно от дозора.",
 	"У ворот снята старая бирка. Курьеры штаба теперь называют новый пароль."
+]
+const KITCHEN:=[
+	"У котла зарубка на пятьдесят порций. Ряды всего два, оба пусты.",
+	"По дороге стоит двадцать полевых кухонь. Если варить в две смены, обоз прокормит две тысячи людей."
+]
+const MARKET_AFTER:=[
+	"На рынке оставлен заказ поварам Первохрама. Запасной котёл не увезли в обоз.",
+	"На рынке вывесили длину колонны. Караул знает, когда открыть боковой проход."
 ]
 
 static func active(s)->bool:
@@ -92,7 +102,52 @@ static func directions(l)->String:
 		if not (known(s)&(1<<i)):return SITES[i]
 	return l.g.saga.accounts.route(l)
 
+static func market_act(w,s,cmd:String):
+	var state:int=w.progress.get(MARKET,0)&3
+	w.notice=""
+	match cmd:
+		"measure":state|=1
+		"count":state|=2
+		"order","column":
+			if state!=3:w.notice="Нужны объём котла и число кухонь."
+			else:
+				var chosen:=int(cmd=="column")
+				w.Night.close(w,s,chosen)
+				s.g.trail.speech.say(s.g.trail,MARKET_AFTER[chosen],"Повар")
+				return
+		_:return
+	w.progress[MARKET]=state
+	s.g.save_game()
+	s.g.hud.queue_redraw()
+
+static func market_draw(w,h,s,o:Vector2):
+	var m:=o+Vector2(329,0)
+	var r=s.reader
+	var state:int=w.progress.get(MARKET,0)&3
+	r._fit(h,MARKET_TITLE,m.x,m.y+40,576,h.GOLD,h.TITLE,31)
+	r._paragraph(h,"Клоп сверяет список с обозом. Узнай, на сколько людей приходится одна полевая кухня и сколько таких кухонь прошло.",o+Vector2(43,76),572,94)
+	for i in 2:
+		r._paragraph(h,KITCHEN[i] if state&(1<<i) else ["Котёл ещё не осмотрен.","Ведомость ещё не прочитана."][i],o+Vector2(43,171+65*i),572,60)
+	w.button(h,m,"measure","Прочитать мерку котла",-145,310,273,bool(state&1))
+	w.button(h,m,"count","Посчитать кухни",145,310,273,bool(state&2))
+	w.button(h,m,"order","Оставить заказ поварам",-144,382,271)
+	w.button(h,m,"column","Отметить длину обоза",145,382,273)
+	r._fit(h,w.notice,m.x,m.y+442,575,h.GOLD,h.BODY,18)
+
 class Art extends "res://craft24/geometry.gd":
+	func market(result:int)->Mesh:
+		rng.seed=1113
+		ashlar(Vector3(0.,.38,.05),Vector3(.54,.44,.47),.04,STONE_GREY,STONE)
+		ring(-.11,0.,.59,.38,.33,.303,IRON,METAL,20)
+		band(-.11,0.,.48,.263,.11,BRONZE,METAL,20)
+		for i in 5:box(-.22+i*.054,.64,.342,.022,.10,.03,BRASS,METAL)
+		box(.50,.73,.088,.29,.089,.49,OAK,WOOD)
+		if result>=0:
+			box(.50,.787,.09,.23,.035,.32,IVORY,CLOTH)
+			if result==1:
+				for i in 3:box(.50,.808,.02+i*.07,.155,.013,.022,SOOT,CLOTH)
+		return finish()
+
 	func prop(i:int,state:int)->Mesh:
 		rng.seed=1100+i
 		match i:
