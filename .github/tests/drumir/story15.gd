@@ -119,6 +119,11 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering the floor cannot evacuate the captives")
 			s.witness.history[glass.RECORD]=[glass.REGION,"dungeon",0]
+		if s.tracing and s.current() in [133,134]:
+			s.signal_event(goal[0],goal[1],response)
+			s.signal_event("kill",30,"")
+			check(s.count==previous,"arrival or an unrelated kill cannot adjust the key or the window")
+			s.witness.history[s.witness.key(s)]=[30,response,0]
 		if s.witness.Order133.live(s) and goal[0]=="dungeon":
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering Inferno does not release Vasilek")
@@ -284,6 +289,24 @@ func prepare(i:int):
 	s.open()
 
 func edge_cases():
+	prepare(133)
+	s.command("saga_trace")
+	var old_vice:=ConfigFile.new()
+	s.write(old_vice)
+	old_vice.set_value("saga","trace_count",1)
+	s.read_save(old_vice)
+	check(s.tracing and not s.ready() and s.trace_count==0,"a former patrol kill cannot free the spare key")
+	s.signal_event("room",30,"forge")
+	check(not s.ready(),"reaching the forge cannot release the spring")
+	for side in 2:
+		old_vice.set_value("saga","trace_count",2)
+		old_vice.set_value("saga","decision",side)
+		s.read_save(old_vice)
+		check(s.decision==side and not s.tracing,"keep committed patrol response")
+	prepare(134)
+	s.command("saga_trace")
+	s.signal_event("room",30,"castle")
+	check(not s.ready(),"entering the castle cannot separate the shadows")
 	prepare(10)
 	step_objective()
 	s.command("saga_scout")

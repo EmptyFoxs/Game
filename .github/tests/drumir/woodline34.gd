@@ -88,6 +88,17 @@ func bed_cover(simple):
 	verify(vertices<40400,"same mobile vertex budget")
 	print("WOODLINE34 medium vertices ",vertices)
 
+func camp_cover(simple):
+	var groups:=[0,0,0,0]
+	var hearth:=Vector2(simple.PIT.x,simple.PIT.z)
+	for p:Vector2 in simple.camp_roots:
+		groups[int(p.x>Trail.center_x(p.y))+2*int(p.y<hearth.y)]+=1
+		# Allow the full .78 m blade length and maximum shader deflection.
+		verify(Trail.distance_m(p)>.86+.84 and p.distance_to(hearth)>.83+.84,"dock outside lane and coals")
+		for fire in g.abbey.BRAZIERS:
+			verify(p.distance_to(fire)>.52+.84,"dock clear of torch")
+	for count in groups:verify(count>=3,"docks on both sides before and beyond the fire")
+
 func edges():
 	var detail=g.abbey.get_node("Riverbank34")
 	var simple=g.abbey.get_node("Brink34")
@@ -99,6 +110,7 @@ func edges():
 		verify(not g.in_bounds(foot) and Trail.distance_m(foot)>2.15,"do not block the north gate")
 		verify(is_equal_approx(p.y,Valley.height_at(foot)-.025),"roots sit on the sloping ground")
 	shoulders(simple,detail)
+	camp_cover(simple)
 	bed_cover(simple)
 	verify(simple.woodline==detail.woodline and simple.woodline.size()==46,"same fringe across all profiles")
 	var n:=0
@@ -206,6 +218,12 @@ func compare(tag:String,province:int,clean:bool):
 	g.hud.visible=not clean
 	for tier in [1,2,3]:
 		grade(tier)
+		if tag=="trail-7":
+			var visible_sides:=[0,0]
+			for p:Vector2 in g.abbey.get_node("Brink34").camp_roots:
+				if in_shot(Vector3(p.x,.21,p.y)):visible_sides[int(p.x>Trail.center_x(p.y))]+=1
+			verify(visible_sides.min()>=2,"camp vegetation in frame on both shoulders")
+			print("WOODLINE34 camp roots in frustum ",visible_sides)
 		var seen:=count_scene(tier,province)
 		lenses.append(seen)
 		frames[tier]+=seen.y

@@ -242,6 +242,9 @@ func read_save(cfg:ConfigFile):
 
 	plaza.read_save(cfg)
 	witness.read_save(cfg)
+	# Older builds counted field kills here. Retain signed decisions only.
+	if current()==133 and not receipt and decision<0 and not witness.history.has(witness.Captive.DRIVE):
+		trace_count=0
 	if current()==75 and not receipt:
 		var observed:int=witness.Mirror75.mask(self)
 		var prior_decision=cfg.get_value("saga","decision",-1)
@@ -482,6 +485,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if tracing and current()==133:return "В кузнице Цитадели освободи ключ из тисков. Череп покажет, куда давит пружина."
+	if tracing and current()==134:return "В замке разведи тени у окна. У цепи можно снять ошейник, у стены — получить клеймо."
 	if witness.Wall124.live(self) and not ready():
 		var report:int=witness.history.get(fittings.Cask123.RECORD,[18,"dungeon",0])[2]
 		return witness.Wall124.GUIDE[report]+" Затем удержи крепость."
@@ -581,7 +586,12 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
-	if i==134 and witness.history.has(witness.Order133.RECORD):return witness.Order133.OUT[witness.history[witness.Order133.RECORD][2]]
+	if i==135 and witness.history.has(witness.Captive.SHADOW):
+		return witness.Captive.SHADOW_END[witness.history[witness.Captive.SHADOW][2]]
+	if i==134 and witness.history.has(witness.Order133.RECORD):
+		var report:String=witness.Order133.OUT[witness.history[witness.Order133.RECORD][2]]
+		if traces.has(133):report+=" "+witness.Captive.DRIVE_END[traces[133]]
+		return report
 	if i==133 and witness.history.has(witness.Hearth132.RECORD):
 		var hearth=witness.Hearth132
 		var exit_report:String=hearth.AFTER[witness.history[hearth.RECORD][2]]
@@ -990,6 +1000,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="dungeon" and witness.Order133.live(self) and not witness.history.has(witness.Order133.RECORD):return
 	if kind=="dungeon" and witness.Echo130.live(self) and not witness.history.has(witness.Echo130.RECORD):return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
+	if kind=="room" and witness.key(self) in [witness.Captive.DRIVE,witness.Captive.SHADOW] and not witness.history.has(witness.key(self)):return
 	if kind=="room" and witness.key(self)==witness.Hearth132.RECORD and not witness.history.has(witness.Hearth132.RECORD):return
 	if kind=="room" and witness.key(self)==witness.Dome126.BENCH and witness.progress.get(witness.Dome126.BENCH,0)!=3:return
 	if kind=="room" and witness.key(self)==witness.Axle125.LIST and witness.progress.get(witness.Axle125.LIST,0)!=3:return

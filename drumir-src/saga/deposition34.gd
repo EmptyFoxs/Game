@@ -147,6 +147,13 @@ func line(s)->String:
 	if i==s.fittings.Ratchet131.ID and s.tracing and s.witness.history.has(s.witness.Echo130.WATCH):
 		var timing:int=s.witness.history[s.witness.Echo130.WATCH][2]
 		return "Вот ответ с нижней тяги. "+s.fittings.Ratchet131.MARKS[timing]+" "+(TEXT[i][2] if evidence.has(i) else TEXT[i][1])
+	if i==134 and not s.tracing:
+		var greeting:String="Ты привёл его сам?" if not evidence.has(i) else "Страж видел у ворот второй ошейник."
+		if s.traces.has(133):
+			greeting=["В кузнице остался молот. Кто велел Работнику его поднять?","Три вмятины на щите. Кто бил ему в спину?"][s.traces[133]]+" "+greeting
+		if s.witness.history.has(s.witness.Captive.SHADOW):
+			greeting+=[" Разомкнутый обруч ещё тёплый."," Узнаю клеймо Мастера."][s.witness.history[s.witness.Captive.SHADOW][2]]
+		return greeting
 	if i in [113,121,127] and not s.tracing:
 		var prior:String=s.echo(i)
 		if not prior.is_empty():return prior+"\n"+(TEXT[i][2] if evidence.has(i) else TEXT[i][1])
@@ -169,7 +176,7 @@ func line(s)->String:
 func speak(l):
 	if not nearby(l) or l.guide!="companion" or not l.near("companion"):return
 	var s=l.g.saga
-	l.g.trail.speech.say(l.g.trail,line(s) if s.current() in [82,94,98,103,107,110,111,113,121,127,131] else TEXT[s.current()][1],s.speaker())
+	l.g.trail.speech.say(l.g.trail,line(s) if s.current() in [82,94,98,103,107,110,111,113,121,127,131,134] else TEXT[s.current()][1],s.speaker())
 
 func choose(l,cmd:String):
 	if not nearby(l) or l.g.page!="district" or l.guide!="companion" or not l.near("companion"):return

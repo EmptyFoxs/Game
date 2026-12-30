@@ -15,6 +15,7 @@ var woodline:=PackedVector2Array()
 var runners:=PackedVector2Array()
 var feet:=PackedVector2Array()
 var outer_roots:=PackedVector3Array()
+var camp_roots:=PackedVector2Array()
 var profile:=-1
 
 func _ready():
@@ -35,6 +36,7 @@ func refit_sculpt24():
 		_fence_growth()
 		_portal(Vector3(1.2,0.,-24.86),X,Z,1.73)
 		_portal(Vector3(-9.98,0.,12.),-Z,X,1.03)
+		_camp_docks()
 		_finish("Wayside",false)
 	if q==1 and feet.is_empty():
 		for bank in [1,-1]:
@@ -168,6 +170,28 @@ func _wayside():
 		var tip:=bone+_rad(i*.63)*.34
 		_pole(bone,tip,.031,Color("d4bc96"))
 		_pole(tip-X*.053,tip+X*.05,.049,Color("d4bc96"))
+
+# Two broken drifts of red dock where the alder shade ends. Offsets
+# follow the bend, leaving a gap around the hearth and both torch posts.
+# All tiers above Retro share these leaves in the existing wayside draw.
+func _camp_docks():
+	rng.seed=348575
+	for offset:Vector2 in [
+			Vector2(-2.65,-16.71),Vector2(-2.14,-17.13),Vector2(-2.41,-17.69),
+			Vector2(-2.38,-22.01),Vector2(-2.96,-22.38),Vector2(-2.27,-22.74),
+			Vector2(2.21,-17.84),Vector2(2.72,-18.13),Vector2(2.37,-18.63),
+			Vector2(2.91,-20.81),Vector2(2.48,-21.25),Vector2(2.11,-22.58)]:
+		var foot:=Vector2(Track.center_x(offset.y)+offset.x,offset.y)
+		camp_roots.append(foot)
+		var base:=Vector3(foot.x,-.012,foot.y)
+		var size:=_f(.52,.78)
+		var angle:=_f(0.,TAU)
+		var bronze:=Color("93682d").lerp(Color("c35b2d"),_f(.09,.88))
+		# Older leaves spread flat, new bronze shoots stand above the grass.
+		for i in 5:
+			var axis:=_rad(angle+i*2.399963)
+			var tint:=Color("68752d").lerp(bronze,smoothstep(.4,3.7,i))
+			_leaf(base,axis,size*_f(.84,1.),tint,.32+.08*i,.34+.09*i*i)
 
 # Grow low fern and sorrel in broken groups beyond the north fence,
 # adhering to the sloping terrain and keeping the approach in silhouette.

@@ -67,13 +67,34 @@ func trial(i:int,extra:bool):
 		[87,false]:[a.Portico87,"rank"], [93,false]:[s.witness.Garden93,"garden"],
 		[89,true]:[s.witness.Heart89,"line"], [100,true]:[s.witness.Arch100,"arch"],
 		[102,false]:[a.Gates102,"drain"], [103,true]:[a.Border103,"border"],
-		[114,true]:[s.witness.Breach114,"cord"]
+		[114,true]:[s.witness.Breach114,"cord"],
+		[127,true]:[s.witness.Shadow127,"shelter127"],
+		[132,true]:[s.witness.Hearth132,"hail132"]
 	}
 	if bespoke.has([i,extra]):
 		var route=bespoke[[i,extra]][0]
 		var action:String=bespoke[[i,extra]][1]
-		var needles:Array=route.MARKS if i==114 else (route.CLOTH_SITES if i==89 else (route.VIEWS if i==100 else route.SITES))
-		var saved:int=route.ASH if i==114 else (route.CLOTH_KEY if i==89 else (route.REFLECTION if i==100 else route.KEY))
+		var needles:Array
+		var saved:int
+		match i:
+			89:
+				needles=route.CLOTH_SITES
+				saved=route.CLOTH_KEY
+			100:
+				needles=route.VIEWS
+				saved=route.REFLECTION
+			114:
+				needles=route.MARKS
+				saved=route.ASH
+			127:
+				needles=route.POSTS
+				saved=route.KEY
+			132:
+				needles=route.STANDS
+				saved=route.COAL
+			_:
+				needles=route.SITES
+				saved=route.KEY
 		await tap("plaza_"+action,true)
 		check(not s.ready(),"incomplete evidence")
 		for key in needles:
@@ -83,6 +104,7 @@ func trial(i:int,extra:bool):
 			g.hero.position=Vector3(at.x,0.,at.y)
 			if i==89:route.read_cloth(l,key)
 			elif i in [100,114]:route.look(l,key)
+			elif i==132:route.observe(l,key)
 			else:route.use(l,key)
 		var cfg:=ConfigFile.new()
 		check(cfg.parse(g.logbook)==OK and s.witness.progress.get(saved)==3,"both clues saved")

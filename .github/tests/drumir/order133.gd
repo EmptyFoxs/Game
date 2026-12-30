@@ -19,7 +19,9 @@ func play133(side:int):
 	await press("saga_close")
 	await portable67()
 	await revisit(Order.SITES[1+side])
-	ok(g.notice==Order.OUT[side] and g.saga.echo(134)==Order.OUT[side],"the site and the next chapter retain the release")
+	var report:String=Order.OUT[side]
+	if g.saga.traces.has(133):report+=" "+g.saga.witness.Captive.DRIVE_END[g.saga.traces[133]]
+	ok(g.notice==Order.OUT[side] and g.saga.echo(134)==report,"the site and the next chapter retain the release")
 
 func go():
 	root.disable_3d=true

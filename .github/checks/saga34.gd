@@ -287,6 +287,9 @@ func inventory():
 				133:
 					main="Ярус 1 · Проверить ключ голема и отозвать приказ"
 					scene="Позвать Василька"
+					variant="Кузница · Разгрузить тиски и проверить запасной ключ"
+				134:
+					variant="Замок · Развести тени у цепи или клейма"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

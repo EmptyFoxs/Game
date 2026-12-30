@@ -45,7 +45,7 @@ def test(browser, url, offline):
         raise AssertionError((marker, errors[:3], events))
     try:
         p.goto(url,wait_until="domcontentloaded")
-        assert "0.34 DEV37" in p.title()
+        assert "0.34 DEV38" in p.title()
         shot("entry")
         p.locator("#start").tap()
         wait_for("DEV34_FRAME",160)
@@ -56,13 +56,24 @@ def test(browser, url, offline):
         p.wait_for_timeout(1900)
         shot("guard")
         if not offline:
-            # Use only the live mobile HUD. Switch both helmet meshes, check
-            # the shooter, walk to camp with a new lens and fight three swords.
-            for x,y,msg in [(73,85,"DEV34_BARE false"),(73,85,"DEV34_BARE true"),
-                            (365,324,"DEV34_LINEUP 1")]:
-                p.touchscreen.tap(x,y)
+            for msg in ("DEV34_BARE false", "DEV34_BARE true"):
+                p.touchscreen.tap(73,85)
                 wait_for(msg)
                 p.wait_for_timeout(1200)
+        # Both exports must show the same fixed noon view before switching
+        # the group. A frame taken mid-walk depends on browser speed.
+        wait_for("quality=3 shadows=2")
+        for angle in (2, 3):
+            p.touchscreen.tap(93,324)
+            wait_for(f"DEV34_VIEW {angle}")
+            p.wait_for_timeout(1100)
+        # The engine logs the view before it submits the new camera frame.
+        p.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        shot("right-mill")
+        if not offline:
+            p.touchscreen.tap(365,324)
+            wait_for("DEV34_LINEUP 1")
+            p.wait_for_timeout(1200)
             for i in range(1,7):
                 events.clear()
                 p.touchscreen.tap(93,324)
@@ -187,7 +198,7 @@ with sync_playwright() as pw:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         b = pw.chromium.launch(executable_path=shutil.which("google-chrome"), headless=True,
                args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-dev-shm-usage","--disable-background-timer-throttling"])
-        test(b, (base/"Drumir-0.34-DEV37.html").as_uri(), True)
+        test(b, (base/"Drumir-0.34-DEV38.html").as_uri(), True)
         test(b, f"http://127.0.0.1:{server.server_port}/", False)
         b.close()
         server.shutdown()

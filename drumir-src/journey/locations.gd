@@ -969,7 +969,7 @@ const PATROLS={
 	"Первый приказ":"worker scout","До гонга":"stalker guard","Костяная пыль":"guard archer",
 	"Зов слепой матери":"archer archer","Прореха в сети":"weaver weaver","Гул трибун":"stalker scout",
 	"Каменная стража":"ember prism","Два штандарта":"guard shaman","Разомкнутая спираль":"prism mantis",
-	"Последний голем":"ember shade","Ступень для знаменосца":"archer guard","Длина вспышки":"lantern prism",
+	"Ступень для знаменосца":"archer guard","Длина вспышки":"lantern prism",
 	"Сбитый такт":"weaver weaver","Скрежет под створом":"drake mantis","Последний огонь":"stalker archer",
 	"Кошелёк Мимина":"scout worker","Гребень волны":"shade drake","Разбежавшиеся искры":"lantern lantern",
 	"След Тузика":"scout worker","За когтем мантикоры":"guard archer","Под куполом":"archer guard scout",
