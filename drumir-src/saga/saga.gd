@@ -276,6 +276,8 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i==fittings.Nerve106.ID and not oath and not scout:
+		return ["read","Позвать Лаита",fittings.Nerve106.END[fittings.Nerve106.hand(self)]]
 	if i==fittings.Pipes104.ID and not passed and fittings.archive.has(fittings.Pipes104.CORE):
 		return ["read","Выслушать Зену",fittings.Pipes104.FOLLOW[fittings.Pipes104.side(self)]]
 	if i==plaza.Gates102.ID and not oath and witness.history.has(plaza.Gates102.KEY):
@@ -412,6 +414,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if fittings.Nerve106.live(self):return fittings.Nerve106.TITLES[fittings.Nerve106.hand(self)]
 	if fittings.Spiral104.live(self):return fittings.Spiral104.TITLES[fittings.Spiral104.side(self)]
 	if fittings.Orcus95.live(self):return fittings.Orcus95.SIDES[fittings.Orcus95.district(self)]
 	if witness.Stamp90.live(self):return "Рудники Эльдорадо · подпорка и отвал"
@@ -546,6 +549,8 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==107 and traces.has(fittings.Nerve106.ID):
+		return fittings.Nerve106.END[fittings.Nerve106.hand(self)]+" "+fittings.Nerve106.TRACE[traces[fittings.Nerve106.ID]]
 	if i==106 and answers.size()>witness.Voice105.ID and witness.history.has(witness.Voice105.MAIN):
 		var line:String=witness.Voice105.AFTER[clampi(answers[105],0,1)]
 		if traces.has(105):line+=" "+witness.Voice105.TRACE[traces[105]]
@@ -784,7 +789,7 @@ func back():
 
 func arrive(kind:String,region:int,extra:String):
 	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self) or witness.Courier98.tracing(self) or witness.Span99.live(self)):return
-	if kind=="kill" and (fittings.Spiral104.live(self) or witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self)):return
+	if kind=="kill" and (fittings.Nerve106.live(self) or fittings.Spiral104.live(self) or witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self)):return
 	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self) or (witness.Pledge100.live(self) and promise(100)==0)):return
 	if kind=="landmark" and plaza.live(self):return
 	if kind in ["chest","secret"] and fittings.enabled(self):return
@@ -877,6 +882,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="landmark" and plaza.Border103.live(self) and plaza.Border103.known(self)!=3:return
 	if kind=="landmark" and plaza.Gates102.live(self) and not witness.history.has(plaza.Gates102.KEY):return
 	if witness.Bagh77.surveying(self) and not witness.history.has(witness.Bagh77.KEY):return
+	if kind=="kill" and fittings.Nerve106.live(self) and extra!=fittings.Nerve106.TITLES[fittings.Nerve106.hand(self)]:return
 	if kind=="kill" and fittings.Spiral104.live(self) and extra!=fittings.Spiral104.TITLES[fittings.Spiral104.side(self)]:return
 	if kind=="kill" and (plaza.Arena71.applies(self) or (witness.Wedge96.tracing(self) and extra not in witness.Wedge96.STANDARDS)):return
 	if kind=="gather" and witness.Well84.live(self) and not witness.history.has(witness.Well84.KEY):return

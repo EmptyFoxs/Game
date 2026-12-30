@@ -95,6 +95,10 @@ func step_objective():
 			check(s.count==previous,"ordinary gatherings cannot fill the skins")
 			s.witness.history[s.witness.Well84.KEY]=[7,"city",0]
 		if s.plaza.Clay86.tracing(s):s.witness.progress[s.plaza.Clay86.TRACE]=1
+		if s.fittings.Nerve106.live(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"the nerve patrol must be encountered in the correct location")
+			response=s.fittings.Nerve106.TITLES[s.fittings.Nerve106.hand(s)]
 		if s.fittings.Spiral104.live(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"unrelated kills cannot clear Zena's route")
