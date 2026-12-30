@@ -71,10 +71,14 @@ func scene(id:int,floor_id:int,vault:bool):
 	await super.scene(id,floor_id,vault)
 	if not failures.is_empty():return
 	var h=l.hollows
+	if id==13:
+		verify(h._material.get_shader_parameter("arha34")==((floor_id==1 and not vault) or vault),l.data.title+" lake material")
+		verify(h._material.get_shader_parameter("craft24")==3,l.data.title+" lake quality")
 	verify(h._terrace_at!=Transform3D.IDENTITY and h._material.get_shader_parameter("terrace_art"),l.data.title+" replacement")
 	g.quality=0
 	g.tune_rendering()
 	verify(not h._material.get_shader_parameter("terrace_art"),l.data.title+" original")
+	if id==13:verify(h._material.get_shader_parameter("craft24")==0,l.data.title+" original graphics material")
 	g.quality=3
 	g.tune_rendering()
 

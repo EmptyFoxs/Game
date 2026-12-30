@@ -19,6 +19,7 @@ uniform bool woodland=false;
 uniform bool cave=false;
 uniform bool terrace_art=false;
 uniform bool brine34=false;
+uniform bool arha34=false;
 varying vec3 world;
 varying vec3 axis;
 varying vec3 eye;
@@ -138,6 +139,20 @@ void fragment(){
         specular=magma?.0:.26*shade;
         metal=magma?.0:.25*shade;
         depth=.75;
+        if (arha34 && craft24>0) {
+            // Still water reflects patchy daylight at a shallow angle. Keep
+            // it procedural to avoid a screen texture and an extra camera.
+            float glaze=pow(1.-clamp(dot(n,normalize(eye-p)),.0,1.),2.);
+            float band=smoothstep(.07,.45,fold+.39*curl);
+            float bank=smoothstep(.18,.39,ao);
+            vec3 reflected=mix(vec3(.043,.112,.14),vec3(.16,.30,.35),band);
+            body=mix(body*.94,reflected,.29+glaze*.32);
+            lamp=(lamp*.52+reflected*(.13+.21*glaze))*shade;
+            rough=mix(.38,.53,bank);
+            specular=.17*shade;
+            metal=.08;
+            depth=.42;
+        }
     }else{
         body*=texture(rock,uv*.21).rgb*.39;
         specular=0.;
@@ -169,6 +184,16 @@ void fragment(){
     float reach=1.-.96*smoothstep(4.5,15.,length(p.xz-focus));
     // Salt needles share the floor mesh. Only their marked facets use this material.
     bool salt=brine34 && craft24>0 && mat>3.5 && mat<5.5 && UV.y>1.9;
+    bool lake_crystal=arha34 && craft24>0 && mat>=4.5 && mat<5.5;
+    if (lake_crystal) {
+        float face=.58+.38*abs(dot(n,vec3(-.52,.75,.40)));
+        float strata=smoothstep(.24,.65,.5+.5*sin(p.y*11.+p.x*2.+slope.y));
+        body*=mix(vec3(.53,.78,.87),vec3(.74,.91,.94),strata)*face;
+        lamp*=.48+.22*strata;
+        rough=.47;
+        specular=.12;
+        metal=.12;
+    }
     if (salt) {
         float ice=smoothstep(2.05,2.96,UV.y);
         float face_light=.72+.24*dot(n,vec3(-.62,.61,.48));
@@ -185,7 +210,7 @@ void fragment(){
     SPECULAR=specular;
     AO=mix(.37,1.,max(ao,fade));
     vec3 glow_sum=lamp+body*local*1.19*lightfall+local*.025;
-    if (salt) {
+    if (salt || lake_crystal) {
         float peak=max(glow_sum.r,max(glow_sum.g,glow_sum.b));
         float excess=max(peak-(OUTPUT_IS_SRGB?.32:.59),0.);
         glow_sum*=1.-(excess-excess/(1.+excess*5.8))/max(.001,peak);

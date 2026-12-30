@@ -157,6 +157,7 @@ func build(root:Node3D,region:int,level:int,layout:=0,annex:=false)->Dictionary:
 	_material.set_shader_parameter("magma",map.theme=="ember")
 	_material.set_shader_parameter("woodland",map.theme=="grove")
 	_material.set_shader_parameter("brine34",region==9 and not annex)
+	_material.set_shader_parameter("arha34",region==13 and map.theme=="lake" and not annex)
 	var builder=preload("res://delves/annex.gd").new() if annex else Landmarks.new()
 	if annex:builder.carve(map,region==20 and layout==Plan.Vault.ID)
 	builder.draw(map)
