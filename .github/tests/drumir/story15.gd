@@ -95,6 +95,12 @@ func step_objective():
 			check(s.count==previous,"ordinary gatherings cannot fill the skins")
 			s.witness.history[s.witness.Well84.KEY]=[7,"city",0]
 		if s.plaza.Clay86.tracing(s):s.witness.progress[s.plaza.Clay86.TRACE]=1
+		if s.witness.Stamp90.live(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"ordinary ore cannot advance the samples")
+			var stamp=s.witness.Stamp90
+			s.witness.progress[stamp.WORK]=3
+			response=stamp.SITES[1]
 		if s.witness.Mirror75.ash(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"ordinary gathering cannot coat the shield")

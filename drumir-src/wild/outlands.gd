@@ -329,6 +329,7 @@ func build_chunk(k:Vector2i):
 		gates.anchors(self,i,c,spec,things)
 		g.saga.witness.Well84.anchors(self,k,c,spec,things)
 		g.saga.witness.Mirror75.field(self,k,c,spec,things)
+		g.saga.witness.Stamp90.anchors(self,k,c,spec,things)
 		g.saga.witness.Rain85.mat_anchors(self,k,c,spec,things)
 		g.trail.road.anchors(i,c,spec,things)
 		var service_pos=[Vector2(-4,2),Vector2(4,-2),Vector2(-4,-3),Vector2.ZERO,Vector2(0,-5)]
@@ -378,6 +379,7 @@ func spawn_site(k:Vector2i,item:Dictionary):
 	if kind=="well84":g.saga.witness.Well84.create(self,item,holder)
 	elif kind=="rain85_mat":g.saga.witness.Rain85.mat_mesh(self,item,holder)
 	elif kind=="mirror75_ash":g.saga.witness.Mirror75.create(self,item,holder)
+	elif kind=="stamp90":g.saga.witness.Stamp90.create(self,item,holder)
 	elif kind=="salt29":saltworks.build(self,item,holder,tile.solid)
 	elif kind=="grotto28":wander.grotto.build(self,item,holder,tile.solid)
 	elif kind=="ferry28":wander.build(item,holder)
@@ -399,6 +401,7 @@ func spawn_site(k:Vector2i,item:Dictionary):
 	holder.visible=available(item)
 func available(item)->bool:
 	if item.kind=="well84":return g.saga.witness.Well84.visible(g.saga,item)
+	if item.kind=="stamp90":return g.saga.witness.Stamp90.visible(g.saga,item)
 	if item.kind=="mirror75_ash":return g.saga.witness.Mirror75.visible(g.saga,item)
 	if item.kind=="rain85_mat":
 		var rain=g.saga.witness.Rain85
@@ -432,6 +435,7 @@ func refresh():
 		if it.kind=="well84" and it.node.visible:g.saga.witness.Well84.appearance(g.saga,it)
 		if not it.node.visible:continue
 		if it.kind=="mirror75_ash":g.saga.witness.Mirror75.refresh(g.saga,it)
+		if it.kind=="stamp90":g.saga.witness.Stamp90.refresh(g.saga,it)
 		if it.kind=="salt29" and not saltworks.reaches(self,it.site):continue
 		if it.kind=="grotto28" and not wander.grotto.reaches(self,it.site):continue
 		if it.kind=="pier28" and not wander.pier.reaches(self,it.site):continue
@@ -484,6 +488,7 @@ func use(selected:=""):
 	if s.kind=="well84":g.saga.witness.Well84.use(self,s)
 	elif s.kind=="rain85_mat":g.saga.witness.Rain85.mat_use(self,s)
 	elif s.kind=="mirror75_ash":g.saga.witness.Mirror75.use(self,s)
+	elif s.kind=="stamp90":g.saga.witness.Stamp90.use(self,s)
 	elif s.kind=="salt29":saltworks.use(self,s.site)
 	elif s.kind in ["ferry28","grotto28","log28","pier28"]:wander.arrive(s.site)
 	elif s.kind=="kirill34":g.saga.field.use(g.saga,s)

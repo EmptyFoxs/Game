@@ -396,6 +396,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Stamp90.live(self):return "Рудники Эльдорадо · подпорка и отвал"
 	if witness.Mirror75.ash(self):return "Пещеры Арха · жаровня и щель со сквозняком"
 	if witness.Heart89.open(self):return "Сердце Храма · распорка и тяга первого яруса"
 	if witness.Bell88.hunt(self) and not ready():return ["Дорога к носилкам · восточная тропа","Белая нить · западный подход к храму"][witness.Bell88.side(self)]
@@ -525,6 +526,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==91 and answers.size()>witness.Stamp90.ID:return witness.Stamp90.RETURN[answers[witness.Stamp90.ID]]
 	if i==90 and witness.history.has(witness.Heart89.KEY):return witness.Heart89.REPORT[witness.history[witness.Heart89.KEY][2]]
 	if i==88 and answers.size()>plaza.Portico87.ID:return plaza.Portico87.RETURN[answers[plaza.Portico87.ID]]
 	if i==87 and witness.history.has(plaza.Clay86.KEY):return plaza.Clay86.WORDS[witness.history[plaza.Clay86.KEY][2]]
@@ -730,7 +732,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
-	if kind=="gather" and witness.Mirror75.ash(self):return
+	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self)):return
 	if kind=="kill" and witness.Bell88.hunt(self):return
 	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self)):return
 	if kind=="landmark" and plaza.live(self):return
@@ -829,6 +831,7 @@ func signal_event(kind:String,region:int,extra:String):
 		if kind!="boss" and g.locals.level!=0:return
 	if kind=="gather" and witness.Rain85.tracing(self) and extra not in witness.Rain85.MAT_SITES:return
 	if kind=="gather" and witness.Mirror75.ash(self) and extra not in witness.Mirror75.SAMPLES:return
+	if kind=="gather" and witness.Stamp90.live(self) and (witness.Stamp90.mask(self)!=3 or extra not in witness.Stamp90.SITES):return
 	if detail()!="" and detail()!=extra:return
 	if kind=="meet" and extra!=speaker():return
 	if kind=="meet" and plaza.Clay86.tracing(self) and not plaza.Clay86.trace_ready(self):return
