@@ -380,6 +380,7 @@ func _chapter(h,saga,p:Vector2):
 	if history or saga.receipt:_result(h,saga,i,right,history)
 	elif saga.field.playing(saga):saga.field.draw(h,saga,right)
 	elif saga.plaza.Landing.active(saga) and saga.plaza.Landing.near(saga)>=0:saga.plaza.Landing.draw(h,saga,right)
+	elif saga.plaza.Arena71.here(saga):saga.plaza.Arena71.draw_alarm(h,saga,right)
 	elif saga.plaza.Portal70.here(saga):saga.plaza.Portal70.draw(h,saga,right)
 	elif saga.plaza.here(saga):saga.plaza.draw(h,saga,right)
 	elif saga.fittings.here(saga):saga.fittings.draw(h,saga,right)

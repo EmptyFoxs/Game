@@ -5,6 +5,9 @@ extends "res://bank34/coppice34.gd"
 # sampler. Cover34 may replant a redundant patch on a sparse road.
 const LIMIT:=178
 const FIRST:=[2,3,7,10,11,13,18,23,25,30]
+# Broad enough to read at the field camera in Средняя. These are
+# existing roots, so the mobile buffer and its triangle budget are unchanged.
+const FAR_SCALE:={2:1.32,7:1.36,10:1.31,12:1.29,13:1.27,16:1.28,20:1.32,22:1.26,23:1.28,25:1.25}
 # One shared MultiMesh per affected cell. Per-model limits keep each
 # cell below 7500 extra triangles even when all its instances are drawn.
 const CAP:={
@@ -53,6 +56,7 @@ func plant(bed:Array,area:int,tile,origin:Vector2)->Transform3D:
 	# Follow the same broad world-space sweeps as the first layer.
 	# Keep taller growth out of the sightline at the path's edge.
 	if latest:scale*=lerpf(.94,1.45+.09*bed[4],smoothstep(1.9,4.7,d))
+	scale*=lerpf(1.,FAR_SCALE.get(area,1.),smoothstep(8.,13.,d))
 	var height:=scale*(.72 if d<3. else 1.)
 	var point:=Vector3(p.x,tile.sample(origin+p),p.y)
 	return Transform3D(rot.scaled_local(Vector3(scale,height,scale)),point)

@@ -411,6 +411,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if plaza.Arena71.applies(self):return "У задних ворот Фронтира найди свисток Бомбы. За стеной можно отвести погонщиков или вывести людей по меткам."
 	if plaza.Portal70.has_plan(self):
 		return "В квартале Фронтира найди носилки или сигнальную стойку Умки. К бою и разведке можно перейти через книгу."
 	if plaza.Landing.active(self):
@@ -487,6 +488,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==72 and traces.has(71):return plaza.Arena71.WORDS[traces[71]]
 	if i==71 and witness.history.has(plaza.Portal70.KEY):return plaza.Portal70.RESULT[witness.history[plaza.Portal70.KEY][2]]
 	if i==70 and witness.history.has(witness.Gate69.METHOD):return witness.Gate69.STORY[witness.history[witness.Gate69.METHOD][2]]
 	if i==69 and witness.history.has(plaza.Landing.WORK):return plaza.Landing.REMEMBER[witness.history[plaza.Landing.WORK][2]]
@@ -761,6 +763,7 @@ func signal_event(kind:String,region:int,extra:String):
 		return
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
+	if kind=="kill" and plaza.Arena71.applies(self):return
 	if kind in ["dungeon","boss","secret","chest"]:
 		if g.locals.vault or g.locals.annex:return
 		if kind!="boss" and g.locals.level!=0:return
@@ -797,6 +800,8 @@ func _resolve(choice:=-1):
 	var i:=current()
 	accounts.sign(i)
 	fittings.sign(self)
+	if i==71:
+		for key in [plaza.Arena71.RESCUE,plaza.Arena71.ANSWERED]:witness.progress.erase(key)
 	witness.sign(self)
 	if decision in [0,1]:traces[i]=decision
 	if oath:used_paths[i]=promise(i)

@@ -40,6 +40,10 @@ func verify(condition:bool,note:String):
 	if not condition:failed.append([s.current(),s.tracing,note])
 
 func actions()->Array:
+	match f.key(s):
+		Fit.Gate69.SECOND_WAVE:return ["0","2","check","lift"]
+		Fit.Portal70.SHIELD:return ["cover","pin","pull"]
+		Fit.Arena71.ID:return ["wedge","chain","open"]
 	var keys:=[]
 	match f.family(s):
 		Fit.HOUND:keys=["offer","breathe","breathe","pull"]

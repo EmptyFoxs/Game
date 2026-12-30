@@ -808,6 +808,7 @@ func use(key:String):
 	if region==29 and g.saga.field.agate.use(self,key):return
 	if region==7 and g.saga.plaza.Landing.opened(self,key):return
 	if region==7 and g.saga.plaza.Portal70.use(self,key):return
+	if region==7 and g.saga.plaza.Arena71.use(self,key):return
 	if region==18 and g.saga.field.lun.use(self,key):return
 	if region==28 and g.saga.field.dome.use(self,key):return
 	if key.begins_with("lilim34_"):
@@ -977,6 +978,8 @@ func _saga_site(event:String,i:int,detail:String)->String:
 		if sites.has(g.saga.plaza.Portal70.SITES[0]):return g.saga.plaza.Portal70.SITES[0]
 	var talk:String=g.saga.accounts.route(self)
 	if talk!="":return talk
+	if active and region==7 and kind=="city" and g.saga.plaza.Arena71.applies(g.saga):
+		return g.saga.plaza.Arena71.WHISTLE if not g.saga.witness.progress.has(g.saga.plaza.Arena71.RESCUE) else "exit"
 	var fit:String=g.saga.fittings.route(self)
 	if fit!="":return fit
 	if g.saga.witness.Cordon.live(g.saga) and active and region==0 and not annex:
@@ -1068,6 +1071,9 @@ func _live_resource()->bool:
 # A different pinned job neither deploys this party nor changes its path.
 func scout_saga(force:=false):
 	var s=g.saga
+	if s.plaza.Arena71.applies(s):
+		if g.page=="" and g.hp>0:s.plaza.Arena71.step_out(s)
+		return
 	if s.field.playing(s):return
 	if not s.active or s.finished() or s.receipt or s.ready():return
 	if g.tracker.active()!=g.tracker.Pin.SAGA or g.page!="" or g.hp<=0:return
@@ -1094,6 +1100,9 @@ func saga_world_point():
 	var s=g.saga
 	if s.field.playing(s):return s.field.target(s)
 	if s.finished() or s.receipt or s.ready():return null
+	if s.plaza.Arena71.applies(s):
+		if s.witness.progress.get(s.plaza.Arena71.RESCUE,0)>0:return s.plaza.Arena71.approach(s)
+		return w.center(7)+DOOR
 	var event:String=s.goal()[0]
 	var i:int=s.goal()[1]
 	var center:Vector2=w.center(i)
@@ -1119,6 +1128,7 @@ func route(event:String,i:int,detail:String):
 			if key=="boss":_approach(key)
 			else:walk(sites[key].pos)
 	elif w.active:
+		if g.saga.plaza.Arena71.walk_out(g.saga):return
 		if key=="forest34" or (g.saga.current() in [5,6,15,16,17,18,22,25] and g.saga.field.playing(g.saga)):
 			w.navigate(saga_world_point(),true)
 			return

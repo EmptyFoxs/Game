@@ -337,6 +337,7 @@ jobs:
           - {test: scree34, count: 20}
           - {test: dome34, count: 14}
           - {test: dome70, count: 16}
+          - {test: gate71, count: 22}
           - {test: cats34, count: 22}
           - {test: cordon34, count: 54}
           - {test: counters34, count: 12}
