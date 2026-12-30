@@ -205,6 +205,9 @@ func inventory():
 				107:
 					main="Выслушать Андрея о носилках или связном"
 					variant="Замок · Сверить оттиски и добавить условие к договору"
+				108:
+					main="Штурм · Провести лекарей или передать общий сигнал"
+					variant="Ярус 1 · Осмотреть лаз и поставить подкладку или скобу"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

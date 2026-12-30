@@ -549,6 +549,8 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==109 and witness.history.has(fittings.Tuzik108.KEY):
+		return fittings.Tuzik108.AFTER[witness.history[fittings.Tuzik108.KEY][2]]
 	if i==108 and witness.history.has(witness.Pact107.KEY):
 		return witness.Pact107.AFTER[witness.history[witness.Pact107.KEY][2]]
 	if i==107 and traces.has(fittings.Nerve106.ID):

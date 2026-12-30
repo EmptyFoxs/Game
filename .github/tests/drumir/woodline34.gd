@@ -22,7 +22,9 @@ func shoulders(simple,detail):
 	for p:Vector2 in simple.runners:
 		var dx:=p.x-Trail.center_x(p.y)
 		var edge:=int(dx>0.)
-		verify(absf(dx)>=1.179 and absf(dx)<=1.461 and Trail.distance_m(p)>=1.08,"roots outside every walking lane")
+		var side:=1 if dx>0. else -1
+		var expected:float=1.31+.51*(1.-simple.shoulder_mass(p.y,side))+sin(p.y*2.17+side*1.71)*.19
+		verify(is_equal_approx(absf(dx),expected) and Trail.distance_m(p)>=1.079,"roots follow irregular banks outside every walking lane")
 		verify(p.distance_squared_to(Vector2(simple.PIT.x,simple.PIT.z))>=simple.PIT_GAP_SQ,"clear of campfire")
 		counts[edge+2*int(p.y<0.)]+=1
 		if p.y<0.:

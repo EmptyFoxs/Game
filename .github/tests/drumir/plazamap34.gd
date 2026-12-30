@@ -11,7 +11,11 @@ class Trail:
 	func ending()->int:return -1
 	func choice(_chapter:int)->int:return -1
 
+class Harvest:
+	func active()->bool:return false
+
 class Stand extends Expedition:
+	var harvest:=Harvest.new()
 	var trail:=Trail.new()
 	var hero:={"position":Vector3.ZERO}
 	var hud
@@ -50,18 +54,25 @@ func trial(i:int,extra:bool):
 	s.view="chapter"
 	s.tracing=extra
 	var l=g.locals
+	for child in l.root.get_children():child.free()
+	l.sites={"landmark":{"title":"Двор","pos":Vector2.ZERO,"say":"Часы"}}
+	l.target=""
 	l.region=s.goal()[1]
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
 	check(a.here(s) and not s.ready(),"arriving is not enough")
-	var bespoke:={81:[a.Formation81,"set"],86:[a.Clay86,"mark"],87:[a.Portico87,"rank"],93:[s.witness.Garden93,"garden"]}
-	if (not extra and bespoke.has(i)) or (extra and i==89):
-		var cloth:=extra and i==89
-		var route=s.witness.Heart89 if cloth else bespoke[i][0]
-		var action:String="line" if cloth else bespoke[i][1]
-		var needles:Array=route.CLOTH_SITES if cloth else route.SITES
-		var saved:int=route.CLOTH_KEY if cloth else route.KEY
+	var bespoke:={
+		[81,false]:[a.Formation81,"set"], [86,false]:[a.Clay86,"mark"],
+		[87,false]:[a.Portico87,"rank"], [93,false]:[s.witness.Garden93,"garden"],
+		[89,true]:[s.witness.Heart89,"line"], [100,true]:[s.witness.Arch100,"arch"],
+		[102,false]:[a.Gates102,"drain"], [103,true]:[a.Border103,"border"]
+	}
+	if bespoke.has([i,extra]):
+		var route=bespoke[[i,extra]][0]
+		var action:String=bespoke[[i,extra]][1]
+		var needles:Array=route.CLOTH_SITES if i==89 else (route.VIEWS if i==100 else route.SITES)
+		var saved:int=route.CLOTH_KEY if i==89 else (route.REFLECTION if i==100 else route.KEY)
 		await tap("plaza_"+action,true)
 		check(not s.ready(),"incomplete evidence")
 		for key in needles:
@@ -69,7 +80,8 @@ func trial(i:int,extra:bool):
 			if not l.sites.has(key):return
 			var at:Vector2=l.sites[key].pos
 			g.hero.position=Vector3(at.x,0.,at.y)
-			if cloth:route.read_cloth(l,key)
+			if i==89:route.read_cloth(l,key)
+			elif i==100:route.look(l,key)
 			else:route.use(l,key)
 		var cfg:=ConfigFile.new()
 		check(cfg.parse(g.logbook)==OK and s.witness.progress.get(saved)==3,"both clues saved")
@@ -79,7 +91,7 @@ func trial(i:int,extra:bool):
 		check(not s.ready(),"out of reach")
 		g.hero.position=Vector3.ZERO
 		await tap("plaza_"+action,true)
-		check(s.ready() and not g.trail.speech.heard.is_empty(),"resolved with spoken reply")
+		check(s.ready() and (i==100 or not g.trail.speech.heard.is_empty()),"resolved at the physical station")
 		g.trail.speech.heard=""
 		return
 	var inputs:=[]

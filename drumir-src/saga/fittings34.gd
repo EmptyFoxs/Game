@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Tuzik108=preload("res://saga/tuzik108.gd")
 const Nerve106=preload("res://saga/nerve106.gd")
 const Spiral104=preload("res://saga/spiral104.gd")
 const Pipes104=preload("res://saga/pipes104.gd")
@@ -143,6 +144,8 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	obj.position=Vector3(at.x,0.,at.y)
 	if id in [Scouts101.CORE,Scouts101.BELLS] and label!=PASS:
 		obj.mesh=Scouts101.Art.new().stand(id==Scouts101.BELLS,label==MARK)
+	elif id==Tuzik108.LATCH and label!=PASS:
+		obj.mesh=Tuzik108.Art.new().signal_prop(Tuzik108.side(l.g.saga),label==MARK)
 	elif id==Nerve106.MASK and label!=PASS:
 		obj.mesh=Nerve106.Art.new().mask_frame(Nerve106.trace_hand(l.g.saga),label==MARK)
 	elif id==Pipes104.CORE and label!=PASS:
@@ -313,6 +316,9 @@ func act(s,cmd:String):
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,l):
 		Scouts101.control(self,s,a,cmd)
 		return
+	if key(s)==Tuzik108.LATCH and where==PLACE and access(s,l):
+		Tuzik108.fit(self,s,a,cmd)
+		return
 	if key(s)==Nerve106.MASK and where==PLACE and access(s,l):
 		Nerve106.adjust(self,s,a,cmd)
 		return
@@ -464,6 +470,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 func draw(h,s,p:Vector2):
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,s.g.locals):
 		Scouts101.draw(self,h,s,p,bundle(s))
+		return
+	if key(s)==Tuzik108.LATCH and where==PLACE and access(s,s.g.locals):
+		Tuzik108.draw(self,h,s,p,bundle(s))
 		return
 	if key(s)==Nerve106.MASK and where==PLACE and access(s,s.g.locals):
 		Nerve106.draw(self,h,s,p,bundle(s))

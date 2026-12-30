@@ -829,7 +829,7 @@ func use(key:String):
 	if region==0 and g.saga.field.satchel.use(self,key):return
 	if region==29 and g.saga.field.agate.use(self,key):return
 	if region==3 and g.saga.plaza.Portico87.use(self,key):return
-	if region==30 and g.saga.plaza.Gates102.use(self,key):return
+	if region==30 and (g.saga.plaza.Gates102.use(self,key) or g.saga.fittings.Tuzik108.revisit(self,key)):return
 	if region==18 and g.saga.plaza.Border103.use(self,key):return
 	if region==32 and g.saga.witness.Garden93.use(self,key):return
 	if region==15 and g.saga.witness.Wedge96.use_after(self,key):return
