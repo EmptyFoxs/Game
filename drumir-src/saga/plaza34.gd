@@ -2,6 +2,7 @@ extends RefCounted
 
 # The plaque at the monument works in both orders. Only one matching
 # clue is active. Previously signed stories still change the district.
+const Gates102=preload("res://saga/gates102.gd")
 const Portico87=preload("res://saga/portico87.gd")
 const Clay86=preload("res://saga/clay86.gd")
 const Formation81=preload("res://saga/formation81.gd")
@@ -38,7 +39,7 @@ const CASES={
 	89:[TRACK,"Белый лоскут","Не распускай край ткани в каменной руке. Достань нить со старым знаком первой делегации."],
 	93:[ORDER,"Подношения","У входа оставляют кошель. Горшок относят к воде. Лишь после этого можно высадить росток."],
 	100:[MIRROR,"Лишняя дуга","На Радужном мосту видны чужие шаги. По отражению найди идущего последним."],
-	102:[BEAT,"Пустые ворота","Источник Асмодея отпирает ворота волнами. Прислушайся к паузе за вторым всплеском."],
+	102:[BEAT,"Источник Асмодея","Осмотри пыль у чаши и свежие следы вдоль стены."],
 	103:[TRACK,"Карта Андрея","На карте между двумя владениями белая полоса. Сними с плиты линию межи."],
 	114:[TRACK,"Зола после Пробоя","Под пеплом сохранилась полоса тепла. Проследи, откуда к площади пришёл огонь."],
 	127:[MIRROR,"Тень Тавора","Тавор уже убрал ногу. Тень сделает тот же шаг через миг. Заметь, где она отстала."],
@@ -221,6 +222,7 @@ func decorate(l):
 	Formation81.install(l)
 	Clay86.install(l)
 	Portico87.install(l)
+	Gates102.install(l)
 	s.witness.Heart89.install_cloth(l)
 	s.witness.Arch100.install_views(l)
 	s.witness.Garden93.install(l)
@@ -335,6 +337,9 @@ func step(s,cmd:String):
 	if s.witness.Heart89.tracing(s):
 		s.witness.Heart89.compare_cloth(self,s,cmd)
 		return
+	if Gates102.live(s):
+		Gates102.act(self,s,cmd)
+		return
 	if Portico87.live(s):
 		Portico87.act(self,s,cmd)
 		return
@@ -404,6 +409,9 @@ func draw(h,s,p:Vector2):
 		return
 	if s.witness.Heart89.tracing(s):
 		s.witness.Heart89.draw_cloth(self,h,s,p)
+		return
+	if Gates102.live(s):
+		Gates102.draw(self,h,s,p)
 		return
 	if Portico87.live(s):
 		Portico87.draw(self,h,s,p)

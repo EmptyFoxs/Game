@@ -276,6 +276,8 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i==plaza.Gates102.ID and not oath and witness.history.has(plaza.Gates102.KEY):
+		return ["read","Передать маршрут Андрею",plaza.Gates102.REPORT[plaza.Gates102.choice(self)]]
 	if i==75 and oath and witness.history.has(witness.Pledge75.KEY):return witness.Pledge75.SCENE[witness.Pledge75.side(self)]
 	if i==fittings.Scouts101.ID and fittings.archive.has(fittings.Scouts101.CORE):
 		return ["read","Отпустить разведчиков",fittings.Scouts101.HUSH[fittings.Scouts101.method(self)]]
@@ -445,6 +447,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if plaza.Gates102.live(self):return plaza.Gates102.hint(self)
 	if plaza.Portico87.live(self):return plaza.Portico87.hint(self)
 	if plaza.Clay86.tracing(self):return plaza.Clay86.trace_scene(self)
 	if plaza.Clay86.live(self):return plaza.Clay86.SCENE
@@ -539,6 +542,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==103 and witness.history.has(plaza.Gates102.KEY):return plaza.Gates102.FOLLOW[plaza.Gates102.choice(self)]
 	if i==76 and witness.history.has(witness.Pledge75.KEY):
 		return witness.Pledge75.OUTCOMES[witness.history[witness.Pledge75.KEY][2]]
 	if i==102 and fittings.archive.has(fittings.Scouts101.CORE):
@@ -854,6 +858,7 @@ func signal_event(kind:String,region:int,extra:String):
 		return
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
+	if kind=="landmark" and plaza.Gates102.live(self) and not witness.history.has(plaza.Gates102.KEY):return
 	if witness.Bagh77.surveying(self) and not witness.history.has(witness.Bagh77.KEY):return
 	if kind=="kill" and (plaza.Arena71.applies(self) or (witness.Wedge96.tracing(self) and extra not in witness.Wedge96.STANDARDS)):return
 	if kind=="gather" and witness.Well84.live(self) and not witness.history.has(witness.Well84.KEY):return

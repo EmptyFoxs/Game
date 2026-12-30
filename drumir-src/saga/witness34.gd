@@ -7,6 +7,7 @@ const Throne=preload("res://saga/throne34.gd")
 const Freight=preload("res://saga/freight34.gd")
 const Shadows=preload("res://saga/shadows34.gd")
 const Dust=preload("res://saga/dust34.gd")
+const Gates102=preload("res://saga/gates102.gd")
 const Pledge100=preload("res://saga/pledge100.gd")
 const Arch100=preload("res://saga/arch100.gd")
 const Span99=preload("res://saga/span99.gd")
@@ -68,6 +69,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k==Gates102.KEY and entry not in [[30,"city",0],[30,"city",1]]:continue
 			if k is int and k==Pledge100.KEY and entry not in [[17,"city",0],[17,"house",1]]:continue
 			if k is int and k==Arch100.KEY and entry not in [[17,"dungeon",0],[17,"dungeon",1]]:continue
 			if k is int and k==Span99.KEY and entry not in [[17,"city",0],[17,"city",1]]:continue

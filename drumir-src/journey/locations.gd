@@ -829,6 +829,7 @@ func use(key:String):
 	if region==0 and g.saga.field.satchel.use(self,key):return
 	if region==29 and g.saga.field.agate.use(self,key):return
 	if region==3 and g.saga.plaza.Portico87.use(self,key):return
+	if region==30 and g.saga.plaza.Gates102.use(self,key):return
 	if region==32 and g.saga.witness.Garden93.use(self,key):return
 	if region==15 and g.saga.witness.Wedge96.use_after(self,key):return
 	if region==17 and (g.saga.witness.Courier98.use(self,key) or g.saga.witness.Arch100.use(self,key) or g.saga.witness.Arch100.look(self,key) or g.saga.witness.Pledge100.start(self,key)):return
@@ -973,6 +974,9 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and kind=="city" and region==30 and g.saga.plaza.Gates102.live(g.saga):
+		for key in g.saga.plaza.Gates102.SITES:
+			if sites.has(key) and sites[key].state==0:return key
 	if active and kind=="city" and region==17 and g.saga.witness.Pledge100.live(g.saga) and g.saga.promise(100)==0:
 		return g.saga.witness.Pledge100.GUIDE
 	if active and kind=="dungeon" and region==17 and level==0 and not vault and not annex and g.saga.witness.Arch100.live(g.saga):

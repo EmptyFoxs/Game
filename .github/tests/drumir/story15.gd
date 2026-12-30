@@ -46,7 +46,7 @@ func check(ok:bool,why:String):
 	checks+=1
 	if ok:return
 	errors+=1
-	if errors<12:printerr("FAIL story ",s.current()," ",why)
+	if errors<36:printerr("FAIL story ",s.current()," ",why)
 
 func resume():
 	var c:=ConfigFile.new()
@@ -95,6 +95,25 @@ func step_objective():
 			check(s.count==previous,"ordinary gatherings cannot fill the skins")
 			s.witness.history[s.witness.Well84.KEY]=[7,"city",0]
 		if s.plaza.Clay86.tracing(s):s.witness.progress[s.plaza.Clay86.TRACE]=1
+		if s.witness.Wedge96.tracing(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"a normal patrol cannot identify a false standard")
+			response=s.witness.Wedge96.STANDARDS[previous]
+		if s.witness.Courier98.tracing(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"unrelated gatherings cannot trace the courier")
+			response=s.witness.Courier98.SITES[previous]
+		if s.witness.Span99.live(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"ordinary gatherings cannot measure the span")
+			var span=s.witness.Span99
+			s.witness.progress[span.KEY]=3
+			response=span.SITES[1]
+		if s.plaza.Gates102.live(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"the landmark alone cannot resolve the approach")
+			var gates=s.plaza.Gates102
+			s.witness.history[gates.KEY]=[gates.REGION,"city",0]
 		if s.witness.Stamp90.live(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"ordinary ore cannot advance the samples")
