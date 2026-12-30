@@ -569,6 +569,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==128 and witness.history.has(witness.Shadow127.KEY):return witness.Shadow127.AFTER[witness.history[witness.Shadow127.KEY][2]]
 	if i==127 and witness.history.has(witness.Dome126.CELL):return witness.Dome126.NOTE[witness.history[witness.Dome126.CELL][2]]
 	if i==126 and witness.history.has(witness.Axle125.FORGE):return witness.Axle125.AFTER[witness.history[witness.Axle125.FORGE][2]]
 	if i==125:
@@ -959,6 +960,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="room" and witness.key(self)==witness.Clock120.BELL and (int(witness.progress.get(witness.Clock120.BELL,0))&3)!=3:return
 	if kind=="room" and witness.key(self)==witness.Clock120.LITTER and not witness.history.has(witness.Clock120.LITTER):return
 	if kind=="room" and witness.Mirror109.live(self) and witness.Mirror109.found(self)!=3:return
+	if kind=="landmark" and witness.Shadow127.live(self) and not witness.history.has(witness.Shadow127.KEY):return
 	if kind=="landmark" and witness.Breach114.tracing(self) and not witness.history.has(witness.Breach114.ASH):return
 	if kind=="landmark" and plaza.Border103.live(self) and plaza.Border103.known(self)!=3:return
 	if kind=="landmark" and plaza.Gates102.live(self) and not witness.history.has(plaza.Gates102.KEY):return

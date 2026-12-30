@@ -264,6 +264,8 @@ func inventory():
 				126:
 					main="Подвал · Сверить ведомость пуска и запас куполов"
 					variant="Ярус 1 · Испытать оболочку и выбрать перевязочную или купол"
+				127:
+					variant="Площадь · Сравнить след и край тени, выбрать навес или часовых"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):
