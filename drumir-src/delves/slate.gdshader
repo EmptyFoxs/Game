@@ -137,22 +137,25 @@ void fragment(){
                 float moss_cover=smoothstep(.42,.69,.74*patch+.26*chips.g+margin*.16);
                 vec3 packed_earth=mix(chips,paving,.45)*vec3(.87,.74,.56);
                 vec3 moss=mix(chips,paving,.62)*vec3(.61,.91,.45);
-                vec2 cells=p.xz*3.15;
+                // Larger broken leaves are legible from the game camera.
+                // Filter the edges in world space, including at cell seams.
+                vec2 cells=p.xz*2.08+vec2(.21*patch,.18*chips.r);
                 vec2 cell=floor(cells);
-                vec2 q=fract(cells)-.5;
                 float seed=fract(dot(cell,vec2(.618034,.414214)));
+                vec2 q=fract(cells)-.5+vec2(seed-.5,fract(seed*9.31)-.5)*.20;
                 float turn=seed*6.283185;
                 vec2 fibre=vec2(cos(turn),sin(turn));
                 q=vec2(dot(q,fibre),dot(q,vec2(-fibre.y,fibre.x)));
-                float shape=abs(q.x)*2.7+abs(q.y)*3.35+.68*abs(q.x*q.y);
-                float rim=max(.027,fwidth(shape));
-                float leaf=(1.-smoothstep(.71-rim,.71+rim,shape))*smoothstep(.34,.65,seed+margin*.23)*loose;
-                float vein=(1.-smoothstep(.015,.045+rim*.15,abs(q.y+.038*q.x)))*leaf;
-                vec3 litter=vec3(.21,.127,.062)*mix(.71,1.28,seed)*(1.+vein*.20);
+                float shape=abs(q.x)*2.21+abs(q.y)*3.90+.88*abs(q.x*q.y);
+                float rim=clamp(4.0*length(fwidth(cells)),.025,.22);
+                float group=smoothstep(.42,.68,.68*patch+.32*paving.r+margin*.28);
+                float leaf=(1.-smoothstep(.73-rim,.73+rim,shape))*smoothstep(.25,.56,seed)*group;
+                float vein=(1.-smoothstep(.014,.052+rim*.23,abs(q.y+.074*q.x)))*leaf;
+                vec3 litter=mix(vec3(.13,.066,.029),vec3(.34,.203,.086),seed)*(1.+vein*.28);
                 vec3 earth=mix(packed_earth,moss,moss_cover)*(.68+.28*patch);
-                earth=mix(earth,litter,leaf*.73);
-                body=mix(body,tint*earth*stone,.47+.35*margin);
-                rough=mix(.87,.70,moss_cover*(1.-leaf));
+                earth=mix(earth,litter,leaf*.88);
+                body=mix(body,tint*earth*stone,.51+.35*margin);
+                rough=mix(.89,.70,moss_cover*(1.-leaf));
             }else if(w1_bed34==7){
                 float crumb=smoothstep(.42,.72,patch+.17*slope.y);
                 vec3 grit=mix(paving*vec3(.91,.63,.43),chips*vec3(1.28,.95,.69),crumb);

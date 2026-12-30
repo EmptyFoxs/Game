@@ -553,6 +553,10 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==117 and answers.size()>116 and answers[116] in [0,1]:
+		var route:String=witness.Seal116.ROUTE[answers[116]]
+		if witness.history.has(witness.Seal116.PRESS):route+=" "+witness.Seal116.LETTER[witness.history[witness.Seal116.PRESS][2]]
+		return route
 	if i==116 and witness.history.has(witness.Photo115.CELLAR):
 		var picture:String=witness.Photo115.AFTER[witness.history[witness.Photo115.CELLAR][2]]
 		if witness.history.has(witness.Photo115.TRACE):picture+=" "+witness.Photo115.TRACE_AFTER[witness.history[witness.Photo115.TRACE][2]]
