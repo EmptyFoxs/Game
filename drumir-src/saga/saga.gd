@@ -570,7 +570,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
-	if i==129 and witness.history.has(witness.Vein128.RECORD):return witness.Vein128.FOLLOW[witness.history[witness.Vein128.RECORD][2]]
+	if i==129 and witness.history.has(witness.Vein128.RECORD):
+		var vein=witness.Vein128
+		var passage:String=vein.FOLLOW[witness.history[vein.RECORD][2]]
+		if witness.history.has(vein.TRACE):passage+=" "+vein.TRACE_AFTER[witness.history[vein.TRACE][2]]
+		return passage
 	if i==128 and witness.history.has(witness.Shadow127.KEY):return witness.Shadow127.AFTER[witness.history[witness.Shadow127.KEY][2]]
 	if i==127 and witness.history.has(witness.Dome126.CELL):return witness.Dome126.NOTE[witness.history[witness.Dome126.CELL][2]]
 	if i==126 and witness.history.has(witness.Axle125.FORGE):return witness.Axle125.AFTER[witness.history[witness.Axle125.FORGE][2]]

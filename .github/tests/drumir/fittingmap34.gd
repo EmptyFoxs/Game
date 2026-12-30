@@ -48,6 +48,7 @@ func verify(condition:bool,note:String):
 
 func actions()->Array:
 	match f.key(s):
+		Fit.Vein128.FIT:return ["vein128_find","vein128_brace"]
 		Fit.Dome126.FIT:return ["test126","aid126"]
 		Fit.Wall124.FIT:return ["look_lens","road"]
 		Fit.Cask123.FIT:return ["look"]+Fit.Cask123.ORDER

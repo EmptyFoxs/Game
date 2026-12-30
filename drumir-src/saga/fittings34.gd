@@ -5,6 +5,7 @@ extends RefCounted
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
+const Vein128=preload("res://saga/vein128.gd")
 const Dome126=preload("res://saga/dome126.gd")
 const Wall124=preload("res://saga/wall124.gd")
 const Cask123=preload("res://saga/cask123.gd")
@@ -152,6 +153,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	obj.position=Vector3(at.x,0.,at.y)
 	if id in [Scouts101.CORE,Scouts101.BELLS] and label!=PASS:
 		obj.mesh=Scouts101.Art.new().stand(id==Scouts101.BELLS,label==MARK)
+	elif id==Vein128.FIT and label!=PASS:
+		var trace_mode:int=l.g.saga.witness.history.get(Vein128.TRACE,[13,"dungeon",-1])[2]
+		obj.mesh=Vein128.Art.new().portal(trace_mode if label==MARK else -1)
 	elif id==Dome126.FIT and label!=PASS:
 		var shell_mode:int=l.g.saga.witness.history.get(Dome126.CELL,[31,"dungeon",-1])[2]
 		obj.mesh=Dome126.Art.new().field_unit(true,shell_mode if label==MARK else -1)
@@ -245,6 +249,7 @@ func install(l):
 		if id==43:result=archive.get(42,0)%2+2*s.traces.get(21,0)
 		var canine:=id in [42,43] and archive.has(42)
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
+		if id==Vein128.FIT:title="Медная перегородка"
 		if id==Dome126.FIT:title="Оболочка накопителя"
 		if id==Wall124.FIT:title="Отражатель под парапетом"
 		if id==Cask123.FIT:title="Кофейная бочка у лаза"
@@ -294,6 +299,9 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if entry.ticket==Vein128.FIT:
+			l.g.note(Vein128.TRACE_AFTER[s.witness.history.get(Vein128.TRACE,[13,"dungeon",0])[2]],6.)
+			return
 		if entry.ticket==Dome126.FIT:
 			l.g.note(Dome126.NOTE[s.witness.history.get(Dome126.CELL,[31,"dungeon",0])[2]],6.)
 			return
@@ -377,6 +385,9 @@ func act(s,cmd:String):
 	notice=""
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,l):
 		Scouts101.control(self,s,a,cmd)
+		return
+	if key(s)==Vein128.FIT and where==PLACE and access(s,l):
+		Vein128.trace_work(self,s,a,cmd)
 		return
 	if key(s)==Dome126.FIT and where==PLACE and access(s,l):
 		Dome126.shell(self,s,a,cmd)
@@ -556,6 +567,9 @@ func btn(h,m:Vector2,i:int,count:int,id:String,text:String,y:=274):
 func draw(h,s,p:Vector2):
 	if key(s) in [Scouts101.CORE,Scouts101.BELLS] and where==PLACE and access(s,s.g.locals):
 		Scouts101.draw(self,h,s,p,bundle(s))
+		return
+	if key(s)==Vein128.FIT and where==PLACE and access(s,s.g.locals):
+		Vein128.trace_draw(self,h,s,p,bundle(s))
 		return
 	if key(s)==Dome126.FIT and where==PLACE and access(s,s.g.locals):
 		Dome126.draw_shell(self,h,s,p,bundle(s))

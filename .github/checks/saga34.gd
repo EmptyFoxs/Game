@@ -268,6 +268,7 @@ func inventory():
 					variant="Площадь · Сравнить след и край тени, выбрать навес или часовых"
 				128:
 					main="Открытая дорога · Осмотреть холодную и медную жилы"
+					variant="Ярус 1 · Осмотреть трещину, подпереть породу или снять оттиск"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):
