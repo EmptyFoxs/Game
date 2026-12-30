@@ -119,6 +119,10 @@ func step_objective():
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering the floor cannot evacuate the captives")
 			s.witness.history[glass.RECORD]=[glass.REGION,"dungeon",0]
+		if s.witness.Order133.live(s) and goal[0]=="dungeon":
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"entering Inferno does not release Vasilek")
+			s.witness.history[s.witness.Order133.RECORD]=[30,"dungeon",0]
 		if s.witness.Echo130.live(s) and goal[0]=="dungeon":
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering Arha is not a survey of resonators")

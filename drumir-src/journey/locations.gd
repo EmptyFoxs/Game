@@ -374,6 +374,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Bear129.install(self)
 	g.saga.witness.Glass119.install(self)
 	g.saga.witness.Echo130.install(self)
+	g.saga.witness.Order133.decorate(self)
 	if i==7 and place=="castle":g.siege.Gate69.castle(self)
 	if i==0:g.saga.field.older.install(self)
 	if i==0 and place in ["dungeon","temple"]:g.saga.field.lilim.install(self)
@@ -807,6 +808,9 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key in g.saga.witness.Order133.SITES:
+		g.saga.witness.Order133.use(self,key)
+		return
 	if key in g.saga.witness.Echo130.SITES:
 		g.saga.witness.Echo130.use(self,key)
 		return
@@ -1085,6 +1089,8 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if active and kind=="city" and region==7 and g.saga.plaza.Portal70.has_plan(g.saga):
 		if sites.has(g.saga.plaza.Portal70.SITES[0]):return g.saga.plaza.Portal70.SITES[0]
 	if active and kind=="city" and region==14 and g.saga.witness.Tally110.active(g.saga):return g.saga.witness.Tally110.directions(self)
+	var chain:String=g.saga.witness.Order133.route(self)
+	if chain!="":return chain
 	var tremor:String=g.saga.witness.Echo130.route(self)
 	if tremor!="":return tremor
 	var glass:String=g.saga.witness.Glass119.route(self)

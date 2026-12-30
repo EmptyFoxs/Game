@@ -280,6 +280,8 @@ func encounter()->Array:
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
 	if i==witness.Wall124.ID and not oath and witness.history.has(witness.Wall124.LOG):
 		return ["read","Доложить о стене",witness.Wall124.AFTER[witness.history[witness.Wall124.LOG][2]]]
+	if i==witness.Order133.ID and not oath and witness.history.has(witness.Order133.RECORD):
+		return ["read","Позвать Василька",witness.Order133.OUT[witness.history[witness.Order133.RECORD][2]]]
 	if i==witness.Hearth132.ID and not oath and not passed and witness.history.has(witness.Hearth132.RECORD):
 		return ["read","Вывести отряд из Очага",witness.Hearth132.AFTER[witness.history[witness.Hearth132.RECORD][2]]]
 	if i==fittings.Ratchet131.ID and not oath and not passed and witness.history.has(fittings.Ratchet131.KEY):
@@ -579,6 +581,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==134 and witness.history.has(witness.Order133.RECORD):return witness.Order133.OUT[witness.history[witness.Order133.RECORD][2]]
 	if i==133 and witness.history.has(witness.Hearth132.RECORD):
 		var hearth=witness.Hearth132
 		var exit_report:String=hearth.AFTER[witness.history[hearth.RECORD][2]]
@@ -931,6 +934,7 @@ func _locate():
 		witness.Bear129.install(g.locals)
 		witness.Glass119.install(g.locals)
 		witness.Echo130.install(g.locals)
+		witness.Order133.decorate(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
 	if not active or receipt or finished() or ready() or not g.locals.active:return
 	var kind:String=g.locals.kind
@@ -983,6 +987,7 @@ func signal_event(kind:String,region:int,extra:String):
 		return
 	if ready():return
 	if goal()[0]!=kind or goal()[1]!=region:return
+	if kind=="dungeon" and witness.Order133.live(self) and not witness.history.has(witness.Order133.RECORD):return
 	if kind=="dungeon" and witness.Echo130.live(self) and not witness.history.has(witness.Echo130.RECORD):return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
 	if kind=="room" and witness.key(self)==witness.Hearth132.RECORD and not witness.history.has(witness.Hearth132.RECORD):return
