@@ -44,6 +44,7 @@ func actions()->Array:
 		Fit.Gate69.SECOND_WAVE:return ["0","2","check","lift"]
 		Fit.Portal70.SHIELD:return ["cover","pin","pull"]
 		Fit.Arena71.ID:return ["wedge","chain","open"]
+		Fit.Lathe74.SCREW:return ["clean","left","free"]
 	var keys:=[]
 	match f.family(s):
 		Fit.HOUND:keys=["offer","breathe","breathe","pull"]

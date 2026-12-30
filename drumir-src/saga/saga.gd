@@ -488,6 +488,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==75 and witness.history.has(witness.Lathe74.KEY):return witness.Lathe74.REPORT[witness.history[witness.Lathe74.KEY][2]]
 	if i==74 and witness.history.has(witness.Roll73.KEY):return witness.Roll73.REPORT[witness.history[witness.Roll73.KEY][2]]
 	if i==73 and traces.has(72):return witness.Bianca72.REPORT[traces[72]]
 	if i==72 and traces.has(71):return plaza.Arena71.WORDS[traces[71]]
@@ -776,6 +777,9 @@ func signal_event(kind:String,region:int,extra:String):
 		scout=2
 		state=trials.initial(encounter())
 	else:count+=1
+	if current()==74 and not tracing and ready() and witness.history.has(witness.Lathe74.KEY):
+		_complete()
+		return
 	if current()==52 and not tracing and not oath and ready() and witness.history.has(208):
 		_complete()
 		return

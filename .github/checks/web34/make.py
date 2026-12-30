@@ -94,7 +94,7 @@ if 'single' in sys.argv and 'zip' in sys.argv:
    assert payload == standalone and len(payload) == meta['size']
    if kind=='pck':
     assert b'0.34.0-dev28' in payload
-    for module in [b'saga/landing34', b'saga/gate69', b'saga/portal70', b'saga/arena71', b'saga/bianca72', b'saga/roll73', b'saga/mantle34', b'bank34/coppice34', b'saga/blade34', b'saga/satchel34', b'saga/bridle34', b'saga/sap34',
+    for module in [b'saga/landing34', b'saga/gate69', b'saga/portal70', b'saga/arena71', b'saga/bianca72', b'saga/roll73', b'saga/lathe74', b'saga/mantle34', b'bank34/coppice34', b'saga/blade34', b'saga/satchel34', b'saga/bridle34', b'saga/sap34',
                    b'saga/agate34', b'bank34/patches34', b'bank34/meadow34',
                    b'saga/pack34', b'saga/lilim34', b'saga/circle34', b'bank34/brink34',
                    b'saga/deposition34', b'saga/older34', b'bank34/cover34', b'saga/chair34',
