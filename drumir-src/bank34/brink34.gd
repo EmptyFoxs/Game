@@ -4,6 +4,7 @@ extends "res://abbey/trees.gd"
 # meshes. Use two compact wind-bent strips instead. Cache them on a quality
 # switch and keep the original high and ultra meadows untouched.
 const Track=preload("res://bank34/trail.gd")
+const Valley=preload("res://abbey/wild/valley.gd")
 const X:=Vector3.RIGHT
 const Z:=Vector3.BACK
 const PIT:=Vector3(-2.58,0.,-20.36)
@@ -13,6 +14,7 @@ const CART:=Vector3(-6.57,0.,14.99)
 var woodline:=PackedVector2Array()
 var runners:=PackedVector2Array()
 var feet:=PackedVector2Array()
+var outer_roots:=PackedVector3Array()
 var profile:=-1
 
 func _ready():
@@ -30,6 +32,7 @@ func refit_sculpt24():
 	profile=q
 	if q>0 and not has_node("Wayside"):
 		_wayside()
+		_fence_growth()
 		_portal(Vector3(1.2,0.,-24.86),X,Z,1.73)
 		_portal(Vector3(-9.98,0.,12.),-Z,X,1.03)
 		_finish("Wayside",false)
@@ -165,6 +168,26 @@ func _wayside():
 		var tip:=bone+_rad(i*.63)*.34
 		_pole(bone,tip,.031,Color("d4bc96"))
 		_pole(tip-X*.053,tip+X*.05,.049,Color("d4bc96"))
+
+# Grow low fern and sorrel in broken groups beyond the north fence,
+# adhering to the sloping terrain and keeping the approach in silhouette.
+func _fence_growth():
+	rng.seed=349321
+	for i in 19:
+		var x:=5.9+i*.46+_f(-.14,.14)
+		var density:=.53+.26*sin(i*1.32)+.15*cos(i*2.49)
+		var z:=-26.06-.89*density+_f(-.38,.32)
+		if x>9.1 and i%3!=2:z+=1.85
+		var h:=Valley.height_at(Vector2(x,z))
+		var at:=Vector3(x,h-.025,z)
+		outer_roots.append(at)
+		var dye:=Color("48552a").lerp(Color("867638"),density)
+		for j in (5 if density>.49 else 3):
+			var d:=_rad(x*.74+j*2.399963)
+			var span:=_f(.32,.56)
+			var root:=at+d*.10
+			root.y=Valley.height_at(Vector2(root.x,root.z))-.018
+			_leaf(root,d,span,dye,.53,_f(.62,1.17))
 
 # Bark ribs recede inside the otherwise featureless grey tunnel. Stay
 # outside the fixed walk limits on both banks. Reuse the wayside draw.

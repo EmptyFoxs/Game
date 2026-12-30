@@ -67,6 +67,27 @@ func build(field:Texture2D,hearths:Array)->void:
 		_torch(Vector3(p.x,0,p.y))
 	_finish("Torches")
 
+static func height_at(p:Vector2)->float:
+	var side:=1 if p.y>=0. else -1
+	var q:=absf(p.y)
+	var x:=p.x
+	var w:=9.12 if side>0 else 11.13
+	var d:=20.1 if side>0 else 24.1
+	var dist:=maxf(absf(x)-w,q-d)
+	var h:=-.012
+	if q<6.25:
+		var line:=4.66+.26*sin(x*1.71)+.29*sin(x*.64+side)+.13*sin(x*4.5)
+		h-=3.2*smoothstep(6.25,line-.73,q)
+	elif dist>0.:
+		var slow:=.35+.25*sin(x*.83+q)+.23*cos(q*.65)
+		h+=minf(dist,10.)*(.17+slow)*smoothstep(0.,1.,dist)
+		if x>0 or (side>0 and q>d):h*=.26
+		if side>0 and x<0.:
+			h*=smoothstep(2.02,3.75,absf(q-12.))
+		elif side<0 and q>d:
+			h*=smoothstep(3.39,5.29,absf(x-1.2))
+	return h
+
 func _land(side:int)->void:
 	var w:=9.12 if side>0 else 11.13
 	var d:=20.1 if side>0 else 24.1
@@ -83,19 +104,7 @@ func _land(side:int)->void:
 			var q:=r*.5+1.25
 			if j==rows-1:q=48.
 			var dist:=maxf(absf(x)-w,q-d)
-			var h:=-.012
-			if q<6.25:
-				var line:=4.66+.26*sin(x*1.71)+.29*sin(x*.64+side)+.13*sin(x*4.5)
-				h-=3.2*smoothstep(6.25,line-.73,q)
-			elif dist>0.:
-				var slow:=.35+.25*sin(x*.83+q)+.23*cos(q*.65)
-				h+=minf(dist,10.)*(.17+slow)*smoothstep(0.,1.,dist)
-				if x>0 or (side>0 and q>d):h*=.26
-			# Suppress terrain beneath the tunnel, including its floor.
-				if side>0 and x<0.:
-					h*=smoothstep(2.02,3.75,absf(q-12.))
-				elif side<0 and q>d:
-					h*=smoothstep(3.39,5.29,absf(x-1.2))
+			var h:=height_at(Vector2(x,side*q))
 			var z:=side*q
 			var trail:=absf(x+sin((z-6.)*.46)*1.14)
 			if side>0:

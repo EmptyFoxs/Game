@@ -3,6 +3,7 @@ extends "range34.gd"
 # Campaign up to the north camp, then three separate open-world starts.
 # Do not step the simulation between the three shots in a comparison.
 const SEEDS:=[0,19,26]
+const Valley=preload("res://abbey/wild/valley.gd")
 var bridge_metres:=0.
 var field_metres:=0.
 var triplets:=0
@@ -92,6 +93,11 @@ func edges():
 	var simple=g.abbey.get_node("Brink34")
 	grade(3)
 	grade(1)
+	verify(simple.outer_roots.size()==19,"19 clusters beyond the north fence")
+	for p:Vector3 in simple.outer_roots:
+		var foot:=Vector2(p.x,p.z)
+		verify(not g.in_bounds(foot) and Trail.distance_m(foot)>2.15,"do not block the north gate")
+		verify(is_equal_approx(p.y,Valley.height_at(foot)-.025),"roots sit on the sloping ground")
 	shoulders(simple,detail)
 	bed_cover(simple)
 	verify(simple.woodline==detail.woodline and simple.woodline.size()==46,"same fringe across all profiles")
