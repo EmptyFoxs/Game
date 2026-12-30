@@ -276,6 +276,7 @@ func inventory():
 				130:
 					main="Ярус 1 · Сравнить два отзвука и проверить опору"
 					scene="Передать услышанное"
+					variant="Ярус 1 · Сравнить стрелки и удары, оставить сигнал или запись"
 			var prefix:="| %03d | **%s** · %s | %s · %s | %s | %s · %s |"%[i,safe(record[0]),safe(record[1]),Geo.NAMES[goal[1]],main,scene,safe(lead[1]),variant]
 			var state:="[○](#подтверждения)"
 			if notes.has(i):

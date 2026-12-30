@@ -3,6 +3,8 @@ extends RefCounted
 const ID:=130
 const REGION:=13
 const RECORD:=520
+const WATCH:=521
+const FIT:=261
 const SITES:=["echo130_strike","echo130_return","echo130_join"]
 const TITLE:=["Разведочное кольцо","Камень у стены","Опора под сводом"]
 const SAMPLE:=[
@@ -13,6 +15,42 @@ const AFTER:=[
 	"Арха отбило первую часть. Длинный удар уходит к рудникам, и кузнецы узнают сигнал.",
 	"У западной опоры прозвучал ответ. Приблуда слышит в нём задержку привода и идёт следом."
 ]
+
+const WATCH_AFTER:=[
+	"На часах закрепили кольцо. Оно отзывается дважды, и шахтёры теперь слышат верный путь.",
+	"Сдвиг записали на крышке тайника. Приблуда сверит его с ответом привода."
+]
+
+static func clock(f,s,a:Array,cmd:String):
+	f.notice=""
+	match cmd:
+		"clock130":a[1]|=1
+		"beat130":a[1]|=2
+		"signal130","log130":
+			if a[1]!=3:f.notice="Сравни стрелки и задержку удара."
+			else:
+				var side:=int(cmd=="log130")
+				s.witness.history[WATCH]=[REGION,"dungeon",side]
+				f.finish(s,s.g.locals,a)
+				s.g.trail.speech.say(s.g.trail,WATCH_AFTER[side],"Приблуда")
+				return
+		_:return
+	f.work[FIT]=a
+	s.g.save_game()
+	s.g.hud.queue_redraw()
+
+static func draw_clock(f,h,s,o:Vector2,a:Array):
+	var m:=o+Vector2(329,0)
+	var r=s.reader
+	r._fit(h,"Два времени",m.x,m.y+40,576,h.GOLD,h.TITLE,31)
+	r._paragraph(h,"Часы лежат в шахтном сундуке. Удар лапы и стук из глубины расходятся. Осмотри стрелки и прислушайся к задержке.",o+Vector2(43,74),575,88)
+	r._paragraph(h,"Тонкая стрелка повернулась назад." if a[1]&1 else "Стрелки ещё не осмотрены.",o+Vector2(43,171),575,55)
+	r._paragraph(h,"Стук слышен раньше движения. Он повторяется через два удара." if a[1]&2 else "Задержка пока не измерена.",o+Vector2(43,230),575,57)
+	f.btn(h,m,0,2,"clock130","Проверить стрелки",301)
+	f.btn(h,m,1,2,"beat130","Сравнить удары",301)
+	f.btn(h,m,0,2,"signal130","Оставить сигнал",378)
+	f.btn(h,m,1,2,"log130","Записать сдвиг",378)
+	r._fit(h,f.notice,m.x,m.y+441,575,h.GOLD,h.BODY,18)
 
 static func live(s)->bool:
 	return s.active and s.current()==ID and not s.tracing and not s.oath and not s.scout and not s.receipt
@@ -80,6 +118,18 @@ static func use(l,key:String):
 			if s.ready():s.open()
 
 class Art extends "res://craft24/geometry.gd":
+	func watch(state:int)->Mesh:
+		rng.seed=1305
+		ashlar(Vector3(0.,.16,0.),Vector3(.65,.19,.42),.046,STONE_GREY,STONE)
+		stone(Vector3(0.,.47,.08),Vector3(.31,.28,.077),BRASS,METAL,17)
+		for i in 12:
+			var t:=i*TAU/12.
+			box(cos(t)*.226,.47+sin(t)*.209,.158,.021,.024,.018,IRON,METAL)
+		rod(Vector3(0.,.47,.172),Vector3(.10,.56,.17),.018,SOOT,METAL,7)
+		if state==0:ring(-.31,.12,.28,.12,.13,.045,BRASS,METAL,12)
+		if state==1:box(.38,.368,.12,.25,.023,.20,IVORY,CLOTH)
+		return finish()
+
 	func resonator(form:int,side:int)->Mesh:
 		rng.seed=1300+form
 		ashlar(Vector3(0.,.18,0.),Vector3(.58,.23,.42),.046,STONE_GREY,STONE)

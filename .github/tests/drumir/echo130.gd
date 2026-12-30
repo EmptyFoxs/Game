@@ -13,12 +13,33 @@ func work130(side:int):
 	await use130(Pulse.SITES[1-side])
 	await use130(Pulse.SITES[2])
 	if not ok(g.saga.ready() and g.saga.witness.history.get(Pulse.RECORD)==[13,"dungeon",side],"paired echoes identify the exit"):return
+	await press("saga_trace")
+	await press("saga_close")
+	var f=g.saga.fittings
+	if side:await approach77("chest")
+	else:
+		await inside_walk(f.PASS)
+		await press("saga_fit_left")
+		await press("saga_fit_wedge")
+	await inside_walk(f.PLACE)
+	var chosen:="saga_fit_log130" if side else "saga_fit_signal130"
+	await press(chosen)
+	if not ok(not g.saga.ready(),"the clock requires comparing both clues"):return
+	await press("saga_fit_clock130" if side else "saga_fit_beat130")
+	await portable67()
+	await inside_walk(g.saga.fittings.PLACE)
+	await press("saga_fit_beat130" if side else "saga_fit_clock130")
+	await press(chosen)
+	if not ok(g.saga.ready() and g.saga.witness.history.get(Pulse.WATCH)==[13,"dungeon",side],"the independent time shift remains"):return
+	await press("saga_care" if side else "saga_watch")
 	await press("saga_pick0")
 	await press("saga_next")
 	await press("saga_close")
 	await portable67()
 	await revisit(Pulse.SITES[2])
-	ok(g.saga.echo(131)==Pulse.AFTER[side] and g.notice==Pulse.AFTER[side],"the stone retains the signal and later dialogue")
+	ok(g.saga.echo(131)==Pulse.AFTER[side]+" "+Pulse.WATCH_AFTER[side] and g.notice==Pulse.AFTER[side],"the stone retains the signal and later dialogue")
+	await approach77(g.saga.fittings.MARK)
+	ok(g.notice==Pulse.WATCH_AFTER[side],"the clock records its separate decision")
 
 func use130(key:String):
 	if not failed.is_empty():return

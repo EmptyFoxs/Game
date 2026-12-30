@@ -575,7 +575,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
-	if i==131 and witness.history.has(witness.Echo130.RECORD):return witness.Echo130.AFTER[witness.history[witness.Echo130.RECORD][2]]
+	if i==131 and witness.history.has(witness.Echo130.RECORD):
+		var pulse=witness.Echo130
+		var report:String=pulse.AFTER[witness.history[pulse.RECORD][2]]
+		if witness.history.has(pulse.WATCH):report+=" "+pulse.WATCH_AFTER[witness.history[pulse.WATCH][2]]
+		return report
 	if i==130 and witness.history.has(witness.Bear129.LOG):
 		var healed:String=witness.Bear129.AFTER[witness.history[witness.Bear129.LOG][2]]
 		if witness.history.has(witness.Bear129.HONEY):healed+=" "+witness.Bear129.HIVE_CLUES[witness.history[witness.Bear129.HONEY][2]]
