@@ -87,7 +87,7 @@ func align149(side:int):
 	if not ok(marks149()==((target<<2)|low),"turn to the matching sign"):return
 	await take("memory-lun-pillar-dial-"+str(side))
 	await press(PINS149[2])
-	ok(g.page=="" and marks149()==(low|2) and not g.saga.ready(),"the dial releases the imprint but does not choose a verdict")
+	ok(g.page=="" and marks149()==(low|2|(target<<2)) and not g.saga.ready(),"the dial releases the imprint but does not choose a verdict")
 
 func square149(side:int):
 	if not failed.is_empty():return
@@ -110,13 +110,13 @@ func square149(side:int):
 	else:
 		await use130(ROOT149)
 		await use130(ROOT149)
-	if not ok(marks149()==1<<side and l.saga_site()==POINTS149[1-side],"the two clues are independent"):return
+	if not ok((marks149()&3)==1<<side and l.saga_site()==POINTS149[1-side],"the two clues are independent"):return
 	await transfer_pillar()
 	if side:await use130(ROOT149)
 	else:await align149(side)
-	if not ok(marks149()==3 and not g.saga.ready() and not g.saga.witness.history.has(596),"the choice remains open"):return
+	if not ok((marks149()&3)==3 and not g.saga.ready() and not g.saga.witness.history.has(596),"the choice remains open"):return
 	await transfer_pillar()
-	if not ok(l.saga_site()==POINTS149[2*(1-side)] and marks149()==3,"choice survives the transfer"):return
+	if not ok(l.saga_site()==POINTS149[2*(1-side)] and (marks149()&3)==3,"choice survives the transfer"):return
 	await use130(SHADOW149 if side else ROOT149)
 	var result:=[33,"city",side]
 	if not ok(g.page=="saga" and g.saga.ready() and g.saga.witness.history.get(596)==result and not g.saga.witness.progress.has(596),"the chosen site determines the report"):return

@@ -1477,6 +1477,7 @@ func command(cmd:String)->bool:
 						if current() in [24,37,44,45,48,51,64] and field.step>0 and g.wild.active:g.wild.refresh()
 						if current()>=17 and g.locals.active:
 							witness.install(g.locals)
+							if current()==witness.Pillar.ID:witness.Pillar.install(g.locals)
 							if current()==22:field.older.install(g.locals)
 							if current()==25:field.lilim.install(g.locals)
 							if current()==28:field.ribbon.install(g.locals)

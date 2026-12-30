@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Эхо Друмира · Переправа 0.34 DEV50</title>
+<title>Эхо Друмира · Переправа 0.34 DEV51</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}html,body,#canvas,#intro{margin:0;width:100%;height:100%;background:#0d1216;color:#fff2d7;overflow:hidden}
@@ -20,7 +20,7 @@ progress{width:222px;height:6px;accent-color:#ecc885;margin-top:12px}
 @media(orientation:portrait){#intro{background:linear-gradient(0deg,#080f14 8%,#080f14ee 44%,#080f1411 74%),#0a1418 url('ford.webp') 93% 19%/auto 64% no-repeat}main{justify-content:flex-end;padding:7vh 8vw 6vh}h1{font-size:clamp(46px,13vw,84px)}p,#msg{max-width:95%}p{margin-bottom:4vh}}
 </style></head>
 <body><canvas id="canvas" tabindex="0" aria-label="Переправа через реку"></canvas>
-<section id="intro"><main><header>Ясный город · 0.34 DEV50</header><h1>Эхо Друмира</h1>
+<section id="intro"><main><header>Ясный город · 0.34 DEV51</header><h1>Эхо Друмира</h1>
 <p>Для сюжета выбери «Кампания» у переправы. Перед сменой файла сохрани код героя DR34.</p>
 <button id="start">К переправе</button>
 <progress id="progress" value="0" max="1" hidden></progress><span id="msg" role="status" aria-live="polite">Поверни телефон горизонтально</span>

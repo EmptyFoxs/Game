@@ -117,7 +117,7 @@ func read_save(cfg):
 		if progress.get(k,0)>last:progress.erase(k)
 	if not Ticket.valid(progress.get(Ticket.KEY,0)):progress.erase(Ticket.KEY)
 	var pillar:int=progress.get(Pillar.KEY,0)
-	if pillar>=24 or (pillar>=4 and pillar&2):progress.erase(Pillar.KEY)
+	if pillar>=24 or (pillar&2 and pillar>>2 not in [0,2,4]):progress.erase(Pillar.KEY)
 	if progress.get(Lock148.KEY,0) not in [0,1,2,3]:progress.erase(Lock148.KEY)
 	if progress.get(Prism.KEY,0) not in [0,1,2,3,4,5,7,8,9,10,11]:progress.erase(Prism.KEY)
 	if not Sprout.valid(progress.get(Sprout.KEY,0)):progress.erase(Sprout.KEY)
@@ -604,7 +604,7 @@ func sign(s):
 	for id in range(4*n,4*n+4):
 		progress.erase(id)
 		if not history.has(id):continue
-		if id%4==1 and s.decision<0:history.erase(id)
+		if id%4==1 and s.decision<0 and id!=Pillar.TRACE:history.erase(id)
 		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.RECORD,Hearth132.COAL,Order133.RECORD,Captive.SHADOW,Hoist.DRIVE,Hoist.PLEDGE,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Keyring.KEY,Ward.KEY,Ladder.KEY,Tackle.KEY,Sprout.KEY,Prism.KEY,Lock148.KEY,Ticket.KEY,Pillar.KEY,Pillar.TRACE,Loom.KEY,Loom.TRACE,Crutch.KEY,Nest.CORE,Nest.RIM,Jade.RECORD,Jade.TRACE,Reserve.RECORD]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""

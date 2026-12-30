@@ -5,7 +5,7 @@ extends "wax149.gd"
 func detour149(side:int):
 	var s=g.saga
 	var pillar=s.witness.Pillar
-	var mark:=1<<side
+	var mark:int=(2|(pillar.target(s)<<2)) if side else 1
 	if not ok(l.kind=="city" and not s.tracing and not s.ready(),"start on the square"):return
 	await use130(pillar.SITES[side])
 	if side:
@@ -13,6 +13,11 @@ func detour149(side:int):
 		await press(H142+"fix149")
 	if not ok(s.witness.progress.get(596)==mark and not s.ready(),"one task in town"):return
 	var point:Vector2=l._pos()
+	await menu_action("guide_saga")
+	for cmd in ["saga_shelf","saga_pause"]:await press(cmd)
+	if not ok(not s.active and not l.sites.has(pillar.SITES[0]),"shelving retires the puzzle"):return
+	for cmd in ["saga_play","saga_close"]:await press(cmd)
+	if not ok(s.active and s.witness.progress.get(596)==mark and l.sites.has_all(pillar.SITES),"restore the same partial puzzle"):return
 	await menu_action("guide_saga")
 	await press("saga_trace")
 	await press("saga_close")
@@ -26,7 +31,7 @@ func detour149(side:int):
 	if not side:
 		for i in pillar.target(s):await press(H142+"right149")
 		await press(H142+"fix149")
-	if not ok(s.witness.progress.get(596)==3 and not s.ready(),"neither order chooses verdict"):return
+	if not ok((s.witness.progress.get(596,0)&3)==3 and pillar.angle(s)==2 and not s.ready(),"neither order chooses verdict"):return
 	await use130(pillar.SITES[0 if side else 2])
 	if not ok(s.ready() and s.witness.history.get(596)==[33,"city",1-side],"independent final verdict"):return
 	for cmd in ["saga_pick0","saga_next","saga_close"]:await press(cmd)
@@ -60,5 +65,5 @@ func go():
 		await retire()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save))
 		if not failed.is_empty():break
-	print("MIXED149 ",count," checks ",length_m," m ",local_steps," indoor steps ",reloads," DR34 ",taps," taps ",failed.slice(0,3))
+	print(get_script().resource_path.get_file()," ",count," checks ",length_m," m ",local_steps," indoor steps ",reloads," DR34 ",taps," taps ",failed.slice(0,3))
 	quit(int(not failed.is_empty()))

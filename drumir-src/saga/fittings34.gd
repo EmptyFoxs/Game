@@ -271,7 +271,8 @@ func sign(s):
 	for id in [s.current()*2,s.current()*2+1]:
 		work.erase(id)
 		if id%2==1:
-			if s.decision<0:archive.erase(id)
+			if s.decision<0:
+				if id!=Wax149.FIT or not s.witness.history.has(Wax149.RECORD):archive.erase(id)
 			elif archive.has(id):archive[id]=2*s.decision+(archive[id]%2)
 		elif s.oath or s.scout>0:archive.erase(id)
 	notice=""

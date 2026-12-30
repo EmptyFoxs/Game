@@ -31,6 +31,10 @@ func transfer_wax149():
 	if not ok(l.active and l.kind=="dungeon" and l.region==33 and l.level==0 and l._pos().distance_to(point)<.51,"back by the same grate"):return
 	ok(work==g.saga.fittings.work and marks==g.saga.fittings.archive and story==g.saga.witness.history,"work, access and decisions after DR34")
 
+func answer149(side:int):
+	await press("saga_care" if side else "saga_watch")
+	ok(g.saga.decision==1-side,"contrary testimony")
+
 func steps149(side:int):
 	await venue("dungeon")
 	var f=g.saga.fittings
@@ -65,9 +69,9 @@ func steps149(side:int):
 		for j in 2:await press(F142+"cool149")
 	await press(F142+("pour149" if side else "freeze149"))
 	if not ok(g.saga.ready() and g.saga.witness.history.get(Wax.RECORD)==[33,"dungeon",side] and f.archive.get(Wax.FIT)==side and not f.work.has(Wax.FIT),"physical mark and approach recorded before testimony"):return
-	await press("saga_care" if side else "saga_watch")
+	await answer149(side)
 	await press("saga_close")
-	if not ok(g.saga.decision==1-side and not g.saga.ready(),"contrary testimony leaves the city case open"):return
+	if not ok(not g.saga.ready(),"the city case stays open"):return
 	await inside_walk("exit")
 
 func return149(side:int):

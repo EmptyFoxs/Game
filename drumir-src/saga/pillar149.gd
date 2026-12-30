@@ -30,7 +30,8 @@ static func target(s)->int:
 	if s.witness.history.get(TRACE)==[33,"dungeon",1]:mirror=not mirror
 	return 4 if mirror else 2
 static func angle(s)->int:
-	return target(s) if stage(s)&2 else int(s.witness.progress.get(KEY,0))>>2
+	var saved:=int(s.witness.progress.get(KEY,0))>>2
+	return target(s) if stage(s)&2 and saved==0 else saved
 static func here(s)->bool:
 	if not live(s) or s.ready() or stage(s)&2:return false
 	var l=s.g.locals
@@ -126,7 +127,7 @@ static func use(l,key:String):
 		s.witness.notice=""
 		s.open()
 	elif i==0 and not n&1:
-		remember(l,1|n|(angle(s)<<2 if n==0 else 0))
+		remember(l,1|n|(angle(s)<<2))
 	elif n==3 and i in [0,2]:
 		var side:=int(i==2)
 		s.witness.history[KEY]=[REGION,"city",side]
@@ -145,7 +146,7 @@ static func act(w,s,cmd:String):
 		if a==target(s):
 			w.notice=""
 			s.g.panel(s.return_page)
-			remember(s.g.locals,stage(s)|2)
+			remember(s.g.locals,stage(s)|2|(a<<2))
 			return
 		w.notice="Луч лёг на камень. Ищи прорезь между зубцами."
 	elif cmd in ["left149","right149"]:
