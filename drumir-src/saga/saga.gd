@@ -381,6 +381,7 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if current()==78 and not tracing and not oath and witness.progress.has(witness.Clutch78.KEY):return "Подготовить кладку"
 	if witness.Bagh77.surveying(self):return "След Багиры · пещеры Арха"
 	if current()==47 and field.playing(self):return field.promise47.hint(self)
 	if current() in [42,43] and field.playing(self):return field.claw.hint(self)
@@ -412,6 +413,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if current()==78 and not oath and not tracing and not ready():return "Спустись к хранителю Арха. После боя подойди к кладке и подготовь её к выносу."
 	if witness.Bagh77.surveying(self):return witness.Bagh77.hint(self)
 	if witness.key(self)==witness.Jade76.KEY and not ready():return "Зайди в замок Нефритового Столба. На столе секретаря лежит яшмовая печать."
 	if witness.key(self)==witness.Mirror75.KEY and not ready():
@@ -494,6 +496,7 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==79 and witness.history.has(witness.Clutch78.KEY):return witness.Clutch78.NOTE[witness.history[witness.Clutch78.KEY][2]]
 	if i==78 and witness.history.has(witness.Bagh77.KEY):return witness.Bagh77.REPORT[witness.history[witness.Bagh77.KEY][2]]
 	if i==77 and witness.history.has(witness.Jade76.KEY):return witness.Jade76.REPORT[witness.history[witness.Jade76.KEY][2]]
 	if i==76 and witness.history.has(witness.Mirror75.KEY):return witness.Mirror75.REPORT[witness.history[witness.Mirror75.KEY][2]]
@@ -722,7 +725,9 @@ func _locate():
 	if current()==31 and g.locals.active:field.dome.install(g.locals)
 	if g.locals.active:plaza.decorate(g.locals)
 	if current()>=21 and g.locals.active:fittings.install(g.locals)
-	if current()>=17 and g.locals.active:witness.install(g.locals)
+	if current()>=17 and g.locals.active:
+		witness.install(g.locals)
+		witness.Clutch78.install(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
 	if not active or receipt or finished() or ready() or not g.locals.active:return
 	var kind:String=g.locals.kind
@@ -783,6 +788,10 @@ func signal_event(kind:String,region:int,extra:String):
 	if detail()!="" and detail()!=extra:return
 	if kind=="meet" and extra!=speaker():return
 	if kind=="boss" and extra!="dungeon":return
+	if kind=="boss" and current()==78 and not oath and not tracing and not witness.history.has(witness.Clutch78.KEY):
+		witness.progress[witness.Clutch78.KEY]=1
+		g.save_game()
+		return
 	if not tracing and scout==1:
 		scout=2
 		state=trials.initial(encounter())
