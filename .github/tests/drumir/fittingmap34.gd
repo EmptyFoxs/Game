@@ -197,6 +197,41 @@ func exercise_patrol(side:int):
 	s.witness.history.erase(patrol.KEY)
 	finished+=1
 
+# Two sets of samples are possible, depending on the preceding hunt.
+# Exercise both, including the scales before any soil has been washed.
+func exercise_sediment(hunt:int,side:int):
+	var sediment=s.witness.Sediment
+	var previous:int=s.answers[153]
+	s.answers[153]=hunt
+	s.count=0
+	s.witness.history.erase(sediment.KEY)
+	s.witness.progress.erase(sediment.KEY)
+	sediment.install(l)
+	s.arrive("dungeon",3,"0")
+	s.signal_event("chest",3,"")
+	at(sediment.SITES[2])
+	sediment.use(l,sediment.SITES[2])
+	verify(not s.ready() and not s.witness.history.has(sediment.KEY),"entry, loot and empty scales give no result")
+	for index in ([1,0,2,1,0,0] if hunt else [0,1,2,0]):
+		var label:String=sediment.SITES[index]
+		at(label)
+		sediment.use(l,label)
+		if index==2:verify(sediment.stage(s)==5 and not s.ready(),"two unequal samples never lock")
+	verify(sediment.stage(s)==(11 if hunt else 6) and not s.ready(),"matched but unweighed")
+	at(sediment.SITES[2])
+	sediment.use(l,sediment.SITES[2])
+	verify(sediment.stage(s)==(27 if hunt else 22) and not s.ready(),"weighing leaves both dispositions open")
+	at(sediment.SITES[side])
+	sediment.use(l,sediment.SITES[side])
+	verify(s.ready() and s.witness.history.get(sediment.KEY)==[3,"dungeon",side],"independent sediment report")
+	at(sediment.SITES[1-side])
+	sediment.use(l,sediment.SITES[1-side])
+	verify(s.count==1 and s.witness.history.get(sediment.KEY)==[3,"dungeon",side],"return to opposite sluice does not change the route")
+	verify(not s.witness.progress.has(sediment.KEY) and s.paid==0 and not s.receipt,"no chapter reward for a secondary lead")
+	s.witness.history.erase(sediment.KEY)
+	s.answers[153]=previous
+	finished+=1
+
 func run_plan(layout:int):
 	var id:int=s.goal()[1]
 	# Project each replay plan. At layout zero also build the actual
@@ -219,8 +254,12 @@ func run_plan(layout:int):
 	s.count=0
 	var lock:bool=s.witness.Lock148.live(s)
 	var patrol:bool=s.witness.Lower.live(s)
+	var sediment:bool=s.witness.Sediment.live(s)
 	var labels:Array=[Fit.PASS,Fit.PLACE]
-	if patrol:
+	if sediment:
+		s.witness.Sediment.install(l)
+		labels=s.witness.Sediment.SITES
+	elif patrol:
 		# Both guards use global transforms when assigned to a post.
 		root.add_child(l.root)
 		s.witness.Lower.install(l)
@@ -248,7 +287,10 @@ func run_plan(layout:int):
 	verify(l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"grille")
 	if not layout:
 		for choice in [false,true]:
-			if patrol:
+			if sediment:
+				if l.sites.has_all(labels):
+					for hunt in 2:exercise_sediment(hunt,int(choice))
+			elif patrol:
 				if l.sites.has_all(labels):exercise_patrol(int(choice))
 			elif lock:
 				if l.sites.has_all(labels):exercise_lock(int(choice))
@@ -271,7 +313,9 @@ func run():
 			s.tracing=t
 			if i==s.witness.Lower.ID and t:
 				verify(s.witness.Lower.live(s) and s.goal()==["dungeon",s.witness.Lower.REGION,"0"],"patrol replaces lever")
-			if s.witness.Lock148.live(s) or s.witness.Lower.live(s):
+			if i==154 and t:
+				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
+			if s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -284,7 +328,8 @@ func run():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	# 99 two-point fixtures plus the three-point lock and patrol, on 13 plans each.
-	verify(styles.size()==10 and tried==101 and finished==202 and markers==(99*2+3+3)*13,"coverage")
+	# 98 two-point fixtures plus the three-point lock, patrol and scales, on 13 plans each.
+	# Both outcomes per lead, with both balance settings for the scales.
+	verify(styles.size()==10 and tried==101 and finished==204 and markers==(98*2+3+3+3)*13,"coverage")
 	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

@@ -75,9 +75,12 @@ func make(key:String,detail:int)->ArrayMesh:
 		"strawflower","mallow","lily","heather","thyme","iris":
 			for i in tier+1:_spire(i,key)
 			for i in tier+2:_grass(i,key!="strawflower")
-		"saxifrage","burdock","mint","lotus","sorrel":
+		"saxifrage":
+			for i in [5,8,10][tier]:_saxifrage(i)
+			_spire(0,key)
+		"burdock","mint","lotus","sorrel":
 			for i in [5,8,10][tier]:_disk(i,key)
-			if key in ["saxifrage","lotus"]:_spire(0,key)
+			if key=="lotus":_spire(0,key)
 		"lichen","cushion","reindeer":
 			for i in 2+tier:_pillow(i,key)
 		"rye","glassgrass","kelp","bamboo":
@@ -499,7 +502,8 @@ func _spire(i:int,k:String):
 	_blade(root,stem,tip,t*.014,t*.01,leaf)
 	for signum:float in [-1.,1.]:
 		var side:=signum*t
-		_tri(stem,stem+side*.091+d*.05,stem+side*.14+UP*height*.36,leaf.lightened(.23))
+		var joint:=stem+side*.01 if k=="saxifrage" else stem
+		_tri(joint,stem+side*.091+d*.05,stem+side*.14+UP*height*.36,leaf.lightened(.23))
 	if k in ["lily","heather","mallow"]:
 		for j in 4:
 			var a:=stem.lerp(tip,.23+j*.25)
@@ -513,7 +517,28 @@ func _spire(i:int,k:String):
 			var w:=a.cross(UP)
 			var out:=tip+a*(.106 if k=="lotus" else .07)+UP*(.135 if k=="iris" and j%2==0 else .047)
 			_tri(tip,out-w*.05,out+w*.05,tint.darkened(j*.043))
-		_tri(tip-d*.045,tip+d*.056,tip+UP*.074,Color("e4b052"))
+		var base:=tip if k=="saxifrage" else tip-d*.045
+		_tri(base,tip+d*.056,tip+UP*.074,Color("e4b052"))
+
+# Arha. Pale spoon-shaped leaves hug the ground around the flower.
+# Each fan has the same five triangles as a disk but no detached vein.
+func _saxifrage(i:int):
+	var d:=_d(STEP*i+.38)
+	var w:=d.cross(UP)
+	var t:=.5+.5*cos(i*3.62)
+	var tint:=Color("40756a").lerp(Color("a6b963"),t)
+	var bend:=BED+d*(.248+.053*t)+UP*(.125-.041*t)
+	var end:=BED+d*(.337+.082*t)+UP*(.146-.072*t)
+	var stem:=BED+d*.145+UP*.078
+	var left:=bend-w*.106
+	var right:=bend+w*.089-UP*.019
+	var a:=end-w*.046
+	var b:=end+w*.041+UP*.021
+	_tri(BED,stem-w*.057,left,tint.darkened(.24))
+	_tri(BED,left,a,tint.darkened(.1))
+	_tri(BED,a,b,tint.lightened(.17))
+	_tri(BED,b,right,tint)
+	_tri(BED,right,stem+w*.056,tint.darkened(.16))
 
 func _disk(i:int,k:String):
 	var a:=_d(STEP*i)

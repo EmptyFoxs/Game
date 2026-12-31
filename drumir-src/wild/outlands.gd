@@ -372,6 +372,7 @@ func build_chunk(k:Vector2i):
 	wander.village.plant(self,k,section,empty)
 	wander.pier.plant(self,k,section,empty)
 	scenery.plant34(section,seed_id,spec,empty)
+	if hub and i==3:g.saga.witness.Trail154.install(self,k,c)
 	if hub and i in [1,4,8,31,28,19,16,14,2,11,17,12]:g.saga.field.install(self,k,i)
 	if hub and i==6:
 		g.saga.field.silver.camp(self,k)
@@ -388,6 +389,7 @@ func spawn_site(k:Vector2i,item:Dictionary):
 	elif kind=="rain85_mat":g.saga.witness.Rain85.mat_mesh(self,item,holder)
 	elif kind=="mirror75_ash":g.saga.witness.Mirror75.create(self,item,holder)
 	elif kind=="stamp90":g.saga.witness.Stamp90.create(self,item,holder)
+	elif kind=="trail154":g.saga.witness.Trail154.create(self,item,holder)
 	elif kind=="sprout147":g.saga.witness.Sprout.create(self,item,holder)
 	elif kind=="tackle146":g.saga.witness.Tackle.create(self,item,holder)
 	elif kind=="slope139":g.saga.witness.Slope.create(self,item,holder)
@@ -417,6 +419,7 @@ func spawn_site(k:Vector2i,item:Dictionary):
 	holder.visible=available(item)
 func available(item)->bool:
 	if item.kind=="well84":return g.saga.witness.Well84.visible(g.saga,item)
+	if item.kind=="trail154":return g.saga.witness.Trail154.visible(g.saga,item)
 	if item.kind=="sprout147":return g.saga.witness.Sprout.visible(g.saga,item)
 	if item.kind=="tackle146":return g.saga.witness.Tackle.visible(g.saga,item)
 	if item.kind=="slope139":return g.saga.witness.Slope.visible(g.saga,item)
@@ -460,6 +463,7 @@ func refresh():
 		if not it.node.visible:continue
 		if it.kind=="mirror75_ash":g.saga.witness.Mirror75.refresh(g.saga,it)
 		if it.kind=="stamp90":g.saga.witness.Stamp90.refresh(g.saga,it)
+		if it.kind=="trail154":g.saga.witness.Trail154.refresh(g.saga,it)
 		if it.kind=="sprout147":g.saga.witness.Sprout.refresh(g.saga,it)
 		if it.kind=="tackle146":g.saga.witness.Tackle.refresh(g.saga,it)
 		if it.kind=="slope139":g.saga.witness.Slope.refresh(g.saga,it)
@@ -518,6 +522,7 @@ func use(selected:=""):
 	elif s.kind=="rain85_mat":g.saga.witness.Rain85.mat_use(self,s)
 	elif s.kind=="mirror75_ash":g.saga.witness.Mirror75.use(self,s)
 	elif s.kind=="stamp90":g.saga.witness.Stamp90.use(self,s)
+	elif s.kind=="trail154":g.saga.witness.Trail154.use(self,s)
 	elif s.kind=="sprout147":g.saga.witness.Sprout.use(self,s)
 	elif s.kind=="tackle146":g.saga.witness.Tackle.use(self,s)
 	elif s.kind=="slope139":g.saga.witness.Slope.use(self,s)
@@ -759,6 +764,7 @@ func tick(dt:float):
 	var p:=pos()
 	travel_time+=dt
 	if g.saga.current()==140:g.saga.witness.Loom.tick(self,p)
+	if g.saga.current()==154:g.saga.witness.Trail154.tick(self,p)
 	if g.saga.current()==30 and g.saga.field.playing(g.saga):g.saga.field.cats.tick(g.saga,dt)
 	if g.saga.current()==48 and g.saga.field.playing(g.saga):g.saga.field.keep.tick(g.saga,dt)
 	if g.saga.current()==64 and g.saga.field.playing(g.saga):g.saga.field.bridle.tick(g.saga,dt)

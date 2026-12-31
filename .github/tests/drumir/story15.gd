@@ -6,6 +6,7 @@ const Saga=preload("res://saga/saga.gd")
 const Book=preload("res://saga/volumes.gd")
 const Reserve=preload("res://saga/reserve144.gd")
 const Price=preload("res://saga/price145.gd")
+const Tracks=preload("res://saga/trail154.gd")
 const Sprout=preload("res://saga/sprout147.gd")
 const Tackle=preload("res://saga/tackle146.gd")
 var game
@@ -65,6 +66,7 @@ class TackleField:
 	var g
 	var at:=Vector2.ZERO
 	func pos()->Vector2:return at
+	func center(_i:int)->Vector2:return Vector2.ZERO
 
 func check(ok:bool,why:String):
 	checks+=1
@@ -102,6 +104,40 @@ func step_price145(side:int):
 	Price.act(s.witness,s,"confirm145")
 	Price.act(s.witness,s,"confirm145")
 	check(s.ready() and Price.signed(s) and s.count==previous+1,"single payment after verification")
+
+func step_field154(side:int):
+	var field:=TackleField.new()
+	field.g=s.g
+	check(s.goal()==["gather",3,"",2] and s.needed()==1 and not s.assisted(),"unassisted field route")
+	s.arrive("gather",3,"wood")
+	s.signal_event("gather",3,Tracks.SITES[3])
+	check(not s.ready() and s.count==0,"ordinary plants cannot establish a trail")
+	var start:int=2+side
+	var end:int=3-side
+	for job in [start,side,side]:
+		Tracks.use(field,{"job":job,"key":Tracks.SITES[job]})
+	check(Tracks.stage(s)==1<<side and not s.ready(),"a repeated print cannot replace the other")
+	for job in [1-side,start]:
+		Tracks.use(field,{"job":job,"key":Tracks.SITES[job]})
+	var stretched:=11 if side else 7
+	check(Tracks.stage(s)==stretched and not s.ready(),"either end of the terrace")
+	# Leaving the line must also tear the strip while following the
+	# second lead or while the book is shelved. Neither may grant credit.
+	var was_active:bool=s.active
+	var was_tracing:bool=s.tracing
+	for mode in 3:
+		s.active=mode!=2
+		s.tracing=mode==1
+		Tracks.tick(field,Tracks.OFFSETS[start]+Vector2(0,5))
+		s.active=was_active
+		s.tracing=was_tracing
+		check(Tracks.stage(s)==3 and not s.ready() and not s.witness.history.has(616),"lost tension on detour "+str(mode))
+		Tracks.use(field,{"job":start,"key":Tracks.SITES[start]})
+		check(Tracks.stage(s)==stretched,"restart from the same post")
+	Tracks.tick(field,Tracks.OFFSETS[start].lerp(Tracks.OFFSETS[end],.5))
+	check(Tracks.stage(s)==stretched,"tension across the terrace")
+	Tracks.use(field,{"job":end,"key":Tracks.SITES[end]})
+	check(s.ready() and s.count==1 and not s.witness.progress.has(616) and s.witness.history.get(616)==[3,"city",side],"the direction determines the field result")
 
 func step_sprout147(side:int):
 	var field:=TackleField.new()
@@ -192,6 +228,8 @@ func credit_objective(goal:Array,response:String,side:int):
 			prism.work(s.witness,s,cmd)
 		prism.work(s.witness,s,"focus147")
 		check(s.ready() and s.witness.history.get(prism.KEY)==[33,"temple",side],"mirror retains the actual contact")
+	elif Tracks.live(s):
+		step_field154(side)
 	elif Sprout.live(s):
 		step_sprout147(side)
 	elif Tackle.tracing(s):
@@ -247,6 +285,13 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.current()==154:
+			check(s.tracing and s.witness.key(s)==617 and s.needed()==1 and not s.assisted(),"one unassisted investigation")
+			check(goal==["dungeon",3,"0"],"Lost City floor")
+			s.signal_event("chest",3,"")
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous and not s.ready(),"ordinary loot and entry prove nothing")
+			s.witness.history[617]=[3,"dungeon",side]
 		if s.current()==153:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"neither speaking nor entering the ditch resolves the lead")
@@ -470,8 +515,12 @@ func run_campaign(side:int):
 		for attempt in 4:
 			if s.ready():break
 			step_objective(1-side)
+		if i==154:check(s.encounter()[0]=="read" and s.witness.history.get(616)==[3,"city",1-side],"field report replaces the rune puzzle")
 		complete_primary(side)
 		if not s.receipt:return
+		if i==154:
+			resume()
+			check(s.answers[i]==-1 and s.witness.history.get(616)==[3,"city",1-side] and s.witness.history.get(617)==[3,"dungeon",1-side],"both results survive the opposite vote")
 		check(s.traces.get(i,-1)==side and s.answers.size()==i+1,"durable choice")
 		check(game.grants==(i+1 if side==0 else s.TOTAL),"no replay loot")
 		if i%30==29:resume()

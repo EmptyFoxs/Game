@@ -1,7 +1,7 @@
 // node .github/tests/drumir/offline48.mjs <web34 build output directory>
 // Exercise the *exported* journal and decoder. Does not emulate WebGL.
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
@@ -11,7 +11,14 @@ import { resolveObjectURL } from 'node:buffer';
 const dir=process.argv[2];
 assert(dir,'pass the staging directory printed by build.sh');
 const files=(await readdir(dir)).filter(x=>/^Drumir-0\.34-DEV\d+\.html$/.test(x));
-assert.equal(files.length,1);
+// Web34 retains a hard link with the earlier file name for the runner.
+// Never choose between different exports just because their names match.
+assert(files.length>0);
+const identities=await Promise.all(files.map(async file=>{
+ const {dev,ino}=await stat(join(dir,file));
+ return dev+':'+ino;
+}));
+assert.equal(new Set(identities).size,1,'multiple independent HTML exports');
 const html=await readFile(join(dir,files[0]),'utf8');
 const start=html.lastIndexOf('const id=s=>document.getElementById');
 assert(start>0);

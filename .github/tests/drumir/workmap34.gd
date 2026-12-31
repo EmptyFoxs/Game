@@ -29,6 +29,7 @@ func inspect(data:Dictionary,id:int,kind:String):
 	if kind=="dungeon":floors+=1
 
 func run():
+	if s.trace_goal(154)!=["dungeon",3,"0"]:errors.append("sediment floor")
 	for i in range(17,270):
 		for task in [s.BOOK.CHAPTERS[i][3],s.trace_goal(i)]:
 			if task[0] not in ["room","city","dungeon"]:continue
@@ -56,6 +57,6 @@ func run():
 	s.witness.read_save(cfg)
 	if s.witness.history!={76:[0,"castle",1]} or s.witness.progress!={88:8}:errors.append("corrupt ledger")
 	print("WORKMAP34 ",count," objectives ",rooms.size()," venues ",floors," layouts ",smallest," entry ",site_gap," other site ",errors.size()," failures ",errors.slice(0,5))
-	quit(int(not errors.is_empty() or count!=178))
+	quit(int(not errors.is_empty() or count!=179))
 
 func _initialize():run.call_deferred()

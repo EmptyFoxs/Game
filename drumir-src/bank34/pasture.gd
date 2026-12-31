@@ -45,6 +45,11 @@ func detail(batch:MultiMeshInstance3D,q:int):
 	batch.multimesh.mesh=meshes[key]
 	batch.multimesh.visible_instance_count=ceili(batch.multimesh.instance_count*[0.,.34,.73,1.][q])
 	batch.visibility_range_end=0. if batch.has_meta("cape34") else [0.,37.,48.,57.][q]
+	# Godot measures distance to the centre of a whole 48 m batch.
+	# From the Wild Forest arch the camera can still frame these ferns
+	# after that centre has passed the usual medium-detail cutoff.
+	if q==1 and local=="bracken" and not batch.has_meta("cape34"):
+		batch.visibility_range_end=47.
 	batch.extra_cull_margin=.43
 	if batch.get_child_count():patches.refresh(batch,q)
 
@@ -192,6 +197,10 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 			# smaller footprint so the surrounding shards stay distinct.
 			if forest:extra=.33+.48*drift
 			if quarry:extra=.23+.18*drift if kind=="shard" else .53+.31*drift
+			# Fill thinner swaths with lower spreading leaves. Keep the
+			# densest patches and the shared road clearance unchanged.
+			if s._area==8 and kind=="fern":extra+=.28*(1.-drift)
+			if s._area==13 and kind=="green":extra+=.24*(1.-drift)
 			scale=lerpf(scale,minf(2.18,scale*(1.+extra)),spread)
 		var basis:=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,rng.randf_range(-PI,PI))
 		var y:float=tile.sample(world)

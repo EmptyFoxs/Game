@@ -27,6 +27,7 @@ const HERBS:={
 	"jade":["377f54","77ab5f","aad887"],
 	"moor":["776742","948753","b783a7"]}
 static func local_name(id:int,source:String)->String:
+	if source=="fern" and id==8:return "bracken"
 	if source=="shard":return ROCKS.get(id,source)
 	if source=="green":return TURF.get(id,source)
 	return source
@@ -40,7 +41,9 @@ func create(label:String,q:int)->ArrayMesh:
 	_s=SurfaceTool.new()
 	_s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_layer(0)
-	if HERBS.has(label):
+	if label=="bracken":
+		for i in q+2:_bracken(i,q+1)
+	elif HERBS.has(label):
 		_turf(label,q)
 	elif label in ["ash","ivory"]:
 		_ossuary(q,label=="ash")
@@ -52,6 +55,29 @@ func create(label:String,q:int)->ArrayMesh:
 		_talus(q,label)
 	_s.index()
 	return _s.commit()
+
+# Wild Forest. The four faces of the old stem form a pleated midrib.
+# Lobes share its actual edge vertices, even when the wind lifts the tip.
+func _bracken(i:int,pairs:int):
+	_layer(i%4)
+	var d:=_d(STEP*i+.29)
+	var wing:=d.cross(UP)
+	var p:=BED+d*.018
+	var t:=.5+.5*cos(i*3.73)
+	var knee:=p+d*.18+UP*(.198+.089*t)
+	var ridge:=knee+UP*.059
+	var tip:=p+d*(.416-.061*t)+UP*(.137+.102*t)
+	var tone:=Color("306444").lerp(Color("80a84e"),t)
+	for side:float in [-1.,1.]:
+		var w:=wing*side
+		var edge:=knee+w*.076+UP*.016*side
+		var hue:=tone.darkened(.08-.08*side)
+		_tri(p,edge,ridge,hue.darkened(.14))
+		_tri(ridge,edge,tip,hue.lightened(.13))
+		_tri(p,edge,p+d*.145+w*.228+UP*(.165+.032*side),hue)
+		_tri(edge,tip,p+d*.321+w*.186+UP*(.149+.069*t),hue.lightened(.07))
+		if pairs>=3:_tri(p,edge,p+d*.061+w*.185+UP*.092,hue.darkened(.21))
+		if pairs>=4:_tri(edge,tip,p+d*.375+w*.122+UP*(.114+.044*t),hue)
 
 # Buried rib tips and a fractured cortex. Each arc is a continuous
 # three-sided tube, wider at the root, capped at the exposed end.
@@ -219,9 +245,10 @@ func _rock_garden(seam:float,chalk:bool):
 	for j in 4:
 		_layer(1+j%3)
 		var d:=_d(seam+(.38+STEP*j if chalk else -.12+.72*j))
-		var wing:=d.cross(UP)*(.125 if chalk else .069)
 		var t:=.5+.5*cos(seam+4.33*j)
-		var end:=base+d*(.348-.044*t)+UP*(.142+.066*t if chalk else .294-.124*t)
+		var wing:=d.cross(UP)*(.151+.032*t if chalk else .069)
+		var reach:=(.381 if chalk else .348)-.044*t
+		var end:=base+d*reach+UP*(.142+.066*t if chalk else .294-.124*t)
 		var middle:=base.lerp(end,.57)+UP*(.072 if chalk else .134)
 		var tint:=Color("416748").lerp(Color("adc989"),t) if chalk else Color("97713f").lerp(Color("dbb761"),t)
 		_tri(base,middle-wing,end,tint)
