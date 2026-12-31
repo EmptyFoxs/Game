@@ -56,8 +56,11 @@ var _carved:={}
 var _surfaces := {}
 var _dust := {}
 var _styles := {}
-var _karst59:ShaderMaterial
+var _sight_materials:Array[ShaderMaterial]=[]
 var _hero59:=Vector3.ZERO
+var _forest_actor60
+var _forest_finish60:ShaderMaterial
+var _day60:=0.
 var _passage := Vector4.ZERO
 var _dampness := 0.
 var _passage_age := 0.
@@ -364,22 +367,37 @@ func passage28(p:Vector2,dt:float):
 	_passage=wake
 	for look in _grass_materials:look.set_shader_parameter("walker28",wake)
 
-# One shared rock material. Low profiles skip the grass wake, but the
+# Shared rock and forest materials. Low profiles skip the grass wake, but the
 # sight line must keep tracking the hero on sloped ground at every tier.
 func sight59(foot:Vector3):
 	if foot==_hero59:return
 	_hero59=foot
-	if _karst59:_karst59.set_shader_parameter("hero59",foot)
+	for look in _sight_materials:look.set_shader_parameter("hero59",foot)
+
+# The hero owns a private finish on the upper two tiers. A quality
+# switch or a new outfit can replace that material while standing still.
+func forest_light60(actor,day:=0.):
+	_forest_actor60=actor
+	var finish:ShaderMaterial
+	if is_instance_valid(actor) and is_instance_valid(actor.sculpt24.detail):
+		finish=actor.sculpt24.detail.material_override
+	if finish!=_forest_finish60:
+		if _forest_finish60:_forest_finish60.set_shader_parameter("canopy60",0.)
+		_forest_finish60=finish
+	elif day==_day60:return
+	_day60=day
+	if finish:finish.set_shader_parameter("canopy60",.24+.76*day)
 
 func _style(tree:bool,spruce:=false,grove:=false,birch:=false,karst:=false)->ShaderMaterial:
-	var key := _zone*2+int(tree)+(24 if _area==15 else 0)+(48 if spruce else 0)+(96 if grove else 0)+(192 if birch else 0)+(384 if karst else 0)
+	var key := _zone*2+int(tree)+(24 if _area==15 else 0)+(48 if spruce else 0)+(96 if grove else 0)+(192 if birch else 0)+(384 if karst else 0)+(768 if _area==8 else 0)
 	if _styles.has(key): return _styles[key]
 	var look := ShaderMaterial.new()
 	look.shader = SCATTER
 	look.set_shader_parameter("birch28",birch)
-	if karst:
-		_karst59=look
-		look.set_shader_parameter("karst59",true)
+	look.set_shader_parameter("forest60",_area==8)
+	if karst or (_area==8 and (tree or grove)):
+		_sight_materials.append(look)
+		look.set_shader_parameter("karst59",karst)
 		look.set_shader_parameter("hero59",_hero59)
 	elif not tree and not grove:_grass_materials.append(look)
 	look.set_shader_parameter("walker28",_passage)
@@ -430,6 +448,7 @@ func plant34(parent:Node3D,seed_id:int,special:Array,solids:Array):
 
 var deck34:=[]
 func update_detail(chunks:Dictionary):
+	if is_instance_valid(_forest_actor60):forest_light60(_forest_actor60,_day60)
 	for k in chunks:
 		if not is_instance_valid(chunks[k].root):continue
 		for node in chunks[k].root.get_children():

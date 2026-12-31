@@ -45,7 +45,7 @@ def test(browser, url, offline):
         raise AssertionError((marker, errors[:3], events))
     try:
         p.goto(url,wait_until="domcontentloaded")
-        assert "0.34 DEV59" in p.title()
+        assert "0.34 DEV60" in p.title()
         shot("entry")
         p.locator("#start").tap()
         wait_for("DEV34_FRAME",160)
@@ -198,7 +198,7 @@ with sync_playwright() as pw:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         b = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"), headless=True,
                args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-dev-shm-usage","--disable-background-timer-throttling"])
-        test(b, (base/"Drumir-0.34-DEV59.html").as_uri(), True)
+        test(b, (base/"Drumir-0.34-DEV60.html").as_uri(), True)
         test(b, f"http://127.0.0.1:{server.server_port}/", False)
         b.close()
         server.shutdown()

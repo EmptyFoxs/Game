@@ -80,6 +80,7 @@ func _begin(game,parent:Node3D,bridge:bool):
 
 func stop():
 	if not is_instance_valid(_game):return
+	if not _bridge:_game.wild.scenery.forest_light60(null)
 	if is_instance_valid(_game.hero) and _game.hero.cape28:_game.hero.cape28.clear_weather()
 	_clear_tracks()
 	if is_instance_valid(_fall):
@@ -202,7 +203,8 @@ func _weather(t:float,zone:int)->Vector2:
 func _forecast(dt:float,first:bool):
 	var w=_game.wild
 	var t:float=_game.watch.time() if _bridge else w.travel_time
-	var zone:int=0 if _bridge else w.biome(w.region(w.pos()))
+	var area:int=0 if _bridge else w.region(w.pos())
+	var zone:int=0 if _bridge else w.biome(area)
 	var target:=_weather(t,zone)
 	var blend:=1. if first else 1.-exp(-dt*.83)
 	_rain=lerpf(_rain,target.x,blend)
@@ -223,6 +225,7 @@ func _forecast(dt:float,first:bool):
 	var phase:=TAU*(fposmod(_game.watch.time(),DAY)/DAY+.4)
 	var height:=-cos(phase)
 	var day:=smoothstep(-.21,.28,height)
+	w.scenery.forest_light60(_game.hero if area==8 else null,day)
 	var gold:=smoothstep(-.23,.1,height)*(1.-smoothstep(.1,.58,height))
 	var rising:=sin(phase)>0.
 	var sun:DirectionalLight3D=_game.sun

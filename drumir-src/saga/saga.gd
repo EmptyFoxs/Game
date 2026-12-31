@@ -115,7 +115,7 @@ func write(cfg:ConfigFile):
 	witness.write(cfg)
 	token.write(cfg)
 	field.write(cfg)
-	cfg.set_value("saga","edition",23)
+	cfg.set_value("saga","edition",24)
 	cfg.set_value("saga","oath",oath)
 	cfg.set_value("saga","oath_count",oath_count)
 	cfg.set_value("saga","deeds",deeds.duplicate())
@@ -248,6 +248,12 @@ func read_save(cfg:ConfigFile):
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
 	_restore_chronos(_integer(cfg,"edition"))
+	if current()==157 and not receipt:
+		if witness.history.has(witness.Sluice.KEY):main_count=1
+		if witness.history.has(witness.Foam.KEY):trace_count=1
+		elif _integer(cfg,"edition")<24 and decision<0 and _integer(cfg,"trace_count")==1 and not _has_help("gather"):
+			trace_count=0
+			witness.progress[witness.Foam.KEY]=1
 	if current()==156 and not receipt:
 		if witness.history.has(witness.Manifest.KEY):main_count=1
 		if witness.history.has(witness.Trade.KEY):trace_count=1
@@ -306,6 +312,8 @@ func read_save(cfg:ConfigFile):
 		elif decision<0:
 			trace_count=int(bool(observed&1))+int(bool(observed&2))
 	fittings.read_save(cfg)
+	if current()==157 and not receipt and not main_count and _integer(cfg,"edition")<24 and fittings.work.has(314):
+		witness.progress[witness.Sluice.KEY]=witness.Sluice.target(self)
 	if current()==156 and not receipt and not main_count and fittings.work.has(312) and not witness.progress.has(witness.Manifest.KEY):
 		witness.progress[witness.Manifest.KEY]=1
 	if current()==154 and not receipt and _integer(cfg,"edition")<22 and not trace_count and decision<0 and fittings.work.has(309):
@@ -352,6 +360,8 @@ func encounter()->Array:
 	var base:=scene(i)
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
+	if i==157 and not passed and not tracing and not oath and witness.history.has(witness.Sluice.KEY):
+		return ["read","Доложить Ауле",witness.Sluice.AFTER[witness.history[witness.Sluice.KEY][2]]]
 	if i==156 and not passed and not tracing and not oath and witness.history.has(witness.Manifest.KEY):
 		return ["read","Передать накладную Стасу",witness.Manifest.AFTER[witness.history[witness.Manifest.KEY][2]]]
 	if i==155 and not passed and not tracing and not oath and witness.history.has(witness.Snare.KEY):
@@ -468,7 +478,7 @@ func trace_goal(i:int)->Array:
 	return [key,region]
 
 func trace_needed()->int:
-	if current() in [139,146]:return 1
+	if current() in [139,146,157]:return 1
 	if current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return 2
 	var task:=trace_goal(current())
 	return maxi(1,task[3]-int(_has_help(task[0]))) if task.size()==4 else 1
@@ -510,7 +520,7 @@ func _has_help(kind:String)->bool:
 	return false
 
 func assisted()->bool:
-	if current() in [139,146] and tracing:return false
+	if current() in [139,146,157] and tracing:return false
 	if witness.Snare.applies(self) or witness.Trail154.applies(self) or witness.Sprout.applies(self) or witness.Loom.applies(self) or witness.Quiver.applies(self):return false
 	if current()==fittings.Exit117.ID and not tracing and not oath and not scout:return false
 	if (current() in [witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
@@ -525,7 +535,7 @@ func assistance()->String:
 	return "Мира найдёт один образец." if bond()==0 else "Жители принесут один образец."
 
 func needed()->int:
-	if current() in [139,146] and tracing:return 1
+	if current() in [139,146,157] and tracing:return 1
 	if witness.Snare.applies(self) or witness.Trail154.applies(self) or witness.Sprout.applies(self) or witness.Loom.applies(self) or witness.Quiver.applies(self):return 1
 	if witness.Vein128.applies(self):return 2
 	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return trace_needed()
@@ -550,6 +560,8 @@ func speaker()->String:
 
 func destination()->String:
 	if witness.Chrono.live(self) and not ready():return "Склеп · Две полуночи"
+	if witness.Sluice.live(self):return "Гончарные печи · Два рукава"
+	if witness.Foam.live(self):return "Красные уступы · Белая пена"
 	if witness.Manifest.live(self):return "Западная арка · Накладная"
 	if witness.Trade.live(self):return "Рынок · Живой товар"
 	if witness.Snare.live(self):return "За стеной · Последний зверолов"
@@ -617,6 +629,8 @@ func destination()->String:
 
 func instructions()->String:
 	if witness.Chrono.live(self) and not ready():return witness.Chrono.HINT[witness.Chrono.stage(self)]
+	if witness.Sluice.live(self):return witness.Sluice.hint(self)
+	if witness.Foam.live(self):return witness.Foam.hint(self)
 	if witness.Manifest.live(self):return witness.Manifest.hint(self)
 	if witness.Trade.live(self):return witness.Trade.hint(self)
 	if witness.Snare.live(self):return witness.Snare.hint(self)
@@ -752,7 +766,7 @@ func short_goal()->String:
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
 	if witness.Price.live(self):return "Замок · сверить расписки"
-	if witness.Manifest.live(self) or witness.Trade.live(self) or witness.Snare.live(self) or witness.Copper.live(self) or witness.Trail154.live(self) or witness.Sediment.live(self) or witness.Paw.live(self) or witness.Scent.live(self) or witness.Ring.live(self) or witness.Lower.live(self):return destination()
+	if witness.Sluice.live(self) or witness.Foam.live(self) or witness.Manifest.live(self) or witness.Trade.live(self) or witness.Snare.live(self) or witness.Copper.live(self) or witness.Trail154.live(self) or witness.Sediment.live(self) or witness.Paw.live(self) or witness.Scent.live(self) or witness.Ring.live(self) or witness.Lower.live(self):return destination()
 	if witness.Relief.live(self) or witness.Flash.live(self) or witness.Chrono.live(self) or witness.Yesterday.live(self):return destination()
 	if witness.Pillar.live(self) or witness.key(self)==witness.Pillar.TRACE:return destination()
 	if witness.Lock148.live(self) or witness.key(self)==witness.Ticket.KEY:return destination()
@@ -769,6 +783,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==158:
+		var record:=PackedStringArray()
+		for event in [witness.Sluice,witness.Foam]:
+			if witness.history.has(event.KEY):record.append(event.AFTER[witness.history[event.KEY][2]])
+		if not record.is_empty():return " ".join(record)
 	if i==157:
 		var record:=PackedStringArray()
 		for event in [witness.Manifest,witness.Trade]:
@@ -1169,6 +1188,8 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="gather" and witness.Foam.live(self):return
+	if kind=="secret" and witness.Sluice.live(self):return
 	if kind=="room" and witness.Trade.live(self):return
 	if kind=="chest" and witness.Manifest.live(self):return
 	if kind=="dungeon" and (witness.Sediment.live(self) or witness.Scent.live(self) or witness.Lower.live(self) or witness.Flash.live(self) or witness.Chrono.live(self)):return
@@ -1232,6 +1253,7 @@ func _locate():
 		witness.Chrono.install(g.locals)
 		witness.Sediment.install(g.locals)
 		witness.Trade.install(g.locals)
+		witness.Sluice.install(g.locals)
 		witness.Manifest.install(g.locals)
 		witness.Scent.install(g.locals)
 		witness.Paw.install(g.locals)
@@ -1266,6 +1288,8 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="dungeon" and witness.key(self)==witness.Sediment.KEY and not witness.history.has(witness.Sediment.KEY):return
 	if kind=="dungeon" and witness.key(self)==witness.Scent.KEY and not witness.history.has(witness.Scent.KEY):return
 	if kind=="dungeon" and witness.key(self)==witness.Lower.KEY and not witness.history.has(witness.Lower.KEY):return
+	if kind=="secret" and witness.key(self)==witness.Sluice.KEY and not witness.history.has(witness.Sluice.KEY):return
+	if kind=="gather" and witness.key(self)==witness.Foam.KEY and not witness.history.has(witness.Foam.KEY):return
 	if kind=="chest" and witness.key(self)==witness.Manifest.KEY and not witness.history.has(witness.Manifest.KEY):return
 	if kind=="room" and witness.key(self)==witness.Trade.KEY and not witness.history.has(witness.Trade.KEY):return
 	if kind=="landmark" and witness.key(self)==witness.Copper.KEY and not witness.history.has(witness.Copper.KEY):return
@@ -1569,6 +1593,7 @@ func _chapter_command(action:String):
 		return
 	if action=="trace" and decision<0:
 		tracing=not tracing
+		if current()==157 and g.wild.active:g.wild.refresh()
 		if current()==64 and g.wild.active:g.wild.refresh()
 		if tracing and _expedition_credit():trace_count=trace_needed()
 		_clear_tip()
@@ -1649,6 +1674,7 @@ func command(cmd:String)->bool:
 							if current()==154:witness.Sediment.install(g.locals)
 							if current()==156:witness.Trade.install(g.locals)
 							if current()==156:witness.Manifest.install(g.locals)
+							if current()==157:witness.Sluice.install(g.locals)
 							if current()==153:
 								witness.Scent.install(g.locals)
 								witness.Paw.install(g.locals)

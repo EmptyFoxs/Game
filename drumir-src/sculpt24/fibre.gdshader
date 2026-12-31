@@ -5,6 +5,7 @@ uniform vec3 dye : source_color = vec3(.5,.19,.24);
 uniform vec3 plate : source_color = vec3(.69,.72,.79);
 uniform bool precise = false;
 uniform int field34 = 0;
+uniform float canopy60 = 0.;
 varying vec2 surface;
 
 void vertex(){
@@ -104,6 +105,14 @@ void fragment(){
 	if(precise && (zone>3.5 && zone<4.5 || zone>5.5 && zone<6.5)){
 		hue*=1.+.086*weave*aa;
 		smoothness+=.032*weave*aa;
+	}
+	// On the wide Wild Forest lens the dark steel is only a few pixels
+	// across. Preserve a broad sky reflection as its fine highlights vanish.
+	if(field34==1 && canopy60>0.){
+		float far_view=smoothstep(15.,24.,-VERTEX.z);
+		float rim=1.-clamp(abs(dot(NORMAL,VIEW)),0.,1.);
+		vec3 sky=vec3(.65,.77,.85)*metal*(.24+.43*rim);
+		EMISSION=(hue*(.77+.46*rim)+sky)*canopy60*far_view;
 	}
 	ALBEDO=hue;
 	// Normals are authored outwards on both mirror halves.

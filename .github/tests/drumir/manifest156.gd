@@ -184,7 +184,7 @@ func orders156(side:int):
 	var paid_now:int=g.town.data.silver
 	await use130(keys[2-side])
 	await picture156(prefix+"return")
-	if not ok(g.notice==result and g.saga.current()==157 and not g.saga.ready() and g.town.data.silver==paid_now and g.saga.echo(157).contains(result),"cannot change or collect twice"):return
+	if not ok(g.notice==g.saga.witness.Manifest.RETURN_NOTE[side] and g.notice.length()<46 and g.saga.current()==157 and not g.saga.ready() and g.town.data.silver==paid_now and g.saga.echo(157).contains(result),"cannot change or collect twice"):return
 	var models:=[]
 	for i in [1,2]:models.append(hash(l.sites[keys[i]].node.mesh.get_faces()))
 	outcomes156.append(models)

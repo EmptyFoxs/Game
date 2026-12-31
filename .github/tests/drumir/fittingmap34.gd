@@ -156,6 +156,31 @@ func exercise(detour:bool):
 	for node in [Fit.PLACE,Fit.PASS,Fit.MARK]:f.drop(l,node)
 	finished+=1
 
+func exercise_sluice(side:int):
+	var m=s.witness.Sluice
+	s.count=0
+	s.witness.history.erase(m.KEY)
+	s.witness.progress.erase(m.KEY)
+	s.witness.history[624]=[3,"dungeon",side]
+	m.install(l)
+	s.signal_event("secret",l.region,"")
+	for j in [2,3,1-side,1-side,1-side]:
+		at(m.SITES[j])
+		m.use(l,m.SITES[j])
+	verify(not s.ready() and m.stage(s)==(5 if side else 1),"false lever, unbalanced lock and hard stop")
+	for j in [side,side,side,2,1]:
+		at(m.SITES[j])
+		m.use(l,m.SITES[j])
+	verify(m.stage(s)==6 and not s.ready(),"pin the split before choosing a route")
+	for j in ([0,1] if side else [3]):
+		at(m.SITES[j])
+		m.use(l,m.SITES[j])
+	verify(s.ready() and s.witness.history.get(m.KEY)==[10,"dungeon",side],"wheel and garden choices")
+	verify(s.encounter()[0]=="read" and not s.witness.progress.has(m.KEY),"no lanterns after sluice")
+	s.witness.history.erase(m.KEY)
+	s.witness.history.erase(624)
+	finished+=1
+
 func exercise_manifest(side:int):
 	var manifest=s.witness.Manifest
 	s.count=0
@@ -275,12 +300,16 @@ func run_plan(layout:int):
 	l.sites.draft={"pos":Chamber.new()._threshold(l)}
 	f.reset()
 	s.count=0
+	var sluice:bool=s.witness.Sluice.live(s)
 	var manifest:bool=s.witness.Manifest.live(s)
 	var lock:bool=s.witness.Lock148.live(s)
 	var patrol:bool=s.witness.Lower.live(s)
 	var sediment:bool=s.witness.Sediment.live(s)
 	var labels:Array=[Fit.PASS,Fit.PLACE]
-	if manifest:
+	if sluice:
+		s.witness.Sluice.install(l)
+		labels=s.witness.Sluice.SITES
+	elif manifest:
 		s.witness.Manifest.install(l)
 		labels=s.witness.Manifest.SITES
 	elif sediment:
@@ -314,7 +343,9 @@ func run_plan(layout:int):
 	verify(l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"grille")
 	if not layout:
 		for choice in [false,true]:
-			if manifest:
+			if sluice:
+				if l.sites.has_all(labels):exercise_sluice(int(choice))
+			elif manifest:
 				if l.sites.has_all(labels):exercise_manifest(int(choice))
 			elif sediment:
 				if l.sites.has_all(labels):
@@ -344,7 +375,7 @@ func run():
 				verify(s.witness.Lower.live(s) and s.goal()==["dungeon",s.witness.Lower.REGION,"0"],"patrol replaces lever")
 			if i==154 and t:
 				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
-			if s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
+			if s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -357,8 +388,8 @@ func run():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	# 97 two-point fixtures, the lock, patrol, scales and four cargo stations, on 13 plans each.
+	# 96 two-point fixtures, the lock, patrol, scales, cargo and sluice, on 13 plans each.
 	# Both outcomes per lead, with both balance settings for the scales.
-	verify(styles.size()==10 and tried==101 and finished==204 and markers==(97*2+3+3+3+4)*13,"coverage")
+	verify(styles.size()==10 and tried==101 and finished==204 and markers==(96*2+3+3+3+4+4)*13,"coverage")
 	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

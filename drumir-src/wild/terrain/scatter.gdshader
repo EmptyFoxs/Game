@@ -18,6 +18,7 @@ uniform bool birch28=false;
 uniform vec4 walker28;
 uniform float wet28=0.;
 uniform bool karst59=false;
+uniform bool forest60=false;
 uniform vec3 hero59;
 varying vec3 sight59;
 varying vec3 world;
@@ -86,9 +87,12 @@ void vertex(){
             // the eye, using the same foot position and wind as the trail.
             if(zone==8){
                 vec2 front=MAIN_CAM_INV_VIEW_MATRIX[2].xz;
-                float reach=clamp(dot(contact_delta,front)/max(.01,dot(front,front)),.0,1.16);
+                // The chest projects onto the ground behind the boots.
+                // Fold the low leaves there too, without stretching the stems.
+                float reach=clamp(dot(contact_delta,front)/max(.01,dot(front,front)),forest60?-2.14:.0,1.16);
                 float edge=length(contact_delta-front*reach);
                 force=max(force,1.-smoothstep(.44,1.11,edge));
+                if(forest60)VERTEX.y-=max(.0,VERTEX.y)*1.35*(1.-smoothstep(.96,1.55,edge));
             }
             float bend=max(.0,above_ground)*force;
             vec2 offset=(contact_delta*1.6-dir*.14)*bend;
@@ -105,9 +109,9 @@ void vertex(){
     vec3 ray = MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
     vec2 delta = world.xz-eye.xz+(eye.y-world.y)*ray.xz/max(.18,ray.y);
     cutout = length(delta-vec2(-.12,.75));
-    if(karst59){
+    if(karst59 || (forest60 && craft24>1 && (tree || grove28))){
         // Interpolate the signed offsets, not the distance at the corners
-        // of large rock faces. Project onto the plane through the chest.
+        // of large faces. Project onto the plane through the chest.
         vec3 centre=hero59+vec3(0.,1.,0.);
         vec3 to_eye=eye-centre;
         vec3 w=world-centre;
@@ -167,8 +171,8 @@ vec3 birch(float x,float y,float seed,float far_filter) {
     return vec3(coverage,mix(shade,.94,far_filter),side*.27*(1.-far_filter));
 }
 void fragment(){
-    if(karst59){
-        // Leave rocks behind the hero intact. Keep the silhouette clear,
+    if(karst59 || (forest60 && craft24>1 && (tree || grove28))){
+        // Leave surfaces behind the hero intact. Keep the silhouette clear,
         // dithering only the narrow transition beyond it.
         if(!IN_SHADOW_PASS && sight59.z>0. && above_ground>.42){
             float radius=length(sight59.xy*vec2(1.,.83))/max(.1,1.-sight59.z);

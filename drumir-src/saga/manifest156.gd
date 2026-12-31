@@ -4,6 +4,7 @@ const ID:=156
 const KEY:=624
 const REGION:=3
 const SITES:=["manifest156_sheet","manifest156_whole","manifest156_broken","manifest156_cart"]
+const RETURN_NOTE:=["Печать цела. Улики у Стаса.","Чары сняты. Проводник на свободе."]
 const AFTER:=[
 	"Стас опечатал партию. По клейму полка нашли склад, а под сургучом — план водосброса над каньоном.",
 	"В тисках остались обломки. Чары спали, и освобождённый проводник показал Стасу водосброс над каньоном."
@@ -124,7 +125,7 @@ static func use(l,key:String):
 	if i<0 or not in_room(l) or not l.sites.has(key) or not l.near(key):return
 	var s=l.g.saga
 	if s.witness.history.has(KEY):
-		l.g.note(AFTER[s.witness.history[KEY][2]],6.)
+		l.g.note(RETURN_NOTE[s.witness.history[KEY][2]],6.)
 		return
 	if not live(s):return
 	var n:=stage(s)
