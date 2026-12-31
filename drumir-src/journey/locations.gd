@@ -319,7 +319,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		data=hollows.build(root,i,level,Vault.ID if vault else layouts.get(i,0),annex)
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
-			if k=="secret" and g.saga.current() in [157,159]:continue
+			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
+			if k=="secret" and g.saga.current() in [157,159,162]:continue
 			if k=="chest" and g.saga.current() in [148,156,161]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
@@ -430,6 +431,9 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Smith.install(self)
 	g.saga.witness.Trade.install(self)
 	g.saga.witness.Sluice.install(self)
+	g.saga.witness.Leash.install(self)
+	g.saga.witness.Glass163.install(self)
+	if i==10 and place=="city":g.saga.twin.reset_stride(self)
 	# The investigation precedes the pin. Reserve its anchors first on reload.
 	g.saga.witness.Acid.install(self)
 	g.saga.witness.Pin.install(self)
@@ -728,6 +732,7 @@ func tap(pos:Vector2)->bool:
 	return true
 func tick(dt:float):
 	if active and kind=="dungeon" and region==10 and sites.has("pin161_dais"):g.saga.witness.Pin.tick(self)
+	if active and kind=="city" and region==10:g.saga.twin.tick(self)
 	if active and kind=="city" and region==32:g.saga.witness.Cradle160.tick(self)
 	if active and kind=="market" and region==3:g.saga.witness.Trade.tick(self,dt)
 	if active and kind=="dungeon" and region==3:g.saga.witness.Manifest.tick(self,dt)
@@ -841,10 +846,17 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key=="landmark" and g.saga.twin.seal(self):return
 	if key=="landmark" and g.saga.witness.Copper.begin(self):return
 	if key=="landmark" and g.saga.witness.Ring.begin(self):return
 	if key in g.saga.witness.Paw.SITES:
 		g.saga.witness.Paw.use(self,key)
+		return
+	if key in g.saga.witness.Leash.SITES:
+		g.saga.witness.Leash.use(self,key)
+		return
+	if key in g.saga.witness.Glass163.SITES:
+		g.saga.witness.Glass163.use(self,key)
 		return
 	if key in g.saga.witness.Pin.SITES:
 		g.saga.witness.Pin.use(self,key)
@@ -1115,6 +1127,10 @@ const FIELD_GOALS=["kill","gather"]
 func _saga_site(event:String,i:int,detail:String)->String:
 	var paw_order:String=g.saga.witness.Paw.route(self)
 	if paw_order!="":return paw_order
+	var line162:String=g.saga.witness.Leash.route(self)
+	if line162!="":return line162
+	var pane:String=g.saga.witness.Glass163.route(self)
+	if pane!="":return pane
 	var brooch:String=g.saga.witness.Pin.route(self)
 	if brooch!="":return brooch
 	var stain:String=g.saga.witness.Acid.route(self)

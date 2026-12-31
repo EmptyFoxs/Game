@@ -285,6 +285,14 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.witness.key(s)==653:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"meeting alone cannot resolve the quench")
+			s.witness.history[653]=[10,"city",side]
+		if s.witness.key(s) in [649,652]:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"neither a gate nor a forge visit can finish the work")
+			s.witness.history[s.witness.key(s)]=[10,"dungeon" if s.tracing else "forge",side]
 		if s.witness.key(s) in [644,645]:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"neither a chest nor the stairs can free the clasp")

@@ -106,6 +106,7 @@ func _left(h,saga,i:int,p:Vector2):
 	var recorded:bool=saga.view=="diary" or saga.receipt
 	var label:String="Письма домой   ·   "+saga.g.build.hero_name
 	var echo:String=saga.NOTES[i]
+	if i==162 and saga.witness.history.get(649)==[10,"dungeon",0]:echo="Пашка узнал голос Макарии. Слышу в раструбе, как он дышит."
 	if not recorded:
 		var memory:String=saga.echo(i)
 		if saga.oath:
@@ -188,6 +189,8 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	if i==163 and (saga.witness.history.has(saga.witness.Glass163.KEY) or saga.witness.history.has(saga.witness.Twin.KEY)):body=saga.echo(164)+" "+body
+	if i==162 and saga.witness.history.has(saga.witness.Leash.KEY):body=saga.echo(163)
 	if i==161 and saga.witness.history.has(saga.witness.Pin.KEY):body=saga.echo(162)
 	elif i==161 and saga.witness.history.has(saga.witness.Acid.KEY):body=saga.echo(162)+" "+body
 	if i==160 and saga.witness.history.has(saga.witness.Cradle160.KEY):body=saga.echo(161)+" "+body

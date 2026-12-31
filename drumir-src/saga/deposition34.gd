@@ -112,6 +112,7 @@ func title(l)->String:return l.sites[witness(l.g.saga.current())].title
 func route(l)->String:
 	if not nearby(l):return ""
 	var i:int=l.g.saga.current()
+	if i==163:return l.g.saga.witness.Twin.route(l.g.saga)
 	return witness(i) if asked.has(i) and not evidence.has(i) else "companion"
 
 func hint(s)->String:
@@ -131,16 +132,22 @@ func testimony(l,key:String)->String:
 	var i:int=s.current()
 	if i==110 and s.tracing and nearby(l):return TEXT[i][2] if key==witness(i) else ""
 	if nearby(l) and key==witness(i):
+		if i==163:return s.twin.issue(l)
 		evidence[i]=1
 		l.g.save_game()
 		return statement(s,i)
 	for j in range(s.answers.size()-1,27,-1):
 		if not told.has(j) or s.BOOK.CHAPTERS[j][3][1]!=l.region or witness(j)!=key:continue
+		if j==163 and s.witness.history.has(s.witness.Twin.KEY):return s.witness.Twin.AFTER[s.witness.history[s.witness.Twin.KEY][2]]
 		return statement(s,j)+"  "+("Имя я оставил при себе." if told[j]==0 else "Мои слова теперь подшиты к делу.")
 	return ""
 
 func line(s)->String:
 	var i:int=s.current()
+	if i==163:
+		if not s.witness.Twin.stage(s):return "У Хорста осталась полоска той же стали. Принеси её горячей для закалки или сравним риски остывания."
+		if s.witness.Twin.stage(s)==s.witness.Twin.LIMIT:return "Обрезок уже тёмный, а мой клинок светится. Запишем разницу? Для совместной закалки понадобится новый образец."
+		return "Жар ещё держится. Бросаем оба клинка в воду по моему знаку или дадим им остыть и сравним риски?"
 	if i==141 and not s.tracing:
 		var heard:=PackedStringArray()
 		var aid=s.witness.Crutch
@@ -191,7 +198,7 @@ func line(s)->String:
 func speak(l):
 	if not nearby(l) or l.guide!="companion" or not l.near("companion"):return
 	var s=l.g.saga
-	l.g.trail.speech.say(l.g.trail,line(s) if s.current() in [82,94,98,103,107,110,111,113,121,127,131,134,138,141] else TEXT[s.current()][1],s.speaker())
+	l.g.trail.speech.say(l.g.trail,line(s) if s.current() in [82,94,98,103,107,110,111,113,121,127,131,134,138,141,163] else TEXT[s.current()][1],s.speaker())
 
 func choose(l,cmd:String):
 	if not nearby(l) or l.g.page!="district" or l.guide!="companion" or not l.near("companion"):return
@@ -209,6 +216,7 @@ func choose(l,cmd:String):
 		l._approach(witness(i))
 		return
 	if cmd!="private" and (cmd!="read" or not evidence.has(i)):return
+	if i==163 and not s.twin.finish(l,cmd):return
 	told[i]=int(cmd=="read")
 	if i==110 and s.tracing:
 		s.witness.history[s.witness.Tally110.TRACE]=[l.region,"city",told[i]]
@@ -241,6 +249,12 @@ func draw(l,h):
 	r._fit(h,s.BOOK.CHAPTERS[i][0],c.x+500,c.y+40,243,r.JADE,h.BODY,20,1.)
 	r._paragraph(h,line(s),c+Vector2(-503,85),1006,139)
 	h.button("guide_back","Отойти",c+Vector2(-363,276),235,false,71)
+	if i==163:
+		var n:int=s.witness.Twin.stage(s)
+		if n and n!=s.witness.Twin.LIMIT:h.button("talk34_private","Закалить вместе",c+Vector2(-50,276),331,false,71)
+		else:h.button("talk34_ask","К Хорсту",c+Vector2(-50,276),331,false,71)
+		if n:h.button("talk34_read","Сравнить риски",c+Vector2(302,276),350,true,71)
+		return
 	var private_label:="Выслушать наедине" if i==110 and s.tracing else "Между нами"
 	h.button("talk34_private",private_label,c+Vector2(-50,276),331,false,71)
 	var label:="Огласить показания" if has else "Спросить · "+title(l)

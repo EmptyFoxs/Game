@@ -3,6 +3,7 @@ extends Node3D
 const Shapes=preload("res://light22/biome_forms.gd")
 const Plant=preload("res://light22/biome_leaf.gdshader")
 const Mineral=preload("res://light22/biome_stone.gdshader")
+const Roads=preload("res://bank34/roads.gd")
 const Relief=preload("res://wild/terrain/relief.gd")
 const Atelier=preload("res://wild/places/atelier.gd")
 const NetYards=preload("res://wander28/pier_hamlet.gd")
@@ -239,6 +240,11 @@ func _sow(k:Vector2i,origin:Vector2)->Array:
 			var size:=scale*(1.22 if biome in [1,10] else .97)
 			if rng.randf()<.57 and hill<.62:
 				_place(out,STONE,base-Vector3.UP*.028,stone_col,size)
+				# Consume the same random draws even if the bank has no room.
+				if id==10:
+					var bank:=_bank10(p,home,origin,size,blocks,bridges)
+					if not bank.is_finite():out.pop_back()
+					elif bank!=p:out.back()[1].origin=g.floor_pos(bank,-.045)
 			else:_place(out,CHIPS,base,stone_col,size)
 			continue
 		if rng.randf()>amount or hill>.69:continue
@@ -262,6 +268,25 @@ func _sow(k:Vector2i,origin:Vector2)->Array:
 			var kind:=TUFT if low_budget or j>2 else BLADE
 			_place(out,kind,g.floor_pos(q),green.darkened(rng.randf_range(.0,.19)),length*rng.randf_range(.64,1.17))
 	return out
+
+# The painted road bends independently from the dry riverbed. Keep
+# the two walking lines and the unmarked haul route clear of boulders.
+func _bank10(p:Vector2,home:Vector2,origin:Vector2,size:float,blocks:Array,bridges:Array)->Vector2:
+	if absf(p.y-home.y)>8.:return p
+	var k:Vector2i=w.cell(p)
+	var bits:int=w.scenery.roads.cells.get(k,0)
+	var edges:Vector4=w.scenery.roads.edges(k)
+	var hub:=Vector2(k)*48.==home
+	var gap:=1.52+.84*size
+	var wash:=home.y+Relief.channel(p.x-home.x)
+	for offset:float in [0.,1.67,-1.67,2.92,-2.92]:
+		var q:=p+Vector2(0.,offset)
+		if absf(q.y-origin.y)>3. or absf(q.y-home.y)<gap or absf(q.y-wash)<gap:continue
+		if Roads.distance(q-Vector2(k)*48.,bits,edges,hub)<gap:continue
+		if offset==0.:return p
+		if not _clear(q,home,10,10,.69*size,blocks,bridges):continue
+		if w.scenery.slope(q).length()<.62:return q
+	return Vector2.INF
 
 func _clear(p:Vector2,home:Vector2,id:int,biome:int,r:float,blocks:Array,bridges:Array)->bool:
 	if open_world:
