@@ -2,6 +2,9 @@ extends "both157.gd"
 
 # From the outfall, follow the city marker without jumping. Keep the
 # sluice and surface decisions while meeting the Fallen in both ways.
+func errand158(_side:int,_proof:String):
+	pass
+
 func journey157(side:int):
 	await super.journey157(side)
 	if not failed.is_empty():return
@@ -11,6 +14,8 @@ func journey157(side:int):
 	await road(goal,"meet the Fallen","door10")
 	if not failed.is_empty():return
 	if not ok(l.active and l.region==10 and l.kind=="city" and l.visitor=="Павший" and not g.saga.ready(),"the Fallen waits in the canyon"):return
+	await errand158(side,proof)
+	if not failed.is_empty():return
 	var witness:String=g.saga.accounts.witness(158)
 	if side:
 		await venue(witness)
