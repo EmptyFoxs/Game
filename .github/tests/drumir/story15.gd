@@ -285,6 +285,10 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.witness.key(s) in [680,681]:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"no credit for a resource or a monument visit")
+			s.witness.history[s.witness.key(s)]=[7,"city",side]
 		if s.witness.key(s) in [672,673,676,677]:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"no credit for crossing a doorway, killing a guard or opening the grate")
