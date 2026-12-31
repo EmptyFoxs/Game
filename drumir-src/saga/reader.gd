@@ -189,7 +189,7 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
-	if i in [164,165,166] and saga.witness.history.has(4*i):body=saga.echo(i+1)
+	if i in [164,165,166,167] and saga.witness.history.has(4*i):body=saga.echo(i+1)
 	if i==163 and (saga.witness.history.has(saga.witness.Glass163.KEY) or saga.witness.history.has(saga.witness.Twin.KEY)):body=saga.echo(164)+" "+body
 	if i==162 and saga.witness.history.has(saga.witness.Leash.KEY):body=saga.echo(163)
 	if i==161 and saga.witness.history.has(saga.witness.Pin.KEY):body=saga.echo(162)

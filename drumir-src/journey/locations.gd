@@ -320,8 +320,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
-			if k=="secret" and g.saga.current() in [157,159,162]:continue
-			if k=="chest" and g.saga.current() in [148,156,161]:continue
+			if k=="secret" and g.saga.current() in [157,159,162,167]:continue
+			if k=="chest" and g.saga.current() in [148,156,161,167]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
 			if k=="boss" and g.saga.witness.Ring118.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Ring118.RECORD):continue
@@ -431,6 +431,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Smith.install(self)
 	g.saga.witness.Trade.install(self)
 	g.saga.witness.Sluice.install(self)
+	g.saga.witness.Shoring167.install(self)
 	g.saga.witness.Ward164.install(self)
 	g.saga.witness.Hearth165.install(self)
 	g.saga.witness.Choir166.install(self)
@@ -860,7 +861,7 @@ func use(key:String):
 		g.saga.witness.Paw.use(self,key)
 		return
 	if region==16:
-		for job in [g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
+		for job in [g.saga.witness.Shoring167,g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
 			if key in job.SITES:
 				job.use(self,key)
 				return
@@ -1138,7 +1139,7 @@ const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
 	if region==16:
-		for job in [g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
+		for job in [g.saga.witness.Shoring167,g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
 			var errand:String=job.route(self)
 			if errand!="":return errand
 	var paw_order:String=g.saga.witness.Paw.route(self)

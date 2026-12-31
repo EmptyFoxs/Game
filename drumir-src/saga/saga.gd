@@ -249,7 +249,7 @@ func read_save(cfg:ConfigFile):
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
 	_restore_chronos(_integer(cfg,"edition"))
-	for key in [656,657,660,661,664,665]:
+	for key in [656,657,660,661,664,665,668,669]:
 		if _integer(cfg,"edition")<29:
 			witness.history.erase(key)
 			witness.progress.erase(key)
@@ -431,6 +431,8 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i==167 and not passed and not tracing and not oath and witness.history.has(668):
+		return ["read","Вывести бойца",echo(168)]
 	if i in [164,165,166] and not passed and not tracing and not oath and witness.history.has(i*4):
 		return ["read",["Принять раненых","Передать чашу","Ответить Руате"][i-164],echo(i+1)]
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
@@ -641,6 +643,7 @@ func speaker()->String:
 
 func destination()->String:
 	if witness.Chrono.live(self) and not ready():return "Склеп · Две полуночи"
+	if witness.Shoring167.live(self):return "Ярус 1 · Клин для свода" if tracing else "Ярус 1 · Под плитой"
 	if witness.Ward164.live(self):return {656:"Асклепий · Лазарет",657:"Дом · Два знамени",661:"Рынок · Паутина в чаше",665:"Подвал · Сбитый такт"}[witness.key(self)]
 	if witness.Hearth165.live(self):return "Храм · Песнь Эйлистри"
 	if witness.Choir166.live(self):return "Плита дроу · Эхо"
@@ -721,6 +724,7 @@ func destination()->String:
 
 func instructions()->String:
 	if witness.Chrono.live(self) and not ready():return witness.Chrono.HINT[witness.Chrono.stage(self)]
+	if witness.Shoring167.live(self):return witness.Shoring167.hint(self)
 	if witness.Ward164.live(self):return witness.Ward164.hint(self)
 	if witness.Hearth165.live(self):return witness.Hearth165.hint(self)
 	if witness.Choir166.live(self):return witness.Choir166.hint(self)
@@ -869,7 +873,7 @@ func short_goal()->String:
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
 	if witness.Price.live(self):return "Замок · сверить расписки"
-	if witness.Ward164.live(self) or witness.Hearth165.live(self) or witness.Choir166.live(self):return destination()
+	if witness.Shoring167.live(self) or witness.Ward164.live(self) or witness.Hearth165.live(self) or witness.Choir166.live(self):return destination()
 	if witness.Twin.live(self) or witness.Leash.live(self) or witness.Glass163.live(self):return destination()
 	if witness.Pin.live(self) or witness.Acid.live(self):return destination()
 	if witness.Winch.live(self) or witness.Cradle160.live(self):return destination()
@@ -890,6 +894,10 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==168 and witness.history.has(668):
+		var rescue:String=witness.Shoring167.AFTER[witness.history[668][2]]
+		if witness.history.has(669):rescue+=" "+witness.Shoring167.SIGNS[witness.history[669][2]]
+		return rescue
 	if i in [165,166,167]:
 		var record:=4*(i-1)
 		var lines:=PackedStringArray()
@@ -1320,6 +1328,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind in ["chest","secret"] and witness.Shoring167.live(self):return
 	if kind=="room" and (witness.Ward164.live(self) or witness.Hearth165.live(self)):return
 	if kind=="secret" and witness.Leash.live(self):return
 	if kind=="room" and witness.Glass163.live(self):return
@@ -1397,6 +1406,7 @@ func _locate():
 		witness.Smith.install(g.locals)
 		witness.Trade.install(g.locals)
 		witness.Sluice.install(g.locals)
+		witness.Shoring167.install(g.locals)
 		witness.Ward164.install(g.locals)
 		witness.Hearth165.install(g.locals)
 		witness.Choir166.install(g.locals)
@@ -1436,6 +1446,9 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if kind in ["chest","secret"] and witness.key(self) in [668,669] and not witness.history.has(witness.key(self)):
+		if region==16 and witness.Shoring167.live(self):witness.Shoring167.install(g.locals)
+		return
 	if kind in ["landmark","meet","room"] and witness.key(self) in [656,657,660,661,664,665] and not witness.history.has(witness.key(self)):return
 	if kind=="secret" and witness.key(self)==witness.Leash.KEY and not witness.history.has(witness.Leash.KEY):return
 	if kind=="room" and witness.key(self)==witness.Glass163.KEY and not witness.history.has(witness.Glass163.KEY):return
@@ -1840,6 +1853,7 @@ func command(cmd:String)->bool:
 							if current()==154:witness.Sediment.install(g.locals)
 							if current()==156:witness.Trade.install(g.locals)
 							if current()==156:witness.Manifest.install(g.locals)
+							if current()==167:witness.Shoring167.install(g.locals)
 							if current() in [164,165,166]:
 								witness.Ward164.install(g.locals)
 								witness.Hearth165.install(g.locals)

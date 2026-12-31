@@ -16,6 +16,7 @@ const Ratchet131=preload("res://saga/ratchet131.gd")
 const Echo130=preload("res://saga/echo130.gd")
 const Bear129=preload("res://saga/bear129.gd")
 const Paw=preload("res://saga/paw153.gd")
+const Shoring167=preload("res://saga/shoring167.gd")
 const Ward164=preload("res://saga/ward164.gd")
 const Hearth165=preload("res://saga/hearth165.gd")
 const Choir166=preload("res://saga/choir166.gd")
@@ -145,6 +146,8 @@ func read_save(cfg):
 	if not Ticket.valid(progress.get(Ticket.KEY,0)):progress.erase(Ticket.KEY)
 	if not Snare.valid(progress.get(Snare.KEY,0)):progress.erase(Snare.KEY)
 	if progress.get(Twin.KEY,0)>Twin.SEALED:progress.erase(Twin.KEY)
+	for k in [Shoring167.KEY,Shoring167.TRACE]:
+		if not Shoring167.valid(k,progress.get(k,0)):progress.erase(k)
 	if not Hearth165.valid(progress.get(Hearth165.KEY,0)):progress.erase(Hearth165.KEY)
 	if not Choir166.valid(progress.get(Choir166.KEY,0)):progress.erase(Choir166.KEY)
 	for k in Ward164.ROOMS:
@@ -191,6 +194,7 @@ func read_save(cfg):
 	if archive is Dictionary:
 		for k in archive:
 			var entry=archive[k]
+			if k is int and k in [Shoring167.KEY,Shoring167.TRACE] and entry not in [[16,"dungeon",0],[16,"dungeon",1]]:continue
 			if k is int and k in Ward164.ROOMS and entry not in [[16,Ward164.ROOMS[k],0],[16,Ward164.ROOMS[k],1]]:continue
 			if k is int and k==Hearth165.KEY and entry not in [[16,"temple",0],[16,"temple",1]]:continue
 			if k is int and k==Choir166.KEY and entry not in [[16,"city",0],[16,"city",1]]:continue
@@ -331,7 +335,7 @@ func key(s)->int:
 	return 4*s.current()+(1 if s.tracing else (2 if s.oath else (3 if s.scout else 0)))
 
 func venue(s)->String:
-	if Ward164.live(s) or Hearth165.live(s) or Choir166.live(s):return ""
+	if Shoring167.live(s) or Ward164.live(s) or Hearth165.live(s) or Choir166.live(s):return ""
 	if Leash.live(s) or Glass163.live(s):return ""
 	if Pin.live(s) or Acid.live(s):return ""
 	if Cradle160.live(s):return ""
@@ -415,7 +419,7 @@ func install(l):
 	if doing:id=key(s)
 	else:
 		for k in history:
-			if k not in [Ward164.KEY,Ward164.TRACE,Ward164.WEB,Ward164.BEAT,Hearth165.KEY,Choir166.KEY,Twin.KEY,Leash.KEY,Glass163.KEY,Pin.KEY,Acid.KEY,Winch.KEY,Cradle160.KEY,Smith.KEY,Sluice.KEY,Foam.KEY,Manifest.KEY,Trade.KEY,Snare.KEY,Copper.KEY,Trail154.KEY,Sediment.KEY,Paw.KEY,Scent.KEY,Ring.KEY,Lower.KEY,Relief.KEY,Flash.KEY,Chrono.KEY,Yesterday.KEY,Pillar.KEY,Pillar.TRACE,Lock148.KEY,Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY,Tuzik108.KEY,Tally110.TRACE,Breach114.RECORD,Breach114.ASH,Photo115.TRACE,Seal116.SEAL,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Ink122.RECORD,Cask123.RECORD,Wall124.LENS,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.COAL,Order133.RECORD,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Tackle.KEY,Sprout.KEY,Loom.KEY,Loom.TRACE,Nest.CORE,Jade.RECORD,Jade.TRACE,Reserve.RECORD] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
+			if k not in [Shoring167.KEY,Shoring167.TRACE,Ward164.KEY,Ward164.TRACE,Ward164.WEB,Ward164.BEAT,Hearth165.KEY,Choir166.KEY,Twin.KEY,Leash.KEY,Glass163.KEY,Pin.KEY,Acid.KEY,Winch.KEY,Cradle160.KEY,Smith.KEY,Sluice.KEY,Foam.KEY,Manifest.KEY,Trade.KEY,Snare.KEY,Copper.KEY,Trail154.KEY,Sediment.KEY,Paw.KEY,Scent.KEY,Ring.KEY,Lower.KEY,Relief.KEY,Flash.KEY,Chrono.KEY,Yesterday.KEY,Pillar.KEY,Pillar.TRACE,Lock148.KEY,Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY,Tuzik108.KEY,Tally110.TRACE,Breach114.RECORD,Breach114.ASH,Photo115.TRACE,Seal116.SEAL,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Ink122.RECORD,Cask123.RECORD,Wall124.LENS,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.COAL,Order133.RECORD,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Tackle.KEY,Sprout.KEY,Loom.KEY,Loom.TRACE,Nest.CORE,Jade.RECORD,Jade.TRACE,Reserve.RECORD] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
 				id=k
 				result=history[k][2]
 		if id<Stairs112.CASTLE and l.kind=="castle" and l.region==Stairs112.REGION and Stairs112.outcome(s)>=0:
@@ -703,8 +707,8 @@ func sign(s):
 	for id in range(4*n,4*n+4):
 		progress.erase(id)
 		if not history.has(id):continue
-		if id%4==1 and s.decision<0 and id not in [Ward164.KEY,Ward164.TRACE,Ward164.WEB,Ward164.BEAT,Hearth165.KEY,Choir166.KEY,Twin.KEY,Leash.KEY,Glass163.KEY,Pin.KEY,Acid.KEY,Winch.KEY,Cradle160.KEY,Smith.KEY,Foam.KEY,Trade.KEY,Copper.KEY,Pillar.TRACE,Sediment.KEY,Scent.KEY,Lower.KEY,Flash.KEY,Yesterday.KEY]:history.erase(id)
-		elif id in [Ward164.KEY,Ward164.TRACE,Ward164.WEB,Ward164.BEAT,Hearth165.KEY,Choir166.KEY,Twin.KEY,Leash.KEY,Glass163.KEY,Pin.KEY,Acid.KEY,Winch.KEY,Cradle160.KEY,Smith.KEY,Sluice.KEY,Foam.KEY,Manifest.KEY,Trade.KEY,Snare.KEY,Copper.KEY,Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.RECORD,Hearth132.COAL,Order133.RECORD,Captive.SHADOW,Hoist.DRIVE,Hoist.PLEDGE,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Keyring.KEY,Ward.KEY,Ladder.KEY,Tackle.KEY,Sprout.KEY,Prism.KEY,Lock148.KEY,Ticket.KEY,Pillar.KEY,Pillar.TRACE,Sluice.KEY,Foam.KEY,Manifest.KEY,Trade.KEY,Snare.KEY,Copper.KEY,Trail154.KEY,Sediment.KEY,Paw.KEY,Scent.KEY,Ring.KEY,Lower.KEY,Relief.KEY,Flash.KEY,Chrono.KEY,Yesterday.KEY,Loom.KEY,Loom.TRACE,Crutch.KEY,Nest.CORE,Nest.RIM,Jade.RECORD,Jade.TRACE,Reserve.RECORD]:continue
+		if id%4==1 and s.decision<0 and id not in [Shoring167.KEY,Shoring167.TRACE,Ward164.KEY,Ward164.TRACE,Ward164.WEB,Ward164.BEAT,Hearth165.KEY,Choir166.KEY,Twin.KEY,Leash.KEY,Glass163.KEY,Pin.KEY,Acid.KEY,Winch.KEY,Cradle160.KEY,Smith.KEY,Foam.KEY,Trade.KEY,Copper.KEY,Pillar.TRACE,Sediment.KEY,Scent.KEY,Lower.KEY,Flash.KEY,Yesterday.KEY]:history.erase(id)
+		elif id in [Shoring167.KEY,Shoring167.TRACE,Ward164.KEY,Ward164.TRACE,Ward164.WEB,Ward164.BEAT,Hearth165.KEY,Choir166.KEY,Twin.KEY,Leash.KEY,Glass163.KEY,Pin.KEY,Acid.KEY,Winch.KEY,Cradle160.KEY,Smith.KEY,Sluice.KEY,Foam.KEY,Manifest.KEY,Trade.KEY,Snare.KEY,Copper.KEY,Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.RECORD,Hearth132.COAL,Order133.RECORD,Captive.SHADOW,Hoist.DRIVE,Hoist.PLEDGE,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Keyring.KEY,Ward.KEY,Ladder.KEY,Tackle.KEY,Sprout.KEY,Prism.KEY,Lock148.KEY,Ticket.KEY,Pillar.KEY,Pillar.TRACE,Sluice.KEY,Foam.KEY,Manifest.KEY,Trade.KEY,Snare.KEY,Copper.KEY,Trail154.KEY,Sediment.KEY,Paw.KEY,Scent.KEY,Ring.KEY,Lower.KEY,Relief.KEY,Flash.KEY,Chrono.KEY,Yesterday.KEY,Loom.KEY,Loom.TRACE,Crutch.KEY,Nest.CORE,Nest.RIM,Jade.RECORD,Jade.TRACE,Reserve.RECORD]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 

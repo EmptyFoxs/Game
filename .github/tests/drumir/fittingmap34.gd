@@ -20,6 +20,7 @@ class Game:
 	var trail:=Trail.new()
 	var saga=Saga.new()
 	var page:="saga"
+	var notice:=""
 	var locals=Loc.new()
 	var hero:={"position":Vector3.ZERO}
 	var foes:=[]
@@ -29,7 +30,7 @@ class Game:
 	func xz(p:Vector3)->Vector2:return Vector2(p.x,p.z)
 	func panel(menu:String):page=menu
 	func save_game():pass
-	func note(_text:String,_duration:float):pass
+	func note(text:String,_duration:float):notice=text
 
 var failed:=[]
 var g=Game.new()
@@ -42,6 +43,7 @@ var plans:=0
 var nearest:=INF
 var farthest:=0
 var finished:=0
+var rescues:=0
 var styles:={}
 var markers:=0
 func verify(condition:bool,note:String):
@@ -156,6 +158,51 @@ func exercise(detour:bool):
 	verify(l.sites.has(Fit.PLACE)==(k==42) and s.paid==0 and not s.receipt,"no duplicate award")
 	for node in [Fit.PLACE,Fit.PASS,Fit.MARK]:f.drop(l,node)
 	finished+=1
+
+func exercise_shoring(side:int,layout:int):
+	var m=s.witness.Shoring167
+	var k:int=m.TRACE if s.tracing else m.KEY
+	var event:="chest" if s.tracing else "secret"
+	var steps:Array=[2,0,2,1,0] if side else [1,0,1,0,0]
+	if s.tracing:steps=[2,1,0] if side else [1,0,2]
+	var stages:Array=[5,6,7,8] if side else [1,2,3,4]
+	if s.tracing:stages=[3,4] if side else [1,2]
+	s.count=0
+	s.witness.history.erase(k)
+	s.witness.progress.erase(k)
+	l.marks.clear()
+	m.install(l)
+	var first:String=m.SITES[steps[0]]
+	at(first)
+	m.use(l,first)
+	verify(not s.ready() and not m.stage(s,k) and m.route(l)==event,"clear the floor first")
+	l._mark(event)
+	s.signal_event(event,l.region,"")
+	verify(not s.ready() and not s.witness.history.has(k),"opening the grate or chest alone earns no rescue")
+	g.hero.position=Vector3(60,0,60)
+	m.use(l,first)
+	verify(not m.stage(s,k),"no remote support")
+	for index in steps.size():
+		var key:String=m.SITES[steps[index]]
+		at(key)
+		m.use(l,key)
+		if index+1<steps.size():
+			var stage:int=m.stage(s,k)
+			verify(stage==stages[index] and m.valid(k,stage) and not s.ready() and not s.witness.history.has(k),"unfinished support "+str(index))
+			var cfg:=ConfigFile.new()
+			s.witness.write(cfg)
+			s.witness.read_save(cfg)
+			verify(m.stage(s,k)==stage and m.route(l)==m.SITES[steps[index+1]],"restore support and destination "+str(index))
+	verify(s.ready() and s.witness.history.get(k)==[16,"dungeon",side],"recover a survivor or brace the vault "+str(layout))
+	g.notice=""
+	at(first)
+	m.use(l,first)
+	verify(g.notice==(m.SIGNS[side] if s.tracing else m.AFTER[side]),"Ruata recalls the chosen support")
+	verify(s.count==1 and s.witness.history.get(k)==[16,"dungeon",side] and not s.witness.progress.has(k),"return cannot change the outcome")
+	verify(s.paid==0 and not s.receipt,"chapter reward requires a report")
+	s.witness.history.erase(k)
+	rescues+=1
+	if not layout:finished+=1
 
 func exercise_leash(side:int):
 	var m=s.witness.Leash
@@ -366,6 +413,7 @@ func run_plan(layout:int):
 	l.marks.clear()
 	s.count=0
 	var leash:bool=s.witness.Leash.live(s)
+	var shoring:bool=s.witness.Shoring167.live(s)
 	l.level=2 if leash else 0
 	var code:int=id*13+layout+1000*l.level
 	if not profiles.has(code):
@@ -386,7 +434,10 @@ func run_plan(layout:int):
 	var patrol:bool=s.witness.Lower.live(s)
 	var sediment:bool=s.witness.Sediment.live(s)
 	var labels:Array=[Fit.PASS,Fit.PLACE]
-	if leash:
+	if shoring:
+		s.witness.Shoring167.install(l)
+		labels=s.witness.Shoring167.SITES
+	elif leash:
 		s.main_count=0
 		s.witness.Leash.install(l)
 		verify(not l.sites.has(s.witness.Leash.SITES[0]) and s.witness.Leash.route(l)=="boss","keeper before tether")
@@ -440,7 +491,10 @@ func run_plan(layout:int):
 		for x in l.data.traps:verify(p.distance_to(x)>1.23,"trap "+str(layout))
 		markers+=1
 	verify(l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"grille")
-	if not layout:
+	if shoring:
+		if l.sites.has_all(labels):
+			for side in 2:exercise_shoring(side,layout)
+	elif not layout:
 		for choice in [false,true]:
 			if leash:
 				if l.sites.has_all(labels):exercise_leash(int(choice))
@@ -488,7 +542,8 @@ func run():
 				verify(s.witness.Lower.live(s) and s.goal()==["dungeon",s.witness.Lower.REGION,"0"],"patrol replaces lever")
 			if i==154 and t:
 				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
-			if s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
+			if i==167:verify(s.witness.Shoring167.live(s) and s.goal()[0]==("chest" if t else "secret"),"shoring replaces both fittings")
+			if s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -501,8 +556,9 @@ func run():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	# 93 two-point fixtures, the lock, patrol, scales, cargo, sluice, winch, acid and tether, on 13 plans each.
+	# 91 two-point fixtures, lock, patrol, scales, two supports and five four-point fixtures.
 	# Both outcomes per lead, with both balance settings for the scales.
-	verify(styles.size()==10 and tried==101 and finished==204 and markers==(93*2+3+3+3+4+4+4+4+4)*13,"coverage")
-	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
+	verify(rescues==2*2*13,"both answers to both underground objectives on all layouts")
+	verify(styles.size()==10 and tried==101 and finished==204 and markers==(91*2+5*3+5*4)*13,"coverage")
+	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))
