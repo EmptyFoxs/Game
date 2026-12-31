@@ -285,6 +285,10 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.current()==158 and s.tracing:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"entering the forge cannot place an order")
+			s.witness.history[633]=[10,"forge",side]
 		if s.current()==157 and s.witness.key(s) in [628,629]:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous and s.needed()==1 and not s.assisted(),"an ordinary lever or harvest never divides water")

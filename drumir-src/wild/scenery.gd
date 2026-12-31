@@ -335,6 +335,15 @@ func _surface(parent:Node3D) -> void:
 	surface.set_shader_parameter("contact",ImageTexture.create_from_image(_mask))
 	surface.set_shader_parameter("town",_hub)
 	surface.set_shader_parameter("links34",road_bits)
+	if _area==8 and road_bits:
+		# Other Retro districts have no through-road. Fade only the outer
+		# ends, preserving the full trail across every internal cell edge.
+		var ends:=0
+		var offsets:=[Vector2.RIGHT,Vector2.LEFT,Vector2.DOWN,Vector2.UP]
+		for i in 4:
+			if road_bits & (1<<i) and relief.geo.region(_world+offsets[i]*48.)!=8:
+				ends|=1<<i
+		surface.set_shader_parameter("trail_ends61",ends)
 	surface.set_shader_parameter("province34",_area)
 	surface.set_shader_parameter("edges34",road_edges)
 	surface.set_shader_parameter("craft24",quality)
@@ -510,8 +519,39 @@ func _specks(parent:Node3D) -> void:
 func _rand(a:float,b:float) -> float:
 	return _rng.randf_range(a,b)
 
+# Original tufts and petals predate the roads. Reuse those draws on the
+# margins of the forest trail, preserving the random stream and colliders.
+func _forest_bank61(p:Vector2,width:float)->Vector2:
+	var d:=Roads.distance(p,road_bits,road_edges,false)
+	var margin:=.94+1.1*width
+	if d>=margin:return p
+	var horizontal:=road_bits & (Roads.E if p.x>=0. else Roads.W)
+	var z:=Roads.bend(p.x,road_edges.x if p.x>=0. else road_edges.y,false)
+	var x:=Roads.bend(p.y,road_edges.z if p.y>=0. else road_edges.w,false)
+	var along_x:=horizontal!=0 and (not (road_bits & (Roads.S if p.y>=0. else Roads.N)) or absf(p.y-z)<absf(p.x-x))
+	for side in [1.,-1.]:
+		var gap:float=side*(margin+.43*d)
+		var q:=Vector2(p.x,z+(gap if p.y>z else -gap)) if along_x else Vector2(x+(gap if p.x>x else -gap),p.y)
+		if maxf(absf(q.x),absf(q.y))>23.91 or Roads.distance(q,road_bits,road_edges,false)<margin-.001:continue
+		if not _on_land(q) or absf(q.y-_river(q.x))<1.58:continue
+		if _clear_bank61(q,width):return q
+	return Vector2.INF
+
+func _clear_bank61(p:Vector2,width:float)->bool:
+	for item:Vector2 in _specials:
+		if item.distance_squared_to(p)<pow(1.16+.53*width,2):return false
+	for rock:Vector3 in _blocked:
+		if p.distance_squared_to(Vector2(rock.x,rock.y))<pow(rock.z+.42*width,2):return false
+	for bridge:Transform3D in _instances.get("Bridge",[]):
+		var rel:=bridge.affine_inverse()*Vector3(p.x,0.,p.y)
+		if absf(rel.x)<1.01+width*.61 and absf(rel.z)<3.31+width*.41:return false
+	return true
+
 func _piece(key:String, p:Vector2, yaw:=0., width:=1., height:=1., y:=0.) -> void:
 	if _area>=0 and key in SMALL and ((_area==0 and Workshop.clip_grass(_world+p)) or NetYards.clear_at(_world+p)):return
+	if _area==8 and not _hub and road_bits and key in ["Sedge","Petals","Rush"]:
+		p=_forest_bank61(p,width)
+		if not p.is_finite():return
 	var basis := Basis(Vector3.UP,yaw).scaled_local(Vector3(width,height,width))
 	if not _instances.has(key):
 		_instances[key]=[]

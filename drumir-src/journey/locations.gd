@@ -425,6 +425,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.hero.position=g.floor_pos(p)
 	g.saga.witness.Lower.install(self)
 	g.saga.witness.Sediment.install(self)
+	g.saga.witness.Smith.install(self)
 	g.saga.witness.Trade.install(self)
 	g.saga.witness.Sluice.install(self)
 	g.saga.witness.Manifest.install(self)
@@ -835,6 +836,9 @@ func use(key:String):
 	if key in g.saga.witness.Paw.SITES:
 		g.saga.witness.Paw.use(self,key)
 		return
+	if key in g.saga.witness.Smith.SITES:
+		g.saga.witness.Smith.use(self,key)
+		return
 	if key in g.saga.witness.Sluice.SITES:
 		g.saga.witness.Sluice.use(self,key)
 		return
@@ -1089,6 +1093,8 @@ const FIELD_GOALS=["kill","gather"]
 func _saga_site(event:String,i:int,detail:String)->String:
 	var paw_order:String=g.saga.witness.Paw.route(self)
 	if paw_order!="":return paw_order
+	var smith_order:String=g.saga.witness.Smith.route(self)
+	if smith_order!="":return smith_order
 	var sluice_order:String=g.saga.witness.Sluice.route(self)
 	if sluice_order!="":return sluice_order
 	var manifest_order:String=g.saga.witness.Manifest.route(self)

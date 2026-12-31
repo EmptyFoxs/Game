@@ -115,7 +115,7 @@ func write(cfg:ConfigFile):
 	witness.write(cfg)
 	token.write(cfg)
 	field.write(cfg)
-	cfg.set_value("saga","edition",24)
+	cfg.set_value("saga","edition",25)
 	cfg.set_value("saga","oath",oath)
 	cfg.set_value("saga","oath_count",oath_count)
 	cfg.set_value("saga","deeds",deeds.duplicate())
@@ -248,6 +248,13 @@ func read_save(cfg:ConfigFile):
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
 	_restore_chronos(_integer(cfg,"edition"))
+	if current()==158 and not receipt:
+		if witness.history.has(witness.Smith.KEY):
+			trace_count=1
+			witness.progress.erase(witness.Smith.KEY)
+		elif _integer(cfg,"edition")<25 and _integer(cfg,"trace_count")==0:
+			var old_heat=cfg.get_value("saga","work34",{})
+			if old_heat is Dictionary and old_heat.get(633) is int and old_heat[633] in range(1,8):witness.progress[633]=witness.Smith.STOCK
 	if current()==157 and not receipt:
 		if witness.history.has(witness.Sluice.KEY):main_count=1
 		if witness.history.has(witness.Foam.KEY):trace_count=1
@@ -560,6 +567,7 @@ func speaker()->String:
 
 func destination()->String:
 	if witness.Chrono.live(self) and not ready():return "Склеп · Две полуночи"
+	if witness.Smith.live(self):return "Кузница · Серебро Ауле"
 	if witness.Sluice.live(self):return "Гончарные печи · Два рукава"
 	if witness.Foam.live(self):return "Красные уступы · Белая пена"
 	if witness.Manifest.live(self):return "Западная арка · Накладная"
@@ -629,6 +637,7 @@ func destination()->String:
 
 func instructions()->String:
 	if witness.Chrono.live(self) and not ready():return witness.Chrono.HINT[witness.Chrono.stage(self)]
+	if witness.Smith.live(self):return witness.Smith.hint(self)
 	if witness.Sluice.live(self):return witness.Sluice.hint(self)
 	if witness.Foam.live(self):return witness.Foam.hint(self)
 	if witness.Manifest.live(self):return witness.Manifest.hint(self)
@@ -766,7 +775,7 @@ func short_goal()->String:
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
 	if witness.Price.live(self):return "Замок · сверить расписки"
-	if witness.Sluice.live(self) or witness.Foam.live(self) or witness.Manifest.live(self) or witness.Trade.live(self) or witness.Snare.live(self) or witness.Copper.live(self) or witness.Trail154.live(self) or witness.Sediment.live(self) or witness.Paw.live(self) or witness.Scent.live(self) or witness.Ring.live(self) or witness.Lower.live(self):return destination()
+	if witness.Smith.live(self) or witness.Sluice.live(self) or witness.Foam.live(self) or witness.Manifest.live(self) or witness.Trade.live(self) or witness.Snare.live(self) or witness.Copper.live(self) or witness.Trail154.live(self) or witness.Sediment.live(self) or witness.Paw.live(self) or witness.Scent.live(self) or witness.Ring.live(self) or witness.Lower.live(self):return destination()
 	if witness.Relief.live(self) or witness.Flash.live(self) or witness.Chrono.live(self) or witness.Yesterday.live(self):return destination()
 	if witness.Pillar.live(self) or witness.key(self)==witness.Pillar.TRACE:return destination()
 	if witness.Lock148.live(self) or witness.key(self)==witness.Ticket.KEY:return destination()
@@ -783,6 +792,10 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==159 and answers.size()>158 and answers[158] in [0,1]:
+		var support:String=["Починенные латы. Позови бойцов к знамени.","Устой под скалой. Спусти брус к воротам."][answers[158]]
+		if witness.history.has(witness.Smith.KEY):support+=" "+witness.Smith.AFTER[witness.history[witness.Smith.KEY][2]]
+		return support
 	if i==158:
 		var record:=PackedStringArray()
 		for event in [witness.Sluice,witness.Foam]:
@@ -1190,6 +1203,7 @@ func back():
 func arrive(kind:String,region:int,extra:String):
 	if kind=="gather" and witness.Foam.live(self):return
 	if kind=="secret" and witness.Sluice.live(self):return
+	if kind=="room" and witness.Smith.live(self):return
 	if kind=="room" and witness.Trade.live(self):return
 	if kind=="chest" and witness.Manifest.live(self):return
 	if kind=="dungeon" and (witness.Sediment.live(self) or witness.Scent.live(self) or witness.Lower.live(self) or witness.Flash.live(self) or witness.Chrono.live(self)):return
@@ -1252,6 +1266,7 @@ func _locate():
 		witness.Reserve.install(g.locals)
 		witness.Chrono.install(g.locals)
 		witness.Sediment.install(g.locals)
+		witness.Smith.install(g.locals)
 		witness.Trade.install(g.locals)
 		witness.Sluice.install(g.locals)
 		witness.Manifest.install(g.locals)
@@ -1291,6 +1306,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="secret" and witness.key(self)==witness.Sluice.KEY and not witness.history.has(witness.Sluice.KEY):return
 	if kind=="gather" and witness.key(self)==witness.Foam.KEY and not witness.history.has(witness.Foam.KEY):return
 	if kind=="chest" and witness.key(self)==witness.Manifest.KEY and not witness.history.has(witness.Manifest.KEY):return
+	if kind=="room" and witness.key(self)==witness.Smith.KEY and not witness.history.has(witness.Smith.KEY):return
 	if kind=="room" and witness.key(self)==witness.Trade.KEY and not witness.history.has(witness.Trade.KEY):return
 	if kind=="landmark" and witness.key(self)==witness.Copper.KEY and not witness.history.has(witness.Copper.KEY):return
 	if kind=="landmark" and witness.key(self)==witness.Ring.KEY and not witness.history.has(witness.Ring.KEY):return
@@ -1674,6 +1690,7 @@ func command(cmd:String)->bool:
 							if current()==154:witness.Sediment.install(g.locals)
 							if current()==156:witness.Trade.install(g.locals)
 							if current()==156:witness.Manifest.install(g.locals)
+							if current()==158:witness.Smith.install(g.locals)
 							if current()==157:witness.Sluice.install(g.locals)
 							if current()==153:
 								witness.Scent.install(g.locals)

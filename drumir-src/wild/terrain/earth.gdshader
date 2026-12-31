@@ -13,6 +13,7 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D contact : repeat_disable, filter_linear;
 uniform bool town;
 uniform int links34=0;
+uniform int trail_ends61=0;
 uniform int province34=-1;
 uniform highp vec4 edges34;
 float bend34(float u, float edge) {
@@ -203,6 +204,17 @@ void fragment(){
                 if(province34==32)bed=mix(bed,soil*vec3(.68,.55,.39),ridges34*trim34*.78);
             }
         }
+    } else if (province34==8 && links34!=0) {
+        // Retro has no edge batches. Expose the same winding through-path
+        // from the samples already in use without enabling advanced shading.
+        float d=path34(local);
+        float edge=0.;
+        if((trail_ends61 & (local.x>=0.?1:2))!=0) edge=abs(local.x);
+        if((trail_ends61 & (local.y>=0.?4:8))!=0) edge=max(edge,abs(local.y));
+        road=(1.-smoothstep(.65,1.46,d+.53*wear))*(1.-smoothstep(18.,23.89,edge));
+        if(town) road=max(road,1.-smoothstep(8.15,15.2,radius+wear*3.7))*road_cover;
+        bed=mix(bed,soil*vec3(1.34,1.13,.89),road);
+        n*=1.-road*.41;
     } else if (town) {
         float axis = min(abs(local.x),abs(local.y));
         float fray = wear*2.7 + .25*(grit-.5);

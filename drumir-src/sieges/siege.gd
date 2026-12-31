@@ -2,6 +2,8 @@ extends RefCounted
 
 # One live fight per loaded courtyard. The world owns hero combat and enemy
 # weapon sweeps. This controller handles the siege objectives and other units.
+const Parapet159=preload("res://sieges/parapet159.gd")
+var para159:=Parapet159.new()
 const Gate69=preload("res://saga/gate69.gd")
 var gate69:=Gate69.new()
 const Ward139=preload("res://saga/ward139.gd")
@@ -65,6 +67,7 @@ func setup(game):
 func build(root:Node3D,i:int,defend:bool)->Dictionary:
 	unload()
 	active=true
+	para159=Parapet159.new()
 	gate69=Gate69.new()
 	ward139=Ward139.new()
 	ladder146=Ladder146.new()
@@ -136,6 +139,7 @@ func start():
 	g.lands21.deploy(self)
 	gate69.mount(self)
 	ladder146.mount(self)
+	para159.mount(self)
 	g.saga.witness.progress.erase(g.saga.witness.Rain85.KEY)
 	g.saga.witness.Rain85.place(self)
 	g.saga.witness.Wedge96.deploy(self)
@@ -377,7 +381,7 @@ func engage(f:Dictionary,dt:float)->bool:
 
 func _gate_hit(amount:float):
 	if gate_hp<=0:return
-	gate_hp=maxf(.0,gate_hp-amount)
+	gate_hp=maxf(.0,gate_hp-para159.absorb(self,amount))
 	fort.hit(gate_hp/gate_max)
 	g.sparks(Vector2(.0,.73),AMBER)
 	g.sound.play("heavy")
@@ -650,6 +654,7 @@ func use(key:String):
 			fort.fire(aim)
 			g.sound.play("arrow")
 			_shot(g.floor_pos(fort.engine,2.45 if catapult else 1.69),aim,false,gate_shot,catapult)
+			para159.crossfire(self,aim)
 		"flag":
 			g.ring(fort.flag,CAPTURE,GREEN,.57)
 			if phase==1:g.note("Сначала победи предводителя" if defending else "Сначала победи коменданта")
@@ -668,7 +673,9 @@ func command(cmd:String)->bool:
 		g.saga.field.wing.order(self)
 		return true
 	if tide.command(self,key):return true
-	if key=="reserve21":Reserve.use(self)
+	if key=="relief159":para159.relief(self)
+	elif key=="splint159":para159.splint(self)
+	elif key=="reserve21":Reserve.use(self)
 	elif key=="support":support.use(self)
 	elif key=="order":
 		following=not following
@@ -690,6 +697,7 @@ func hud(h):
 		g.saga.witness.Wall124.tabs(self,h)
 		ward139.tabs(self,h)
 		ladder146.tabs(self,h)
+		para159.tabs(self,h)
 		if region==30 and not defending:g.saga.fittings.Tuzik108.tabs(self,h)
 		if region==15 and defending:g.saga.witness.Wedge96.tabs(self,h)
 		if region==19 and defending:g.saga.field.wing.paint(self,h)
