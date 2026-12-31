@@ -60,12 +60,12 @@ func make(key:String,detail:int)->ArrayMesh:
 		"juniper":
 			for i in [3,4,5][tier]:_juniper(i)
 		"bilberry":
-			for i in [3,4,5][tier]:_berry(i,false)
+			for i in [3,4,5][tier]:_woodland(i,true)
 		"poppy":
 			for i in tier+1:_poppy(i)
 			for i in tier+2:_grass(i,true)
 		"hazel":
-			for i in [3,5,7][tier]:_hazel(i)
+			for i in [3,5,7][tier]:_woodland(i,false)
 		"sedge":
 			for i in [7,11,15][tier]:_rush(i)
 		"glasswort":
@@ -369,6 +369,47 @@ func _poppy(i:int):
 		_tri(cup,edge-arc,edge+arc,c.lightened(.07),12)
 	var stamen:=head+UP*.026
 	_tri(stamen-axis*.028-w*.019,stamen+axis*.028-w*.019,stamen+w*.029,Color("421715"),12)
+
+# The two ground canopies use the same rooted joint. Hazel has one broad,
+# slightly drooping leaf with a pale spine. Bilberry carries an alternating
+# pair and a fruit on the fork. Each fork has a fixed wind weight.
+func _woodland(i:int,berry:bool):
+	var d:=_d(STEP*i+(.17 if berry else .0))
+	var side:=d.cross(UP)
+	var pulse:=.5+.5*sin(4.3*i+.53)
+	var root:=BED+d*.043
+	var joint:=root+d*(.091+.058*pulse)+UP*((.142 if berry else .193)+.094*pulse)
+	var ink:=Color("376648").lerp(Color("76974b"),pulse)
+	if berry:
+		var bend:=root.lerp(joint,.6)+UP*.044
+		_blade(root,bend,joint,side*.019,side*.036,ink)
+		# The berry sits just above the middle vein of the leaf pair.
+		var peak:=joint+UP*.073
+		var left:=joint-side*.042+UP*.026
+		var right:=joint+side*.042+UP*.026
+		_tri(joint,left,peak,Color("453e73"),12)
+		_tri(joint,peak,right,Color("8885c3"),12)
+		_tri(left,right,peak,Color("5a5394"),12)
+		for signum:float in [-1.,1.]:
+			var a:=d*.72+side*signum*.69
+			var end:=joint+a*(.254-.028*pulse)+UP*(.035+.034*signum)
+			var rib:=joint.lerp(end,.58)+UP*.073
+			var wing:=a.cross(UP)*.103
+			_tri(joint,rib-wing,end,ink.darkened(.1))
+			_tri(joint,end,rib+wing,ink.lightened(.18))
+	else:
+		_tri(root-side*.018,root+side*.018,joint,Color("764932"))
+		var end:=joint+d*(.245+.018*pulse)+UP*(.026+.093*cos(3.76*i))
+		var rib:=joint.lerp(end,.56)+UP*.081
+		for signum:float in [-1.,1.]:
+			var margin:=side*signum
+			var heel:=joint+margin*.104-d*.064+UP*.046
+			var wing:=rib+margin*(.147+.014*signum)-UP*(.056+.023*signum)
+			var tint:=ink.lightened(.105+.085*signum)
+			_tri(joint,heel,rib,tint.darkened(.2))
+			_tri(heel,wing,rib,tint)
+			_tri(wing,rib,end,tint.lightened(.14))
+		_tri(joint,rib+d*.022,end,Color("c6cc70"),12)
 
 func _hazel(i:int):
 	var axis:=_d(STEP*i)

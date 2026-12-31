@@ -57,6 +57,16 @@ func meeting(i:int,side:int):
 	await venue("companion")
 	if not ok(l.guide=="companion" and g.page=="district" and not s.ready(),"conversation "+str(i)):return
 	await press("talk34_read" if side else "talk34_private")
+	if i==153:
+		if not ok(g.page=="saga" and not s.ready() and s.accounts.told.get(i)==side and s.witness.progress.get(612)==1,"testimony starts the city search"):return
+		var checkpoint:=ConfigFile.new()
+		s.write(checkpoint)
+		s.read_save(checkpoint)
+		if not ok(not s.ready() and s.accounts.told.get(i)==side and s.witness.progress.get(612)==1 and not s.witness.history.has(612),"the search remains open after loading"):return
+		await press("saga_close")
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if not ok(g.page=="saga" and s.ready() and s.accounts.told.get(i)==side,"accepted "+str(i)):return
 	var cfg:=ConfigFile.new()
 	s.write(cfg)

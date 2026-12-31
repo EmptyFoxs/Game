@@ -422,6 +422,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		elif valid(sites[at].pos,.345):p=sites[at].pos
 	g.hero.position=g.floor_pos(p)
 	g.saga.witness.Lower.install(self)
+	g.saga.witness.Scent.install(self)
+	g.saga.witness.Paw.install(self)
 	g.camera_target=g.hero.position
 	g.hp=maxf(1.,roundf(g.max_hp*health))
 	g.mana=g.max_mana*energy
@@ -717,6 +719,7 @@ func tick(dt:float):
 	elif kind=="belfry":bell.tick(self,dt)
 	elif kind=="dungeon":
 		hollows.tick(dt,p)
+		if region==2 and sites.has("scent153_briar"):g.saga.witness.Scent.follow(self,dt)
 		if region==2 and sites.has("lower152_watch"):g.saga.witness.Lower.follow(self,dt)
 		if region==0 and g.saga.current()==63 and root.has_node("Satchel63_load"):g.saga.field.satchel.carry(self,p)
 		if sites.has("grym34_master") or root.has_node("Satchel63_cast") or root.has_node("Needle61_cast") or sites.has("cup34_cell") or root.has_node("Lilim34_actor") or root.has_node("Claw34_cast"):g.castbook.tick(dt,p)
@@ -820,6 +823,12 @@ func use(key:String):
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
 	if key=="landmark" and g.saga.witness.Ring.begin(self):return
+	if key in g.saga.witness.Paw.SITES:
+		g.saga.witness.Paw.use(self,key)
+		return
+	if key in g.saga.witness.Scent.SITES:
+		g.saga.witness.Scent.use(self,key)
+		return
 	if key in g.saga.witness.Lower.SITES:
 		g.saga.witness.Lower.use(self,key)
 		return
@@ -1054,6 +1063,10 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	var paw_order:String=g.saga.witness.Paw.route(self)
+	if paw_order!="":return paw_order
+	var scent_order:String=g.saga.witness.Scent.route(self)
+	if scent_order!="":return scent_order
 	var lower_order:String=g.saga.witness.Lower.route(self)
 	if lower_order!="":return lower_order
 	var ring_order:String=g.saga.witness.Ring.route(self)

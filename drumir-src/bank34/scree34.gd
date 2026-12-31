@@ -197,6 +197,12 @@ func _talus(q:int,label:String):
 		_scale(BED,.244,.132,.135+.052*sin(seam),seam,tone,13 if label=="sandstone" else 1)
 		_scale(BED+_d(seam+2.17)*.202,.152,.13,.121,seam+.17,tone.darkened(.18))
 	for j in [1,3,5][q-1]:
+		# The first outlying chip becomes a four-leaf rooted colony. Keep
+		# the tall mineral and every subsequent chip, with eight faces per
+		# replacement and unchanged material and draw count on every tier.
+		if j==0 and label in ["ore","chalk"]:
+			_rock_garden(seam,label=="chalk")
+			continue
 		_layer(1+j%3)
 		var a:=_d(seam+STEP*j)
 		var p:=BED+a*(.203+.078*cos(j*3.75))
@@ -205,6 +211,21 @@ func _talus(q:int,label:String):
 		var fleck:bool=j==0 or j==3
 		if fleck and label in ["ore","copper","iron"]:c=tone.lightened(.12)
 		_scale(p,.128+.047*sin(j+seam),.106,h,seam+.39*j,c,6 if fleck and label in ["ore","copper","iron"] else 1)
+
+func _rock_garden(seam:float,chalk:bool):
+	# In Arha the low leaves radiate from a common root beneath the chalk.
+	# In Eldorado dry blades fan away from the exposed face of the ore.
+	var base:=BED+_d(seam+1.53)*(.066 if chalk else .101)
+	for j in 4:
+		_layer(1+j%3)
+		var d:=_d(seam+(.38+STEP*j if chalk else -.12+.72*j))
+		var wing:=d.cross(UP)*(.125 if chalk else .069)
+		var t:=.5+.5*cos(seam+4.33*j)
+		var end:=base+d*(.348-.044*t)+UP*(.142+.066*t if chalk else .294-.124*t)
+		var middle:=base.lerp(end,.57)+UP*(.072 if chalk else .134)
+		var tint:=Color("416748").lerp(Color("adc989"),t) if chalk else Color("97713f").lerp(Color("dbb761"),t)
+		_tri(base,middle-wing,end,tint)
+		_tri(base,middle+wing-UP*.063,end,tint.darkened(.21))
 
 # Broad, folding outer leaves. Seed heads rise over a sloping low centre.
 # The three stem groups do not rise together, breaking up repeated rows.

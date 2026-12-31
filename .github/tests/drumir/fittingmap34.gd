@@ -172,6 +172,31 @@ func exercise_lock(side:int):
 	s.witness.history.erase(lock.KEY)
 	finished+=1
 
+# The old secret in 152 is now a patrol. Test the three staffed posts
+# alongside the lock and standard fittings, without giving credit on entry.
+func exercise_patrol(side:int):
+	var patrol=s.witness.Lower
+	s.count=0
+	s.witness.history.erase(patrol.KEY)
+	s.witness.progress.erase(patrol.KEY)
+	patrol.install(l)
+	s.arrive("dungeon",l.region,"0")
+	s.signal_event("secret",l.region,"")
+	verify(not s.ready() and not s.witness.history.has(patrol.KEY),"entry and old lever give no patrol credit")
+	for index in [0,1,0,2]:
+		var label:String=patrol.SITES[index]
+		at(label)
+		patrol.use(l,label)
+	verify(not s.ready() and patrol.stage(s)==3,"split patrol")
+	for index in [2-side,1+side]:
+		var label:String=patrol.SITES[index]
+		at(label)
+		patrol.use(l,label)
+	verify(s.ready() and s.witness.history.get(patrol.KEY)==[patrol.REGION,"dungeon",side],"patrol outcome")
+	verify(not s.witness.progress.has(patrol.KEY) and s.paid==0 and not s.receipt,"patrol report is not a chapter reward")
+	s.witness.history.erase(patrol.KEY)
+	finished+=1
+
 func run_plan(layout:int):
 	var id:int=s.goal()[1]
 	# Project each replay plan. At layout zero also build the actual
@@ -193,9 +218,17 @@ func run_plan(layout:int):
 	f.reset()
 	s.count=0
 	var lock:bool=s.witness.Lock148.live(s)
-	if lock:s.witness.Lock148.install(l)
+	var patrol:bool=s.witness.Lower.live(s)
+	var labels:Array=[Fit.PASS,Fit.PLACE]
+	if patrol:
+		# Both guards use global transforms when assigned to a post.
+		root.add_child(l.root)
+		s.witness.Lower.install(l)
+		labels=s.witness.Lower.SITES
+	elif lock:
+		s.witness.Lock148.install(l)
+		labels=s.witness.Lock148.SITES
 	else:f.install(l)
-	var labels:Array=s.witness.Lock148.SITES if lock else [Fit.PASS,Fit.PLACE]
 	for label in labels:
 		if not l.sites.has(label):
 			verify(false,"missing "+label)
@@ -215,12 +248,16 @@ func run_plan(layout:int):
 	verify(l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"grille")
 	if not layout:
 		for choice in [false,true]:
-			if lock:
+			if patrol:
+				if l.sites.has_all(labels):exercise_patrol(int(choice))
+			elif lock:
 				if l.sites.has_all(labels):exercise_lock(int(choice))
 			else:exercise(choice)
 	l.root.free()
 
-func _initialize():
+func _initialize():run.call_deferred()
+
+func run():
 	s.setup(g)
 	l.setup(g)
 	l.kind="dungeon"
@@ -232,8 +269,10 @@ func _initialize():
 		s._prepare()
 		for t in [false,true]:
 			s.tracing=t
-			if s.witness.Lock148.live(s):
-				verify(not f.enabled(s),"the separate case replaces the old chest fitting")
+			if i==s.witness.Lower.ID and t:
+				verify(s.witness.Lower.live(s) and s.goal()==["dungeon",s.witness.Lower.REGION,"0"],"patrol replaces lever")
+			if s.witness.Lock148.live(s) or s.witness.Lower.live(s):
+				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
 				continue
@@ -245,6 +284,7 @@ func _initialize():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	verify(styles.size()==10 and tried==101 and finished==202 and markers==2639,"coverage")
+	# 99 two-point fixtures plus the three-point lock and patrol, on 13 plans each.
+	verify(styles.size()==10 and tried==101 and finished==202 and markers==(99*2+3+3)*13,"coverage")
 	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

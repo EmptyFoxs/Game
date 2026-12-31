@@ -215,6 +215,9 @@ func choose(l,cmd:String):
 		s.witness.progress.erase(s.witness.Tally110.TRACE)
 	asked.erase(i)
 	evidence.erase(i)
+	if i==153:
+		s.witness.Paw.begin(l)
+		return
 	s.signal_event("meet",l.region,l.visitor)
 	l.g.panel("")
 	s.open()

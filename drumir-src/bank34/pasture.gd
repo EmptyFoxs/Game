@@ -100,6 +100,8 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 	var garden:bool=s._area==28
 	var legacy:bool=s._area in patches.FIRST
 	var steppe:bool=s._area in [1,2]
+	var forest:bool=s._area in [5,8]
+	var quarry:bool=s._area in [12,13]
 	var space:=patches.space
 	var fill:=[]
 	var cuts:=[]
@@ -182,10 +184,14 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		# Low branches spread along the ground in bands, without raising
 		# the canopy over the hero or consuming any more placement seeds.
 		# Keep both the road border and the steep shoulders untouched.
-		if steppe and d>2.55 and up.y>.935 and (kind!="shard" or s._area==2):
+		if (steppe or forest or quarry) and d>2.55 and up.y>.935 and not (kind=="shard" and s._area==1):
 			var spread:=smoothstep(2.55,5.65,d)*smoothstep(.935,.992,up.y)
 			var drift:=smoothstep(-1.7,1.3,sweep)
 			var extra:=.41+.36*drift if kind=="shard" else .62+.49*drift
+			# Vary the crown, not the height. The mineral bed keeps a
+			# smaller footprint so the surrounding shards stay distinct.
+			if forest:extra=.33+.48*drift
+			if quarry:extra=.23+.18*drift if kind=="shard" else .53+.31*drift
 			scale=lerpf(scale,minf(2.18,scale*(1.+extra)),spread)
 		var basis:=Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,rng.randf_range(-PI,PI))
 		var y:float=tile.sample(world)

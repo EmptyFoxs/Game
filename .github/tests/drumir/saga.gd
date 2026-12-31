@@ -187,7 +187,6 @@ func begin():
 	var chapter_titles:={}
 	for path in 3:
 		var visible:=path==0
-		var choice_no:=0
 		if path>0:
 			await tap("repeat",false)
 			s.back()
@@ -235,7 +234,8 @@ func begin():
 			check(s.count==progress and not s.ready(),"irrelevant events")
 			for n in s.needed():
 				if n>0:reload()
-				credit_objective(goal,event_detail,path%2)
+				# Some choices are now made in the district before the read-only report.
+				credit_objective(goal,event_detail,path if path<2 else int(s.votes(0)>s.votes(1)))
 			s.signal_event(goal[0],goal[1],event_detail)
 			check(s.ready() and (s.scout==2 or s.count==s.needed()),"goal")
 			reload()
@@ -251,8 +251,7 @@ func begin():
 			var was_paid:bool=i<s.paid
 			match entry[0]:
 				"vow":
-					var choice:int=path if path<2 else choice_no%2
-					choice_no+=1
+					var choice:int=path if path<2 else int(s.votes(0)>s.votes(1))
 					await tap("pick"+str(choice),visible)
 					check(s.answers.size()==i+1 and s.answers[i]==choice,"vow")
 				"read":await tap("pick0",visible)
@@ -300,6 +299,7 @@ func begin():
 			if n<3:check(s.last_letter().length()>50,"personal ending")
 		check(s.postscript==0,"ending cycle")
 		titles.append(s.ending())
+		check(s.ending()==["Хранитель имён","Картограф миров","Проводник между мирами"][path],"ending by votes %s"%s.score())
 		if path==0:first=[g.xp,g.coins,g.items.duplicate(),g.consequences]
 		check([g.xp,g.coins,g.items,g.consequences]==first,"no replay loot")
 		reload()

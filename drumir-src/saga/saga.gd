@@ -115,7 +115,7 @@ func write(cfg:ConfigFile):
 	witness.write(cfg)
 	token.write(cfg)
 	field.write(cfg)
-	cfg.set_value("saga","edition",20)
+	cfg.set_value("saga","edition",21)
 	cfg.set_value("saga","oath",oath)
 	cfg.set_value("saga","oath_count",oath_count)
 	cfg.set_value("saga","deeds",deeds.duplicate())
@@ -246,6 +246,13 @@ func read_save(cfg:ConfigFile):
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
 	_restore_chronos(_integer(cfg,"edition"))
+	if current()==153 and not receipt:
+		if witness.history.has(witness.Paw.KEY):main_count=1
+		if witness.history.has(witness.Scent.KEY):trace_count=1
+		elif _integer(cfg,"edition")<21 and decision<0 and _integer(cfg,"trace_count")==1 and not _has_help("gather"):
+			# A single unassisted sample used to be half the required work.
+			trace_count=0
+			witness.progress[witness.Scent.KEY]=127
 	if current()==152 and not receipt:
 		if witness.history.has(witness.Ring.KEY):main_count=1
 		if witness.history.has(witness.Lower.KEY):trace_count=1
@@ -324,6 +331,7 @@ func encounter()->Array:
 	var base:=scene(i)
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
+	if i==153 and not tracing and not oath and witness.history.has(witness.Paw.KEY):return ["read","Сообщить Багире",witness.Paw.AFTER[witness.history[witness.Paw.KEY][2]]]
 	if i==152 and not tracing and not oath and witness.history.has(witness.Ring.KEY):return ["read","Сообщить Лаиту",witness.Ring.AFTER[witness.history[witness.Ring.KEY][2]]]
 	if i==151 and not tracing and not oath and witness.history.has(witness.Relief.KEY):return ["read","Доложить Тянь-Луну",witness.Relief.AFTER[witness.history[witness.Relief.KEY][2]]]
 	if i==150 and not tracing and not oath and witness.history.has(witness.Chrono.KEY):return ["read","Отдать письмо Хроносу",witness.Chrono.AFTER[witness.history[witness.Chrono.KEY][2]]]
@@ -425,7 +433,7 @@ func lead(i:int)->Array:
 	return BOOK.TRAILS[book(i)][i%BOOK.STEPS]
 
 func trace_goal(i:int)->Array:
-	if i in [151,152]:return ["dungeon",2,"0"]
+	if i in [151,152,153]:return ["dungeon",2,"0"]
 	var key:String=lead(i)[0]
 	var region:int=BOOK.CHAPTERS[i][3][1]
 	if ROOMS.has(key):return ["room",region,key]
@@ -515,6 +523,8 @@ func speaker()->String:
 
 func destination()->String:
 	if witness.Chrono.live(self) and not ready():return "Склеп · Две полуночи"
+	if witness.Scent.live(self):return "Сухой ров · Запах стаи"
+	if witness.Paw.live(self):return "Костяная крепость · Багира"
 	if witness.Lower.live(self):return "Сухой ров · Нижний круг"
 	if witness.Ring.live(self):return "Площадь · Круг королей"
 	if witness.Relief.live(self):return "Бойницы · Смена караула"
@@ -574,6 +584,8 @@ func destination()->String:
 
 func instructions()->String:
 	if witness.Chrono.live(self) and not ready():return witness.Chrono.HINT[witness.Chrono.stage(self)]
+	if witness.Scent.live(self):return witness.Scent.hint(self)
+	if witness.Paw.live(self) and witness.Paw.stage(self):return witness.Paw.hint(self)
 	if witness.Lower.live(self):return witness.Lower.hint(self)
 	if witness.Ring.live(self):return witness.Ring.hint(self)
 	if witness.Relief.live(self):return witness.Relief.hint(self)
@@ -701,7 +713,7 @@ func short_goal()->String:
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
 	if witness.Price.live(self):return "Замок · сверить расписки"
-	if witness.Ring.live(self) or witness.Lower.live(self):return destination()
+	if witness.Paw.live(self) or witness.Scent.live(self) or witness.Ring.live(self) or witness.Lower.live(self):return destination()
 	if witness.Relief.live(self) or witness.Flash.live(self) or witness.Chrono.live(self) or witness.Yesterday.live(self):return destination()
 	if witness.Pillar.live(self) or witness.key(self)==witness.Pillar.TRACE:return destination()
 	if witness.Lock148.live(self) or witness.key(self)==witness.Ticket.KEY:return destination()
@@ -718,6 +730,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==154:
+		var pack:=PackedStringArray()
+		if witness.history.has(witness.Paw.KEY):pack.append(witness.Paw.AFTER[witness.history[witness.Paw.KEY][2]])
+		if witness.history.has(witness.Scent.KEY):pack.append(witness.Scent.AFTER[witness.history[witness.Scent.KEY][2]])
+		if not pack.is_empty():return " ".join(pack)
 	if i==153:
 		var report:=PackedStringArray()
 		if witness.history.has(witness.Ring.KEY):report.append(witness.Ring.AFTER[witness.history[witness.Ring.KEY][2]])
@@ -1098,7 +1115,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
-	if kind=="dungeon" and (witness.Lower.live(self) or witness.Flash.live(self) or witness.Chrono.live(self)):return
+	if kind=="dungeon" and (witness.Scent.live(self) or witness.Lower.live(self) or witness.Flash.live(self) or witness.Chrono.live(self)):return
 	if kind=="city" and witness.Pillar.live(self):return
 	if kind=="chest" and witness.Lock148.live(self):return
 	if kind=="gather" and witness.Sprout.live(self):return
@@ -1154,6 +1171,8 @@ func _locate():
 		witness.Pillar.install(g.locals)
 		witness.Reserve.install(g.locals)
 		witness.Chrono.install(g.locals)
+		witness.Scent.install(g.locals)
+		witness.Paw.install(g.locals)
 		witness.Lower.install(g.locals)
 		witness.Ring.install(g.locals)
 		witness.Flash.install(g.locals)
@@ -1180,6 +1199,8 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if kind=="meet" and witness.key(self)==witness.Paw.KEY and not witness.history.has(witness.Paw.KEY):return
+	if kind=="dungeon" and witness.key(self)==witness.Scent.KEY and not witness.history.has(witness.Scent.KEY):return
 	if kind=="dungeon" and witness.key(self)==witness.Lower.KEY and not witness.history.has(witness.Lower.KEY):return
 	if kind=="landmark" and witness.key(self)==witness.Ring.KEY and not witness.history.has(witness.Ring.KEY):return
 	if kind=="siege" and witness.key(self)==witness.Relief.KEY and not witness.history.has(witness.Relief.KEY):return
@@ -1315,6 +1336,9 @@ func signal_event(kind:String,region:int,extra:String):
 		g.note(short_goal(),3.0)
 
 func _complete():
+	if current()==153 and not tracing and not oath and witness.history.has(witness.Paw.KEY):
+		_resolve(witness.history[witness.Paw.KEY][2])
+		return
 	if witness.Chrono.live(self) and witness.history.has(witness.Chrono.KEY):
 		_resolve(witness.history[witness.Chrono.KEY][2])
 		return
@@ -1552,6 +1576,9 @@ func command(cmd:String)->bool:
 						if current()>=17 and g.locals.active:
 							witness.install(g.locals)
 							if current()==witness.Pillar.ID:witness.Pillar.install(g.locals)
+							if current()==153:
+								witness.Scent.install(g.locals)
+								witness.Paw.install(g.locals)
 							if current()==152:
 								witness.Ring.install(g.locals)
 								witness.Lower.install(g.locals)

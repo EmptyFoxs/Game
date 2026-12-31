@@ -1,6 +1,6 @@
 extends "ring152.gd"
 
-# Approach only. Keep the old meeting, field objective and both answers open.
+# Neither the guard nor the meeting commits the player to a solution.
 func at_keep153(side:int)->bool:
 	var s=g.saga
 	return l.active and l.kind=="city" and l.region==2 and not g.siege.active and s.active and s.current()==153 and s.paid==153 and s.answers.size()==153 and not s.receipt and s.decision==-1 and s.witness.history.get(608)==[2,"city",side] and s.echo(153).contains(Ring152.AFTER[side])
@@ -9,6 +9,8 @@ func transfer153(side:int):
 	if not failed.is_empty():return
 	var point:Vector2=l._pos()
 	var money:int=g.town.data.silver
+	var stage:int=g.saga.witness.progress.get(612,0)
+	var target:String=l.saga_site()
 	var evidence:bool=g.saga.accounts.evidence.has(153)
 	await press("pause")
 	await press("title")
@@ -24,19 +26,7 @@ func transfer153(side:int):
 	await press("continue")
 	reloads+=1
 	if not ok(at_keep153(side) and l._pos().distance_to(point)<.51 and g.town.data.silver==money,"same quarter and payment after DR34"):return
-	ok(g.saga.accounts.evidence.has(153)==evidence and l.visitor=="Багира" and not g.saga.ready() and l.saga_site()=="companion","testimony, Bagira and active destination restored")
-
-func choices153()->bool:
-	if not ok(g.page=="saga" and g.saga.ready() and not g.saga.tracing and g.saga.encounter()[0]=="vow","two answers pending"):return false
-	var rects:=[]
-	for key in ["saga_pick0","saga_pick1","saga_trace"]:
-		if not ok(g.hud.zones.has(key),"missing button "+key):return false
-		var r:Rect2=g.hud.zones[key]
-		if not ok(r.has_area() and Rect2(Vector2.ZERO,g.hud.size).encloses(r),"visible button "+key):return false
-		for other in rects:
-			if not ok(not r.intersects(other),"separate answer and track hit areas"):return false
-		rects.append(r)
-	return true
+	ok(g.saga.accounts.evidence.has(153)==evidence and l.visitor=="Багира" and not g.saga.ready() and l.saga_site()==target and g.saga.witness.progress.get(612,0)==stage,"testimony, Bagira and active destination restored")
 
 func journey153(side:int):
 	if not failed.is_empty():return
@@ -56,15 +46,15 @@ func journey153(side:int):
 	await press("talk34_read" if side else "talk34_private")
 	for j in 3:await process_frame
 	if not ok(g.saga.accounts.told.get(153)==side and g.saga.speaker()=="Багира","testimony or private meeting"):return
-	if not choices153():return
+	if not ok(g.page=="saga" and not g.saga.ready() and g.saga.witness.progress.get(612)==1 and l.sites.has_all(g.saga.witness.Paw.SITES),"meeting opens the field work"):return
 	await press("saga_trace")
 	for j in 3:await process_frame
-	if not ok(g.saga.tracing and not g.saga.ready() and g.saga.lead(153)[1]=="Запах стаи" and l.saga_site()=="exit" and not g.hud.zones.has("saga_pick0") and not g.hud.zones.has("saga_pick1"),"field lead points to the gate without answering the vow"):return
+	if not ok(g.saga.tracing and not g.saga.ready() and l.saga_site()=="dungeon" and not l.sites.has("paw153_beast"),"walk to the moat independently"):return
 	await press("saga_trace")
 	for j in 3:await process_frame
-	if not choices153():return
-	if not ok(at_keep153(side) and g.town.data.silver==money and l._pos().distance_to(point)<.15,"no change of district, position, decision or payout"):return
-	print("ROAD153 flank ",side," speaker ",l.visitor," testimony ",g.saga.accounts.told[153]," steps ",local_steps-steps," pending answers 2")
+	if not ok(at_keep153(side) and l.sites.has_all(g.saga.witness.Paw.SITES) and g.town.data.silver==money and l._pos().distance_to(point)<.15,"same quarter and no payout"):return
+	await press("saga_close")
+	print("ROAD153 flank ",side," speaker ",l.visitor," testimony ",g.saga.accounts.told[153]," steps ",local_steps-steps)
 
 func go():
 	root.disable_3d=true
