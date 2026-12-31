@@ -38,17 +38,18 @@ func detail(batch:MultiMeshInstance3D,q:int):
 	batch.material_override.set_shader_parameter("craft24",q)
 	batch.material_override.set_shader_parameter("ultra_foliage",q>0)
 	if not batch.visible:return
-	var kind:=Sprig.motif(int(batch.get_meta("area34",-1)),String(batch.name).trim_prefix("Road34_"))
-	var local:=Scree.local_name(int(batch.get_meta("area34",-1)),kind)
+	var area:=int(batch.get_meta("area34",-1))
+	var kind:=Sprig.motif(area,String(batch.name).trim_prefix("Road34_"))
+	var local:=Scree.local_name(area,kind)
 	var key:=local+str(q)
 	if not meshes.has(key):meshes[key]=maker.make(kind,q) if kind==local else maker.create(local,q)
 	batch.multimesh.mesh=meshes[key]
 	batch.multimesh.visible_instance_count=ceili(batch.multimesh.instance_count*[0.,.34,.73,1.][q])
 	batch.visibility_range_end=0. if batch.has_meta("cape34") else [0.,37.,48.,57.][q]
 	# Godot measures distance to the centre of a whole 48 m batch.
-	# From the Wild Forest arch the camera can still frame these ferns
-	# after that centre has passed the usual medium-detail cutoff.
-	if q==1 and local=="bracken" and not batch.has_meta("cape34"):
+	# The Wild Forest arch and Arkh approach frame the near corner
+	# after the centre passes the usual medium-detail cutoff.
+	if q==1 and (local=="bracken" or area==13) and not batch.has_meta("cape34"):
 		batch.visibility_range_end=47.
 	batch.extra_cull_margin=.43
 	if batch.get_child_count():patches.refresh(batch,q)

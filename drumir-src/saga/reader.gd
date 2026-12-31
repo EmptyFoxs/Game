@@ -188,6 +188,7 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
+	if i==155 and saga.witness.history.has(saga.witness.Snare.KEY):body=saga.echo(156)+" "+body
 	if i==154 and saga.witness.history.has(saga.witness.Trail154.KEY):body=saga.echo(155)
 	if i==153 and saga.witness.history.has(saga.witness.Paw.KEY):
 		head="Знак охоты снят" if choice==0 else "Тропа свободна"

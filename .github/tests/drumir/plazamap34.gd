@@ -61,6 +61,24 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
+	if i==155:
+		check(not a.here(s) and not s.ready(),"no legacy court quiz by the die")
+		var wire=s.witness.Copper
+		check(wire.begin(l) and wire.stage(s)==1 and l.sites.has_all(wire.SITES),"die opens the square")
+		for post in [0,2,1]:
+			var k:String=wire.SITES[post]
+			var p:Vector2=l.sites[k].pos
+			var previous:int=wire.stage(s)
+			g.hero.position=Vector3(25,0,25)
+			wire.use(l,k)
+			check(not s.ready() and wire.stage(s)==previous,"no remote order")
+			g.hero.position=Vector3(p.x,0.,p.y)
+			wire.use(l,k)
+		check(s.ready() and s.tracing and s.witness.history.get(621)==[3,"city",0],"wire clamped in the district")
+		a.decorate(l)
+		check(l.sites.landmark.say==wire.AFTER[0],"portico remembers the physical outcome")
+		g.hero.position=Vector3.ZERO
+		return
 	if i==152:
 		check(not a.here(s) and not s.ready(),"no legacy court quiz by the model")
 		var ring=s.witness.Ring

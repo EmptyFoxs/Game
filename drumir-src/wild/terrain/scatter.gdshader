@@ -78,6 +78,15 @@ void vertex(){
             float t=clamp(dot(contact_delta,dir)/max(.001,dot(dir,dir)),0.,1.);
             contact_delta-=dir*t;
             float force=(1.-smoothstep(.06,.68,length(contact_delta)))*(1.-.56*t);
+            // In thick forest the fronds in front of the boots can cover
+            // the entire coat at the wide lens. Part a short strip towards
+            // the eye, using the same foot position and wind as the trail.
+            if(zone==8){
+                vec2 front=MAIN_CAM_INV_VIEW_MATRIX[2].xz;
+                float reach=clamp(dot(contact_delta,front)/max(.01,dot(front,front)),.0,1.16);
+                float edge=length(contact_delta-front*reach);
+                force=max(force,1.-smoothstep(.44,1.11,edge));
+            }
             float bend=max(.0,above_ground)*force;
             vec2 offset=(contact_delta*1.6-dir*.14)*bend;
             VERTEX.xz+=vec2(dot(MODEL_MATRIX[0].xz,offset),dot(MODEL_MATRIX[2].xz,offset));

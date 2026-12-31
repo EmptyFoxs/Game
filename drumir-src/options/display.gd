@@ -72,6 +72,9 @@ func configure(g):
 	g.shadows=shadow_mode>0
 	lighting.apply(g,q,effective_shadows())
 	if g.wild.active and g.wild.sea.style:g.wild.sea.style.set_shader_parameter("surface_detail",q)
+	# Lower profiles stop tracking footsteps. Resume at the hero, not
+	# the last patch of grass visited before turning the effect off.
+	if q>=2 and g.wild.active and g.wild.scenery.quality<2:g.wild.scenery.passage28(g.wild.pos(),0.)
 	g.wild.scenery.quality=q
 	g.wild.scenery.update_detail(g.wild.chunks)
 

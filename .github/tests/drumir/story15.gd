@@ -285,6 +285,10 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.current()==155 and (s.tracing or s.witness.Snare.applies(s)):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"a patrol or landmark cannot resolve the snare")
+			s.witness.history[s.witness.key(s)]=[3,"city",side]
 		if s.current()==154:
 			check(s.tracing and s.witness.key(s)==617 and s.needed()==1 and not s.assisted(),"one unassisted investigation")
 			check(goal==["dungeon",3,"0"],"Lost City floor")

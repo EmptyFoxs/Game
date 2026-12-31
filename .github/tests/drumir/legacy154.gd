@@ -39,7 +39,7 @@ func cycle(dev56:=false):
 	hero.preset()
 	hero.write(cfg)
 	s.write(cfg)
-	verify(cfg.get_value("saga","edition")==22,"new edition")
+	verify(cfg.get_value("saga","edition")==23,"new edition")
 	if dev56:cfg.set_value("saga","edition",21)
 	var text:=codec.encode(cfg)
 	var decoded:=codec.decode(text)

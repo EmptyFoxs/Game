@@ -60,7 +60,7 @@ func plant(bed:Array,area:int,tile,origin:Vector2)->Transform3D:
 	var height:=scale*(.72 if d<3. else 1.)
 	# Preserve the height, slope and position of the old leaders. Flattened
 	# outer leaves meet the low sprays at the feet of nearby primaries.
-	if area in [1,2] and up.y>.935 and d>2.55:
+	if area in [1,2,13] and up.y>.935 and d>2.55:
 		var band:=smoothstep(2.55,5.65,d)*smoothstep(.935,.992,up.y)
 		var gain:=1.38 if area==1 else 1.72
 		scale=lerpf(scale,minf(2.12,scale*gain),band)

@@ -409,6 +409,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Chrono.install(self)
 	g.saga.witness.Flash.install(self)
 	g.saga.witness.Relief.install(self)
+	g.saga.witness.Copper.install(self)
 	g.saga.witness.Ring.install(self)
 	if place in ROOMS or place in ["dungeon","belfry"]:
 		indoor_view.prepare(root,Vector2.ZERO if place in ["dungeon","belfry"] else sites[place].pos)
@@ -823,6 +824,7 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key=="landmark" and g.saga.witness.Copper.begin(self):return
 	if key=="landmark" and g.saga.witness.Ring.begin(self):return
 	if key in g.saga.witness.Paw.SITES:
 		g.saga.witness.Paw.use(self,key)
@@ -835,6 +837,9 @@ func use(key:String):
 		return
 	if key in g.saga.witness.Lower.SITES:
 		g.saga.witness.Lower.use(self,key)
+		return
+	if key in g.saga.witness.Copper.SITES:
+		g.saga.witness.Copper.use(self,key)
 		return
 	if key in g.saga.witness.Ring.SITES:
 		g.saga.witness.Ring.use(self,key)
@@ -1075,6 +1080,8 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if scent_order!="":return scent_order
 	var lower_order:String=g.saga.witness.Lower.route(self)
 	if lower_order!="":return lower_order
+	var copper_order:String=g.saga.witness.Copper.route(self)
+	if copper_order!="":return copper_order
 	var ring_order:String=g.saga.witness.Ring.route(self)
 	if ring_order!="":return ring_order
 	var relief:String=g.saga.witness.Relief.route(self)
@@ -1252,6 +1259,7 @@ func saga_site()->String:
 
 func saga_label()->String:
 	if w.active and g.saga.witness.Loom.live(g.saga):return "Идти к паутине"
+	if w.active and g.saga.witness.Snare.live(g.saga):return "К силкам за стеной"
 	if w.active and g.saga.witness.Trail154.live(g.saga):return "К следам на террасе"
 	if w.active and g.saga.witness.Sprout.live(g.saga):return "К грядке у стен"
 	if w.active and g.saga.witness.Tackle.tracing(g.saga):return "К лестнице Шо"
@@ -1270,7 +1278,7 @@ func saga_label()->String:
 
 func saga_hint()->String:
 	var key:=saga_site()
-	if w.active and (g.saga.witness.Trail154.live(g.saga) or g.saga.witness.Sprout.live(g.saga) or g.saga.witness.Tackle.tracing(g.saga) or g.saga.witness.Slope.tracing(g.saga) or g.saga.witness.Loom.live(g.saga) or g.saga.witness.Quiver.live(g.saga)):return g.saga.instructions()
+	if w.active and (g.saga.witness.Snare.live(g.saga) or g.saga.witness.Trail154.live(g.saga) or g.saga.witness.Sprout.live(g.saga) or g.saga.witness.Tackle.tracing(g.saga) or g.saga.witness.Slope.tracing(g.saga) or g.saga.witness.Loom.live(g.saga) or g.saga.witness.Quiver.live(g.saga)):return g.saga.instructions()
 	match key:
 		"forest34":return g.saga.where()+" · за стенами поселения."
 		"quarter":return "Нажми «Кварталы города» справа."
@@ -1322,7 +1330,7 @@ func scout_saga(force:=false):
 	if s.plaza.Arena71.applies(s):
 		if g.page=="" and g.hp>0:s.plaza.Arena71.step_out(s)
 		return
-	if s.witness.Trail154.live(s) or s.witness.Sprout.live(s) or s.witness.Tackle.tracing(s) or s.witness.Slope.tracing(s) or s.witness.Loom.live(s) or s.witness.Quiver.live(s) or s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s) or s.witness.Mirror75.ash(s) or s.witness.Stamp90.live(s) or s.witness.Span99.live(s) or s.witness.Vein128.live(s) or s.witness.Bear129.bees(s):return
+	if s.witness.Snare.live(s) or s.witness.Trail154.live(s) or s.witness.Sprout.live(s) or s.witness.Tackle.tracing(s) or s.witness.Slope.tracing(s) or s.witness.Loom.live(s) or s.witness.Quiver.live(s) or s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s) or s.witness.Mirror75.ash(s) or s.witness.Stamp90.live(s) or s.witness.Span99.live(s) or s.witness.Vein128.live(s) or s.witness.Bear129.bees(s):return
 	if not s.active or s.finished() or s.receipt or s.ready():return
 	if g.tracker.active()!=g.tracker.Pin.SAGA or g.page!="" or g.hp<=0:return
 	var task:Array=s.goal()
@@ -1349,6 +1357,7 @@ func saga_world_point():
 	if s.field.playing(s):return s.field.target(s)
 	if s.finished() or s.receipt or s.ready():return null
 	if s.witness.Bear129.bees(s):return w.center(13)+s.witness.Bear129.OFFSETS[s.witness.Bear129.next_hive(s)]
+	if s.witness.Snare.live(s):return s.witness.Snare.target(w)
 	if s.witness.Trail154.live(s):return s.witness.Trail154.target(w)
 	if s.witness.Sprout.live(s):return s.witness.Sprout.target(w)
 	if s.witness.Tackle.tracing(s):return s.witness.Tackle.target(w)
@@ -1414,7 +1423,7 @@ func route(event:String,i:int,detail:String):
 		scout_saga(true)
 		w.navigate(saga_world_point(),true)
 		# The route is guidance only. The player chooses which bank to secure.
-		if g.saga.witness.Trail154.live(g.saga) or g.saga.witness.Sprout.live(g.saga) or g.saga.witness.Tackle.tracing(g.saga) or g.saga.witness.Slope.tracing(g.saga):return
+		if g.saga.witness.Snare.live(g.saga) or g.saga.witness.Trail154.live(g.saga) or g.saga.witness.Sprout.live(g.saga) or g.saga.witness.Tackle.tracing(g.saga) or g.saga.witness.Slope.tracing(g.saga):return
 		if event=="gather" and _in_field(i):
 			if g.saga.witness.Well84.live(g.saga):
 				var target:String=g.saga.witness.Well84.next(g.saga)

@@ -204,6 +204,7 @@ func live(s)->bool:
 
 func here(s)->bool:
 	# The model issues orders on the square, never through the old court quiz.
+	if s.witness.Copper.live(s):return false
 	if s.witness.Ring.live(s):return false
 	if not live(s):return false
 	var l=s.g.locals
@@ -211,8 +212,10 @@ func here(s)->bool:
 
 func chapter(s,l)->int:
 	if live(s) and s.goal()[1]==l.region:return s.current()
+	if l.region==3 and s.current()==155 and s.witness.history.has(s.witness.Copper.KEY):return 155
 	for n in range(s.answers.size()-1,19,-1):
 		if not CASES.has(n) or s.BOOK.CHAPTERS[n][3][1]!=l.region:continue
+		if n==155 and s.witness.history.has(s.witness.Copper.KEY):return n
 		if n==150 and s.witness.history.has(s.witness.Yesterday.KEY):return n
 		if n==269 or s.BOOK.CHAPTERS[n][3][0]=="landmark" or s.traces.has(n):return n
 	return -1
@@ -259,6 +262,9 @@ func decorate(l):
 		site.title="Окно семьи" if channel==0 else "Карта переходов"
 		site.say="Из глубины комнаты отвечают дважды. На стекле след маленькой ладони." if channel==0 else "Вчера горело всего три огонька. Сегодня дорога тянется до самой воды."
 		if s.traces.has(269):site.say+=" Жетон вернулся в семью Миры." if side==0 else " Твой жетон висит у дороги."
+	elif i==155 and s.witness.history.has(s.witness.Copper.KEY):
+		site.title="Медная петля"
+		site.say=s.witness.Copper.AFTER[s.witness.history[s.witness.Copper.KEY][2]]
 	elif i==152 and s.witness.history.has(s.witness.Ring.KEY):
 		site.title="План обороны"
 		site.say=s.witness.Ring.AFTER[s.witness.history[s.witness.Ring.KEY][2]]

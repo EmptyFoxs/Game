@@ -5,7 +5,8 @@ const REGION:=3
 const KEY:=616
 const SITES:=["trail154_hoof","trail154_claw","trail154_ribbon","trail154_bait"]
 const OFFSETS:=[Vector2(10,19),Vector2(-1,11),Vector2(-17,18),Vector2(-5,18)]
-const AFTER:=["У крайнего столба висит пустой плащ. Стая потеряла запах людей и ушла за ворота.","На смоле отпечатался каблук с гвоздём. Кто-то из звероловов вёл стаю по жилой улице."]
+const AFTER:=["Стая ушла за плащом. Дома в безопасности.","В смоле след каблука. Зверолов вёл стаю к домам."]
+const TORN:="Полоса порвалась. Начни с любого конца террасы."
 const BOTH:=3
 const CLOAK:=7
 const RESIN:=11
@@ -30,12 +31,12 @@ static func target(w)->Vector2:
 
 static func hint(s)->String:
 	match stage(s):
-		1:return "Когти поверх копыт. Найди вторую цепочку у стены южнее, левее ворот."
-		2:return "След сапога под лапой. Осмотри копыта к востоку от разрыва в стене."
-		BOTH:return "На южной террасе растяни плащ слева направо, чтобы сбить запах, или раскатай смолу справа налево, чтобы снять отпечаток."
-		CLOAK:return "Тяни плащ прямо на восток до кадки. В стороне ветер вырвет ткань."
-		RESIN:return "От кадки веди смоляную ленту прямо на запад к столбу. На повороте слепок треснет."
-	return "На юге Потерянного города сравни борозды от когтей и вмятины копыт в любом порядке."
+		1:return "Когти поверх копыт. Ищи второй след у стены слева."
+		2:return "Сапог под лапой. Ищи копыта к востоку от стены."
+		BOTH:return "Плащ вправо — увести стаю. Смолу влево — найти след."
+		CLOAK:return "Тяни плащ прямо к кадке справа, иначе его сорвёт."
+		RESIN:return "Веди ленту к столбу слева. На повороте она треснет."
+	return "На юге сравни следы когтей и копыт в любом порядке."
 
 static func install(w,k:Vector2i,c:Vector2):
 	for j in SITES.size():
@@ -57,7 +58,9 @@ static func refresh(s,item:Dictionary):
 	item.track_state=n
 	var j:int=item.job
 	item.title=["След копыт","Когти на глине","Растянуть плащ","Раскатать смолу"][j]
-	if n>=16:item.title="Пустой плащ" if n==16 else "Слепок каблука"
+	if n>=16 and j<2:item.title="Копыта в мелу" if j==0 else "Метки когтей"
+	elif n==16:item.title="Клочья плаща" if j==2 else "Пустой плащ"
+	elif n==17:item.title="Слепок каблука"
 	elif j<2 and n&(1<<j):item.title="Сверить след"
 	elif n==CLOAK and j==3:item.title="Закрепить плащ"
 	elif n==RESIN and j==2:item.title="Снять слепок"
@@ -70,7 +73,7 @@ static func tick(w,p:Vector2):
 	var q:Vector2=p-w.center(REGION)
 	if q.distance_to(Geometry2D.get_closest_point_to_segment(q,OFFSETS[2],OFFSETS[3]))>3.6:
 		s.witness.progress[KEY]=BOTH
-		w.g.note("Полоса сорвалась. Вернись к любому концу террасы и попробуй снова.",4.)
+		w.g.note(TORN,4.)
 		w.g.save_game()
 
 static func use(w,item:Dictionary):
@@ -102,20 +105,37 @@ class Art extends "res://craft24/geometry.gd":
 		var chalk:=Color("f6deb7")
 		var pitch:=Color("37201e")
 		if j<2:
-			stone(U*.035,Vector3(.87,.09,.64),Color("b37a49"),STONE,12)
+			# The eastern approach places the hero over the centre of the
+			# scratches. Keep the same use point and expose the western end.
+			var offset:Vector3=-X*.63+Z*.18 if j==1 else Vector3.ZERO
+			stone(offset+U*.035,Vector3(.87,.09,.64),Color("b37a49"),STONE,12)
 			for side in S:
-				var p:Vector3=U*.14+(X*.34+Z*.12)*side
+				var p:Vector3=offset+U*.14+(X*.34+Z*.12)*side
 				if j==0:
 					for dx in S:stone(p+X*dx*.096,Vector3(.085,.04,.18),pitch,STONE,7)
 				else:
 					for k in [-1,0,1]:
-						var a:Vector3=p+X*.105*k
-						rod(a-Z*.23,a+Z*.24,.046,pitch,STONE,5,.011)
-				if n>=16 or n&(1<<j):band(p.x,p.z,.14,.3,.022,chalk,6,12)
+						var a:Vector3=p+X*.135*k
+						var tip:=a+Z*.28+X*.14
+						rod(a-Z*.26,tip,.054,pitch,STONE,5,.014)
+						rod(a-Z*.26-X*.057,tip-X*.035,.024,chalk,STONE,4,.009)
+				if n>=16 or n&(1<<j):
+					# Chalk goes around the clue, leaving the grooves exposed.
+					for k in 12:
+						var rim:Vector3=p+X.rotated(U,k*TAU/12.)*.34
+						var next:Vector3=p+X.rotated(U,(k+1)*TAU/12.)*.34
+						rod(rim,next,.019,chalk,STONE,4)
 		else:
 			rod(Vector3.ZERO,U*1.25,.073,OAK,2,7)
 			if j==3:band(0.,0.,.28,.37,.38,pitch,2,11)
-			if (j==2 and n!=CLOAK) or n==16:
+			if n==16 and j==2:
+				# Only the torn fastening remains here. The decoy is at the vat.
+				rod(U*1.18-X*.25,U*1.18+X*.16,.043,BEAM,2,6)
+				for sign_x in S:
+					var pin:Vector3=U*1.2+X*.12*sign_x
+					rod(pin,pin+X*.29*sign_x-U*.28+Z*.11,.079,chalk,10,5,.022)
+				band(0.,0.,1.07,.104,.15,BRASS,6,8)
+			elif (j==2 and n!=CLOAK) or n==16:
 				rod(U*1.18,U*1.18+X*.81,.046,BEAM,2,6)
 				for i in 7:
 					var a:=U*1.15+X*(.12*i)
