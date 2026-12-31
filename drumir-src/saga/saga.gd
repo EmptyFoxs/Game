@@ -115,7 +115,7 @@ func write(cfg:ConfigFile):
 	witness.write(cfg)
 	token.write(cfg)
 	field.write(cfg)
-	cfg.set_value("saga","edition",19)
+	cfg.set_value("saga","edition",20)
 	cfg.set_value("saga","oath",oath)
 	cfg.set_value("saga","oath_count",oath_count)
 	cfg.set_value("saga","deeds",deeds.duplicate())
@@ -245,7 +245,7 @@ func read_save(cfg:ConfigFile):
 	if current()==140 and not receipt:
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
-	if current()==150 and not receipt and decision<0 and not witness.history.has(witness.Yesterday.KEY):trace_count=0
+	_restore_chronos(_integer(cfg,"edition"))
 	if current()==149 and not receipt and decision<0 and not witness.history.has(witness.Pillar.TRACE):trace_count=0
 	if current()==148 and not receipt and decision<0 and not witness.history.has(witness.Ticket.KEY):trace_count=0
 	if current()==147 and not receipt and decision<0 and not witness.history.has(witness.Prism.KEY):trace_count=0
@@ -279,6 +279,22 @@ func read_save(cfg:ConfigFile):
 
 func finished()->bool:
 	return answers.size()>=TOTAL
+
+func _restore_chronos(edition:int):
+	# The old crypt used 600 for a jack and a crawl, not a vow. The
+	# short-lived DEV52 also wrote edition 19, but only its dial used
+	# the high bits and only its square wrote a pair of footprints.
+	var record:int=witness.Chrono.KEY
+	var trail:int=witness.Yesterday.KEY
+	if answers.size()>150:
+		witness.history[record]=[20,"dungeon",answers[150]]
+		return
+	if current()!=150 or receipt:return
+	if edition<20:
+		witness.history.erase(record)
+		if witness.progress.get(record,0)<4:witness.progress.erase(record)
+	if witness.history.has(record):main_count=1
+	if witness.history.has(trail):trace_count=1
 
 func current()->int:
 	return mini(answers.size()-int(receipt),TOTAL-1)
@@ -1274,6 +1290,8 @@ func _complete():
 
 func _resolve(choice:=-1):
 	var i:=current()
+	if i==150 and not oath and choice in [0,1]:
+		witness.history[witness.Chrono.KEY]=[20,"dungeon",choice]
 	if i==witness.Clock120.ID and not oath and choice in [0,1] and witness.progress.get(witness.Clock120.BELL,0)==3:
 		witness.history[witness.Clock120.BELL]=[witness.Clock120.REGION,"temple",choice]
 	if i==witness.Axle125.ID and not oath and witness.progress.get(witness.Axle125.LIST,0)==3:
