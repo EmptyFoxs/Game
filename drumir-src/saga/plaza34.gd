@@ -47,7 +47,7 @@ const CASES={
 	132:[BEAT,"Уголёк Очага","Каждому всполоху отвечает медное сердце. Узнай, кто из големов ждёт хозяина."],
 	136:[PRINT,"Герб у шахты","Кремень положил клинок на постамент. Найди ножны или скамью просителя на площади."],
 	144:[PRINT,"Две даты","Вторую дату поставили поверх старого воска. Найди границу между оттисками стражи."],
-	150:[TRACK,"Ступени Склепа","Свежим следам навстречу идут собственные старые. Найди последнюю ступень до разворота."],
+	150:[HOURS,"Вчерашний след","Две цепочки следов ведут к памятнику. Направление пути меняет ход времени."],
 	152:[COURT,"Стена василисков","Поставь Короля Королей там, где меньше всего врагов ударят одновременно."],
 	155:[PRINT,"Петля ловчих","Багира шипит, когда края герба сходятся. Совмести петлю со знаком на портике."],
 	166:[BEAT,"Голос из-под обвала","Подхвати ритм Эйлистри. Перерыв между голосами указывает, куда направить трофейную команду."],
@@ -211,6 +211,7 @@ func chapter(s,l)->int:
 	if live(s) and s.goal()[1]==l.region:return s.current()
 	for n in range(s.answers.size()-1,19,-1):
 		if not CASES.has(n) or s.BOOK.CHAPTERS[n][3][1]!=l.region:continue
+		if n==150 and s.witness.history.has(s.witness.Yesterday.KEY):return n
 		if n==269 or s.BOOK.CHAPTERS[n][3][0]=="landmark" or s.traces.has(n):return n
 	return -1
 
@@ -227,6 +228,7 @@ func decorate(l):
 	Border103.install(l)
 	s.witness.Breach114.place(l)
 	s.witness.Edge.place(l)
+	s.witness.Yesterday.place(l)
 	s.witness.Shadow127.place(l)
 	s.witness.Hearth132.place(l)
 	s.witness.Heart89.install_cloth(l)
@@ -255,6 +257,9 @@ func decorate(l):
 		site.title="Окно семьи" if channel==0 else "Карта переходов"
 		site.say="Из глубины комнаты отвечают дважды. На стекле след маленькой ладони." if channel==0 else "Вчера горело всего три огонька. Сегодня дорога тянется до самой воды."
 		if s.traces.has(269):site.say+=" Жетон вернулся в семью Миры." if side==0 else " Твой жетон висит у дороги."
+	elif i==150 and s.witness.history.has(s.witness.Yesterday.KEY):
+		site.title="Вчерашняя надпись"
+		site.say=s.witness.Yesterday.AFTER[s.witness.history[s.witness.Yesterday.KEY][2]]
 	elif i==136 and s.witness.history.has(s.witness.Edge.KEY):
 		site.title="Слово Кремня"
 		site.say=s.witness.Edge.AFTER[s.witness.history[s.witness.Edge.KEY][2]]
@@ -343,6 +348,9 @@ func step(s,cmd:String):
 	if s.witness.Shadow127.live(s):
 		s.witness.Shadow127.act(self,s,cmd)
 		return
+	if s.witness.Yesterday.live(s):
+		s.witness.Yesterday.act(self,s,cmd)
+		return
 	if s.witness.Edge.live(s):
 		s.witness.Edge.act(self,s,cmd)
 		return
@@ -430,6 +438,9 @@ func draw(h,s,p:Vector2):
 		return
 	if s.witness.Shadow127.live(s):
 		s.witness.Shadow127.draw(self,h,s,p)
+		return
+	if s.witness.Yesterday.live(s):
+		s.witness.Yesterday.draw(self,h,s,p)
 		return
 	if s.witness.Edge.live(s):
 		s.witness.Edge.draw(self,h,s,p)

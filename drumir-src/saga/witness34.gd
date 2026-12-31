@@ -15,6 +15,8 @@ const Hearth132=preload("res://saga/hearth132.gd")
 const Ratchet131=preload("res://saga/ratchet131.gd")
 const Echo130=preload("res://saga/echo130.gd")
 const Bear129=preload("res://saga/bear129.gd")
+const Chrono=preload("res://saga/chrono150.gd")
+const Yesterday=preload("res://saga/yesterday150.gd")
 const Pillar=preload("res://saga/pillar149.gd")
 const Lock148=preload("res://saga/lock148.gd")
 const Ticket=preload("res://saga/ticket148.gd")
@@ -116,6 +118,9 @@ func read_save(cfg):
 		var last:=4 if k==Edge.RACK else (2 if k in [Hoist.OIL,Hoist.PLEDGE] else 3)
 		if progress.get(k,0)>last:progress.erase(k)
 	if not Ticket.valid(progress.get(Ticket.KEY,0)):progress.erase(Ticket.KEY)
+	var clock:int=progress.get(Chrono.KEY,0)
+	if clock>=48 or (clock&2 and clock>>2 not in [1,2,3,4]):progress.erase(Chrono.KEY)
+	if progress.get(Yesterday.KEY,0)>4:progress.erase(Yesterday.KEY)
 	var pillar:int=progress.get(Pillar.KEY,0)
 	if pillar>=24 or (pillar&2 and pillar>>2 not in [0,2,4]):progress.erase(Pillar.KEY)
 	if progress.get(Lock148.KEY,0) not in [0,1,2,3]:progress.erase(Lock148.KEY)
@@ -136,6 +141,8 @@ func read_save(cfg):
 		for k in archive:
 			var entry=archive[k]
 			if k is int and k==Ticket.KEY and entry not in [[18,"inn",0],[18,"inn",1]]:continue
+			if k is int and k==Chrono.KEY and entry not in [[20,"dungeon",0],[20,"dungeon",1]]:continue
+			if k is int and k==Yesterday.KEY and entry not in [[20,"city",0],[20,"city",1]]:continue
 			if k is int and k==Pillar.KEY and entry not in [[33,"city",0],[33,"city",1]]:continue
 			if k is int and k==Pillar.TRACE and entry not in [[33,"dungeon",0],[33,"dungeon",1]]:continue
 			if k is int and k==Lock148.KEY and entry not in [[18,"dungeon",0],[18,"dungeon",1]]:continue
@@ -242,6 +249,7 @@ func key(s)->int:
 	return 4*s.current()+(1 if s.tracing else (2 if s.oath else (3 if s.scout else 0)))
 
 func venue(s)->String:
+	if Chrono.live(s):return ""
 	if Pillar.live(s):return ""
 	if Lock148.live(s):return ""
 	if Jade.live(s):return ""
@@ -270,6 +278,7 @@ func applies(s,l)->bool:
 	return l.active and venue(s)==l.kind and l.kind in LABEL and l.region==s.goal()[1] and not l.vault and not l.annex and (l.kind!="dungeon" or l.level==0)
 
 func here(s)->bool:
+	if Chrono.here(s):return true
 	if Pillar.here(s):return true
 	if venue(s)=="":return false
 	var l=s.g.locals
@@ -316,7 +325,7 @@ func install(l):
 	if doing:id=key(s)
 	else:
 		for k in history:
-			if k not in [Pillar.KEY,Pillar.TRACE,Lock148.KEY,Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY,Tuzik108.KEY,Tally110.TRACE,Breach114.RECORD,Breach114.ASH,Photo115.TRACE,Seal116.SEAL,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Ink122.RECORD,Cask123.RECORD,Wall124.LENS,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.COAL,Order133.RECORD,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Tackle.KEY,Sprout.KEY,Loom.KEY,Loom.TRACE,Nest.CORE,Jade.RECORD,Jade.TRACE,Reserve.RECORD] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
+			if k not in [Chrono.KEY,Yesterday.KEY,Pillar.KEY,Pillar.TRACE,Lock148.KEY,Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY,Tuzik108.KEY,Tally110.TRACE,Breach114.RECORD,Breach114.ASH,Photo115.TRACE,Seal116.SEAL,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Ink122.RECORD,Cask123.RECORD,Wall124.LENS,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.COAL,Order133.RECORD,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Tackle.KEY,Sprout.KEY,Loom.KEY,Loom.TRACE,Nest.CORE,Jade.RECORD,Jade.TRACE,Reserve.RECORD] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
 				id=k
 				result=history[k][2]
 		if id<Stairs112.CASTLE and l.kind=="castle" and l.region==Stairs112.REGION and Stairs112.outcome(s)>=0:
@@ -604,8 +613,8 @@ func sign(s):
 	for id in range(4*n,4*n+4):
 		progress.erase(id)
 		if not history.has(id):continue
-		if id%4==1 and s.decision<0 and id!=Pillar.TRACE:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.RECORD,Hearth132.COAL,Order133.RECORD,Captive.SHADOW,Hoist.DRIVE,Hoist.PLEDGE,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Keyring.KEY,Ward.KEY,Ladder.KEY,Tackle.KEY,Sprout.KEY,Prism.KEY,Lock148.KEY,Ticket.KEY,Pillar.KEY,Pillar.TRACE,Loom.KEY,Loom.TRACE,Crutch.KEY,Nest.CORE,Nest.RIM,Jade.RECORD,Jade.TRACE,Reserve.RECORD]:continue
+		if id%4==1 and s.decision<0 and id not in [Pillar.TRACE,Yesterday.KEY]:history.erase(id)
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.RECORD,Hearth132.COAL,Order133.RECORD,Captive.SHADOW,Hoist.DRIVE,Hoist.PLEDGE,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Keyring.KEY,Ward.KEY,Ladder.KEY,Tackle.KEY,Sprout.KEY,Prism.KEY,Lock148.KEY,Ticket.KEY,Pillar.KEY,Pillar.TRACE,Chrono.KEY,Yesterday.KEY,Loom.KEY,Loom.TRACE,Crutch.KEY,Nest.CORE,Nest.RIM,Jade.RECORD,Jade.TRACE,Reserve.RECORD]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 
@@ -623,6 +632,9 @@ func seed_for(s)->int:
 	return s.current()+s.goal()[1]*7+int(s.tracing)*5
 
 func act(s,cmd:String):
+	if Chrono.here(s):
+		Chrono.act(self,s,cmd)
+		return
 	if Pillar.here(s):
 		Pillar.act(self,s,cmd)
 		return
@@ -911,6 +923,9 @@ func button(h,m:Vector2,key_name:String,label:String,x:int,y:int,w:=278,active:=
 	h.button("saga_sign_"+key_name,label,m+Vector2(x,y),w,active,66)
 
 func draw(h,s,p:Vector2):
+	if Chrono.here(s):
+		Chrono.draw(self,h,s,p)
+		return
 	if Pillar.here(s):
 		Pillar.draw(self,h,s,p)
 		return

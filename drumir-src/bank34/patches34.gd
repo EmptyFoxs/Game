@@ -289,13 +289,25 @@ func _covered(donor:Vector3,groups:Array,fill:Array,prefix:int)->bool:
 # Prefer roots near the centre of several bare windows. Their indices
 # identify the last 80 cm seed cell on each axis. The same score works
 # for placing spare tufts and deciding which plants survive a detail cut.
+# The four possible columns form a nibble. Only evaluate uncovered
+# windows. In particular, a busy row no longer needs four more checks.
+const FIRST_OPEN:=[0,0,1,0,2,0,1,0,3,0,1,0,2,0,1,0]
 func _gap_score(p:Vector2,col:int,row:int,taken:PackedInt64Array)->float:
 	var weight:=0.
 	for j in range(maxi(3,row),mini(60,row+4)):
-		for k in range(maxi(3,col),mini(60,col+4)):
-			if not taken[j]&(1<<k):
-				weight+=1./(.25+p.distance_squared_to(Vector2(k,j)*.8-Vector2.ONE*24.8))
+		var gaps:=((FIELD_WINDOWS&~taken[j])>>col)&15
+		while gaps:
+			var k:int=col+FIRST_OPEN[gaps]
+			weight+=1./(.25+p.distance_squared_to(Vector2(k,j)*.8-Vector2.ONE*24.8))
+			gaps&=gaps-1
 	return weight
+
+# A 60×60 seed grid needs 12 index bits. Keep 42 fractional bits of
+# the score (at most 16 windows × 4), sorted strongest first by the
+# native integer sort. Lower slot wins ties without a script callback.
+const INDEX_BITS:=12
+const INDEX_MASK:=(1<<INDEX_BITS)-1
+const SCORE_SCALE:=1<<42
 
 # Sparse soil can leave gaps even at full density. Find empty 3.2 m
 # windows with an 80 cm stride. Only donate the tail of the understory
@@ -331,7 +343,7 @@ func _infill(visible:Dictionary,fill:Array,s,cover):
 		for k in range(z,z+4):full[k]|=mask
 	# Reuse candidates that passed the game's slope, shore, river and
 	# building tests. A 1.6 m footprint cannot receive a second root.
-	var candidates:=[]
+	var candidates:=PackedInt64Array()
 	for slot in field:
 		if space[slot]:continue
 		var p:Vector2=beds[slot][1]
@@ -340,10 +352,10 @@ func _infill(visible:Dictionary,fill:Array,s,cover):
 		var mask:=15<<col
 		if mask&FIELD_WINDOWS&~(full[row]&full[row+1]&full[row+2]&full[row+3])==0:continue
 		var weight:=_gap_score(p,col,row,full)
-		if weight>0.:candidates.append([slot,weight])
-	candidates.sort_custom(func(a,b):return a[1]>b[1])
+		if weight>0.:candidates.append((-(roundi(weight*SCORE_SCALE)<<INDEX_BITS))|slot)
+	candidates.sort()
 	for option in candidates:
-		var slot:int=option[0]
+		var slot:int=option&INDEX_MASK
 		if space[slot]:continue
 		var bed:Array=beds[slot]
 		var p:Vector2=bed[1]
@@ -416,7 +428,7 @@ func _spread(visible:Dictionary,draw:Dictionary,fill:Array,s,cover,groups:Array)
 			var start:=medium if high else 0
 			var stop:=dense if high else medium
 			var cursor:=stop-1
-			var ranked:=[]
+			var ranked:=PackedInt64Array()
 			for i in range(stop,arr.size()):
 				var p:Vector3=arr[i].origin
 				var row:=floori((p.z+24.)/.8)
@@ -424,10 +436,10 @@ func _spread(visible:Dictionary,draw:Dictionary,fill:Array,s,cover,groups:Array)
 				var mask:=15<<col
 				if mask&FIELD_WINDOWS&~(seen[row]&seen[row+1]&seen[row+2]&seen[row+3])==0:continue
 				var weight:=_gap_score(Vector2(p.x,p.z),col,row,seen)
-				if weight>0.:ranked.append([i,weight])
-			ranked.sort_custom(func(a,b):return a[1]>b[1])
+				if weight>0.:ranked.append((-(roundi(weight*SCORE_SCALE)<<INDEX_BITS))|i)
+			ranked.sort()
 			for option in ranked:
-				var i:int=option[0]
+				var i:int=option&INDEX_MASK
 				var p:Vector3=arr[i].origin
 				var row:=floori((p.z+24.)/.8)
 				var mask:=15<<floori((p.x+24.)/.8)

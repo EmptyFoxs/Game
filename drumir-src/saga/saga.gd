@@ -245,6 +245,7 @@ func read_save(cfg:ConfigFile):
 	if current()==140 and not receipt:
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
+	if current()==150 and not receipt and decision<0 and not witness.history.has(witness.Yesterday.KEY):trace_count=0
 	if current()==149 and not receipt and decision<0 and not witness.history.has(witness.Pillar.TRACE):trace_count=0
 	if current()==148 and not receipt and decision<0 and not witness.history.has(witness.Ticket.KEY):trace_count=0
 	if current()==147 and not receipt and decision<0 and not witness.history.has(witness.Prism.KEY):trace_count=0
@@ -300,6 +301,7 @@ func encounter()->Array:
 	var base:=scene(i)
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
+	if i==150 and not tracing and not oath and witness.history.has(witness.Chrono.KEY):return ["read","Отдать письмо Хроносу",witness.Chrono.AFTER[witness.history[witness.Chrono.KEY][2]]]
 	if i==149 and not tracing and not oath and witness.history.has(witness.Pillar.KEY):return ["read","Передать оттиск Луккезе",witness.Pillar.AFTER[witness.history[witness.Pillar.KEY][2]]]
 	if i==148 and not tracing and not oath and witness.history.has(witness.Lock148.KEY):return ["read","Передать матрицу Бэрримору",witness.Lock148.AFTER[witness.history[witness.Lock148.KEY][2]]]
 	if i==143 and not oath and witness.history.has(witness.Jade.RECORD):return ["read","Передать план Оркусу",witness.Jade.OUT[witness.history[witness.Jade.RECORD][2]]]
@@ -486,6 +488,8 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if witness.Chrono.live(self) and not ready():return "Склеп · Две полуночи"
+	if witness.Yesterday.live(self):return "Склеп · Вчерашний след"
 	if witness.Pillar.live(self) and not ready():return "Столб · Свет и печать"
 	if witness.key(self)==witness.Pillar.TRACE and not ready():return "Столб · Воск на ступенях"
 	if witness.Lock148.live(self) and not ready():return "Первохрам · Замок и орган"
@@ -539,6 +543,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Chrono.live(self) and not ready():return witness.Chrono.HINT[witness.Chrono.stage(self)]
+	if witness.Yesterday.live(self):return witness.Yesterday.HINT[witness.Yesterday.stage(self)]
 	if witness.Pillar.live(self) and not ready():return witness.Pillar.HINT[witness.Pillar.stage(self)]
 	if witness.key(self)==witness.Pillar.TRACE and not ready():return "На первом ярусе подними решётку рычагом или найди лаз. Подогрей воск и подними каплю по ступеням."
 	if witness.Lock148.live(self) and not ready():return witness.Lock148.HINT[witness.Lock148.stage(self)]
@@ -661,6 +667,7 @@ func short_goal()->String:
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
 	if witness.Price.live(self):return "Замок · сверить расписки"
+	if witness.Chrono.live(self) or witness.Yesterday.live(self):return destination()
 	if witness.Pillar.live(self) or witness.key(self)==witness.Pillar.TRACE:return destination()
 	if witness.Lock148.live(self) or witness.key(self)==witness.Ticket.KEY:return destination()
 	if witness.Sprout.live(self) or witness.Tackle.tracing(self):return destination()
@@ -676,6 +683,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i==151:
+		var notes:=PackedStringArray()
+		if witness.history.has(witness.Chrono.KEY):notes.append(witness.Chrono.AFTER[witness.history[witness.Chrono.KEY][2]])
+		if witness.history.has(witness.Yesterday.KEY):notes.append(witness.Yesterday.AFTER[witness.history[witness.Yesterday.KEY][2]])
+		if not notes.is_empty():return " ".join(notes)
 	if i==150:
 		var signs:=PackedStringArray()
 		if witness.history.has(witness.Pillar.KEY):signs.append(witness.Pillar.AFTER[witness.history[witness.Pillar.KEY][2]])
@@ -1041,6 +1053,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="dungeon" and witness.Chrono.live(self):return
 	if kind=="city" and witness.Pillar.live(self):return
 	if kind=="chest" and witness.Lock148.live(self):return
 	if kind=="gather" and witness.Sprout.live(self):return
@@ -1095,6 +1108,7 @@ func _locate():
 		witness.Lock148.install(g.locals)
 		witness.Pillar.install(g.locals)
 		witness.Reserve.install(g.locals)
+		witness.Chrono.install(g.locals)
 		witness.Order133.decorate(g.locals)
 	if current()==22 and field.playing(self):field.older.install(g.locals)
 	if not active or receipt or finished() or ready() or not g.locals.active:return
@@ -1117,6 +1131,8 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if kind=="dungeon" and witness.key(self)==witness.Chrono.KEY and not witness.history.has(witness.Chrono.KEY):return
+	if kind=="landmark" and witness.key(self)==witness.Yesterday.KEY and not witness.history.has(witness.Yesterday.KEY):return
 	if kind=="city" and witness.key(self)==witness.Pillar.KEY and not witness.history.has(witness.Pillar.KEY):return
 	if kind=="secret" and witness.key(self)==witness.Pillar.TRACE and not witness.history.has(witness.Pillar.TRACE):return
 	if kind=="gather" and witness.Sprout.live(self) and not witness.history.has(witness.Sprout.KEY):return
@@ -1246,6 +1262,9 @@ func signal_event(kind:String,region:int,extra:String):
 		g.note(short_goal(),3.0)
 
 func _complete():
+	if witness.Chrono.live(self) and witness.history.has(witness.Chrono.KEY):
+		_resolve(witness.history[witness.Chrono.KEY][2])
+		return
 	if DEEDS.has(current()) or mirror_detour():
 		passed=true
 		state=0
@@ -1478,6 +1497,7 @@ func command(cmd:String)->bool:
 						if current()>=17 and g.locals.active:
 							witness.install(g.locals)
 							if current()==witness.Pillar.ID:witness.Pillar.install(g.locals)
+							if current()==witness.Chrono.ID:witness.Chrono.install(g.locals)
 							if current()==22:field.older.install(g.locals)
 							if current()==25:field.lilim.install(g.locals)
 							if current()==28:field.ribbon.install(g.locals)

@@ -46,7 +46,10 @@ func journey150(side:int):
 	if not failed.is_empty():return
 	if not ok(l.active and l.kind=="dungeon" and l.region==20 and l.level==0 and not l.vault and not l.annex,"enter the first floor"):return
 	if not ok(crossings>edges and length_m-start>=before.distance_to(goal)-3.,"walk the full route"):return
+	var target:String=l.saga_site()
+	if not ok(target==["chrono150_runner","chrono150_dial"][side] and not g.saga.ready(),"arrival directs to the runner or the clock, got "+target):return
 	await resume150(side,true)
+	if not ok(l.saga_site()==target and not g.saga.ready() and not g.saga.witness.history.has(600),"no automatic credit on resuming inside the crypt"):return
 	print("ROAD150 side ",side," ",length_m-start," m ",crossings-edges," edges, target ",l.saga_site()," ready ",g.saga.ready())
 
 func go():

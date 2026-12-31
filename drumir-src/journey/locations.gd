@@ -406,6 +406,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.fittings.install(self)
 	g.saga.witness.Lock148.install(self)
 	g.saga.witness.Pillar.install(self)
+	g.saga.witness.Chrono.install(self)
 	if place in ROOMS or place in ["dungeon","belfry"]:
 		indoor_view.prepare(root,Vector2.ZERO if place in ["dungeon","belfry"] else sites[place].pos)
 	var p:Vector2=data.start
@@ -813,6 +814,12 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key in g.saga.witness.Chrono.SITES:
+		g.saga.witness.Chrono.use(self,key)
+		return
+	if key in g.saga.witness.Yesterday.SITES:
+		g.saga.witness.Yesterday.use(self,key)
+		return
 	if key in g.saga.witness.Pillar.SITES:
 		g.saga.witness.Pillar.use(self,key)
 		return
@@ -1029,6 +1036,10 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	var today:String=g.saga.witness.Chrono.route(self)
+	if today!="":return today
+	var yesterday:String=g.saga.witness.Yesterday.route(self)
+	if yesterday!="":return yesterday
 	if active and kind=="city" and region==13 and g.saga.witness.Hearth132.trace(g.saga):
 		for key in g.saga.witness.Hearth132.STANDS:
 			if sites.has(key) and sites[key].mark==0:return key

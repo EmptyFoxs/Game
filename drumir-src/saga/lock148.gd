@@ -30,13 +30,16 @@ static func choice(s)->int:
 	return s.witness.history.get(593,s.witness.history.get(588,[18,"dungeon",0]))[2]
 
 static func positions(l)->Array[Vector2]:
-	var result:Array[Vector2]=[]
 	var console:Vector2=l.data.start
 	var mount:Transform3D=l.hollows._mount
 	if mount!=Transform3D.IDENTITY:
 		var organ:=Vector2(mount.origin.x,mount.origin.z)
 		if l.valid(organ,.4) and not l.nav.plan(l.data.start,organ).is_empty():console=organ
-	for origin:Vector2 in [l.sites.chest.pos,console,l.sites.secret.pos]:
+	return around(l,[l.sites.chest.pos,console,l.sites.secret.pos])
+
+static func around(l,anchors:Array)->Array[Vector2]:
+	var result:Array[Vector2]=[]
+	for origin:Vector2 in anchors:
 		var best:=-1.
 		var pick:=Vector2.INF
 		for radius:float in [2.83,3.98,5.17]:

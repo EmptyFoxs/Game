@@ -247,6 +247,10 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.current()==150 and not s.oath:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"entering the crypt or the square cannot change the past")
+			s.witness.history[s.witness.key(s)]=[20,"city" if s.tracing else "dungeon",side]
 		if s.current()==149 and not s.oath:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"neither arrival nor the hidden passage can make a seal")
