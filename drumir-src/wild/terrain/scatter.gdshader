@@ -175,7 +175,11 @@ void fragment(){
         // Leave surfaces behind the hero intact. Keep the silhouette clear,
         // dithering only the narrow transition beyond it.
         if(!IN_SHADOW_PASS && sight59.z>0. && above_ground>.42){
-            float radius=length(sight59.xy*vec2(1.,.83))/max(.1,1.-sight59.z);
+            vec2 offset=sight59.xy/max(.1,1.-sight59.z);
+            // Foreground branches can hide both exits of the bend. Keep
+            // a short length of trail visible to either side of the hero.
+            if(forest60)offset-=clamp(offset,vec2(-1.22,-.52),vec2(1.22,.89));
+            float radius=length(offset*vec2(1.,.83));
             float grain=fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
             if(radius<1.49+.45*grain)discard;
         }

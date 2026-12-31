@@ -157,6 +157,29 @@ func exercise(detour:bool):
 	for node in [Fit.PLACE,Fit.PASS,Fit.MARK]:f.drop(l,node)
 	finished+=1
 
+func exercise_acid(side:int):
+	var m=s.witness.Acid
+	s.count=0
+	s.witness.history.erase(m.KEY)
+	s.witness.progress.erase(m.KEY)
+	l.marks.clear()
+	s.witness.history[628]=[10,"dungeon",side]
+	m.install(l)
+	l._mark("chest")
+	s.signal_event("chest",10,"")
+	verify(not s.ready(),"loot is not a dress sample")
+	for j in [3,0,2-side]:
+		at(m.SITES[j])
+		m.use(l,m.SITES[j])
+	verify(not s.ready() and m.stage(s)==m.LINE,"wrong source drops the line")
+	for j in ([0,2] if side else [3,1,0,2]):
+		at(m.SITES[j])
+		m.use(l,m.SITES[j])
+	verify(s.ready() and s.witness.history.get(m.KEY)==[10,"dungeon",side],"clay impression or ambush")
+	verify(not s.witness.progress.has(m.KEY),"acid evidence is immutable")
+	s.witness.history.erase(m.KEY)
+	finished+=1
+
 func exercise_winch(side:int):
 	var winch=f.Winch
 	s.count=0
@@ -328,6 +351,7 @@ func run_plan(layout:int):
 	l.sites.draft={"pos":Chamber.new()._threshold(l)}
 	f.reset()
 	s.count=0
+	var acid:bool=s.witness.Acid.live(s)
 	var winch:bool=f.Winch.live(s)
 	var sluice:bool=s.witness.Sluice.live(s)
 	var manifest:bool=s.witness.Manifest.live(s)
@@ -335,7 +359,16 @@ func run_plan(layout:int):
 	var patrol:bool=s.witness.Lower.live(s)
 	var sediment:bool=s.witness.Sediment.live(s)
 	var labels:Array=[Fit.PASS,Fit.PLACE]
-	if winch:
+	if acid:
+		# Revisit the kiln with both sets of historical props still present.
+		s.witness.history[628]=[10,"dungeon",0]
+		s.witness.history[644]=[10,"dungeon",1]
+		s.witness.Sluice.install(l)
+		s.witness.Pin.install(l)
+		s.witness.Acid.install(l)
+		verify(l.sites.has_all(s.witness.Pin.SITES) and l.sites.has_all(s.witness.Sluice.SITES),"preserve earlier stations "+str(layout))
+		labels=s.witness.Acid.SITES
+	elif winch:
 		f.Winch.install(l)
 		labels=f.Winch.SITES
 	elif sluice:
@@ -375,7 +408,9 @@ func run_plan(layout:int):
 	verify(l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"grille")
 	if not layout:
 		for choice in [false,true]:
-			if winch:
+			if acid:
+				if l.sites.has_all(labels):exercise_acid(int(choice))
+			elif winch:
 				if l.sites.has_all(labels):exercise_winch(int(choice))
 			elif sluice:
 				if l.sites.has_all(labels):exercise_sluice(int(choice))
@@ -389,6 +424,9 @@ func run_plan(layout:int):
 			elif lock:
 				if l.sites.has_all(labels):exercise_lock(int(choice))
 			else:exercise(choice)
+	if acid:
+		s.witness.history.erase(628)
+		s.witness.history.erase(644)
 	l.root.free()
 
 func _initialize():run.call_deferred()
@@ -409,7 +447,7 @@ func run():
 				verify(s.witness.Lower.live(s) and s.goal()==["dungeon",s.witness.Lower.REGION,"0"],"patrol replaces lever")
 			if i==154 and t:
 				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
-			if f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
+			if s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -422,8 +460,8 @@ func run():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	# 95 two-point fixtures, the lock, patrol, scales, cargo, sluice and winch, on 13 plans each.
+	# 94 two-point fixtures, the lock, patrol, scales, cargo, sluice, winch and acid, on 13 plans each.
 	# Both outcomes per lead, with both balance settings for the scales.
-	verify(styles.size()==10 and tried==101 and finished==204 and markers==(95*2+3+3+3+4+4+4)*13,"coverage")
+	verify(styles.size()==10 and tried==101 and finished==204 and markers==(94*2+3+3+3+4+4+4+4)*13,"coverage")
 	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

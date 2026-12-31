@@ -97,6 +97,7 @@ func load160(side:int,assisted:bool):
 			await step160(1,6)
 		await checkpoint160()
 		await step160(2,7)
+		if not ok(l.nearest()==Rig.SITES[2],"focus stays with porter instead of fence"):return
 	if not ok(l.saga_site()==Rig.SITES[0],"return to brake"):return
 	await view159("cradle-"+str(side)+"-"+str(assisted))
 	await station151(Rig.SITES[0])

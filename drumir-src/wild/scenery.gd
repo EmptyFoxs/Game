@@ -127,7 +127,11 @@ func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array, area:in
 		_botany(seed_id)
 		if _area==8 and not _hub and road_bits & Roads.N and _world.y>relief.geo.anchors[8].y:
 			_forest_verge62(seed_id)
-	# Keep the original scatter sequence, terrain mask and movement paths.
+	# Westbound leg of the same road, from the forest elbow to Red Ledges.
+	if not _hub and _area in [8,10] and road_bits & Roads.W and _world.y==relief.geo.anchors[10].y:
+		if _world.x>relief.geo.anchors[10].x and _world.x<=relief.geo.anchors[8].x:
+			_turn_verge63(seed_id)
+	# Keep the original scatter sequence and movement paths.
 	if _area==0 and _world.distance_squared_to(Workshop.HOME)<24.*24.:
 		preload("res://wander28/log_stump.gd").fell(self,Workshop.HOME)
 	deck34=_instances.get("Bridge",[]).duplicate()
@@ -821,6 +825,43 @@ func _forest_verge62(seed_id:int):
 				var texel:=Vector2i(((p+Vector2(24,24))*4.).round())
 				_mask.blend_rect(_occlusion[9],Rect2i(0,0,9,9),texel-Vector2i.ONE*4)
 			z+=growth.randf_range(3.1,5.3)
+
+# The trail and the bottom of the wash split and rejoin. On each side
+# follow the outer lip of both, leaving the second line open to walkers.
+func _turn_verge63(seed_id:int):
+	var dry:=_area==10
+	var growth:=RandomNumberGenerator.new()
+	growth.seed=seed_id*4691+63
+	if dry and not _meshes.has("Field_yucca"):
+		_meshes["Field_yucca"]=preload("res://wild/scenery/forms.gd").new().make("yucca")
+	var end:=22.8 if road_bits & Roads.E else .4
+	for side:float in [-1.,1.]:
+		var x:=growth.randf_range(-22.4,-21.)
+		while x<end:
+			var depth:=growth.randf_range(2.25,3.34)
+			var flowers:=growth.randf()<.34
+			for j in 3:
+				var u:=x+(j-1)*growth.randf_range(.84,1.62)
+				if u < -22.8 or u>end:continue
+				var size:=growth.randf_range(.79,1.26)
+				var lip:=Roads.bend(u,road_edges.x if u>=0. else road_edges.y,false)
+				var edge:=side*lip+depth
+				if dry:
+					var wash:=relief.channel(_world.x+u-relief.geo.anchors[10].x)
+					edge=maxf(edge,side*wash+2.72+size+(depth-2.25)*.94)
+				if j==1:edge+=growth.randf_range(.53,1.48)
+				var p:=Vector2(u,side*edge)
+				if not _on_land(p) or not _clear_bank61(p,size):continue
+				if not dry and absf(p.y-_river(u))<1.78:continue
+				if Roads.distance(p,road_bits,road_edges,false)<1.+1.13*size:continue
+				var idx:=(roundi(p.y*.5)+13)*27+roundi(u*.5)+13
+				if _relief_tile.normal(idx).y<.81:continue
+				var key:="Brush" if j==1 else ("Blossoms" if j==2 and flowers else "Meadow")
+				if dry:key="Field_yucca" if j==1 else "Field_scree"
+				_piece(key,p,growth.randf_range(0.,TAU),size,size*growth.randf_range(.9,1.35))
+				var texel:=Vector2i(((p+Vector2(24,24))*4.).round())
+				_mask.blend_rect(_occlusion[9],Rect2i(0,0,9,9),texel-Vector2i.ONE*4)
+			x+=growth.randf_range(3.14,5.12)
 
 func _botany(seed_id:int):
 	# A separate stream preserves every old resource, collider, and route.

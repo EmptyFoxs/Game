@@ -37,7 +37,7 @@ static func positions(l)->Array[Vector2]:
 		if l.valid(organ,.4) and not l.nav.plan(l.data.start,organ).is_empty():console=organ
 	return around(l,[l.sites.chest.pos,console,l.sites.secret.pos])
 
-static func around(l,anchors:Array)->Array[Vector2]:
+static func around(l,anchors:Array,ignored:Array=[],reserved:Array=[])->Array[Vector2]:
 	var result:Array[Vector2]=[]
 	for origin:Vector2 in anchors:
 		var best:=-1.
@@ -47,7 +47,9 @@ static func around(l,anchors:Array)->Array[Vector2]:
 				var p:=origin+Vector2.RIGHT.rotated(TAU*i/12.)*radius
 				if not l.valid(p,.83) or not l.clear_path(origin,p,.37):continue
 				var gap:=p.distance_squared_to(l.data.start)
-				for k in l.sites:gap=minf(gap,p.distance_squared_to(l.sites[k].pos))
+				for k in l.sites:
+					if k not in ignored:gap=minf(gap,p.distance_squared_to(l.sites[k].pos))
+				for q:Vector2 in reserved:gap=minf(gap,p.distance_squared_to(q))
 				for trap in l.data.traps:gap=minf(gap,p.distance_squared_to(trap))
 				for other in result:gap=minf(gap,p.distance_squared_to(other)*.45)
 				if gap<=best or gap<3.6 or l.nav.plan(l.data.start,p).is_empty():continue
