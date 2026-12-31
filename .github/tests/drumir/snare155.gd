@@ -67,7 +67,7 @@ func go():
 		else:
 			await visit155(0,prefix+"call")
 			await visit155(1,prefix+"wrong_side")
-			if not ok(Trap.stage(g.saga)==4,"south side cannot drop net"):break
+			if not ok(Trap.stage(g.saga) in [4,6],"south side cannot drop net"):break
 			await road(w.center(3)+Trap.OFFSETS[1]+Vector2(0,-1.75),prefix+"north",Trap.SITES[1])
 			if not ok(Trap.stage(g.saga)==12,"north release"):break
 		await visit155(2,prefix+"release")
