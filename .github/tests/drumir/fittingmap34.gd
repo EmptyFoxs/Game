@@ -44,6 +44,7 @@ var nearest:=INF
 var farthest:=0
 var finished:=0
 var rescues:=0
+var peals:=0
 var styles:={}
 var markers:=0
 func verify(condition:bool,note:String):
@@ -202,6 +203,67 @@ func exercise_shoring(side:int,layout:int):
 	verify(s.paid==0 and not s.receipt,"chapter reward requires a report")
 	s.witness.history.erase(k)
 	rescues+=1
+	if not layout:finished+=1
+
+func exercise_bell(side:int,layout:int):
+	var m=s.witness.Bell169
+	var k:int=m.KEY
+	var first:String=m.SITES[side]
+	var gauge:String=m.SITES[2]
+	s.count=0
+	s.witness.history.erase(k)
+	s.witness.progress.erase(k)
+	l.marks.clear()
+	m.install(l)
+	at(first)
+	m.use(l,first)
+	verify(not s.ready() and not m.stage(s) and m.route(l)=="secret","lever first")
+	l._mark("secret")
+	s.signal_event("secret",7,"")
+	verify(not s.ready() and not s.witness.history.has(k),"the grille alone earns no report")
+	g.hero.position=Vector3(60,0,60)
+	m.use(l,first)
+	verify(not m.stage(s),"no remote bell or cord")
+	at(gauge)
+	m.use(l,gauge)
+	verify(not m.stage(s),"no knot without the measuring cord")
+	at(m.SITES[1])
+	m.use(l,m.SITES[1])
+	m.use(l,m.SITES[1])
+	verify(not m.stage(s) and m.route(l)==m.SITES[0],"put the cord back and choose again")
+	# Alternate the first measurement. The order should be immaterial.
+	if m.high(l)!=bool(side and layout%2):m.tick(l,m.HALF)
+	at(first)
+	m.use(l,first)
+	if side:
+		verify(m.stage(s)==3 and m.route(l)==gauge,"carry the line")
+		at(gauge)
+		m.use(l,gauge)
+	var mark:int=(4 if layout%2 else 5) if side else 1
+	verify(m.stage(s)==mark and not s.ready(),"first tide "+str(layout))
+	m.use(l,gauge if side else first)
+	verify(m.stage(s)==mark and not s.ready(),"same tide cannot count twice")
+	var cfg:=ConfigFile.new()
+	s.witness.write(cfg)
+	s.witness.read_save(cfg)
+	verify(m.stage(s)==mark and m.route(l)==(gauge if side else first),"tide save")
+	m.tick(l,.5*m.HALF)
+	var bob:float=l.sites[gauge].bob.position.y
+	verify(absf(bob-l.sites[m.SITES[0]].bob.position.y)<.01 and ((bob>1.) if mark==4 else (bob<.4)),"floats mirror the same water level")
+	m.tick(l,.5*m.HALF)
+	m.use(l,gauge if side else first)
+	verify(m.stage(s)==(6 if side else 2) and not s.ready() and m.route(l)==first,"wait for ebb or compare both knots")
+	if not side:m.tick(l,m.HALF)
+	at(first)
+	m.use(l,first)
+	verify(s.ready() and s.witness.history.get(k)==[7,"dungeon",side],"bank or sluice signal "+str(layout))
+	verify(not l.sites[gauge].bob.visible and not l.sites[m.SITES[0]].bob.visible,"float stowed after finishing work")
+	g.notice=""
+	m.use(l,first)
+	verify(g.notice==m.AFTER[side] and s.count==1 and not s.witness.progress.has(k),"one warning with a persistent consequence")
+	verify(s.paid==0 and not s.receipt,"the report still requires the surface job")
+	s.witness.history.erase(k)
+	peals+=1
 	if not layout:finished+=1
 
 func exercise_leash(side:int):
@@ -413,6 +475,7 @@ func run_plan(layout:int):
 	l.marks.clear()
 	s.count=0
 	var leash:bool=s.witness.Leash.live(s)
+	var bell:bool=s.witness.Bell169.live(s)
 	var shoring:bool=s.witness.Shoring167.live(s)
 	l.level=2 if leash else 0
 	var code:int=id*13+layout+1000*l.level
@@ -434,7 +497,10 @@ func run_plan(layout:int):
 	var patrol:bool=s.witness.Lower.live(s)
 	var sediment:bool=s.witness.Sediment.live(s)
 	var labels:Array=[Fit.PASS,Fit.PLACE]
-	if shoring:
+	if bell:
+		s.witness.Bell169.install(l)
+		labels=s.witness.Bell169.SITES
+	elif shoring:
 		s.witness.Shoring167.install(l)
 		labels=s.witness.Shoring167.SITES
 	elif leash:
@@ -491,7 +557,10 @@ func run_plan(layout:int):
 		for x in l.data.traps:verify(p.distance_to(x)>1.23,"trap "+str(layout))
 		markers+=1
 	verify(l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"grille")
-	if shoring:
+	if bell:
+		if l.sites.has_all(labels):
+			for side in 2:exercise_bell(side,layout)
+	elif shoring:
 		if l.sites.has_all(labels):
 			for side in 2:exercise_shoring(side,layout)
 	elif not layout:
@@ -543,7 +612,8 @@ func run():
 			if i==154 and t:
 				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
 			if i==167:verify(s.witness.Shoring167.live(s) and s.goal()[0]==("chest" if t else "secret"),"shoring replaces both fittings")
-			if s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
+			if i==169 and t:verify(s.witness.Bell169.live(s) and s.goal()[0]=="secret" and s.goal()[1]==7,"bell replaces hidden fitting")
+			if s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -556,9 +626,10 @@ func run():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	# 91 two-point fixtures, lock, patrol, scales, two supports and five four-point fixtures.
+	# 90 two-point fixtures, lock, patrol, scales, two supports, bell and five four-point fixtures.
 	# Both outcomes per lead, with both balance settings for the scales.
 	verify(rescues==2*2*13,"both answers to both underground objectives on all layouts")
-	verify(styles.size()==10 and tried==101 and finished==204 and markers==(91*2+5*3+5*4)*13,"coverage")
-	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
+	verify(peals==2*13,"both tides on all layouts")
+	verify(styles.size()==10 and tried==101 and finished==204 and markers==(90*2+6*3+5*4)*13,"coverage")
+	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

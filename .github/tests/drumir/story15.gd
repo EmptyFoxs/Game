@@ -285,6 +285,11 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.witness.key(s) in [672,673,676,677]:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"no credit for crossing a doorway, killing a guard or opening the grate")
+			var job:int=s.witness.key(s)
+			s.witness.history[job]=[goal[1],{672:"castle",673:"cellar",676:"city",677:"dungeon"}[job],side]
 		if s.witness.key(s) in [668,669]:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"the grille and chest alone cannot lift the slab")
@@ -535,7 +540,7 @@ func run_campaign(side:int):
 		s.command("saga_pick0")
 		check(s.decision==-1 and not s.receipt,"no early decision")
 		for j in s.needed():
-			step_objective(1-side)
+			step_objective(side if i==168 else 1-side)
 			if not s.ready():resume()
 		check(s.ready(),"found lead")
 		if i==Reserve.ID:
