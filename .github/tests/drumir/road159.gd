@@ -1,6 +1,8 @@
 extends "forge158.gd"
 
 # Return to the street and cross from the canyon to Yavanna.
+func before_defence(_side:int):pass
+
 func journey157(side:int):
 	await super.journey157(side)
 	if not failed.is_empty():return
@@ -36,6 +38,8 @@ func journey157(side:int):
 	if not failed.is_empty():return
 	if not ok(length_m-length>=start.distance_to(target)-3. and crossings>edges,"walk the distance"):return
 	if not ok(l.active and l.region==32 and l.kind=="city" and l.visitor=="Младкор" and not g.saga.ready() and not g.siege.active,"arrive before siege"):return
+	await before_defence(side)
+	if not failed.is_empty():return
 	await venue("companion")
 	if not ok(l.siege_briefing() and not g.siege.active and not g.saga.ready() and g.saga.paid==159 and g.saga.echo(158)==proof,"no forced defense or lost history"):return
 	print("ROAD159 ",side," ",length_m-length," m ",crossings-edges," edges ",taps," taps ",reloads," DR34")
