@@ -320,8 +320,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
-			if k=="secret" and g.saga.current() in [157,159,162,167,169]:continue
-			if k=="chest" and g.saga.current() in [148,156,161,167]:continue
+			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173]:continue
+			if k=="chest" and g.saga.current() in [148,156,161,167,172,173]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
 			if k=="boss" and g.saga.witness.Ring118.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Ring118.RECORD):continue
@@ -431,7 +431,10 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Smith.install(self)
 	g.saga.witness.Trade.install(self)
 	g.saga.witness.Sluice.install(self)
+	g.saga.witness.Cloak172.install(self)
+	g.saga.witness.Rescue173.install(self)
 	g.saga.witness.Strand170.install(self)
+	g.saga.witness.Dispatch171.install(self)
 	g.saga.witness.Kitchen168.install(self)
 	g.saga.witness.Bell169.install(self)
 	g.saga.witness.Shoring167.install(self)
@@ -743,6 +746,10 @@ func tap(pos:Vector2)->bool:
 	else:walk(g.ground(pos))
 	return true
 func tick(dt:float):
+	if active and region==7 and kind in ["city","castle"]:g.saga.witness.Dispatch171.tick(self,dt)
+	if active and region==21:
+		if kind in ["dungeon","forge"]:g.saga.witness.Cloak172.tick(self,dt)
+		if kind=="dungeon":g.saga.witness.Rescue173.tick(self,dt)
 	if active and region==7 and kind=="dungeon" and sites.has("bell169_cast"):g.saga.witness.Bell169.tick(self,dt)
 	if active and region==16 and (sites.has("kitchen168_plate") or sites.has("kitchen168_kettle")):g.saga.witness.Kitchen168.tick(self,dt)
 	if active and region==16:
@@ -871,8 +878,8 @@ func use(key:String):
 	if key in g.saga.witness.Paw.SITES:
 		g.saga.witness.Paw.use(self,key)
 		return
-	if region in [7,16]:
-		for job in [g.saga.witness.Strand170,g.saga.witness.Kitchen168,g.saga.witness.Bell169,g.saga.witness.Shoring167,g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
+	if region in [7,16,21]:
+		for job in [g.saga.witness.Dispatch171,g.saga.witness.Cloak172,g.saga.witness.Rescue173,g.saga.witness.Strand170,g.saga.witness.Kitchen168,g.saga.witness.Bell169,g.saga.witness.Shoring167,g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
 			if key in job.SITES:
 				job.use(self,key)
 				return
@@ -1149,8 +1156,8 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
-	if region in [7,16]:
-		for job in [g.saga.witness.Strand170,g.saga.witness.Kitchen168,g.saga.witness.Bell169,g.saga.witness.Shoring167,g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
+	if region in [7,16,21]:
+		for job in [g.saga.witness.Dispatch171,g.saga.witness.Cloak172,g.saga.witness.Rescue173,g.saga.witness.Strand170,g.saga.witness.Kitchen168,g.saga.witness.Bell169,g.saga.witness.Shoring167,g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
 			var errand:String=job.route(self)
 			if errand!="":return errand
 	var paw_order:String=g.saga.witness.Paw.route(self)

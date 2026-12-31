@@ -85,12 +85,12 @@ func meeting(i:int,side:int):
 		visited_districts[region]=true
 		proofs+=1
 		return
-	if i==153:
-		if not ok(g.page=="saga" and not s.ready() and s.accounts.told.get(i)==side and s.witness.progress.get(612)==1,"testimony starts the city search"):return
+	if i in [153,171]:
+		if not ok(g.page=="saga" and not s.ready() and s.accounts.told.get(i)==side and s.witness.progress.get(i*4)==1,"testimony starts the city search"):return
 		var checkpoint:=ConfigFile.new()
 		s.write(checkpoint)
 		s.read_save(checkpoint)
-		if not ok(not s.ready() and s.accounts.told.get(i)==side and s.witness.progress.get(612)==1 and not s.witness.history.has(612),"the search remains open after loading"):return
+		if not ok(not s.ready() and s.accounts.told.get(i)==side and s.witness.progress.get(i*4)==1 and not s.witness.history.has(i*4),"the search remains open after loading"):return
 		await press("saga_close")
 		visited_districts[region]=true
 		proofs+=1

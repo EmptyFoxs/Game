@@ -116,7 +116,7 @@ func write(cfg:ConfigFile):
 	witness.write(cfg)
 	token.write(cfg)
 	field.write(cfg)
-	cfg.set_value("saga","edition",31)
+	cfg.set_value("saga","edition",32)
 	cfg.set_value("saga","oath",oath)
 	cfg.set_value("saga","oath_count",oath_count)
 	cfg.set_value("saga","deeds",deeds.duplicate())
@@ -251,8 +251,9 @@ func read_save(cfg:ConfigFile):
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
 	_restore_chronos(_integer(cfg,"edition"))
-	for key in [656,657,660,661,664,665,668,669,672,673,676,677,680,681]:
-		if _integer(cfg,"edition")<(31 if key>=680 else (30 if key>=672 else 29)):
+	for key in [656,657,660,661,664,665,668,669,672,673,676,677,680,681,684,685,688,689,692,693]:
+		var introduced:=32 if key>=684 else (31 if key>=680 else (30 if key>=672 else 29))
+		if _integer(cfg,"edition")<introduced:
 			witness.history.erase(key)
 			witness.progress.erase(key)
 		elif key/4==current() and not receipt and witness.history.has(key):
@@ -438,6 +439,8 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i in [171,172,173] and not passed and not tracing and not oath and witness.history.has(4*i):
+		return ["read",["Ответить Акимову","Вернуть плащ","Вывести Серафима"][i-171],echo(i+1)]
 	if i==170 and not passed and not tracing and not oath and witness.history.has(680):
 		return ["read","Предупредить Оркуса",echo(171)]
 	if i in [168,169] and not passed and not tracing and not oath and witness.history.has(4*i):
@@ -654,6 +657,9 @@ func speaker()->String:
 
 func destination()->String:
 	if witness.Chrono.live(self) and not ready():return "Склеп · Две полуночи"
+	if witness.Dispatch171.live(self):return "Замок · Журнал смены" if tracing else "Фронтир · Дежурная часть"
+	if witness.Cloak172.live(self):return "Кузница · Пряжка Астры" if tracing else "Пенный причал · Плащ Астры"
+	if witness.Rescue173.live(self):return "Пенный причал · Тайник" if tracing else "Пенный причал · Серафим"
 	if witness.Kitchen168.live(self):return "Подвал · Поварской ключ" if tracing else "Дворец · Караул с поварёшками"
 	if witness.Tide170.live(self):return "Фронтир · Чужое море"
 	if witness.Strand170.live(self):return "Знак Фронтира · Соль на песке"
@@ -740,6 +746,9 @@ func destination()->String:
 
 func instructions()->String:
 	if witness.Chrono.live(self) and not ready():return witness.Chrono.HINT[witness.Chrono.stage(self)]
+	if witness.Dispatch171.live(self):return witness.Dispatch171.hint(self)
+	if witness.Cloak172.live(self):return witness.Cloak172.hint(self)
+	if witness.Rescue173.live(self):return witness.Rescue173.hint(self)
 	if witness.Kitchen168.live(self):return witness.Kitchen168.hint(self)
 	if witness.Tide170.live(self):return witness.Tide170.hint(self)
 	if witness.Strand170.live(self):return witness.Strand170.hint(self)
@@ -894,7 +903,7 @@ func short_goal()->String:
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
 	if witness.Price.live(self):return "Замок · сверить расписки"
-	if witness.Tide170.live(self) or witness.Strand170.live(self) or witness.Kitchen168.live(self) or witness.Flood169.live(self) or witness.Bell169.live(self) or witness.Shoring167.live(self) or witness.Ward164.live(self) or witness.Hearth165.live(self) or witness.Choir166.live(self):return destination()
+	if witness.Dispatch171.live(self) or witness.Cloak172.live(self) or witness.Rescue173.live(self) or witness.Tide170.live(self) or witness.Strand170.live(self) or witness.Kitchen168.live(self) or witness.Flood169.live(self) or witness.Bell169.live(self) or witness.Shoring167.live(self) or witness.Ward164.live(self) or witness.Hearth165.live(self) or witness.Choir166.live(self):return destination()
 	if witness.Twin.live(self) or witness.Leash.live(self) or witness.Glass163.live(self):return destination()
 	if witness.Pin.live(self) or witness.Acid.live(self):return destination()
 	if witness.Winch.live(self) or witness.Cradle160.live(self):return destination()
@@ -915,11 +924,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
-	if i in [169,170,171]:
+	if i in [169,170,171,172,173,174]:
 		var prev:=4*(i-1)
 		var news:=PackedStringArray()
-		var main_lines:Array=[witness.Kitchen168.AFTER,witness.Flood169.AFTER,witness.Tide170.AFTER][i-169]
-		var trace_lines:Array=[witness.Kitchen168.SIGNS,witness.Bell169.AFTER,witness.Strand170.AFTER][i-169]
+		var main_lines:Array=[witness.Kitchen168.AFTER,witness.Flood169.AFTER,witness.Tide170.AFTER,witness.Dispatch171.AFTER,witness.Cloak172.AFTER,witness.Rescue173.AFTER][i-169]
+		var trace_lines:Array=[witness.Kitchen168.SIGNS,witness.Bell169.AFTER,witness.Strand170.AFTER,witness.Dispatch171.SIGNS,witness.Cloak172.SIGNS,witness.Rescue173.SIGNS][i-169]
 		if witness.history.has(prev):news.append(main_lines[witness.history[prev][2]])
 		if witness.history.has(prev+1):news.append(trace_lines[witness.history[prev+1][2]])
 		if not news.is_empty():return " ".join(news)
@@ -1357,6 +1366,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind in ["room","meet","dungeon","chest","secret"] and (witness.Dispatch171.live(self) or witness.Cloak172.live(self) or witness.Rescue173.live(self)):return
 	if kind=="landmark" and witness.Strand170.live(self):return
 	if kind=="gather" and witness.Tide170.live(self):return
 	if kind=="room" and witness.Kitchen168.live(self):return
@@ -1440,6 +1450,9 @@ func _locate():
 		witness.Smith.install(g.locals)
 		witness.Trade.install(g.locals)
 		witness.Sluice.install(g.locals)
+		witness.Dispatch171.install(g.locals)
+		witness.Cloak172.install(g.locals)
+		witness.Rescue173.install(g.locals)
 		witness.Strand170.install(g.locals)
 		witness.Kitchen168.install(g.locals)
 		witness.Bell169.install(g.locals)
@@ -1483,6 +1496,10 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if kind in ["room","meet","dungeon","chest","secret"] and witness.key(self) in [684,685,688,689,692,693] and not witness.history.has(witness.key(self)):
+		if region==21 and kind=="chest" and witness.Cloak172.live(self):witness.Cloak172.install(g.locals)
+		if region==21 and kind=="secret" and witness.Rescue173.live(self):witness.Rescue173.install(g.locals)
+		return
 	if kind in ["gather","landmark"] and witness.key(self) in [680,681] and not witness.history.has(witness.key(self)):return
 	if kind in ["room","kill","secret"] and witness.key(self) in [672,673,676,677] and not witness.history.has(witness.key(self)):
 		if kind=="secret" and region==7 and witness.Bell169.live(self):witness.Bell169.install(g.locals)
@@ -1649,6 +1666,9 @@ func signal_event(kind:String,region:int,extra:String):
 		g.note(short_goal(),3.0)
 
 func _complete():
+	if current()==172 and not tracing and not oath and witness.history.has(witness.Cloak172.KEY):
+		_resolve(witness.history[witness.Cloak172.KEY][2])
+		return
 	if current()==168 and not tracing and not oath and witness.history.has(witness.Kitchen168.KEY):
 		_resolve(witness.history[witness.Kitchen168.KEY][2])
 		return
@@ -1898,6 +1918,9 @@ func command(cmd:String)->bool:
 							if current()==154:witness.Sediment.install(g.locals)
 							if current()==156:witness.Trade.install(g.locals)
 							if current()==156:witness.Manifest.install(g.locals)
+							if current()==171:witness.Dispatch171.install(g.locals)
+							if current()==172:witness.Cloak172.install(g.locals)
+							if current()==173:witness.Rescue173.install(g.locals)
 							if current()==170:witness.Strand170.install(g.locals)
 							if current()==168:witness.Kitchen168.install(g.locals)
 							if current()==169:witness.Bell169.install(g.locals)

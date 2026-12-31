@@ -146,7 +146,7 @@ static func listen(l)->bool:
 	s.witness.progress.erase(KEY)
 	s.witness.history[KEY]=[REGION,"city",side]
 	s.signal_event("landmark",REGION,"")
-	install(l)
+	s.plaza.decorate(l)
 	tell(l,AFTER[side])
 	l.g.save_game()
 	if s.ready():s.open()

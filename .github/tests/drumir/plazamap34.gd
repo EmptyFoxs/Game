@@ -15,6 +15,7 @@ class Harvest:
 	func active()->bool:return false
 
 class Stand extends Expedition:
+	var hp:=100.
 	var harvest:=Harvest.new()
 	var trail:=Trail.new()
 	var hero:={"position":Vector3.ZERO}
@@ -65,13 +66,34 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
+	if i==170:
+		var salt=s.witness.Strand170
+		check(extra and not a.here(s) and l.sites.has_all(salt.SITES),"salt mark uses the shelter and wreck")
+		for j in 3:a.step(s,str(a.direction(i,j)))
+		check(not a.stages.has(i) and not s.ready(),"legacy swipes cannot settle the registry")
+		g.hero.position=Vector3.ZERO
+		check(salt.listen(l) and not s.ready(),"no proof at the sign alone")
+		for step in [0,1,1]:
+			var key:String=salt.SITES[step]
+			var point:Vector2=l.sites[key].pos
+			g.hero.position=Vector3(point.x,0.,point.y)
+			salt.use(l,key)
+			check(not s.ready(),"match the tag before reporting")
+		var cfg:=ConfigFile.new()
+		check(cfg.parse(g.logbook)==OK,"save the matched token")
+		s.witness.read_save(cfg)
+		check(salt.stage(s)==salt.aligned(s) and not salt.listen(l),"the mark is still out of reach")
+		g.hero.position=Vector3.ZERO
+		check(salt.listen(l) and s.ready() and s.witness.history.get(681)==[7,"city",0],"publish the names at the sign")
+		check(not salt.stage(s) and l.sites.landmark.say==salt.AFTER[0],"returning to the square shows the names")
+		return
 	if i==166:
 		var choir=s.witness.Choir166
 		check(not a.here(s) and not s.ready() and l.sites.has_all(choir.SITES),"the plate requires an answer from the square")
 		var legacy:=ConfigFile.new()
-		legacy.set_value("saga","rubbing34",{166:2,170:1})
+		legacy.set_value("saga","rubbing34",{166:2,170:1,174:1})
 		a.read_save(legacy)
-		check(a.stages=={170:1} and not choir.stage(s),"an old beat cannot stand in for an echo")
+		check(a.stages=={174:1} and not choir.stage(s),"an old beat cannot stand in for an echo")
 		for j in a.limit(i):a.step(s,a.beats(i)[j])
 		check(not a.stages.has(i) and not s.ready(),"old rhythm buttons cannot rescue the scouts")
 		var drum:String=choir.SITES[0]
