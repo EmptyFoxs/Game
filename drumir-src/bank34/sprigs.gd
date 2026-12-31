@@ -262,7 +262,7 @@ func _plume(i:int):
 	var p:=BED+axis*(.039+.017*i)
 	var neck:=p+axis*.094+UP*(.318+.083*sin(i*4.))
 	var crown:=neck+axis*.139+UP*.087
-	var width:=side*.024
+	var width:=side*.046
 	var joint:=side*.013
 	var straw:=Color("917b3b").lerp(Color("c7ac61"),.5+.43*sin(3.6*i))
 	_blade(p,neck,crown,width,joint,straw)
@@ -271,7 +271,9 @@ func _plume(i:int):
 		var tail:=crown+axis*.087+side*.036*signum-UP*(.018+.017*cos(i*4.1))
 		_tri(neck+joint*signum,crown,crest,Color("dca55a") if signum<0. else Color("edd19a"),12)
 		_tri(crest,crown,tail,Color("fff0cb") if signum<0. else Color("fdd995"),12)
-	_tri(p-width,p+width,p+axis*.223+UP*.185,Color("71783c"),12)
+	# The lower leaf lies across the earth, separate from the upright ear.
+	var flag:=p+axis*(.331-.005*i-.017*cos(i*3.7))+side*.075+UP*(.13+.051*sin(i*3.1))
+	_tri(p-width,p+width,flag,Color("8c9d4c"),12)
 
 func _spear(i:int,scale:=1.):
 	var axis:=_d(STEP*i)
@@ -316,10 +318,10 @@ func _juniper(i:int):
 		var stem:=elbow+span*signum
 		var outer:=elbow+axis*.203+w*signum*.153+UP*(.104+.041*signum)
 		var pivot:=stem.lerp(outer,.61)+UP*.038
-		var heel:=pivot-axis*.079
+		var heel:=pivot-axis*.118+w*signum*.072-UP*.064
 		var tint:=Color("679d89").lerp(Color("a5ceac"),.45+.34*signum)
 		_tri(stem,outer,heel,tint.darkened(.18))
-		_tri(stem,outer,pivot+axis*.058,tint)
+		_tri(stem,outer,pivot+axis*.081-w*signum*.058,tint)
 		_tri(stem,head,heel,Color("a7cfae"),12)
 	var a:=elbow+span
 	var b:=a+axis*.064

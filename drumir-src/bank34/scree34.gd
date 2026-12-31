@@ -80,7 +80,21 @@ func _ossuary(q:int,ash:bool):
 	_layer(0,2)
 	_rib(BED-d*.18-w*.085,d,.29 if ash else .386,.051,tone)
 	_layer(1)
-	_scale(BED+w*.16,.19,.12,.083,.95,Color("706568") if ash else Color("b09b86"))
+	if ash:
+		_scale(BED+w*.16,.19,.12,.083,.95,Color("706568"))
+	else:
+		# The old slab took eight faces. Spend them on four folded
+		# silver-green leaves under the ribs, even at medium quality.
+		for j in 4:
+			_layer(1+j%3)
+			var ray:=_d(.46+STEP*j)
+			var edge:=ray.cross(UP)
+			var root:=BED+ray*.042
+			var tip:=root+ray*(.37+.035*sin(4.7*j))+UP*(.101+.038*cos(j*2.3))
+			var ridge:=root.lerp(tip,.52)+UP*.092
+			var hue:=Color("567953").lerp(Color("9bac6f"),.21*j)
+			_tri(root,ridge+edge*.118,tip,hue)
+			_tri(root,ridge-edge*.091-UP*.046,tip,hue.darkened(.22))
 	if q>1:
 		_layer(2,2)
 		_rib(BED-d*.145+w*.052,d,.216 if ash else .26,.041,tone.darkened(.11))
@@ -95,7 +109,8 @@ func _ossuary(q:int,ash:bool):
 		var a:=_d(1.7+j*STEP)
 		var p:=BED+a*.076+d*.089
 		var h:=.179+.081*cos(j*1.51)
-		_tri(p-w*.022,p+w*.022,p+a*.217+UP*h,Color("688879") if ash else Color("8c9651"))
+		var edge:=w*.022 if ash else a.cross(UP)*.062
+		_tri(p-edge,p+edge,p+a*(.217 if ash else .271)+UP*h,Color("688879") if ash else Color("9fbc76"))
 
 # A worn shard with one fractured lip and seven differently lit faces.
 func _scale(p:Vector3,length_m:float,r:float,h:float,angle:float,tone:Color,slot:=1):

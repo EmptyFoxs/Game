@@ -48,7 +48,7 @@ const CASES={
 	136:[PRINT,"Герб у шахты","Кремень положил клинок на постамент. Найди ножны или скамью просителя на площади."],
 	144:[PRINT,"Две даты","Вторую дату поставили поверх старого воска. Найди границу между оттисками стражи."],
 	150:[HOURS,"Вчерашний след","Две цепочки следов ведут к памятнику. Направление пути меняет ход времени."],
-	152:[COURT,"Стена василисков","Поставь Короля Королей там, где меньше всего врагов ударят одновременно."],
+	152:[COURT,"Макет Костяной крепости","Сними караул с одного из проходов и направь скорпион ко второму."],
 	155:[PRINT,"Петля ловчих","Багира шипит, когда края герба сходятся. Совмести петлю со знаком на портике."],
 	166:[BEAT,"Голос из-под обвала","Подхвати ритм Эйлистри. Перерыв между голосами указывает, куда направить трофейную команду."],
 	170:[TRACK,"Соль на песке","Волна принесла доски с буквами. Иди от мокрого следа вверх, пока море снова не поднялось."],
@@ -203,6 +203,8 @@ func live(s)->bool:
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 
 func here(s)->bool:
+	# The model issues orders on the square, never through the old court quiz.
+	if s.witness.Ring.live(s):return false
 	if not live(s):return false
 	var l=s.g.locals
 	return l.active and l.kind=="city" and l.region==s.goal()[1] and l.near("landmark")
@@ -257,6 +259,9 @@ func decorate(l):
 		site.title="Окно семьи" if channel==0 else "Карта переходов"
 		site.say="Из глубины комнаты отвечают дважды. На стекле след маленькой ладони." if channel==0 else "Вчера горело всего три огонька. Сегодня дорога тянется до самой воды."
 		if s.traces.has(269):site.say+=" Жетон вернулся в семью Миры." if side==0 else " Твой жетон висит у дороги."
+	elif i==152 and s.witness.history.has(s.witness.Ring.KEY):
+		site.title="План обороны"
+		site.say=s.witness.Ring.AFTER[s.witness.history[s.witness.Ring.KEY][2]]
 	elif i==150 and s.witness.history.has(s.witness.Yesterday.KEY):
 		site.title="Вчерашняя надпись"
 		site.say=s.witness.Yesterday.AFTER[s.witness.history[s.witness.Yesterday.KEY][2]]

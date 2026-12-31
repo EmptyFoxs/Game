@@ -1,4 +1,4 @@
-name: Эхо Друмира · 0.34 DEV54 · Web
+name: Эхо Друмира · 0.34 DEV55 · Web
 on:
   push:
     branches: [feature/drumir-0.34]
@@ -40,8 +40,8 @@ jobs:
           install -Dm755 Godot_v4.8-stable_linux.x86_64 "$RUNNER_TEMP/bin/godot"
           export PATH="$RUNNER_TEMP/bin:$PATH"
           bash "$GITHUB_WORKSPACE/.github/checks/web34/build.sh" | tee export.txt
-          dest=$(sed -n 's/^DEV54 web output //p' export.txt)
-          test -s "$dest/Drumir-0.34-DEV54.html"
+          dest=$(sed -n 's/^DEV55 web output //p' export.txt)
+          test -s "$dest/Drumir-0.34-DEV55.html"
           echo "WEB34=$dest" >> "$GITHUB_ENV"
       - name: Проверить автономный запуск и игру по HTTP в Chrome
         shell: bash
@@ -62,6 +62,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: Web34
-          path: ${{ env.WEB34 }}/Drumir-0.34-DEV54*
+          path: ${{ env.WEB34 }}/Drumir-0.34-DEV55*
           compression-level: 1
           retention-days: 7

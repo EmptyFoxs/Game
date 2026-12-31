@@ -58,6 +58,12 @@ func plant(bed:Array,area:int,tile,origin:Vector2)->Transform3D:
 	if latest:scale*=lerpf(.94,1.45+.09*bed[4],smoothstep(1.9,4.7,d))
 	scale*=lerpf(1.,FAR_SCALE.get(area,1.),smoothstep(8.,13.,d))
 	var height:=scale*(.72 if d<3. else 1.)
+	# Preserve the height, slope and position of the old leaders. Flattened
+	# outer leaves meet the low sprays at the feet of nearby primaries.
+	if area in [1,2] and up.y>.935 and d>2.55:
+		var band:=smoothstep(2.55,5.65,d)*smoothstep(.935,.992,up.y)
+		var gain:=1.38 if area==1 else 1.72
+		scale=lerpf(scale,minf(2.12,scale*gain),band)
 	var point:=Vector3(p.x,tile.sample(origin+p),p.y)
 	return Transform3D(rot.scaled_local(Vector3(scale,height,scale)),point)
 

@@ -61,6 +61,22 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
+	if i==152:
+		check(not a.here(s) and not s.ready(),"no legacy court quiz by the model")
+		var ring=s.witness.Ring
+		check(ring.begin(l) and ring.stage(s)==1 and l.sites.has_all(ring.SITES),"model opens the square")
+		for post in [1,2,1]:
+			var k:String=ring.SITES[post]
+			var p:Vector2=l.sites[k].pos
+			var previous:int=ring.stage(s)
+			g.hero.position=Vector3(25,0,25)
+			ring.use(l,k)
+			check(not s.ready() and ring.stage(s)==previous,"no remote order")
+			g.hero.position=Vector3(p.x,0.,p.y)
+			ring.use(l,k)
+		check(s.ready() and s.encounter()[0]=="read" and s.witness.history.get(608)==[2,"city",1],"defence completed in the district")
+		g.hero.position=Vector3.ZERO
+		return
 	check(a.here(s) and not s.ready(),"arriving is not enough")
 	var bespoke:={
 		[81,false]:[a.Formation81,"set"], [86,false]:[a.Clay86,"mark"],

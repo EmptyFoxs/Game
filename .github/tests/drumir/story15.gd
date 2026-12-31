@@ -247,6 +247,15 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.current()==152 and s.tracing:
+			s.signal_event("secret",2,"")
+			s.signal_event("dungeon",2,"0")
+			check(s.count==previous,"the secret and entry cannot move the spearmen")
+			s.witness.history[609]=[2,"dungeon",side]
+		if s.current()==152 and not s.oath and not s.tracing:
+			s.signal_event("landmark",2,"")
+			check(s.count==previous,"a visit is not a battle plan")
+			s.witness.history[608]=[2,"city",side]
 		if s.current()==151 and not s.tracing and not s.oath:
 			s.signal_event("siege",2,"defend")
 			check(s.count==previous,"a different siege cannot move the relief crew")
