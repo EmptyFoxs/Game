@@ -693,6 +693,11 @@ func near(key:String,r:=2.18)->bool:
 	if annex and key.begins_with("gem"):r=minf(r,1.48)
 	return sites.has(key) and _pos().distance_to(sites[key].pos)<=r and clear_path(_pos(),sites[key].pos,.01)
 func nearest()->String:
+	# Do not let a passing pedestrian take over the action button while
+	# the player is standing at an instrument. Direct taps remain free.
+	if region==16 and kind=="city" and g.saga.witness.Choir166.live(g.saga):
+		for instrument in g.saga.witness.Choir166.SITES:
+			if near(instrument,1.34):return instrument
 	var key:=""
 	var best:=INF
 	for k in sites:

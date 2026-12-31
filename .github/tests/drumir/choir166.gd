@@ -32,6 +32,7 @@ func tune166(side:int):
 		await station151("landmark")
 		if not ok(not g.saga.ready() and not g.saga.witness.history.has(664),"expired echo cannot identify the trapped voices"):return
 	await station151(key)
+	if not ok(l.nearest()==key,"retain the action at the instrument when a pedestrian passes"):return
 	await view159("choir166-"+str(side))
 	if side:
 		for j in 76:frame_inside()
