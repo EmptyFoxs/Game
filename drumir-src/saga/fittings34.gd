@@ -2,6 +2,7 @@ extends RefCounted
 
 # An old, open grille and an already paid chest remain open. A book adds
 # work beside them; neither a side entrance nor this work awards floor loot.
+const Winch=preload("res://saga/winch159.gd")
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
@@ -80,6 +81,7 @@ func read_save(cfg):
 			if k is int and k>=42 and k<540 and saved[k] is int and saved[k] in range(6):archive[k]=saved[k]
 
 func enabled(s)->bool:
+	if s.current()==Winch.ID and s.tracing:return false
 	if s.current() in [148,156,157] and not s.tracing and not s.oath and not s.scout:return false
 	if s.current() in [33,36,55,61] and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and s.current()>=21 and not s.ready() and s.goal()[0] in ["secret","chest"]
@@ -90,7 +92,7 @@ func family(s)->int:
 	var i:int=s.current()
 	if i==21:return FANG if s.tracing else HOUND
 	if s.tracing:
-		if i in [59,66,140,159,162,189,215,239,266]:return THREAD
+		if i in [59,66,140,162,189,215,239,266]:return THREAD
 		if i in [69,102,128,152,169,227,248]:return CURRENT
 		if i in [24,77,87,95,108,198]:return TAPS
 		if i in [43,51,55,78,92,119,130,154,161,175,237,246,267]:return PRISM

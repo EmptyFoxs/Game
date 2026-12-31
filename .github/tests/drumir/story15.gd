@@ -285,6 +285,10 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.witness.key(s) in [637,640]:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"gate or district entry cannot operate the cable")
+			s.witness.history[s.witness.key(s)]=[32,"dungeon" if s.tracing else "city",side]
 		if s.current()==158 and s.tracing:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering the forge cannot place an order")

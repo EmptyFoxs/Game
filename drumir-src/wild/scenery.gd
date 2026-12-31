@@ -125,6 +125,8 @@ func build(id:int, seed_id:int, parent:Node3D, hub:bool, specials:Array, area:in
 	if _area not in [7,10]:
 		_groundcover()
 		_botany(seed_id)
+		if _area==8 and not _hub and road_bits & Roads.N and _world.y>relief.geo.anchors[8].y:
+			_forest_verge62(seed_id)
 	# Keep the original scatter sequence, terrain mask and movement paths.
 	if _area==0 and _world.distance_squared_to(Workshop.HOME)<24.*24.:
 		preload("res://wander28/log_stump.gd").fell(self,Workshop.HOME)
@@ -790,6 +792,35 @@ func _plant(key:String,p:Vector2,s:float):
 	_place(key,p,s,_rand(.85,1.31))
 	var texel:=Vector2i(((p+Vector2(24,24))*4.).round())
 	_mask.blend_rect(_occlusion[9],Rect2i(0,0,9,9),texel-Vector2i.ONE*4)
+
+# Southern woodland track. Use the same wind-driven batches at every
+# setting and leave the resource, bridge and particle random streams alone.
+func _forest_verge62(seed_id:int):
+	var growth:=RandomNumberGenerator.new()
+	growth.seed=seed_id*4721+62
+	for side in [-1.,1.]:
+		var z:=growth.randf_range(-22.5,-21.)
+		var end:=22.8 if road_bits & Roads.S else -1.8
+		while z<end:
+			var inset:=growth.randf_range(2.19,3.01)
+			# Low grass on the tread side, taller bushes in the lee. Sedges
+			# replace flowers by the water. Vary the breaks on opposite banks.
+			var bloom:=growth.randf()<.32
+			for j in 3:
+				var u:=z+growth.randf_range(-.5,.5)+(j-1)*1.10
+				var x:=Roads.bend(u,road_edges.z if u>=0. else road_edges.w,false)
+				var p:=Vector2(x+side*(inset+growth.randf_range(.69,1.46) if j==1 else inset),u)
+				var size:=growth.randf_range(.88,1.28)
+				var water:=absf(u-_river(p.x))
+				if absf(u)>22.8 or water<1.78 or not _on_land(p):continue
+				if Roads.distance(p,road_bits,road_edges,false)<1.+1.13*size or not _clear_bank61(p,size):continue
+				var key:="Brush" if j==1 else "Meadow"
+				if water<5.:key="Sedge"
+				elif j==2 and bloom:key="Blossoms"
+				_piece(key,p,growth.randf_range(0.,TAU),size,size*growth.randf_range(.95,1.4))
+				var texel:=Vector2i(((p+Vector2(24,24))*4.).round())
+				_mask.blend_rect(_occlusion[9],Rect2i(0,0,9,9),texel-Vector2i.ONE*4)
+			z+=growth.randf_range(3.1,5.3)
 
 func _botany(seed_id:int):
 	# A separate stream preserves every old resource, collider, and route.

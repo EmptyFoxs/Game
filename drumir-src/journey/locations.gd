@@ -319,7 +319,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		data=hollows.build(root,i,level,Vault.ID if vault else layouts.get(i,0),annex)
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
-			if k=="secret" and g.saga.current()==157:continue
+			if k=="secret" and g.saga.current() in [157,159]:continue
 			if k=="chest" and g.saga.current() in [148,156]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
@@ -425,6 +425,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.hero.position=g.floor_pos(p)
 	g.saga.witness.Lower.install(self)
 	g.saga.witness.Sediment.install(self)
+	g.saga.fittings.Winch.install(self)
+	g.saga.witness.Cradle160.install(self)
 	g.saga.witness.Smith.install(self)
 	g.saga.witness.Trade.install(self)
 	g.saga.witness.Sluice.install(self)
@@ -719,6 +721,7 @@ func tap(pos:Vector2)->bool:
 	else:walk(g.ground(pos))
 	return true
 func tick(dt:float):
+	if active and kind=="city" and region==32:g.saga.witness.Cradle160.tick(self)
 	if active and kind=="market" and region==3:g.saga.witness.Trade.tick(self,dt)
 	if active and kind=="dungeon" and region==3:g.saga.witness.Manifest.tick(self,dt)
 	var p:=_pos()
@@ -835,6 +838,12 @@ func use(key:String):
 	if key=="landmark" and g.saga.witness.Ring.begin(self):return
 	if key in g.saga.witness.Paw.SITES:
 		g.saga.witness.Paw.use(self,key)
+		return
+	if key in g.saga.fittings.Winch.SITES:
+		g.saga.fittings.Winch.use(self,key)
+		return
+	if key in g.saga.witness.Cradle160.SITES:
+		g.saga.witness.Cradle160.use(self,key)
 		return
 	if key in g.saga.witness.Smith.SITES:
 		g.saga.witness.Smith.use(self,key)
@@ -1093,6 +1102,10 @@ const FIELD_GOALS=["kill","gather"]
 func _saga_site(event:String,i:int,detail:String)->String:
 	var paw_order:String=g.saga.witness.Paw.route(self)
 	if paw_order!="":return paw_order
+	var cable:String=g.saga.fittings.Winch.route(self)
+	if cable!="":return cable
+	var basket:String=g.saga.witness.Cradle160.route(self)
+	if basket!="":return basket
 	var smith_order:String=g.saga.witness.Smith.route(self)
 	if smith_order!="":return smith_order
 	var sluice_order:String=g.saga.witness.Sluice.route(self)

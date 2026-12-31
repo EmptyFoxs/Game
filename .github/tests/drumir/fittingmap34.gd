@@ -16,6 +16,7 @@ class Trail:
 	var speech:=Speech.new()
 
 class Game:
+	var hp:=150.
 	var trail:=Trail.new()
 	var saga=Saga.new()
 	var page:="saga"
@@ -154,6 +155,33 @@ func exercise(detour:bool):
 	verify(s.ready() and f.archive.get(k)==int(detour) and not l.sites.has(Fit.PASS),"resolution "+str(sequence))
 	verify(l.sites.has(Fit.PLACE)==(k==42) and s.paid==0 and not s.receipt,"no duplicate award")
 	for node in [Fit.PLACE,Fit.PASS,Fit.MARK]:f.drop(l,node)
+	finished+=1
+
+func exercise_winch(side:int):
+	var winch=f.Winch
+	s.count=0
+	s.witness.history.erase(winch.KEY)
+	s.witness.progress.erase(winch.KEY)
+	l.marks.clear()
+	winch.install(l)
+	s.signal_event("secret",l.region,"")
+	at(winch.SITES[0])
+	winch.use(l,winch.SITES[0])
+	verify(not s.ready() and winch.stage(s)==0,"closed grate blocks the car")
+	s.witness.progress[winch.KEY]=1
+	at(winch.SITES[1])
+	winch.use(l,winch.SITES[1])
+	verify(winch.stage(s)==1 and winch.route(l)=="secret","a migrated brake cannot bypass the grate")
+	at(winch.SITES[0])
+	winch.use(l,winch.SITES[0])
+	verify(not winch.stage(s),"the migrated brake can be released")
+	if not side:l._mark("secret")
+	for j in ([3,2,3] if side else [0,1,1,1,0]):
+		at(winch.SITES[j])
+		winch.use(l,winch.SITES[j])
+	verify(s.ready() and s.witness.history.get(winch.KEY)==[32,"dungeon",side],"carrier and hook deployment")
+	verify(not s.witness.progress.has(winch.KEY) and l.done("secret")==not bool(side),"independent side of the grate")
+	s.witness.history.erase(winch.KEY)
 	finished+=1
 
 func exercise_sluice(side:int):
@@ -300,13 +328,17 @@ func run_plan(layout:int):
 	l.sites.draft={"pos":Chamber.new()._threshold(l)}
 	f.reset()
 	s.count=0
+	var winch:bool=f.Winch.live(s)
 	var sluice:bool=s.witness.Sluice.live(s)
 	var manifest:bool=s.witness.Manifest.live(s)
 	var lock:bool=s.witness.Lock148.live(s)
 	var patrol:bool=s.witness.Lower.live(s)
 	var sediment:bool=s.witness.Sediment.live(s)
 	var labels:Array=[Fit.PASS,Fit.PLACE]
-	if sluice:
+	if winch:
+		f.Winch.install(l)
+		labels=f.Winch.SITES
+	elif sluice:
 		s.witness.Sluice.install(l)
 		labels=s.witness.Sluice.SITES
 	elif manifest:
@@ -343,7 +375,9 @@ func run_plan(layout:int):
 	verify(l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"grille")
 	if not layout:
 		for choice in [false,true]:
-			if sluice:
+			if winch:
+				if l.sites.has_all(labels):exercise_winch(int(choice))
+			elif sluice:
 				if l.sites.has_all(labels):exercise_sluice(int(choice))
 			elif manifest:
 				if l.sites.has_all(labels):exercise_manifest(int(choice))
@@ -375,7 +409,7 @@ func run():
 				verify(s.witness.Lower.live(s) and s.goal()==["dungeon",s.witness.Lower.REGION,"0"],"patrol replaces lever")
 			if i==154 and t:
 				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
-			if s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
+			if f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -388,8 +422,8 @@ func run():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	# 96 two-point fixtures, the lock, patrol, scales, cargo and sluice, on 13 plans each.
+	# 95 two-point fixtures, the lock, patrol, scales, cargo, sluice and winch, on 13 plans each.
 	# Both outcomes per lead, with both balance settings for the scales.
-	verify(styles.size()==10 and tried==101 and finished==204 and markers==(96*2+3+3+3+4+4)*13,"coverage")
+	verify(styles.size()==10 and tried==101 and finished==204 and markers==(95*2+3+3+3+4+4+4)*13,"coverage")
 	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

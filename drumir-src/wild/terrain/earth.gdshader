@@ -211,8 +211,15 @@ void fragment(){
         float edge=0.;
         if((trail_ends61 & (local.x>=0.?1:2))!=0) edge=abs(local.x);
         if((trail_ends61 & (local.y>=0.?4:8))!=0) edge=max(edge,abs(local.y));
-        road=(1.-smoothstep(.65,1.46,d+.53*wear))*(1.-smoothstep(18.,23.89,edge));
+        float fade=1.-smoothstep(18.,23.89,edge);
+        road=(1.-smoothstep(.65,1.46,d+.53*wear))*fade;
         if(town) road=max(road,1.-smoothstep(8.15,15.2,radius+wear*3.7))*road_cover;
+        // Needle litter under the bushes, with moss showing through in
+        // breaks. Keep it legible beyond the short Retro grass draw range.
+        float bank=(1.-smoothstep(1.74,4.79,d+1.95*wear))*fade*(1.-settlement);
+        float moss=smoothstep(.36,.64,mid+.31*wear+.24*(grit-.5));
+        vec3 duff=mix(leaves*vec3(.87,.74,.52),grass*vec3(.62,.91,.51),moss);
+        bed=mix(bed,duff,.81*bank*(1.-stone));
         bed=mix(bed,soil*vec3(1.34,1.13,.89),road);
         n*=1.-road*.41;
     } else if (town) {
