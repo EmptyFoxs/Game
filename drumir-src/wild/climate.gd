@@ -183,6 +183,7 @@ func _clear_tracks():
 	tracks=null
 
 func _follow():
+	if not _bridge:_game.wild.scenery.sight59(_game.hero.global_position)
 	if not _fall.visible:return
 	_fall.position=_game.hero.position
 	_drops.mesh.material.set_shader_parameter("clock",_game.watch.time() if _bridge else _game.wild.travel_time)

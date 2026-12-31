@@ -80,7 +80,7 @@ func read_save(cfg):
 			if k is int and k>=42 and k<540 and saved[k] is int and saved[k] in range(6):archive[k]=saved[k]
 
 func enabled(s)->bool:
-	if s.current()==148 and not s.tracing and not s.oath and not s.scout:return false
+	if s.current() in [148,156] and not s.tracing and not s.oath and not s.scout:return false
 	if s.current() in [33,36,55,61] and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and s.current()>=21 and not s.ready() and s.goal()[0] in ["secret","chest"]
 

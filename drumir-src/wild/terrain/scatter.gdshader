@@ -17,6 +17,9 @@ uniform bool grove28=false;
 uniform bool birch28=false;
 uniform vec4 walker28;
 uniform float wet28=0.;
+uniform bool karst59=false;
+uniform vec3 hero59;
+varying vec3 sight59;
 varying vec3 world;
 varying vec3 tint;
 varying vec3 axis;
@@ -102,6 +105,17 @@ void vertex(){
     vec3 ray = MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
     vec2 delta = world.xz-eye.xz+(eye.y-world.y)*ray.xz/max(.18,ray.y);
     cutout = length(delta-vec2(-.12,.75));
+    if(karst59){
+        // Interpolate the signed offsets, not the distance at the corners
+        // of large rock faces. Project onto the plane through the chest.
+        vec3 centre=hero59+vec3(0.,1.,0.);
+        vec3 to_eye=eye-centre;
+        vec3 w=world-centre;
+        float t=dot(w,ray)/max(.1,dot(to_eye,ray));
+        vec3 gap=w-to_eye*t;
+        sight59=vec3(dot(gap,MAIN_CAM_INV_VIEW_MATRIX[0].xyz),
+                     dot(gap,MAIN_CAM_INV_VIEW_MATRIX[1].xyz),t);
+    }
 }
 // One UV triangle spans half a spray. The outer corner lies at 62%
 // along its spine. Measure the local width so tips round off before
@@ -153,7 +167,15 @@ vec3 birch(float x,float y,float seed,float far_filter) {
     return vec3(coverage,mix(shade,.94,far_filter),side*.27*(1.-far_filter));
 }
 void fragment(){
-    if (above_ground>.59 && cutout<3.86) {
+    if(karst59){
+        // Leave rocks behind the hero intact. Keep the silhouette clear,
+        // dithering only the narrow transition beyond it.
+        if(!IN_SHADOW_PASS && sight59.z>0. && above_ground>.42){
+            float radius=length(sight59.xy*vec2(1.,.83))/max(.1,1.-sight59.z);
+            float grain=fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
+            if(radius<1.49+.45*grain)discard;
+        }
+    }else if (above_ground>.59 && cutout<3.86) {
         float grain = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
         float coverage = 1.-smoothstep(1.38,3.8,cutout);
         if(grain < smoothstep(.56,1.57,above_ground)*coverage*.98) discard;

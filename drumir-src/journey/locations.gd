@@ -319,7 +319,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		data=hollows.build(root,i,level,Vault.ID if vault else layouts.get(i,0),annex)
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
-			if k=="chest" and g.saga.current()==148:continue
+			if k=="chest" and g.saga.current() in [148,156]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
 			if k=="boss" and g.saga.witness.Ring118.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Ring118.RECORD):continue
@@ -424,6 +424,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.hero.position=g.floor_pos(p)
 	g.saga.witness.Lower.install(self)
 	g.saga.witness.Sediment.install(self)
+	g.saga.witness.Trade.install(self)
+	g.saga.witness.Manifest.install(self)
 	g.saga.witness.Scent.install(self)
 	g.saga.witness.Paw.install(self)
 	g.camera_target=g.hero.position
@@ -714,6 +716,8 @@ func tap(pos:Vector2)->bool:
 	else:walk(g.ground(pos))
 	return true
 func tick(dt:float):
+	if active and kind=="market" and region==3:g.saga.witness.Trade.tick(self,dt)
+	if active and kind=="dungeon" and region==3:g.saga.witness.Manifest.tick(self,dt)
 	var p:=_pos()
 	if g.siege.active:
 		g.siege.tick(dt)
@@ -828,6 +832,12 @@ func use(key:String):
 	if key=="landmark" and g.saga.witness.Ring.begin(self):return
 	if key in g.saga.witness.Paw.SITES:
 		g.saga.witness.Paw.use(self,key)
+		return
+	if key in g.saga.witness.Manifest.SITES:
+		g.saga.witness.Manifest.use(self,key)
+		return
+	if key in g.saga.witness.Trade.SITES:
+		g.saga.witness.Trade.use(self,key)
 		return
 	if key in g.saga.witness.Sediment.SITES:
 		g.saga.witness.Sediment.use(self,key)
@@ -1074,6 +1084,10 @@ const FIELD_GOALS=["kill","gather"]
 func _saga_site(event:String,i:int,detail:String)->String:
 	var paw_order:String=g.saga.witness.Paw.route(self)
 	if paw_order!="":return paw_order
+	var manifest_order:String=g.saga.witness.Manifest.route(self)
+	if manifest_order!="":return manifest_order
+	var trade_order:String=g.saga.witness.Trade.route(self)
+	if trade_order!="":return trade_order
 	var sediment_order:String=g.saga.witness.Sediment.route(self)
 	if sediment_order!="":return sediment_order
 	var scent_order:String=g.saga.witness.Scent.route(self)

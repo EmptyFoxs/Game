@@ -56,6 +56,8 @@ var _carved:={}
 var _surfaces := {}
 var _dust := {}
 var _styles := {}
+var _karst59:ShaderMaterial
+var _hero59:=Vector3.ZERO
 var _passage := Vector4.ZERO
 var _dampness := 0.
 var _passage_age := 0.
@@ -362,13 +364,24 @@ func passage28(p:Vector2,dt:float):
 	_passage=wake
 	for look in _grass_materials:look.set_shader_parameter("walker28",wake)
 
-func _style(tree:bool,spruce:=false,grove:=false,birch:=false)->ShaderMaterial:
-	var key := _zone*2+int(tree)+(24 if _area==15 else 0)+(48 if spruce else 0)+(96 if grove else 0)+(192 if birch else 0)
+# One shared rock material. Low profiles skip the grass wake, but the
+# sight line must keep tracking the hero on sloped ground at every tier.
+func sight59(foot:Vector3):
+	if foot==_hero59:return
+	_hero59=foot
+	if _karst59:_karst59.set_shader_parameter("hero59",foot)
+
+func _style(tree:bool,spruce:=false,grove:=false,birch:=false,karst:=false)->ShaderMaterial:
+	var key := _zone*2+int(tree)+(24 if _area==15 else 0)+(48 if spruce else 0)+(96 if grove else 0)+(192 if birch else 0)+(384 if karst else 0)
 	if _styles.has(key): return _styles[key]
 	var look := ShaderMaterial.new()
 	look.shader = SCATTER
 	look.set_shader_parameter("birch28",birch)
-	if not tree and not grove:_grass_materials.append(look)
+	if karst:
+		_karst59=look
+		look.set_shader_parameter("karst59",true)
+		look.set_shader_parameter("hero59",_hero59)
+	elif not tree and not grove:_grass_materials.append(look)
 	look.set_shader_parameter("walker28",_passage)
 	look.set_shader_parameter("wet28",_dampness)
 	look.set_shader_parameter("grove28",grove)
@@ -438,7 +451,8 @@ func _commit(parent:Node3D) -> void:
 		node.name = key
 		node.multimesh = batch
 		var grove:bool=key in ["Field_fir","Field_willow","Field_witch"]
-		node.material_override = _style(key in TREES,key=="Spruce",grove,key=="Birch")
+		var karst:bool=_area==13 and (key.begins_with("Outcrop_karst") or key=="Ridge")
+		node.material_override = _style(key in TREES,key=="Spruce",grove,key=="Birch",karst)
 		_detail(node,key)
 		if key in SMALL:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
