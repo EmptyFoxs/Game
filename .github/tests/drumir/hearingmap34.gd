@@ -33,8 +33,23 @@ func meeting(i:int,side:int):
 	var key:String=s.accounts.witness(i)
 	if not ok(l.sites.has(key),"no witness "+key+" "+str(i)):return
 	var name:String=l.sites[key].title
-	if not ok(s.accounts.route(l)=="companion" and not s.ready(),"no automatic completion"):return
-	if i==110:
+	var first:="merchant1" if i==163 else "companion"
+	if not ok(s.accounts.route(l)==first and not s.ready(),"no automatic completion "+str(i)):return
+	if i==163:
+		# No response is available without the offcut. Walk the short route
+		# to quench it or let it cool on a detour to the watchman.
+		var twin=s.witness.Twin
+		await venue("companion")
+		if not ok(not g.hud.zones.has("talk34_read") and not g.hud.zones.has("talk34_private") and not s.ready(),"no verdict before the sample"):return
+		await press("guide_back")
+		await venue(key)
+		if not ok(key==first and g.page=="life" and g.life.speaker==name and twin.stage(s)==1 and s.accounts.evidence.has(i) and not s.ready(),"hot sample from Horst"):return
+		await press("life_back")
+		if side:
+			await venue("guard1")
+			await press("life_back")
+		if not ok(s.accounts.route(l)=="companion" and (twin.stage(s)==twin.LIMIT)==bool(side),"temperature on the way back"):return
+	elif i==110:
 		var tally=s.witness.Tally110
 		await venue("companion")
 		await press("talk34_private")
@@ -56,7 +71,20 @@ func meeting(i:int,side:int):
 		await press("life_back")
 	await venue("companion")
 	if not ok(l.guide=="companion" and g.page=="district" and not s.ready(),"conversation "+str(i)):return
+	if i==163:
+		if not ok(g.hud.zones.has("talk34_read") and g.hud.zones.has("talk34_private")==(side==0),"only hot steel can be quenched"):return
 	await press("talk34_read" if side else "talk34_private")
+	if i==164:
+		var ward=s.witness.Ward164
+		if not ok(g.page=="saga" and s.accounts.told.get(i)==side and ward.stage(s)==1 and l.saga_site()=="house" and not s.ready(),"Asclepius directs both parties to the infirmary"):return
+		var checkpoint:=ConfigFile.new()
+		s.write(checkpoint)
+		s.read_save(checkpoint)
+		if not ok(not s.ready() and s.accounts.told.get(i)==side and ward.stage(s)==1 and not s.witness.history.has(ward.KEY) and l.saga_site()=="house","infirmary still pending after loading"):return
+		await press("saga_close")
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if i==153:
 		if not ok(g.page=="saga" and not s.ready() and s.accounts.told.get(i)==side and s.witness.progress.get(612)==1,"testimony starts the city search"):return
 		var checkpoint:=ConfigFile.new()
@@ -72,6 +100,8 @@ func meeting(i:int,side:int):
 	s.write(cfg)
 	s.read_save(cfg)
 	if not ok(s.accounts.told.get(i)==side and s.ready(),"save "+str(i)):return
+	if i==163:
+		if not ok(s.witness.history.get(s.witness.Twin.KEY)==[region,"city",side] and not s.witness.Twin.stage(s) and not s.main_count,"remember the sample separately from the forge"):return
 	await press("saga_close")
 	visited_districts[region]=true
 	proofs+=1

@@ -223,6 +223,9 @@ func choose(l,cmd:String):
 		s.witness.progress.erase(s.witness.Tally110.TRACE)
 	asked.erase(i)
 	evidence.erase(i)
+	if i==164:
+		s.witness.Ward164.begin(l)
+		return
 	if i==153:
 		s.witness.Paw.begin(l)
 		return

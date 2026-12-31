@@ -431,6 +431,9 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Smith.install(self)
 	g.saga.witness.Trade.install(self)
 	g.saga.witness.Sluice.install(self)
+	g.saga.witness.Ward164.install(self)
+	g.saga.witness.Hearth165.install(self)
+	g.saga.witness.Choir166.install(self)
 	g.saga.witness.Leash.install(self)
 	g.saga.witness.Glass163.install(self)
 	if i==10 and place=="city":g.saga.twin.reset_stride(self)
@@ -731,6 +734,9 @@ func tap(pos:Vector2)->bool:
 	else:walk(g.ground(pos))
 	return true
 func tick(dt:float):
+	if active and region==16:
+		if kind=="temple" and sites.has("hearth165_spindle"):g.saga.witness.Hearth165.tick(self)
+		if kind=="city":g.saga.witness.Choir166.tick(self,dt)
 	if active and kind=="dungeon" and region==10 and sites.has("pin161_dais"):g.saga.witness.Pin.tick(self)
 	if active and kind=="city" and region==10:g.saga.twin.tick(self)
 	if active and kind=="city" and region==32:g.saga.witness.Cradle160.tick(self)
@@ -847,11 +853,17 @@ func use(key:String):
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
 	if key=="landmark" and g.saga.twin.seal(self):return
+	if key=="landmark" and g.saga.witness.Choir166.listen(self):return
 	if key=="landmark" and g.saga.witness.Copper.begin(self):return
 	if key=="landmark" and g.saga.witness.Ring.begin(self):return
 	if key in g.saga.witness.Paw.SITES:
 		g.saga.witness.Paw.use(self,key)
 		return
+	if region==16:
+		for job in [g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
+			if key in job.SITES:
+				job.use(self,key)
+				return
 	if key in g.saga.witness.Leash.SITES:
 		g.saga.witness.Leash.use(self,key)
 		return
@@ -1125,6 +1137,10 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if region==16:
+		for job in [g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
+			var errand:String=job.route(self)
+			if errand!="":return errand
 	var paw_order:String=g.saga.witness.Paw.route(self)
 	if paw_order!="":return paw_order
 	var line162:String=g.saga.witness.Leash.route(self)

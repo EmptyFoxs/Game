@@ -50,7 +50,7 @@ const CASES={
 	150:[HOURS,"Вчерашний след","Две цепочки следов ведут к памятнику. Направление пути меняет ход времени."],
 	152:[COURT,"Макет Костяной крепости","Сними караул с одного из проходов и направь скорпион ко второму."],
 	155:[PRINT,"Петля ловчих","Багира шипит, когда края герба сходятся. Совмести петлю со знаком на портике."],
-	166:[BEAT,"Голос из-под обвала","Подхвати ритм Эйлистри. Перерыв между голосами указывает, куда направить трофейную команду."],
+	166:[BEAT,"Плита дроу","Ударь в барабан на севере или прислушайся у воронки на юге. Вернись к плите и покажи дозору, где искать людей."],
 	170:[TRACK,"Соль на песке","Волна принесла доски с буквами. Иди от мокрого следа вверх, пока море снова не поднялось."],
 	174:[COURT,"Красная звезда","Обе лодки видели вспышку. Отметь на карте пролив, где две полосы сходятся ближе всего."],
 	179:[TRACK,"Царапины на свае","Мира оставила жетон в глубокой царапине. Веди против течения, чтобы не обронить его."],
@@ -186,7 +186,8 @@ func read_save(cfg):
 	var a=cfg.get_value("saga","rubbing34",{})
 	if not a is Dictionary:return
 	for k in a:
-		if k is int and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
+		# The old rhythm sequence is not a stored echo.
+		if k is int and k!=166 and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
 
 func limit(i:int)->int:
 	match CASES[i][0]:
@@ -203,6 +204,7 @@ func live(s)->bool:
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 
 func here(s)->bool:
+	if s.witness.Choir166.live(s):return false
 	# The model issues orders on the square, never through the old court quiz.
 	if s.witness.Copper.live(s):return false
 	if s.witness.Ring.live(s):return false
@@ -212,6 +214,7 @@ func here(s)->bool:
 
 func chapter(s,l)->int:
 	if live(s) and s.goal()[1]==l.region:return s.current()
+	if l.region==s.witness.Choir166.REGION and s.current()==166 and s.witness.history.has(s.witness.Choir166.KEY):return 166
 	if l.region==3 and s.current()==155 and s.witness.history.has(s.witness.Copper.KEY):return 155
 	for n in range(s.answers.size()-1,19,-1):
 		if not CASES.has(n) or s.BOOK.CHAPTERS[n][3][1]!=l.region:continue
@@ -239,11 +242,13 @@ func decorate(l):
 	s.witness.Heart89.install_cloth(l)
 	s.witness.Arch100.install_views(l)
 	s.witness.Garden93.install(l)
+	s.witness.Choir166.install(l)
 	var site:Dictionary=l.sites.landmark
 	if not site.has("old34"):site.old34=[site.title,site.say]
 	var i:=chapter(s,l)
 	var pending:bool=live(s) and i==s.current()
 	var side:int=-1 if pending else s.traces.get(i,s.answers[i] if i>=0 and i<s.answers.size() else -1)
+	if i==166 and s.witness.history.has(s.witness.Choir166.KEY):side=s.witness.history[s.witness.Choir166.KEY][2]
 	if i==27 and s.field.choice.has(27):side=s.field.choice[27]
 	if i in [31,37,44,46,47,48,66] and s.field.choice.has(i):side=s.field.choice[i]
 	var channel:int=s.answers[269] if i==269 and s.answers.size()==270 else -1
@@ -262,6 +267,9 @@ func decorate(l):
 		site.title="Окно семьи" if channel==0 else "Карта переходов"
 		site.say="Из глубины комнаты отвечают дважды. На стекле след маленькой ладони." if channel==0 else "Вчера горело всего три огонька. Сегодня дорога тянется до самой воды."
 		if s.traces.has(269):site.say+=" Жетон вернулся в семью Миры." if side==0 else " Твой жетон висит у дороги."
+	elif i==166 and s.witness.history.has(s.witness.Choir166.KEY):
+		site.title="Плита дроу"
+		site.say=s.witness.Choir166.AFTER[side]
 	elif i==155 and s.witness.history.has(s.witness.Copper.KEY):
 		site.title="Медная петля"
 		site.say=s.witness.Copper.AFTER[s.witness.history[s.witness.Copper.KEY][2]]

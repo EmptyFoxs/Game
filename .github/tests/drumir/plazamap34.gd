@@ -19,6 +19,10 @@ class Stand extends Expedition:
 	var trail:=Trail.new()
 	var hero:={"position":Vector3.ZERO}
 	var hud
+	var effects:=[]
+	var sound:
+		get:return self
+	func play(id:String):effects.append(id)
 	func xz(p:Vector3)->Vector2:return Vector2(p.x,p.z)
 
 class Stone:
@@ -61,6 +65,36 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
+	if i==166:
+		var choir=s.witness.Choir166
+		check(not a.here(s) and not s.ready() and l.sites.has_all(choir.SITES),"the plate requires an answer from the square")
+		var legacy:=ConfigFile.new()
+		legacy.set_value("saga","rubbing34",{166:2,170:1})
+		a.read_save(legacy)
+		check(a.stages=={170:1} and not choir.stage(s),"an old beat cannot stand in for an echo")
+		for j in a.limit(i):a.step(s,a.beats(i)[j])
+		check(not a.stages.has(i) and not s.ready(),"old rhythm buttons cannot rescue the scouts")
+		var drum:String=choir.SITES[0]
+		g.effects.clear()
+		choir.use(l,drum)
+		check(not choir.stage(s) and g.effects.is_empty() and choir.listen(l) and not s.ready(),"no distant drum or silent plate credit")
+		var p:Vector2=l.sites[drum].pos
+		g.hero.position=Vector3(p.x,0.,p.y)
+		choir.use(l,drum)
+		check(choir.stage(s)==choir.DRUM and g.effects==["heavy"] and not choir.listen(l),"an echo starts at the drum, away from the plate")
+		choir.tick(l,choir.DRUM*.1)
+		g.hero.position=Vector3.ZERO
+		check(choir.listen(l) and not s.ready() and not s.witness.history.has(664),"expired echo cannot rescue the scouts")
+		g.hero.position=Vector3(p.x,0.,p.y)
+		choir.use(l,drum)
+		var cfg:=ConfigFile.new()
+		check(cfg.parse(g.logbook)==OK,"save the second echo")
+		s.witness.read_save(cfg)
+		check(choir.stage(s)==choir.DRUM and not s.ready(),"reload before reaching the plate")
+		g.hero.position=Vector3.ZERO
+		check(choir.listen(l) and s.ready() and s.encounter()[0]=="read" and s.witness.history.get(664)==[16,"city",0],"answer at the plate before the echo fades")
+		check(not choir.stage(s) and l.sites.landmark.title==a.CASES[i][1] and l.sites.landmark.say==choir.AFTER[0],"the plate remembers the rescue")
+		return
 	if i==155:
 		check(not a.here(s) and not s.ready(),"no legacy court quiz by the die")
 		var wire=s.witness.Copper

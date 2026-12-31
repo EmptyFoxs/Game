@@ -13,6 +13,7 @@ var floors:=0
 var smallest:=1e4
 var site_gap:=1e4
 var count:=0
+var rescue_sites:=0
 
 func inspect(data:Dictionary,id:int,kind:String):
 	l.data=data
@@ -22,6 +23,13 @@ func inspect(data:Dictionary,id:int,kind:String):
 	l.nav.setup(data)
 	if kind=="dungeon":l.nav.walls.append(data.gate)
 	for t in data.sites:l.sites[t.key]=t
+	if id==16:
+		var spots:Array=s.witness.Ward164.SPOTS.get(kind,[])
+		if kind=="temple":spots=s.witness.Hearth165.SPOTS
+		if kind=="city":spots=s.witness.Choir166.SPOTS
+		for p:Vector2 in spots:
+			rescue_sites+=1
+			if not l.valid(p,.43) or l.nav.plan(data.start,p).is_empty():errors.append([kind,"blocked rescue",p])
 	var point:Vector2=s.witness.spot(l)
 	smallest=minf(smallest,point.distance_to(data.start))
 	for t in data.sites:site_gap=minf(site_gap,point.distance_to(t.pos))
@@ -30,6 +38,8 @@ func inspect(data:Dictionary,id:int,kind:String):
 
 func run():
 	if s.trace_goal(154)!=["dungeon",3,"0"]:errors.append("sediment floor")
+	if s.trace_goal(165)!=["room",16,"market"]:errors.append("Hestia's market")
+	if s.trace_goal(166)!=["room",16,"cellar"]:errors.append("echo under the square")
 	for i in range(17,270):
 		for task in [s.BOOK.CHAPTERS[i][3],s.trace_goal(i)]:
 			if task[0] not in ["room","city","dungeon"]:continue
@@ -51,12 +61,22 @@ func run():
 		for r in [-1,0,1]:
 			var m:Mesh=s.witness.Bench.new().build(k,r,92)
 			if m.get_surface_count()!=1 or m.get_aabb().size.length()>3.:errors.append([k,r,"mesh"])
+	if rescue_sites!=14:errors.append("missing First City rescue sites")
 	var cfg=ConfigFile.new()
 	cfg.set_value("saga","work34",{"wrong":"invalid",12:1,83:-1,88:8})
 	cfg.set_value("saga","ledger34",{76:[0,"castle",1],77:[38,"inn",1],78:[0,"bed",1]})
 	s.witness.read_save(cfg)
 	if s.witness.history!={76:[0,"castle",1]} or s.witness.progress!={88:8}:errors.append("corrupt ledger")
+	# A trace in a neighbouring room must not count as the primary rescue.
+	var ledgers:={656:[16,"house",0],657:[16,"house",1],660:[16,"temple",0],661:[16,"market",1],664:[16,"city",0],665:[16,"cellar",1]}
+	cfg.set_value("saga","ledger34",ledgers)
+	cfg.set_value("saga","work34",{656:255,657:255,660:255,661:255,664:255,665:255})
+	s.witness.read_save(cfg)
+	if s.witness.history!=ledgers or not s.witness.progress.is_empty():errors.append("First City records")
+	cfg.set_value("saga","ledger34",{656:[16,"city",0],657:[15,"house",0],660:[16,"market",1],661:[16,"temple",0],664:[16,"cellar",1],665:[16,"city",0]})
+	s.witness.read_save(cfg)
+	if not s.witness.history.is_empty():errors.append("First City records from the wrong venue")
 	print("WORKMAP34 ",count," objectives ",rooms.size()," venues ",floors," layouts ",smallest," entry ",site_gap," other site ",errors.size()," failures ",errors.slice(0,5))
-	quit(int(not errors.is_empty() or count!=179))
+	quit(int(not errors.is_empty() or count!=181))
 
 func _initialize():run.call_deferred()

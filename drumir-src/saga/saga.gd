@@ -116,7 +116,7 @@ func write(cfg:ConfigFile):
 	witness.write(cfg)
 	token.write(cfg)
 	field.write(cfg)
-	cfg.set_value("saga","edition",28)
+	cfg.set_value("saga","edition",29)
 	cfg.set_value("saga","oath",oath)
 	cfg.set_value("saga","oath_count",oath_count)
 	cfg.set_value("saga","deeds",deeds.duplicate())
@@ -249,6 +249,17 @@ func read_save(cfg:ConfigFile):
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
 	_restore_chronos(_integer(cfg,"edition"))
+	for key in [656,657,660,661,664,665]:
+		if _integer(cfg,"edition")<29:
+			witness.history.erase(key)
+			witness.progress.erase(key)
+		elif key/4==current() and not receipt and witness.history.has(key):
+			if key%4:trace_count=1
+			else:main_count=1
+			witness.progress.erase(key)
+	if _integer(cfg,"edition")<29 and current() in [165,166] and not receipt and decision<0 and _integer(cfg,"trace_count")==1 and not _has_help("gather" if current()==165 else "kill"):
+		witness.progress[4*current()+1]=1
+		trace_count=0
 	# Do not turn a DEV63 generic workbench into a finished pane.
 	if _integer(cfg,"edition")<28:
 		for key in [witness.Twin.KEY,witness.Leash.KEY,witness.Glass163.KEY]:
@@ -420,6 +431,8 @@ func encounter()->Array:
 		return ["runes",order[2],order[3],order[4],""]
 	var i:=current()
 	var base:=scene(i)
+	if i in [164,165,166] and not passed and not tracing and not oath and witness.history.has(i*4):
+		return ["read",["Принять раненых","Передать чашу","Ответить Руате"][i-164],echo(i+1)]
 	if i==witness.Glass119.ID and not oath and not passed and witness.history.has(witness.Glass119.RECORD):
 		return ["read","Выслушать Лаита",witness.Glass119.AFTER[witness.Glass119.report(self)]]
 	if i==162 and not passed and not tracing and not oath and witness.history.has(witness.Leash.KEY):
@@ -628,6 +641,9 @@ func speaker()->String:
 
 func destination()->String:
 	if witness.Chrono.live(self) and not ready():return "Склеп · Две полуночи"
+	if witness.Ward164.live(self):return {656:"Асклепий · Лазарет",657:"Дом · Два знамени",661:"Рынок · Паутина в чаше",665:"Подвал · Сбитый такт"}[witness.key(self)]
+	if witness.Hearth165.live(self):return "Храм · Песнь Эйлистри"
+	if witness.Choir166.live(self):return "Плита дроу · Эхо"
 	if witness.Twin.live(self):return "Площадь · Двойная заготовка"
 	if witness.Leash.live(self):return "Ярус 3 · На конце поводка"
 	if witness.Glass163.live(self):return "Кузница · Жар за стеклом"
@@ -705,6 +721,9 @@ func destination()->String:
 
 func instructions()->String:
 	if witness.Chrono.live(self) and not ready():return witness.Chrono.HINT[witness.Chrono.stage(self)]
+	if witness.Ward164.live(self):return witness.Ward164.hint(self)
+	if witness.Hearth165.live(self):return witness.Hearth165.hint(self)
+	if witness.Choir166.live(self):return witness.Choir166.hint(self)
 	if witness.Twin.live(self):return witness.Twin.hint(self)
 	if witness.Leash.live(self):return witness.Leash.hint(self)
 	if witness.Glass163.live(self):return witness.Glass163.hint(self)
@@ -850,6 +869,7 @@ func short_goal()->String:
 	if ready():return "Книги · Решить судьбу" if tracing else "Книги · Открыть главу"
 	if witness.Reserve.live(self):return "Шуйфонг · удержать резерв"
 	if witness.Price.live(self):return "Замок · сверить расписки"
+	if witness.Ward164.live(self) or witness.Hearth165.live(self) or witness.Choir166.live(self):return destination()
 	if witness.Twin.live(self) or witness.Leash.live(self) or witness.Glass163.live(self):return destination()
 	if witness.Pin.live(self) or witness.Acid.live(self):return destination()
 	if witness.Winch.live(self) or witness.Cradle160.live(self):return destination()
@@ -870,6 +890,14 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
+	if i in [165,166,167]:
+		var record:=4*(i-1)
+		var lines:=PackedStringArray()
+		if witness.history.has(record):
+			var endings:Array=[witness.Ward164.AFTER[656],witness.Hearth165.AFTER,witness.Choir166.AFTER][i-165]
+			lines.append(endings[witness.history[record][2]])
+		if witness.history.has(record+1):lines.append(witness.Ward164.AFTER[record+1][witness.history[record+1][2]])
+		if not lines.is_empty():return " ".join(lines)
 	if i==164:
 		var imprint:=PackedStringArray()
 		for result in [witness.Glass163,witness.Twin]:
@@ -1292,6 +1320,7 @@ func back():
 		_:g.panel(return_page)
 
 func arrive(kind:String,region:int,extra:String):
+	if kind=="room" and (witness.Ward164.live(self) or witness.Hearth165.live(self)):return
 	if kind=="secret" and witness.Leash.live(self):return
 	if kind=="room" and witness.Glass163.live(self):return
 	if kind=="dungeon" and witness.Pin.live(self):return
@@ -1368,6 +1397,9 @@ func _locate():
 		witness.Smith.install(g.locals)
 		witness.Trade.install(g.locals)
 		witness.Sluice.install(g.locals)
+		witness.Ward164.install(g.locals)
+		witness.Hearth165.install(g.locals)
+		witness.Choir166.install(g.locals)
 		witness.Leash.install(g.locals)
 		witness.Glass163.install(g.locals)
 		# Remove inactive tools before allocating the other set of anchors.
@@ -1404,6 +1436,7 @@ func _expedition_credit()->bool:
 	return g.expedition.beacon or g.expedition.cache
 
 func signal_event(kind:String,region:int,extra:String):
+	if kind in ["landmark","meet","room"] and witness.key(self) in [656,657,660,661,664,665] and not witness.history.has(witness.key(self)):return
 	if kind=="secret" and witness.key(self)==witness.Leash.KEY and not witness.history.has(witness.Leash.KEY):return
 	if kind=="room" and witness.key(self)==witness.Glass163.KEY and not witness.history.has(witness.Glass163.KEY):return
 	if kind=="boss" and region==10 and extra=="dungeon" and witness.Leash.live(self) and witness.Leash.in_room(g.locals) and not main_count:
@@ -1807,6 +1840,10 @@ func command(cmd:String)->bool:
 							if current()==154:witness.Sediment.install(g.locals)
 							if current()==156:witness.Trade.install(g.locals)
 							if current()==156:witness.Manifest.install(g.locals)
+							if current() in [164,165,166]:
+								witness.Ward164.install(g.locals)
+								witness.Hearth165.install(g.locals)
+								witness.Choir166.install(g.locals)
 							if current()==163:witness.Glass163.install(g.locals)
 							if current()==162:witness.Leash.install(g.locals)
 							if current()==161:
