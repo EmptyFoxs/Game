@@ -247,6 +247,15 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.current()==151 and not s.tracing and not s.oath:
+			s.signal_event("siege",2,"defend")
+			check(s.count==previous,"a different siege cannot move the relief crew")
+			s.witness.history[604]=[2,"city",side]
+		if s.current()==151 and s.tracing:
+			s.signal_event("kill",2,"")
+			s.signal_event("dungeon",2,"0")
+			check(s.count==previous,"a kill or entrance cannot aim the flash")
+			s.witness.history[605]=[2,"dungeon",side]
 		if s.current()==150 and not s.oath:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"entering the crypt or the square cannot change the past")
@@ -412,7 +421,7 @@ func run_campaign(side:int):
 		var primary:Array=s.goal()
 		var task:Array=s.trace_goal(i)
 		check(task!=primary and task[1]==primary[1],"separate target")
-		check(task[0] in ["room","meet","secret","chest","kill","gather","landmark"],"routable goal")
+		check(task[0] in ["room","meet","secret","chest","kill","gather","landmark","dungeon"],"routable goal")
 		if side==0:
 			for attempt in 4:
 				if s.ready():break

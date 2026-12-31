@@ -204,6 +204,7 @@ func _meeting(l,h):
 	if l.guide=="landmark" and g.saga.plaza.here(g.saga):quest=true
 	if briefing and g.saga.current()==17 and g.saga.field.playing(g.saga):text="Клоп  ·  У стены двигай таран. Хочешь, сброшу засов изнутри? Дай знак до пролома. Победи коменданта и удержи круг у знамени. После штурма найди меня в замке."
 	elif briefing and g.saga.current()==56 and g.saga.field.playing(g.saga):text=g.saga.field.wing.brief(g.saga)
+	elif briefing and g.saga.current()==151:text="На щит уйдёт 50 секунд, на смену — 60. До вспышки осталось 90. У тележки есть один блок. Он сэкономит 20 секунд на ближайшем приказе. Время на дорогу не считаем."
 	elif briefing:text=g.saga.instructions()+" Если готов, выступаем вместе."
 	elif quest and g.saga.tracing:text=g.saga.lead(g.saga.current())[2].replace("{имя}",g.build.hero_name)
 	elif quest and speaker:text=g.saga.BOOK.CHAPTERS[g.saga.current()][2].replace("{имя}",g.build.hero_name)
@@ -219,7 +220,7 @@ func _meeting(l,h):
 	if retreat:h.button("guide_retreat","Отступить",c+Vector2(290,262),265,false,68)
 	else:
 		if speaker:h.button("guide_heroes","Облик героя",c+Vector2(0,262),260,false,68)
-		if briefing:h.button("guide_siege","К обороне" if g.saga.detail()=="defend" else "На штурм",c+Vector2(290,262),267,true,68)
+		if briefing:h.button("guide_siege","К приказам" if g.saga.current()==151 else "К обороне" if g.saga.detail()=="defend" else "На штурм",c+Vector2(290,262),267,true,68)
 		else:h.button("guide_saga","Открыть главу" if quest else "Книжная сага",c+Vector2(290,262),267,quest,68)
 
 func draw(l,h):

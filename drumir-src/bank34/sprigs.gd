@@ -57,8 +57,10 @@ func make(key:String,detail:int)->ArrayMesh:
 		"sand":
 			for i in [2,3,5][tier]:_flake(i,true)
 			for i in [3,4,6][tier]:_spear(i,.48)
-		"juniper","bilberry":
-			for i in [3,4,5][tier]:_berry(i,key=="juniper")
+		"juniper":
+			for i in [3,4,5][tier]:_juniper(i)
+		"bilberry":
+			for i in [3,4,5][tier]:_berry(i,false)
 		"poppy":
 			for i in tier+1:_poppy(i)
 			for i in tier+2:_grass(i,true)
@@ -252,18 +254,24 @@ func _leaf(i:int,clover:bool):
 			_tri(tip,rim,ridge,color,10 if clover else 12)
 			_tri(outer,ridge,rim,color.lightened(.12),10 if clover else 12)
 
+# A pale folded awn above an olive sheath. Keep the lower and upper
+# seams attached to their stem when the player bends it in a gust.
 func _plume(i:int):
 	var axis:=_d(STEP*i+.43)
 	var side:=axis.cross(UP)
 	var p:=BED+axis*(.039+.017*i)
 	var neck:=p+axis*.094+UP*(.318+.083*sin(i*4.))
 	var crown:=neck+axis*.139+UP*.087
-	_blade(p,neck,crown,side*.017,side*.008,Color("c39953"))
+	var width:=side*.024
+	var joint:=side*.013
+	var straw:=Color("917b3b").lerp(Color("c7ac61"),.5+.43*sin(3.6*i))
+	_blade(p,neck,crown,width,joint,straw)
 	for signum:float in [-1.,1.]:
-		var crest:=neck.lerp(crown,.59)+UP*.026+side*signum*.027
-		_tri(neck,crown,crest,Color("ebb975"),12)
-		_tri(crest,crown,crown+axis*.087+side*.021*signum-UP*.026,Color("ffe1a3"),12)
-	_tri(p-side*.014,p+side*.014,p+axis*.205+UP*.159,Color("9b6f39"),12)
+		var crest:=neck.lerp(crown,.55)+UP*(.034+.013*signum)+side*signum*.042
+		var tail:=crown+axis*.087+side*.036*signum-UP*(.018+.017*cos(i*4.1))
+		_tri(neck+joint*signum,crown,crest,Color("dca55a") if signum<0. else Color("edd19a"),12)
+		_tri(crest,crown,tail,Color("fff0cb") if signum<0. else Color("fdd995"),12)
+	_tri(p-width,p+width,p+axis*.223+UP*.185,Color("71783c"),12)
 
 func _spear(i:int,scale:=1.):
 	var axis:=_d(STEP*i)
@@ -293,6 +301,33 @@ func _cap(i:int):
 		var b:=crown+_d(TAU*(j+1)/6.)*r-UP*(.041+.009*cos(((j+1)%6)*3.))
 		_tri(crown,a,b,tint.lightened(.08*(j%3)),12)
 		_tri(a,b,crown-UP*.073,Color("b7d1a9"),12)
+
+# The Bone Keep's glaucous juniper has an open fork, two sunlit tips
+# and a blue cone on the near joint. Same twelve faces per leader.
+func _juniper(i:int):
+	var axis:=_d(STEP*i+.17)
+	var w:=axis.cross(UP)
+	var base:=BED+axis*.043
+	var elbow:=base+axis*.116+UP*(.153+.041*cos(i*2.8))
+	var head:=elbow+axis*.122+UP*.185
+	var span:=w*.046
+	_blade(base,elbow,head,w*.026,span,Color("497967"))
+	for signum:float in [-1.,1.]:
+		var stem:=elbow+span*signum
+		var outer:=elbow+axis*.203+w*signum*.153+UP*(.104+.041*signum)
+		var pivot:=stem.lerp(outer,.61)+UP*.038
+		var heel:=pivot-axis*.079
+		var tint:=Color("679d89").lerp(Color("a5ceac"),.45+.34*signum)
+		_tri(stem,outer,heel,tint.darkened(.18))
+		_tri(stem,outer,pivot+axis*.058,tint)
+		_tri(stem,head,heel,Color("a7cfae"),12)
+	var a:=elbow+span
+	var b:=a+axis*.064
+	var c:=a+axis*.037+w*.058
+	var peak:=a+axis*.025+w*.019+UP*.073
+	_tri(a,b,peak,Color("424372"),12)
+	_tri(b,c,peak,Color("999bcd"),12)
+	_tri(c,a,peak,Color("59588f"),12)
 
 func _berry(i:int,needle:bool):
 	var axis:=_d(STEP*i+.17)

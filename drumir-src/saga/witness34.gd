@@ -15,6 +15,8 @@ const Hearth132=preload("res://saga/hearth132.gd")
 const Ratchet131=preload("res://saga/ratchet131.gd")
 const Echo130=preload("res://saga/echo130.gd")
 const Bear129=preload("res://saga/bear129.gd")
+const Relief=preload("res://saga/relief151.gd")
+const Flash=preload("res://saga/flash151.gd")
 const Chrono=preload("res://saga/chrono150.gd")
 const Yesterday=preload("res://saga/yesterday150.gd")
 const Pillar=preload("res://saga/pillar149.gd")
@@ -118,6 +120,8 @@ func read_save(cfg):
 		var last:=4 if k==Edge.RACK else (2 if k in [Hoist.OIL,Hoist.PLEDGE] else 3)
 		if progress.get(k,0)>last:progress.erase(k)
 	if not Ticket.valid(progress.get(Ticket.KEY,0)):progress.erase(Ticket.KEY)
+	if not Relief.valid(progress.get(Relief.KEY,0)):progress.erase(Relief.KEY)
+	if progress.get(Flash.KEY,0)>8:progress.erase(Flash.KEY)
 	var clock:int=progress.get(Chrono.KEY,0)
 	if clock>=48 or (clock&2 and clock>>2 not in [1,2,3,4]):progress.erase(Chrono.KEY)
 	if progress.get(Yesterday.KEY,0)>4:progress.erase(Yesterday.KEY)
@@ -141,6 +145,8 @@ func read_save(cfg):
 		for k in archive:
 			var entry=archive[k]
 			if k is int and k==Ticket.KEY and entry not in [[18,"inn",0],[18,"inn",1]]:continue
+			if k is int and k==Relief.KEY and entry not in [[2,"city",0],[2,"city",1]]:continue
+			if k is int and k==Flash.KEY and entry not in [[2,"dungeon",0],[2,"dungeon",1]]:continue
 			if k is int and k==Chrono.KEY and entry not in [[20,"dungeon",0],[20,"dungeon",1]]:continue
 			if k is int and k==Yesterday.KEY and entry not in [[20,"city",0],[20,"city",1]]:continue
 			if k is int and k==Pillar.KEY and entry not in [[33,"city",0],[33,"city",1]]:continue
@@ -245,10 +251,20 @@ func read_save(cfg):
 			if k is int and k==Durin.ID and entry not in [[17,"forge",0],[17,"forge",1]]:continue
 			if k is int and k>=68 and k<1080 and entry is Array and entry.size()==3 and entry[0] is int and entry[0] in range(36) and entry[1] is String and LABEL.has(entry[1]) and entry[2] is int and entry[2] in [0,1]:history[k]=entry
 
+	# Up to DEV53, the sketch and the oath shared 458. Only the
+	# dungeon entry is a sketch. Prefer a validated new record.
+	if history.has(458):
+		var old:Array=history[458]
+		if old[0]!=0 or old[1] not in ["inn","house"]:
+			if old[0]==0 and old[1]=="dungeon" and not history.has(Breach114.RECORD):
+				history[Breach114.RECORD]=old
+			history.erase(458)
+
 func key(s)->int:
 	return 4*s.current()+(1 if s.tracing else (2 if s.oath else (3 if s.scout else 0)))
 
 func venue(s)->String:
+	if Flash.live(s):return ""
 	if Chrono.live(s):return ""
 	if Pillar.live(s):return ""
 	if Lock148.live(s):return ""
@@ -325,7 +341,7 @@ func install(l):
 	if doing:id=key(s)
 	else:
 		for k in history:
-			if k not in [Chrono.KEY,Yesterday.KEY,Pillar.KEY,Pillar.TRACE,Lock148.KEY,Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY,Tuzik108.KEY,Tally110.TRACE,Breach114.RECORD,Breach114.ASH,Photo115.TRACE,Seal116.SEAL,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Ink122.RECORD,Cask123.RECORD,Wall124.LENS,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.COAL,Order133.RECORD,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Tackle.KEY,Sprout.KEY,Loom.KEY,Loom.TRACE,Nest.CORE,Jade.RECORD,Jade.TRACE,Reserve.RECORD] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
+			if k not in [Relief.KEY,Flash.KEY,Chrono.KEY,Yesterday.KEY,Pillar.KEY,Pillar.TRACE,Lock148.KEY,Landing.WORK,Gate69.METHOD,Portal70.KEY,Bagh77.KEY,Clutch78.KEY,Formation81.KEY,Well84.KEY,Rain85.KEY,Rain85.MATS,Clay86.KEY,Clay86.TRACE,Wedge96.KEY,Wedge96.TRACE,Courier98.KEY,Span99.KEY,Arch100.KEY,Tuzik108.KEY,Tally110.TRACE,Breach114.RECORD,Breach114.ASH,Photo115.TRACE,Seal116.SEAL,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Ink122.RECORD,Cask123.RECORD,Wall124.LENS,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.COAL,Order133.RECORD,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Tackle.KEY,Sprout.KEY,Loom.KEY,Loom.TRACE,Nest.CORE,Jade.RECORD,Jade.TRACE,Reserve.RECORD] and (k!=Pledge100.KEY or l.kind=="house") and history[k][0]==l.region and history[k][1]==l.kind and k>id and (k<4*s.answers.size() or (k in [Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Walls97.KEY,Span99.BOLT] and s.current()==floori(k/4.))):
 				id=k
 				result=history[k][2]
 		if id<Stairs112.CASTLE and l.kind=="castle" and l.region==Stairs112.REGION and Stairs112.outcome(s)>=0:
@@ -613,8 +629,8 @@ func sign(s):
 	for id in range(4*n,4*n+4):
 		progress.erase(id)
 		if not history.has(id):continue
-		if id%4==1 and s.decision<0 and id not in [Pillar.TRACE,Yesterday.KEY]:history.erase(id)
-		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.RECORD,Hearth132.COAL,Order133.RECORD,Captive.SHADOW,Hoist.DRIVE,Hoist.PLEDGE,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Keyring.KEY,Ward.KEY,Ladder.KEY,Tackle.KEY,Sprout.KEY,Prism.KEY,Lock148.KEY,Ticket.KEY,Pillar.KEY,Pillar.TRACE,Chrono.KEY,Yesterday.KEY,Loom.KEY,Loom.TRACE,Crutch.KEY,Nest.CORE,Nest.RIM,Jade.RECORD,Jade.TRACE,Reserve.RECORD]:continue
+		if id%4==1 and s.decision<0 and id not in [Pillar.TRACE,Flash.KEY,Yesterday.KEY]:history.erase(id)
+		elif id in [Durin.ID,Mantle.CASE,Landing.WORK,Gate69.METHOD,Portal70.KEY,Roll73.KEY,Lathe74.KEY,Mirror75.KEY,Pledge75.KEY,Jade76.KEY,Bagh77.KEY,Clutch78.KEY,Parcel79.KEY,Palms80.KEY,Formation81.KEY,Cradle83.FORGE,Well84.KEY,Rain85.KEY,Clay86.KEY,Bell88.KEY,Heart89.KEY,Stamp90.HAMMER,Mould91.KEY,Fragment92.KEY,Garden93.POT,Charter94.KEY,Wedge96.KEY,Wedge96.TRACE,Walls97.KEY,Courier98.KEY,Span99.KEY,Span99.BOLT,Arch100.KEY,Pledge100.KEY,Voice105.MAIN,Voice105.TEMPLE,Pact107.KEY,Tuzik108.KEY,Mirror109.FORGE,Tally110.TRACE,Tally110.MARKET,Stairs112.TEMPLE,Table113.ROOM,Breach114.RECORD,Breach114.ASH,Photo115.CELLAR,Photo115.TRACE,Seal116.SEAL,Seal116.PRESS,Exit117.LATCH,Ring118.RECORD,Glass119.RECORD,Clock120.BELL,Clock120.LITTER,Ember121.CUP,Ink122.RECORD,Cask123.RECORD,Cask123.MARKET,Wall124.LOG,Wall124.LENS,Axle125.LIST,Axle125.FORGE,Dome126.BENCH,Dome126.CELL,Shadow127.KEY,Vein128.RECORD,Vein128.TRACE,Bear129.LOG,Bear129.HONEY,Echo130.RECORD,Echo130.WATCH,Ratchet131.KEY,Hearth132.RECORD,Hearth132.COAL,Order133.RECORD,Captive.SHADOW,Hoist.DRIVE,Hoist.PLEDGE,Edge.KEY,Quiver.RECORD,Quiver.TRACE,Slope.KEY,Keyring.KEY,Ward.KEY,Ladder.KEY,Tackle.KEY,Sprout.KEY,Prism.KEY,Lock148.KEY,Ticket.KEY,Pillar.KEY,Pillar.TRACE,Relief.KEY,Flash.KEY,Chrono.KEY,Yesterday.KEY,Loom.KEY,Loom.TRACE,Crutch.KEY,Nest.CORE,Nest.RIM,Jade.RECORD,Jade.TRACE,Reserve.RECORD]:continue
 		elif s.decision in [0,1] and id not in [Circle.CASE,Cordon.CASE,Night.PURSES,Freight.DEPOT,Throne.CASE]:history[id][2]=s.decision
 	notice=""
 

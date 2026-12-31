@@ -2,7 +2,7 @@ extends RefCounted
 
 const ID:=114
 const FIT:=228
-const RECORD:=458
+const RECORD:=459 # 458 belongs to the tavern and house alternatives.
 const SENSE:=[
 	"Сажа легла полосой в сторону западного откоса. Стас просит сверить нижний паз.",
 	"На кромке осталась крошка прозрачного стекла. Стас просит проверить верхнее кольцо."

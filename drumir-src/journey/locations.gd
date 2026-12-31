@@ -407,6 +407,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Lock148.install(self)
 	g.saga.witness.Pillar.install(self)
 	g.saga.witness.Chrono.install(self)
+	g.saga.witness.Flash.install(self)
+	g.saga.witness.Relief.install(self)
 	if place in ROOMS or place in ["dungeon","belfry"]:
 		indoor_view.prepare(root,Vector2.ZERO if place in ["dungeon","belfry"] else sites[place].pos)
 	var p:Vector2=data.start
@@ -814,6 +816,12 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key in g.saga.witness.Relief.SITES:
+		g.saga.witness.Relief.use(self,key)
+		return
+	if key in g.saga.witness.Flash.SITES:
+		g.saga.witness.Flash.use(self,key)
+		return
 	if key in g.saga.witness.Chrono.SITES:
 		g.saga.witness.Chrono.use(self,key)
 		return
@@ -1036,6 +1044,10 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	var relief:String=g.saga.witness.Relief.route(self)
+	if relief!="":return relief
+	var flash:String=g.saga.witness.Flash.route(self)
+	if flash!="":return flash
 	var today:String=g.saga.witness.Chrono.route(self)
 	if today!="":return today
 	var yesterday:String=g.saga.witness.Yesterday.route(self)
@@ -1487,7 +1499,9 @@ func command(cmd:String)->bool:
 			g.panel("")
 			g.saga.open()
 		"guide_siege":
-			if siege_briefing():g.start_siege(region,g.saga.detail()=="defend")
+			if siege_briefing():
+				if g.saga.witness.Relief.live(g.saga):g.saga.witness.Relief.begin(self)
+				else:g.start_siege(region,g.saga.detail()=="defend")
 		"guide_personal":g.residents.journal()
 		"guide_log":g.life.open("log",area())
 		"guide_stable":

@@ -201,15 +201,17 @@ func _wormwood(i:int):
 	var p:=BED+a*.026
 	var end:=p+a*(.31+.052*sin(i*4.))+UP*(.44-.054*i)
 	var bend:=p.lerp(end,.39)+UP*.099
-	var tint:=Color("71854b").lerp(Color("b0c38e"),.22*i)
+	var tint:=Color("467352").lerp(Color("97b88a"),.22*i)
 	_blade(p,bend,end,w*.027,w*.042,tint)
 	for j in 3:
 		var side:=w*(1. if j%2==0 else -1.)
 		var from:=bend+side*.042 if j<2 else end
 		var tip:=from+side*(.326-.046*j)+a*(.129 if j<2 else -.034)+UP*(.186-.037*j)
+		# A rolled, silver margin above the dry ochre soil.
 		var ridge:=from.lerp(tip,.54)+UP*.061
-		_tri(from,ridge+a*.107,tip,tint,12)
-		_tri(from,ridge-a*.097,tip,Color("c5cc9a"),12)
+		var rim:=Color("adc49a").lerp(Color("dae2bc"),.5+.42*cos(2.5*i+j))
+		_tri(from,ridge+a*.124-UP*.057,tip,tint,12)
+		_tri(from,ridge-a*.107+UP*.016,tip,rim,12)
 
 func _arc(i:int,sea:bool):
 	var a:=_d(STEP*i+.46)

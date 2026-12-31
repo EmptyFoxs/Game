@@ -148,7 +148,7 @@ func _needle(i:int,id:int):
 		2:
 			height-=.082
 			length=.288
-			tint=Color("638b80")
+			tint=Color("548f81")
 		11:
 			height=.178
 			length=.355
@@ -181,7 +181,10 @@ func _needle(i:int,id:int):
 		var heel:=stem-d*.167-side*.04+UP*.016
 		_tri(stem,tip,front,tint.darkened(.16))
 		_tri(stem,tip,back,tint)
-		_tri(heel,back,stem,tint.lightened(.13))
+		if id==2:
+			_tri(heel,back,stem,Color("b6cda2"),12)
+		else:
+			_tri(heel,back,stem,tint.lightened(.13))
 		if id==11:_tri(heel,back,tip+UP*.03,Color("c5dcdf"),12)
 	if id==16:_tri(end,end+w*.082,end+UP*.076,Color("d14b28"),12)
 
