@@ -1,0 +1,92 @@
+{
+  "at": "175429e6f76f2a65a2351ca29cf8dcbc29860b23",
+  "pck_sha256": "ed03e5c66e22e703ad7bbc0b09a28325fe89aa55356c20009174b7b9d9002a1e",
+  "renderer": "Godot 4.8 Compatibility, Mesa llvmpipe 1152 x 648. Local software measurements only.",
+  "camera": [
+    "[X: (0.847255, 0.0, -0.531186), Y: (-0.349789, 0.752577, -0.557921), Z: (0.399758, 0.658505, 0.637624), O: (9.698986, 14.44555, 12.34037)]",
+    32.0,
+    0.860000014305115,
+    "(-0.593412, -0.890118, 0.0)",
+    1.0,
+    1.0,
+    3,
+    2
+  ],
+  "answer_camera": [
+    "[X: (0.847255, 0.0, -0.531186), Y: (-0.349789, 0.752577, -0.557921), Z: (0.399758, 0.658505, 0.637624), O: (9.699161, 14.4458, 12.34059)]",
+    32.0,
+    0.860000014305115,
+    "(-0.593412, -0.890118, 0.0)",
+    1.0,
+    1.0,
+    3,
+    2
+  ],
+  "passes": {
+    "complete": {
+      "calls": 561.0,
+      "ms_per_frame_software": 1935.84925,
+      "objects": 3364.0,
+      "primitives": 1158112.0,
+      "static_bytes": 179263525.0,
+      "texture_bytes": 95739307.0
+    },
+    "material": {
+      "calls": 570.0,
+      "ms_per_frame_software": 2130.26025,
+      "objects": 3407.0,
+      "primitives": 1190152.0,
+      "static_bytes": 179264181.0,
+      "texture_bytes": 95739307.0
+    },
+    "no_river": {
+      "calls": 564.0,
+      "ms_per_frame_software": 1757.27275,
+      "objects": 3401.0,
+      "primitives": 1147784.0,
+      "static_bytes": 179264133.0,
+      "texture_bytes": 95739307.0
+    },
+    "no_leaves": {
+      "calls": 558.0,
+      "ms_per_frame_software": 1684.50925,
+      "objects": 3412.0,
+      "primitives": 1007059.0,
+      "static_bytes": 179264421.0,
+      "texture_bytes": 95739307.0
+    },
+    "no_spray": {
+      "calls": 568.0,
+      "ms_per_frame_software": 2103.486,
+      "objects": 3439.0,
+      "primitives": 1155168.0,
+      "static_bytes": 179268841.0,
+      "texture_bytes": 95739307.0
+    },
+    "no_shadow": {
+      "calls": 481.0,
+      "ms_per_frame_software": 1500.02575,
+      "objects": 3352.0,
+      "primitives": 654138.0,
+      "static_bytes": 179274961.0,
+      "texture_bytes": 95739307.0
+    },
+    "no_effects": {
+      "calls": 411.0,
+      "ms_per_frame_software": 1945.075,
+      "objects": 1629.0,
+      "primitives": 1155687.0,
+      "static_bytes": 179271953.0,
+      "texture_bytes": 95739307.0
+    },
+    "answer": {
+      "calls": 546.0,
+      "ms_per_frame_software": 1932.38575,
+      "objects": 2775.0,
+      "primitives": 1156363.0,
+      "static_bytes": 179293629.0,
+      "texture_bytes": 95739307.0
+    }
+  },
+  "complete_webp_sha256": "e44bbc6f9ac9f9f98f7e2b6a93d95849da523593e262c2bc92a5a76a87d41fe4"
+}
