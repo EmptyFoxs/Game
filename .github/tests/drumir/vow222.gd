@@ -1,4 +1,4 @@
-extends "road221.gd"
+extends "jean221.gd"
 
 const Vow222=preload("res://saga/vow222.gd")
 
