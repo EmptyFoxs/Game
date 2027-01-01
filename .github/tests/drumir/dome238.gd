@@ -8,6 +8,9 @@ func go():
 func dome238(side:int):
 	await approach238(side)
 	if not failed.is_empty():return
+	await defend238(side)
+
+func defend238(side:int):
 	var cash:int=g.town.data.silver
 	var history:Dictionary=g.saga.witness.history.duplicate(true)
 	await press("guide_siege")
@@ -50,5 +53,5 @@ func dome238(side:int):
 	var after:int=g.town.data.silver
 	await portable67()
 	if not failed.is_empty():return
-	if not ok(g.saga.current()==238 and g.saga.ready() and g.saga.paid==238 and g.saga.witness.history==history and g.town.data.silver==after and not g.siege.active and w.travel_target==null,"no duplicate defence, payout or evacuation after reloading"):return
+	if not ok(g.saga.current()==238 and not g.saga.ready() and g.saga.witness.Evac238.stage(g.saga)==1 and not l.siege_briefing() and g.saga.paid==238 and g.saga.witness.history==history and g.town.data.silver==after and not g.siege.active and w.travel_target==null,"no duplicate defence, payout or evacuation after reloading"):return
 	print("DOME238 win ",side," ",taps," taps ",reloads," DR34 ",local_steps," steps")

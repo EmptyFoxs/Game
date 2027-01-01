@@ -1,4 +1,4 @@
-extends "reserve237.gd"
+extends "cross237.gd"
 
 func go():
 	await start_eight(237,approach238)
