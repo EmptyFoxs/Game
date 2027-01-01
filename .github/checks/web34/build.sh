@@ -4,7 +4,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../../.." && pwd)
 out=$(mktemp -d)
-echo "DEV74 web output $out"
+echo "DEV75 web output $out"
 mkdir "$out/output"
 cd "$out"
 cp "$here"/{README.txt,serve.py} output/
@@ -15,11 +15,11 @@ godot --headless --path "$repo/drumir-src" --import > import.log 2>&1
 godot --headless --path "$repo/drumir-src" --export-pack Web "$out/output/index.pck" > export.log 2>&1
 if grep -E '^ERROR:|SCRIPT ERROR:|SHADER ERROR:' import.log export.log; then exit 1; fi
 python3 "$here/make.py" single zip
-unzip -tq Drumir-0.34-DEV74-Web.zip
-sha256sum Drumir-0.34-DEV74*
+unzip -tq Drumir-0.34-DEV75-Web.zip
+sha256sum Drumir-0.34-DEV75*
 
 # Preserve the fixed output paths consumed by the existing Web34 runner.
-# Keep a single set of bytes. The page, project and hashes identify DEV74.
+# Keep a single set of bytes. The page, project and hashes identify DEV75.
 echo "DEV55 web output $out"
-ln Drumir-0.34-DEV74.html Drumir-0.34-DEV55.html
-ln Drumir-0.34-DEV74-Web.zip Drumir-0.34-DEV55-Web.zip
+ln Drumir-0.34-DEV75.html Drumir-0.34-DEV55.html
+ln Drumir-0.34-DEV75-Web.zip Drumir-0.34-DEV55-Web.zip

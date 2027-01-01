@@ -14,6 +14,7 @@ uniform int climate;
 uniform bool boardwalk;
 uniform int street = -1;
 uniform int district = -1;
+uniform bool statue_walk34 = false;
 uniform bool fort_court34 = false;
 uniform bool orchard_floor34 = true;
 varying vec2 world;
@@ -121,6 +122,22 @@ void fragment() {
 		duff+=vec3(.133,.064,.203)*root;
 		c=mix(duff,(tile.r+.34)*vec3(.357,.339,.491),road);
 		EMISSION=vec3(.081,.013,.169)*root*(1.-road);
+	} else if (district==35 && statue_walk34 && craft24>0 && room<.5) {
+		// A limestone walk with a dark porphyry border. A pair of bronze
+		// rings ties the radial lanes together at the foot of the statues.
+		vec2 slab=world*vec2(.72,1.16)+rough*.028;
+		slab.x+=.5*mod(floor(slab.y),2.);
+		vec2 gap=abs(fract(slab)-.5);
+		float line=smoothstep(.447,.498,max(gap.x,gap.y));
+		float vein=1.-smoothstep(.0,.034,abs(tile.g-ground.r-.115));
+		float rim=abs(length(world)-5.54);
+		float bronze=1.-smoothstep(.045,.087,abs(rim-.255));
+		float porphyry=max(1.-smoothstep(.235,.28,rim),smoothstep(.77,.99,edge));
+		vec3 walk=vec3(.72,.596,.426)*(.628+.52*tile.r-.123*vein);
+		vec3 bed=vec3(.223,.249,.23)*(.51+ground.g+.19*rough.x);
+		c=mix(mix(bed,walk,road),vec3(.265,.093,.078)*(.55+tile.b),porphyry);
+		c=mix(c*(1.-.416*line),vec3(.70,.409,.13)*(.7+tile.r),bronze);
+		rough*=1.-.56*bronze;
 	} else if (district==33 || district==35 || district==18) {
 		// Enamelled diamond tiles separated by a double brass joint.
 		vec2 lattice=abs(fract(vec2(world.x-world.y,world.x+world.y)*.483)-.5);

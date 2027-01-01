@@ -38,6 +38,13 @@ static func positions(l)->Array[Vector2]:
 	return around(l,[l.sites.chest.pos,console,l.sites.secret.pos])
 
 static func around(l,anchors:Array,ignored:Array=[],reserved:Array=[])->Array[Vector2]:
+	# Evidence in the nave stays put when the grate opens. Pick from the
+	# original layout without changing the hero's walkable grid or route.
+	var nav=l.nav
+	if l.region==34 and not l.level and l.kind=="dungeon" and not l.annex and not l.vault and l.data.has("gate") and not nav.walls.has(l.data.gate):
+		nav=preload("res://journey/navigation.gd").new()
+		nav.setup(l.data)
+		nav.walls.append(l.data.gate)
 	var result:Array[Vector2]=[]
 	for origin:Vector2 in anchors:
 		var best:=-1.
@@ -45,14 +52,14 @@ static func around(l,anchors:Array,ignored:Array=[],reserved:Array=[])->Array[Ve
 		for radius:float in [2.83,3.98,5.17]:
 			for i in 12:
 				var p:=origin+Vector2.RIGHT.rotated(TAU*i/12.)*radius
-				if not l.valid(p,.83) or not l.clear_path(origin,p,.37):continue
+				if not nav.valid(p,.83) or not nav.clear(origin,p,.37):continue
 				var gap:=p.distance_squared_to(l.data.start)
 				for k in l.sites:
 					if k not in ignored:gap=minf(gap,p.distance_squared_to(l.sites[k].pos))
 				for q:Vector2 in reserved:gap=minf(gap,p.distance_squared_to(q))
 				for trap in l.data.traps:gap=minf(gap,p.distance_squared_to(trap))
 				for other in result:gap=minf(gap,p.distance_squared_to(other)*.45)
-				if gap<=best or gap<3.6 or l.nav.plan(l.data.start,p).is_empty():continue
+				if gap<=best or gap<3.6 or nav.plan(l.data.start,p).is_empty():continue
 				best=gap
 				pick=p
 			if best>6.2:break

@@ -320,10 +320,10 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
-			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233,239]:continue
+			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233,239,243]:continue
 			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230,237,240]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
-			if k=="boss" and g.saga.current() in [199,231]:continue
+			if k=="boss" and g.saga.current() in [199,231,243]:continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
 			if k=="boss" and g.saga.witness.Ring118.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Ring118.RECORD):continue
 			if k=="boss" and g.saga.current()==78 and g.saga.witness.progress.has(g.saga.witness.Clutch78.KEY):continue
@@ -658,6 +658,7 @@ func kill(f:Dictionary):
 		g.saga.witness.Ring118.install(self)
 		g.saga.witness.Bear129.install(self)
 		if region==12:g.saga.witness.Rat231.install(self)
+		if region==34:g.saga.witness.Shad243.install(self)
 	w.gain(xp,50+g.town.Growth.tier(f.level) if boss else 4,loot)
 	g.note(("Страж побеждён" if boss else f.title)+"  ·  +%d опыта"%xp+("  ·  Кристалл +2" if f.get("veteran",false) else ""))
 func stop():
@@ -812,6 +813,9 @@ func tick(dt:float):
 	if active and region==35:
 		if kind in ["city","dungeon"]:g.saga.witness.Chain189.tick(self,dt)
 		if kind=="city":g.saga.witness.Ribbon190.tick(self,dt)
+		if kind in ["city","house","market"]:g.saga.witness.Vow245.tick_local(self,dt)
+		if kind=="city":g.saga.witness.Debt244.tick_local(self,dt)
+		if kind in ["city","inn"]:g.saga.witness.Letter245.tick_local(self,dt)
 		if kind in ["inn","house"]:g.saga.witness.Wagon191.tick(self,dt)
 		if kind in ["city","temple"]:g.saga.witness.Lait193.tick(self,dt)
 	if active and region==30 and kind=="dungeon":g.saga.witness.Soul206.tick(self,dt)
@@ -875,7 +879,7 @@ func tick(dt:float):
 		if region==2 and sites.has("scent153_briar"):g.saga.witness.Scent.follow(self,dt)
 		if region==2 and sites.has("lower152_watch"):g.saga.witness.Lower.follow(self,dt)
 		if region==0 and g.saga.current()==63 and root.has_node("Satchel63_load"):g.saga.field.satchel.carry(self,p)
-		if sites.has("grym34_master") or root.has_node("Satchel63_cast") or root.has_node("Needle61_cast") or sites.has("cup34_cell") or root.has_node("Lilim34_actor") or root.has_node("Claw34_cast"):g.castbook.tick(dt,p)
+		if sites.has("shad243_rim") or sites.has("grym34_master") or root.has_node("Satchel63_cast") or root.has_node("Needle61_cast") or sites.has("cup34_cell") or root.has_node("Lilim34_actor") or root.has_node("Claw34_cast"):g.castbook.tick(dt,p)
 		chamber.tick(self,dt,p)
 		for i in data.traps.size():
 			var key:="trap"+str(i)
@@ -975,6 +979,8 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if region==35 and key=="landmark" and (g.saga.witness.Debt244.listen(self) or g.saga.witness.Letter245.listen(self)):return
+	if region==35 and key=="companion" and g.saga.witness.Debt244.begin(self):return
 	if key=="companion" and region==34 and g.saga.witness.Bear241.begin(self):return
 	if key=="companion" and region==34 and g.saga.witness.Bench235.listen(self):return
 	if key=="companion" and region==12 and g.saga.witness.Kids232.listen(self):return
@@ -1010,6 +1016,9 @@ func use(key:String):
 		return
 	if region==34 and key in g.saga.witness.Bead242.SITES:
 		g.saga.witness.Bead242.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Shad243.SITES:
+		g.saga.witness.Shad243.use(self,key)
 		return
 	if region==34 and key in g.saga.witness.Bench235.SITES:
 		g.saga.witness.Bench235.use(self,key)
@@ -1443,6 +1452,7 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and region==34 and g.saga.witness.Shad243.live(g.saga):return g.saga.witness.Shad243.route(self)
 	if active and region==34 and g.saga.witness.Cage240.live(g.saga):return g.saga.witness.Cage240.route(self)
 	if active and region==34 and g.saga.witness.Bear241.live(g.saga):return g.saga.witness.Bear241.route(self)
 	if active and region==34 and g.saga.witness.Bead242.live(g.saga):return g.saga.witness.Bead242.route(self)

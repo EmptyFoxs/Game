@@ -14,12 +14,13 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
-	if i in [232,235,241]:
-		var job=s.witness.Kids232 if i==232 else s.witness.Bench235 if i==235 else s.witness.Bear241
+	if i in [232,235,241,244]:
+		var job=s.witness.Kids232 if i==232 else s.witness.Bench235 if i==235 else s.witness.Bear241 if i==241 else s.witness.Debt244
 		s.signal_event("meet",region,s.speaker())
-		if not ok(region==job.REGION and not s.tracing and not s.accounts.live(s) and not s.ready() and l.saga_site()=="companion" and l.visitor==s.speaker(),"find the actual speaker on the square"):return
+		if not ok(region==job.REGION and s.tracing==(i==244) and not s.accounts.live(s) and not s.ready() and l.saga_site()=="companion" and l.visitor==s.speaker(),"find the actual speaker on the square"):return
 		await revisit("companion")
-		if not ok(job.stage(s)==1 and not s.ready() and not s.witness.history.has(job.KEY),"a conversation cannot complete the work"):return
+		var key:int=job.TRACE if i==244 else job.KEY
+		if not ok(job.stage(s,key)==1 and not s.ready() and not s.witness.history.has(key),"a conversation cannot complete the work"):return
 		visited_districts[region]=true
 		proofs+=1
 		return
