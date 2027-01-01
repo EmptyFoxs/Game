@@ -285,6 +285,11 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.witness.EVAC_ROOMS.has(s.witness.key(s)):
+			var evac:int=s.witness.key(s)
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"no credit from ordinary patrols, loot or doors")
+			s.witness.history[evac]=s.witness.EVAC_ROOMS[evac]+[side]
 		if s.witness.NORTH_ROOMS.has(s.witness.key(s)):
 			var northern:int=s.witness.key(s)
 			s.signal_event(goal[0],goal[1],response)

@@ -35,7 +35,11 @@ def test(browser, url, offline):
          (offline or not r.url.startswith("http://127.0.0.1:")) else None)
 
     def shot(name):
-        p.screenshot(path=out/(prefix+"-"+name+".png"), timeout=45000)
+        # The SwiftShader compositor can still be drawing the previous view
+        # when the new angle is reported. Keep every required image and make
+        # the failing shot identifiable even if Chrome stops responding.
+        report("capture "+name)
+        p.screenshot(path=out/(prefix+"-"+name+".png"), timeout=105000)
     def wait_for(marker, limit=90):
         end=time.monotonic()+limit
         while time.monotonic()<end and not errors:
@@ -187,8 +191,12 @@ def test(browser, url, offline):
         shot("quarter-resumed")
         report(f"workers {len(workers)}, external HTTP {len(outside)}, errors {len(errors)}")
         assert not outside and not errors, (outside[:2],errors[:3])
-    except Exception:
-        shot("failed")
+    except Exception as failure:
+        report(f"failure {failure!r}")
+        try:
+            shot("failed")
+        except Exception as capture_error:
+            report(f"diagnostic unavailable {capture_error!r}")
         raise
     finally:
         context.close()
@@ -197,7 +205,7 @@ with sync_playwright() as pw:
     with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory="output")) as server:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         b = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"), headless=True,
-               args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-dev-shm-usage","--disable-background-timer-throttling"])
+               args=["--disable-gpu-watchdog","--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-dev-shm-usage","--disable-background-timer-throttling"])
         test(b, (base/"Drumir-0.34-DEV69.html").as_uri(), True)
         test(b, f"http://127.0.0.1:{server.server_port}/", False)
         b.close()
