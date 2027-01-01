@@ -1,6 +1,9 @@
 extends "lait193.gd"
 
 # Seed the chapter, then use the normal gate, town controls and saves.
+func prepare_deed193(side:int):
+	pass
+
 func go():
 	root.disable_3d=true
 	root.size=Vector2i(915,412)
@@ -53,6 +56,7 @@ func go():
 		g.saga.witness.history[765]=[35,"house",side]
 		g.saga.witness.history[768]=[35,"field",side]
 		g.saga.witness.history[769]=[35,"city",side]
+		prepare_deed193(side)
 		g.saga._prepare()
 		stick=InputEventScreenTouch.new()
 		stick.index=3
