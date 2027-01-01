@@ -321,7 +321,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
 			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173]:continue
-			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175]:continue
+			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
 			if k=="boss" and g.saga.witness.Ring118.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Ring118.RECORD):continue
@@ -435,6 +435,10 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Rescue173.install(self)
 	g.saga.witness.Star174.install(self)
 	g.saga.witness.Crew175.install(self)
+	g.saga.witness.Frame180.install(self)
+	g.saga.witness.Pledge180.install(self)
+	g.saga.witness.Durin181.install(self)
+	g.saga.witness.Debt182.install(self)
 	g.saga.witness.Nata177.install(self)
 	g.saga.witness.Ray178.install(self)
 	g.saga.witness.Call179.install(self)
@@ -706,6 +710,18 @@ func near(key:String,r:=2.18)->bool:
 func nearest()->String:
 	# Do not let a passing pedestrian take over the action button while
 	# the player is standing at an instrument. Direct taps remain free.
+	if region==22:
+		for job in [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182]:
+			if not job.live(g.saga):continue
+			var station:=""
+			var limit:=1.34*1.34
+			for k in job.SITES:
+				if not near(k,1.34) or not usable(k):continue
+				var distance:=_pos().distance_squared_to(sites[k].pos)
+				if distance<limit:
+					station=k
+					limit=distance
+			if station!="":return station
 	if region==21 and kind=="city" and g.saga.witness.Call179.live(g.saga):
 		for station in g.saga.witness.Call179.SITES:
 			if near(station,1.34):return station
@@ -755,6 +771,10 @@ func tap(pos:Vector2)->bool:
 	return true
 func tick(dt:float):
 	if active and region==7 and kind in ["city","castle"]:g.saga.witness.Dispatch171.tick(self,dt)
+	if active and region==22:
+		if kind in ["forge","dungeon"]:g.saga.witness.Frame180.tick(self,dt)
+		if kind=="city":g.saga.witness.Durin181.tick(self,dt)
+		if kind=="market":g.saga.witness.Debt182.tick(self,dt)
 	if active and region==21:
 		if kind in ["inn","cellar"]:g.saga.witness.Nata177.tick(self,dt)
 		if kind=="city":g.saga.witness.Call179.tick(self,dt)
@@ -883,6 +903,10 @@ func use(key:String):
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
 	if key=="landmark" and g.saga.twin.seal(self):return
+	if region==22 and kind=="city":
+		if g.saga.witness.Pledge180.use(self,key):return
+		if key=="merchant1" and g.saga.witness.Durin181.begin(self):return
+		if key=="merchant1" and g.saga.witness.Debt182.listen(self):return
 	if key=="landmark" and g.saga.witness.Call179.listen(self):return
 	if key=="landmark" and g.saga.witness.Star174.listen(self):return
 	if key=="landmark" and g.saga.witness.Strand170.listen(self):return
@@ -892,8 +916,8 @@ func use(key:String):
 	if key in g.saga.witness.Paw.SITES:
 		g.saga.witness.Paw.use(self,key)
 		return
-	if region in [7,16,21]:
-		for job in [g.saga.witness.Nata177,g.saga.witness.Ray178,g.saga.witness.Call179,g.saga.witness.Star174,g.saga.witness.Crew175,g.saga.witness.Dispatch171,g.saga.witness.Cloak172,g.saga.witness.Rescue173,g.saga.witness.Strand170,g.saga.witness.Kitchen168,g.saga.witness.Bell169,g.saga.witness.Shoring167,g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
+	if region in [7,16,21,22]:
+		for job in [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182,g.saga.witness.Nata177,g.saga.witness.Ray178,g.saga.witness.Call179,g.saga.witness.Star174,g.saga.witness.Crew175,g.saga.witness.Dispatch171,g.saga.witness.Cloak172,g.saga.witness.Rescue173,g.saga.witness.Strand170,g.saga.witness.Kitchen168,g.saga.witness.Bell169,g.saga.witness.Shoring167,g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
 			if key in job.SITES:
 				job.use(self,key)
 				return
@@ -1170,8 +1194,9 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
-	if region in [7,16,21]:
-		for job in [g.saga.witness.Nata177,g.saga.witness.Ray178,g.saga.witness.Call179,g.saga.witness.Star174,g.saga.witness.Crew175,g.saga.witness.Dispatch171,g.saga.witness.Cloak172,g.saga.witness.Rescue173,g.saga.witness.Strand170,g.saga.witness.Kitchen168,g.saga.witness.Bell169,g.saga.witness.Shoring167,g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
+	if region==22 and g.saga.witness.Pledge180.live(g.saga):return g.saga.witness.Pledge180.route(self)
+	if region in [7,16,21,22]:
+		for job in [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182,g.saga.witness.Nata177,g.saga.witness.Ray178,g.saga.witness.Call179,g.saga.witness.Star174,g.saga.witness.Crew175,g.saga.witness.Dispatch171,g.saga.witness.Cloak172,g.saga.witness.Rescue173,g.saga.witness.Strand170,g.saga.witness.Kitchen168,g.saga.witness.Bell169,g.saga.witness.Shoring167,g.saga.witness.Ward164,g.saga.witness.Hearth165,g.saga.witness.Choir166]:
 			var errand:String=job.route(self)
 			if errand!="":return errand
 	var paw_order:String=g.saga.witness.Paw.route(self)

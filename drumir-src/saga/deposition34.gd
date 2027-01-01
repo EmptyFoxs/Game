@@ -100,6 +100,7 @@ func read_save(s,cfg):
 				else:asked[i]=1
 
 func live(s)->bool:
+	if s.current() in [181,182]:return false
 	return s.active and not s.finished() and not s.receipt and not s.ready() and TEXT.has(s.current()) and s.goal()[0]=="meet" and not s.plaza.Clay86.tracing(s)
 
 func nearby(l)->bool:

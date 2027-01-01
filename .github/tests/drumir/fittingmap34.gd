@@ -45,6 +45,7 @@ var farthest:=0
 var finished:=0
 var rescues:=0
 var peals:=0
+var tags180:=0
 var styles:={}
 var markers:=0
 func verify(condition:bool,note:String):
@@ -468,11 +469,15 @@ func exercise_sediment(hunt:int,side:int):
 func exercise_quay(side:int,layout:int):
 	var cloak:bool=s.current()==172
 	var job=s.witness.Cloak172 if cloak else (s.witness.Crew175 if s.current()==175 else s.witness.Rescue173)
+	if s.current()==180:
+		job=s.witness.Frame180
+		g.page=""
 	var k:int=job.KEY if cloak else job.TRACE
 	var event:="secret" if s.current()==173 else "chest"
 	var steps:Array=[2,0,0,1] if side else [0,1,1,2]
 	if s.current()==173:steps=[2,2,0] if side else [1,1,0]
 	if s.current()==175:steps=[5,5,4] if side else [3,4,3]
+	if s.current()==180:steps=[4,5,4,5] if side else [3,5,3,5]
 	s.count=0
 	s.witness.history.erase(k)
 	s.witness.progress.erase(k)
@@ -483,7 +488,7 @@ func exercise_quay(side:int,layout:int):
 	job.use(l,first)
 	verify(not job.stage(s,k) and job.route(l)==event,"no tools before the lock")
 	l._mark(event)
-	s.signal_event(event,21,"")
+	s.signal_event(event,l.region,"")
 	verify(not s.ready() and not s.witness.history.has(k),"the lock is only access")
 	g.hero.position=Vector3(60,0,60)
 	job.use(l,first)
@@ -493,6 +498,12 @@ func exercise_quay(side:int,layout:int):
 		at(tool)
 		job.use(l,tool)
 		if cloak and not side and j==1:job.tick(l,3.)
+		if s.current()==180 and side and j==1:
+			at(job.SITES[4])
+			job.use(l,job.SITES[4])
+			verify(job.stage(s,k)==5,"press must not work in the raised position")
+			job.tick(l,1.5)
+			verify(l.sites[job.SITES[4]].down,"press must reach the tag")
 		if j+1<steps.size():
 			var n:int=job.stage(s,k)
 			verify(n>0 and not s.ready() and not s.witness.history.has(k),"no intermediate credit")
@@ -500,10 +511,11 @@ func exercise_quay(side:int,layout:int):
 			s.witness.write(cfg)
 			s.witness.read_save(cfg)
 			verify(job.stage(s,k)==n,"resume at the quay")
-	verify(s.ready() and s.witness.history.get(k)==[21,"dungeon",side],"resolve in place "+str(layout))
+	verify(s.ready() and s.witness.history.get(k)==[l.region,"dungeon",side],"resolve in place "+str(layout))
 	job.use(l,job.SITES[steps.back()])
-	verify(s.count==1 and not s.witness.progress.has(k) and s.witness.history.get(k)==[21,"dungeon",side],"unique result")
+	verify(s.count==1 and not s.witness.progress.has(k) and s.witness.history.get(k)==[l.region,"dungeon",side],"unique result")
 	s.witness.history.erase(k)
+	if s.current()==180:tags180+=1
 	if not layout:finished+=1
 
 func run_plan(layout:int):
@@ -516,7 +528,7 @@ func run_plan(layout:int):
 	l.marks.clear()
 	s.count=0
 	var leash:bool=s.witness.Leash.live(s)
-	var quay:bool=s.current() in [172,173,175]
+	var quay:bool=s.current() in [172,173,175,180]
 	var bell:bool=s.witness.Bell169.live(s)
 	var shoring:bool=s.witness.Shoring167.live(s)
 	l.level=2 if leash else 0
@@ -539,7 +551,10 @@ func run_plan(layout:int):
 	var patrol:bool=s.witness.Lower.live(s)
 	var sediment:bool=s.witness.Sediment.live(s)
 	var labels:Array=[Fit.PASS,Fit.PLACE]
-	if quay:
+	if s.current()==180:
+		s.witness.Frame180.install(l)
+		labels=s.witness.Frame180.SITES.slice(3)
+	elif quay:
 		if s.current()==175:s.witness.history[692]=[21,"dungeon",1]
 		if s.current() in [173,175]:s.witness.history[688]=[21,"dungeon",0]
 		s.witness.Cloak172.install(l)
@@ -673,7 +688,7 @@ func run():
 				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
 			if i==167:verify(s.witness.Shoring167.live(s) and s.goal()[0]==("chest" if t else "secret"),"shoring replaces both fittings")
 			if i==169 and t:verify(s.witness.Bell169.live(s) and s.goal()[0]=="secret" and s.goal()[1]==7,"bell replaces hidden fitting")
-			if (i==172 and not t) or (i in [173,175] and t) or s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
+			if (i==172 and not t) or (i in [173,175,180] and t) or s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -686,10 +701,11 @@ func run():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	# 87 two-point fixtures, lock, patrol, scales, two supports, bell, cloak, wedge and five four-point fixtures.
+	# 86 two-point fixtures, lock, patrol, scales, two supports, bell, cloak, wedge, tag and five four-point fixtures.
 	# Both outcomes per lead, with both balance settings for the scales.
 	verify(rescues==2*2*13,"both answers to both underground objectives on all layouts")
+	verify(tags180==2*13,"both tag outcomes in every Copper Bay plan")
 	verify(peals==2*13,"both tides on all layouts")
-	verify(styles.size()==10 and tried==101 and finished==204 and markers==(87*2+9*3+5*4)*13,"coverage")
-	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
+	verify(styles.size()==10 and tried==101 and finished==204 and markers==(86*2+10*3+5*4)*13,"coverage")
+	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," copper tags ",tags180," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

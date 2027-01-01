@@ -170,8 +170,8 @@ func _trace(h,saga,i:int,p:Vector2):
 		saga.token.draw(h,saga,p)
 		return
 	var entry:Array=saga.lead(i)
-	var recorded:bool=i in [168,177] and saga.witness.history.has(i*4+1)
-	h.words(("Слив открыт" if i==168 else "Судьба припасов") if recorded else "Кому помочь?",p+Vector2(329,42),36,h.HIGHLIGHT,h.TITLE)
+	var recorded:bool=i in [168,177,182] and saga.witness.history.has(i*4+1)
+	h.words(("Слив открыт" if i==168 else ("Судьба припасов" if i==177 else "Двойная строка")) if recorded else "Кому помочь?",p+Vector2(329,42),36,h.HIGHLIGHT,h.TITLE)
 	var effects:="Решение влияет на финал"
 	if i+1<saga.TOTAL:effects+="   ·   помощь на %d гл."%mini(saga.TOTAL-1-i,saga.SUPPORT_SPAN)
 	_fit(h,effects,p.x+329,p.y+86,600,DIM,h.BODY,21)
@@ -193,7 +193,7 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
-	if i in [164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179] and saga.witness.history.has(4*i):body=saga.echo(i+1)
+	if i in [164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182] and (saga.witness.history.has(4*i) or (i==180 and saga.witness.history.has(722))):body=saga.echo(i+1)
 	if i==163 and (saga.witness.history.has(saga.witness.Glass163.KEY) or saga.witness.history.has(saga.witness.Twin.KEY)):body=saga.echo(164)+" "+body
 	if i==162 and saga.witness.history.has(saga.witness.Leash.KEY):body=saga.echo(163)
 	if i==161 and saga.witness.history.has(saga.witness.Pin.KEY):body=saga.echo(162)

@@ -14,6 +14,22 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	if i in [181,182]:
+		var mark:int=s.witness.Durin181.KEY if i==181 else s.witness.Debt182.TRACE
+		var next:String=s.witness.Durin181.SITES[0] if i==181 else s.witness.Debt182.SITES[5]
+		if not ok(region==22 and not s.accounts.live(s) and l.saga_site()=="merchant1" and l.sites.has(next),"follow the merchant "+str(i)):return
+		s.signal_event("meet",region,s.speaker())
+		if not ok(not s.ready() and not s.witness.progress.has(mark) and not s.witness.history.has(mark),"raw meeting cannot bypass the errand "+str(i)):return
+		await revisit("merchant1")
+		if not ok(not s.ready() and s.witness.progress.get(mark)==1 and l.saga_site()==next,"start physical work "+str(i)):return
+		var checkpoint:=ConfigFile.new()
+		s.write(checkpoint)
+		s.read_save(checkpoint)
+		s.signal_event("meet",region,s.speaker())
+		if not ok(s.current()==i and not s.ready() and l.saga_site()==next and s.witness.progress.get(mark)==1 and not s.witness.history.has(mark),"unfinished after reload "+str(i)):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	var clay=s.plaza.Clay86
 	if clay.tracing(s):
 		if not ok(l.sites.has(clay.REPAIR) and not s.ready(),"physical clay witness"):return
