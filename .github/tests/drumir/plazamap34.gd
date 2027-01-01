@@ -66,6 +66,14 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
+	if i in [224,225]:
+		check(extra==(i==225) and not a.live(s) and not a.here(s),"only the actual board or missing number")
+		var cfg:=ConfigFile.new()
+		cfg.set_value("saga","rubbing34",{i:1})
+		a.read_save(cfg)
+		s.signal_event("landmark",34,"")
+		check(not a.stages.has(i) and not s.ready() and not s.witness.history.has(896 if i==224 else 901),"no credit for an old rubbing")
+		return
 	if i in [212,213,217]:
 		check(extra==(i!=212) and not a.live(s) and not a.here(s),"use the basin or the woodpile")
 		var cfg:=ConfigFile.new()

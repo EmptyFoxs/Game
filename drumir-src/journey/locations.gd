@@ -321,7 +321,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
 			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222]:continue
-			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219]:continue
+			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current()==199:continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
@@ -507,6 +507,8 @@ func _visitor():
 	if region==1 and g.saga.field.cup.expects_scout(g.saga):visitor="Клоп"
 	if region==0 and g.saga.field.older.expects(g.saga):visitor="Эрик"
 	# Alyonka already stands beside the listening tube, including on return.
+	if region==34 and visitor=="Авось" and ((g.saga.current()==224 and g.saga.active) or g.saga.witness.history.has(896)):
+		visitor=""
 	if region==34 and visitor=="Жан" and ((g.saga.current()==221 and g.saga.active) or g.saga.witness.history.has(884)):
 		visitor=""
 	if region==34 and visitor=="Сиреневый" and ((g.saga.current()==222 and g.saga.tracing) or g.saga.witness.history.has(889)):
@@ -543,6 +545,7 @@ func refresh_speaker():
 	var scout:bool=region==1 and g.saga.field.cup.expects_scout(g.saga)
 	if not scout and not (region==0 and g.saga.field.older.expects(g.saga)) and not (g.saga.targets("meet",region) or g.saga.targets("siege",region)):return
 	var expected:String="Клоп" if scout else g.saga.speaker()
+	if region==34 and expected=="Авось" and sites.has(g.saga.witness.Deal224.SITES[0]):return
 	if region==34 and expected=="Жан" and sites.has(g.saga.witness.Jean221.SITES[0]):return
 	if region==34 and expected=="Сиреневый" and sites.has(g.saga.witness.Door222.SITES[3]):return
 	if region==8 and expected=="Авось" and sites.has(g.saga.witness.Luck217.SITES[0]):return
@@ -981,6 +984,15 @@ func use(key:String):
 	if region==18 and key in g.saga.witness.Bowl212.SITES:
 		g.saga.witness.Bowl212.use(self,key)
 		return
+	if region==34 and key in g.saga.witness.Lana223.SITES:
+		g.saga.witness.Lana223.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Deal224.SITES:
+		g.saga.witness.Deal224.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Petition225.SITES:
+		g.saga.witness.Petition225.use(self,key)
+		return
 	if region==34 and key in g.saga.witness.Jean221.SITES:
 		g.saga.witness.Jean221.use(self,key)
 		return
@@ -1362,6 +1374,9 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and region==34 and g.saga.witness.Lana223.live(g.saga):return g.saga.witness.Lana223.route(self)
+	if active and region==34 and g.saga.witness.Deal224.live(g.saga):return g.saga.witness.Deal224.route(self)
+	if active and region==34 and g.saga.witness.Petition225.live(g.saga):return g.saga.witness.Petition225.route(self)
 	if active and region==34 and g.saga.witness.Jean221.live(g.saga):return g.saga.witness.Jean221.route(self)
 	if active and region==34 and g.saga.witness.Door222.live(g.saga):return g.saga.witness.Door222.route(self)
 	if active and region==34 and g.saga.witness.Vow222.live(g.saga):return g.saga.witness.Vow222.route(self)
