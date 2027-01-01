@@ -1,4 +1,4 @@
-extends "letter245.gd"
+extends "import245.gd"
 
 const Vow245=preload("res://saga/vow245.gd")
 
