@@ -4,6 +4,7 @@ extends "world34.gd"
 const Patches=preload("res://bank34/patches34.gd")
 const Road=preload("res://bank34/roads.gd")
 const Directions={2:Vector2.UP,3:Vector2.UP,7:Vector2.UP,10:Vector2.DOWN,11:Vector2.DOWN,13:Vector2.LEFT,18:Vector2.DOWN,23:Vector2.DOWN,25:Vector2.DOWN,30:Vector2.RIGHT}
+var bend_shots:=OS.get_environment("BEND34_SHOTS")=="1"
 var photos:=0
 var samples:=0
 var gaps:=0
@@ -54,6 +55,27 @@ func verge():
 		verify(mesh.surface_get_array_index_len(0)/3*Patches.CAP[id]<=7500,"all sites capped "+str(id))
 	for mesh in meshes.values():faces+=mesh.surface_get_array_index_len(0)/3
 	verify(faces<22000,"two banks and hearth "+str(faces))
+	# Check the real, reused phone mesh. A flat row or an empty shoulder
+	# cannot pass based only on the grass density in the verge windows.
+	var october:Array=meshes.October.surface_get_arrays(0)
+	var points:PackedVector3Array=october[Mesh.ARRAY_VERTEX]
+	var dye:PackedColorArray=october[Mesh.ARRAY_COLOR]
+	var sway:PackedVector2Array=october[Mesh.ARRAY_TEX_UV]
+	for shift:Vector2 in bank.BEND:
+		var root_pos:=Vector2(Trail.center_x(shift.y)+shift.x,shift.y)
+		var high:=0
+		var low_tips:=0
+		var copper:=0
+		for j in points.size():
+			var v:=points[j]
+			if v.y<.12 or absf(sway[j].y-.61)>.01:continue
+			var foot:=Vector2(v.x,v.z)
+			if foot.distance_squared_to(root_pos)>1.21:continue
+			verify(Trail.distance_m(foot)>1.25,"bending leaves outside the lane")
+			high+=int(v.y>.34)
+			low_tips+=int(v.y<.28)
+			copper+=int(dye[j].r>dye[j].g*1.08)
+		verify(high>0 and low_tips>0 and copper>0,"staggered autumn growth "+str([shift,high,low_tips,copper]))
 	var arches:=PackedInt32Array([0,0])
 	for vertex in meshes.Wayside.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		if vertex.y<1.65:continue
@@ -113,14 +135,17 @@ func near_terrain():
 		drive(Vector2.ZERO)
 		if not failures.is_empty():return
 		verify(g.page=="" and g.hp>0 and w.pos().distance_to(p)<.45,"walk to "+str(p))
-		if i in [0,1,5,7]:
+		if i in [0,1,5,7] or (bend_shots and i in [6,8]):
 			var scene=g.abbey.get_node("Brink34")
 			# Compare in one frame of simulation and at a fixed camera zoom.
 			g.update_camera(1.)
+			var pose:Transform3D=g.camera.global_transform
+			var here:Vector2=w.pos()
 			scene.hide()
-			await picture("road-%d-before"%i)
+			await picture("road-%d-before"%i,false)
 			scene.show()
-			await picture("road-%d-after"%i)
+			await picture("road-%d-after"%i,false)
+			verify(pose.is_equal_approx(g.camera.global_transform) and w.pos()==here,"same bend and camera on both frames")
 		if i in [1,5]:
 			var terraces=g.abbey.get_node("GnollHill")
 			var soil:ShaderMaterial=terraces.get_node("Meadow").material_override
@@ -242,7 +267,7 @@ func run():
 	await near_terrain()
 	if failures.is_empty():await field()
 	if not OS.get_environment("WELLS34_SHOTS").is_empty() and DisplayServer.get_name()!="headless":
-		verify(photos==34,"complete comparisons")
+		verify(photos==(38 if bend_shots else 34),"complete comparisons")
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("FRINGE34 ",checks," checks ",snappedf(total,.1),"m ",photos," shots, ",failures.size()," errors")

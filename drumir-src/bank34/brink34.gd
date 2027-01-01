@@ -380,11 +380,20 @@ func _portal(p:Vector3,side:Vector3,out:Vector3,scale:float):
 # Small fans of hart's tongue and broad sorrel leaves in the medium layer.
 # Their heavier, darker bases interrupt the uniform dry scatter. Each fan
 # points away from the path, including at the orchard branch.
+# At the bend the near bank is shaded and the opposite bank catches
+# the sun. Stagger four existing fans, keeping nine blades on each root.
+const BEND:=[Vector2(-2.52,-11.78),Vector2(-3.24,-14.41),Vector2(2.91,-12.96),Vector2(2.28,-15.63)]
+
 func _fans(bank:int):
 	for side:int in [-1,1]:
 		for i in (7 if bank<0 else 5):
 			var z:=bank*(7.75+i*2.36+_f(-.53,.53))
 			var x:=Track.center_x(z)+side*_f(2.,4.9)
+			var bend:=bank<0 and i in [2,3]
+			if bend:
+				var shift:Vector2=BEND[i-2+int(side>0)*2]
+				z=shift.y
+				x=Track.center_x(z)+shift.x
 			var place:=Vector2(x,z)
 			if Track.distance_m(place)<1.84 or place.distance_squared_to(Vector2(PIT.x,PIT.z))<1.55:continue
 			var stem:=Vector3(x,.008,z)
@@ -392,7 +401,15 @@ func _fans(bank:int):
 				var d:=_rad((2.41*j)+x)
 				if d.x*side<0.:d.x*=-1.
 				var hue:=Color("4e702e").lerp(Color("b9b549"),_f(.03,.72))
-				_leaf(stem+d*.09,d,_f(.37,.72),hue,.61,.35+.21*(j%4))
+				var length:=_f(.37,.72)
+				var lift:=.35+.21*(j%4)
+				if bend:
+					var sunny:bool=(side>0)==(i==2)
+					var young:=j%3==0
+					hue=hue.lerp(Color("cc712d") if sunny else Color("8d5126"),.76 if young else .29)
+					length*=1.35 if young else (.85 if sunny else 1.04)
+					lift*=1.58 if young else .78
+				_leaf(stem+d*.09,d,length,hue,.61,lift)
 
 # Keep the approach sparse where the orchard fork and the cart track cross.
 # A runner is rooted in the same spot and bends in the same wind on every
