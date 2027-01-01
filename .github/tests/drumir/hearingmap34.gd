@@ -14,6 +14,20 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	if i==202:
+		var job=s.witness.Murash202
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==7 and not s.accounts.live(s) and not s.ready() and not s.tracing and l.saga_site()==job.SITES[0],"a greeting cannot warm the scout"):return
+		await revisit(job.SITES[0])
+		if not ok(job.stage(s)==1 and not s.ready() and l.saga_site()==job.SITES[1],"walk from Murash to the hearth"):return
+		var cfg:=ConfigFile.new()
+		s.write(cfg)
+		s.read_save(cfg)
+		s.signal_event("meet",region,s.speaker())
+		if not ok(job.stage(s)==1 and not s.ready() and not s.witness.history.has(job.KEY),"no testimony after reload"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if i==197:
 		s.signal_event("meet",region,s.speaker())
 		if not ok(region==25 and not s.accounts.live(s) and not s.ready() and not s.tracing and l.saga_site() in s.witness.Family197.SITES,"a greeting cannot find the family"):return

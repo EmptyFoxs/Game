@@ -2,6 +2,9 @@ extends "order198.gd"
 
 # Seed the chapter, then use the normal gate, town controls and saves.
 func go():
+	await start_watch()
+
+func start_watch():
 	root.disable_3d=true
 	root.size=Vector2i(915,412)
 	scene=load("res://world.tscn")

@@ -2,16 +2,20 @@ extends "tail203.gd"
 
 # Seed the chapter, then use the normal gate, town controls and saves.
 func go():
+	await start_frontier(203,tail203)
+
+func start_frontier(id:int,play:Callable):
+	var region:=30 if id==206 else 7
 	root.disable_3d=true
 	root.size=Vector2i(915,412)
 	scene=load("res://world.tscn")
 	for side in 2:
-		save="user://tail203_%d_%d.cfg"%[side,Time.get_ticks_usec()]
+		save="user://frontier_%d_%d_%d.cfg"%[id,side,Time.get_ticks_usec()]
 		await launch()
 		for k in ["class1","next","next","enter","pause","settings16","settings16_reset","settings16_auto","quality","quality","shadows","settings16_back","zoom","zoom","zoom","resume"]:await press(k)
 		if not failed.is_empty():break
-		for n in 203:g.saga.answers.append(side if g.saga.scene(n)[0]=="vow" else -1)
-		g.saga.paid=203
+		for n in id:g.saga.answers.append(side if g.saga.scene(n)[0]=="vow" else -1)
+		g.saga.paid=id
 		g.saga.witness.history[688]=[21,"dungeon",side]
 		g.saga.witness.history[689]=[21,"forge",1-side]
 		g.saga.witness.history[692]=[21,"dungeon",side]
@@ -73,19 +77,28 @@ func go():
 		g.saga.witness.history[805]=[7,"dungeon",side]
 		g.saga.witness.history[808]=[7,"city",side]
 		g.saga.witness.history[809]=[7,"inn",side]
+		if id>203:
+			g.saga.witness.history[812]=[7,"field",side]
+			g.saga.witness.history[813]=[7,"city",side]
+		if id>204:
+			g.saga.witness.history[816]=[7,"city",side]
+			g.saga.witness.history[817]=[7,"field",side]
+		if id>205:
+			g.saga.witness.history[820]=[7,"dungeon",side]
+			g.saga.witness.history[821]=[7,"temple",side]
 		g.saga._prepare()
 		stick=InputEventScreenTouch.new()
 		stick.index=3
 		drag=InputEventScreenDrag.new()
 		drag.index=3
 		await press("world_open")
-		w.enter(w.center(7)+l.DOOR+Vector2(2.,2.))
+		w.enter(w.center(region)+l.DOOR+Vector2(2.,2.))
 		await menu_action("guide_saga")
 		for cmd in ["saga_play","saga_close"]:await press(cmd)
-		await road(w.center(7)+l.DOOR,"Frontier","door7")
-		if failed.is_empty():await tail203(side)
+		await road(w.center(region)+l.DOOR,"Citadel" if region==30 else "Frontier","door"+str(region))
+		if failed.is_empty():await play.call(side)
 		await retire()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save))
 		if not failed.is_empty():break
-	print("QUICK203 ",count," checks ",taps," taps ",reloads," DR34 ",snapshots," frames ",failed.slice(0,4))
+	print("QUICK",id," ",count," checks ",taps," taps ",reloads," DR34 ",snapshots," frames ",failed.slice(0,4))
 	quit(int(not failed.is_empty()))

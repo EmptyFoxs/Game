@@ -28,9 +28,12 @@ const Gate200=preload("res://saga/gate200.gd")
 const Wing201=preload("res://saga/wing201.gd")
 const Murash202=preload("res://saga/murash202.gd")
 const Tail203=preload("res://saga/tail203.gd")
-const FRONTIER_JOBS:=[Wing201,Murash202,Tail203]
+const Pier204=preload("res://saga/pier204.gd")
+const Spirit205=preload("res://saga/spirit205.gd")
+const Soul206=preload("res://saga/soul206.gd")
+const FRONTIER_JOBS:=[Wing201,Murash202,Tail203,Pier204,Spirit205]
 const VALLEY_JOBS:=[Pass199,Gate200]
-const EVAC_ROOMS:={Murash202.KEY:[7,"city"],Murash202.TRACE:[7,"inn"],Pass199.KEY:[17,"dungeon"],Pass199.TRACE:[17,"city"],Gate200.KEY:[17,"city"],Gate200.TRACE:[17,"house"],Wing201.KEY:[7,"field"],Wing201.TRACE:[7,"dungeon"],Tail203.KEY:[7,"field"],Tail203.TRACE:[7,"city"]}
+const EVAC_ROOMS:={Murash202.KEY:[7,"city"],Murash202.TRACE:[7,"inn"],Pass199.KEY:[17,"dungeon"],Pass199.TRACE:[17,"city"],Gate200.KEY:[17,"city"],Gate200.TRACE:[17,"house"],Wing201.KEY:[7,"field"],Wing201.TRACE:[7,"dungeon"],Tail203.KEY:[7,"field"],Tail203.TRACE:[7,"city"],Pier204.KEY:[7,"city"],Pier204.TRACE:[7,"field"],Spirit205.KEY:[7,"dungeon"],Spirit205.TRACE:[7,"temple"],Soul206.KEY:[30,"dungeon"],Soul206.TRACE:[30,"dungeon"]}
 const Crystal194=preload("res://saga/crystal194.gd")
 const Raft195=preload("res://saga/raft195.gd")
 const Voice196=preload("res://saga/voice196.gd")
@@ -198,7 +201,7 @@ func read_save(cfg):
 		if not Kitchen168.valid(k,progress.get(k,0)):progress.erase(k)
 	if progress.get(Pledge180.KEY,0)>3:progress.erase(Pledge180.KEY)
 	if progress.get(Promise194.KEY,0)>3:progress.erase(Promise194.KEY)
-	for job in [Tail203,Murash202,Wing201,Pass199,Gate200,Crystal194,Raft195,Voice196,Family197,Order198,Chain189,Ribbon190,Wagon191,Trail192,Lait193,Snow186,Hound187,Unicorn188,Cart183,Pass184,Refuge185,Frame180,Durin181,Debt182,Nata177,Ray178,Call179,Star174,Crew175,Sand176,Dispatch171,Cloak172,Rescue173]:
+	for job in [Pier204,Spirit205,Soul206,Tail203,Murash202,Wing201,Pass199,Gate200,Crystal194,Raft195,Voice196,Family197,Order198,Chain189,Ribbon190,Wagon191,Trail192,Lait193,Snow186,Hound187,Unicorn188,Cart183,Pass184,Refuge185,Frame180,Durin181,Debt182,Nata177,Ray178,Call179,Star174,Crew175,Sand176,Dispatch171,Cloak172,Rescue173]:
 		for k in [job.KEY,job.TRACE]:
 			if not job.valid(k,progress.get(k,0)):progress.erase(k)
 	for job in [Tide170,Strand170]:
@@ -414,7 +417,7 @@ func read_save(cfg):
 			if k is int and k==Landing.WORK and entry not in [[7,"city",0],[7,"city",1]]:continue
 			if k is int and k==Mantle.CASE and entry not in [[7,"house",0],[7,"house",1]]:continue
 			if k is int and k==Durin.ID and entry not in [[17,"forge",0],[17,"forge",1]]:continue
-			if k is int and k>=68 and k<1080 and entry is Array and entry.size()==3 and entry[0] is int and entry[0] in range(36) and entry[1] is String and (LABEL.has(entry[1]) or k in [Snow186.KEY,Unicorn188.TRACE,Trail192.KEY,Wing201.KEY,Tail203.KEY]) and entry[2] is int and entry[2] in [0,1]:history[k]=entry
+			if k is int and k>=68 and k<1080 and entry is Array and entry.size()==3 and entry[0] is int and entry[0] in range(36) and entry[1] is String and (LABEL.has(entry[1]) or k in [Snow186.KEY,Unicorn188.TRACE,Trail192.KEY,Wing201.KEY,Tail203.KEY,Pier204.TRACE]) and entry[2] is int and entry[2] in [0,1]:history[k]=entry
 
 	# Up to DEV53, the sketch and the oath shared 458. Only the
 	# dungeon entry is a sketch. Prefer a validated new record.
