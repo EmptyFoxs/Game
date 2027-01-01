@@ -14,6 +14,22 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	if i==193:
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==35 and not s.accounts.live(s) and not s.ready() and not s.tracing and l.saga_site() in s.witness.Lait193.SITES,"Lait still needs help after the greeting"):return
+		await revisit(l.saga_site())
+		if not ok(s.witness.progress.get(772,0)>0 and not s.ready(),"first attempt at restoring the spell"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
+	if i==190:
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==35 and not s.accounts.live(s) and not s.ready() and s.tracing and l.saga_site() in s.witness.Ribbon190.SITES,"a greeting cannot mark the column"):return
+		await revisit(l.saga_site())
+		if not ok(s.witness.progress.get(761,0)>0 and not s.ready(),"begin examining the ribbons"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if i==188:
 		s.signal_event("meet",region,s.speaker())
 		if not ok(region==25 and not s.accounts.live(s) and not s.ready() and l.saga_site() in s.witness.Unicorn188.SITES,"a conversation cannot save the drivers"):return

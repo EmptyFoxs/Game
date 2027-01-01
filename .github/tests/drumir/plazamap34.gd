@@ -66,6 +66,15 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
+	if i==192:
+		check(extra and not a.live(s) and not a.here(s),"inspect the thirteenth statue in person")
+		var cfg:=ConfigFile.new()
+		cfg.set_value("saga","rubbing34",{192:1})
+		a.read_save(cfg)
+		check(not a.stages.has(i),"an old swipe cannot reveal Stas")
+		s.signal_event("landmark",35,"")
+		check(not s.ready() and not s.witness.history.has(769),"the pedestal is not the footprint")
+		return
 	if i in [183,185]:
 		var job=s.witness.Cart183 if i==183 else s.witness.Refuge185
 		var mark:int=732 if i==183 else 741
