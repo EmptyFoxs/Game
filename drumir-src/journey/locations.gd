@@ -320,7 +320,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
-			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229]:continue
+			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233]:continue
 			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current() in [199,231]:continue
@@ -974,6 +974,8 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key=="companion" and region==12 and g.saga.witness.Kids232.listen(self):return
+	if key=="landmark" and region==34 and g.saga.witness.Hour233.listen(self):return
 	if key=="landmark" and region==12 and g.saga.witness.Rat231.listen(self):return
 	if key=="landmark" and g.saga.twin.seal(self):return
 	if region==7 and key in g.saga.witness.Oath204.SITES:
@@ -987,6 +989,15 @@ func use(key:String):
 		return
 	if region==18 and key in g.saga.witness.Bowl212.SITES:
 		g.saga.witness.Bowl212.use(self,key)
+		return
+	if region==12 and key in g.saga.witness.Kids232.SITES:
+		g.saga.witness.Kids232.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Hour233.SITES:
+		g.saga.witness.Hour233.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Lash234.SITES:
+		g.saga.witness.Lash234.use(self,key)
 		return
 	if region==12 and key in g.saga.witness.Power229.SITES:
 		g.saga.witness.Power229.use(self,key)
@@ -1379,6 +1390,7 @@ func _patrol(i:int)->Vector2:
 	var default_pos:Vector2=here+here.direction_to(den)*26.
 	if not g.saga.targets("kill",i):return default_pos
 	var number:int=g.saga.current()
+	if number==234:return g.saga.witness.Lash234.deploy(w)
 	var title:String=g.saga.lead(number)[1] if g.saga.tracing else g.saga.BOOK.CHAPTERS[number][0]
 	var roles:=String(PATROLS.get(title,"guard scout archer")).split(" ")
 	var squad:=[]
@@ -1399,6 +1411,10 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and region==12 and g.saga.witness.Kids232.live(g.saga):return g.saga.witness.Kids232.route(self)
+	if active and region==34 and g.saga.witness.Hour233.live(g.saga):return g.saga.witness.Hour233.route(self)
+	if active and region==34 and g.saga.witness.Lash234.live(g.saga):return g.saga.witness.Lash234.route(self)
+	if w.active and g.saga.witness.Lash234.live(g.saga) and not g.saga.tracing and g.saga.witness.Lash234.stage(g.saga)>=2:return "door"
 	if active and region==12 and g.saga.witness.Power229.live(g.saga):return g.saga.witness.Power229.route(self)
 	if active and region==12 and g.saga.witness.Sign230.live(g.saga):return g.saga.witness.Sign230.route(self)
 	if active and region==12 and g.saga.witness.Rat231.live(g.saga):return g.saga.witness.Rat231.route(self)
@@ -1743,6 +1759,7 @@ func scout_saga(force:=false):
 	if s.plaza.Arena71.applies(s):
 		if g.page=="" and g.hp>0:s.plaza.Arena71.step_out(s)
 		return
+	if s.witness.Lash234.live(s) and not s.tracing and s.witness.Lash234.stage(s)>=2:return
 	if s.witness.Pass199.live(s) or s.witness.Gate200.live(s):return
 	if (s.witness.Pier204.live(s) and s.tracing) or (s.witness.Tail203.live(s) and not s.tracing) or (s.witness.Wing201.live(s) and not s.tracing) or (s.witness.Trail192.live(s) and not s.tracing) or (s.witness.Snow186.live(s) and not s.tracing) or (s.witness.Unicorn188.live(s) and s.tracing) or (s.witness.Ray178.live(s) and not s.tracing) or s.witness.Sand176.live(s) or s.witness.Tide170.live(s) or s.witness.Flood169.live(s) or s.witness.Foam.live(s) or s.witness.Snare.live(s) or s.witness.Trail154.live(s) or s.witness.Sprout.live(s) or s.witness.Tackle.tracing(s) or s.witness.Slope.tracing(s) or s.witness.Loom.live(s) or s.witness.Quiver.live(s) or s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s) or s.witness.Mirror75.ash(s) or s.witness.Stamp90.live(s) or s.witness.Span99.live(s) or s.witness.Vein128.live(s) or s.witness.Bear129.bees(s):return
 	if not s.active or s.finished() or s.receipt or s.ready():return
@@ -1773,6 +1790,7 @@ func saga_world_point():
 	if s.witness.Bear129.bees(s):return w.center(13)+s.witness.Bear129.OFFSETS[s.witness.Bear129.next_hive(s)]
 	if s.witness.Gate200.live(s) or (s.witness.Pass199.live(s) and s.tracing):return w.center(17)+DOOR
 	if s.witness.Pier204.live(s) and s.tracing:return s.witness.Pier204.target(w)
+	if s.witness.Lash234.live(s) and not s.tracing:return s.witness.Lash234.target(w)
 	if s.witness.Tail203.live(s) and not s.tracing:return s.witness.Tail203.target(w)
 	if s.witness.Wing201.live(s) and not s.tracing:return s.witness.Wing201.target(w)
 	if s.witness.Trail192.live(s) and not s.tracing:return s.witness.Trail192.target(w)

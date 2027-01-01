@@ -70,6 +70,7 @@ var tributes228:=0
 var drives229:=0
 var slabs230:=0
 var pencils230:=0
+var clocks233:=0
 var crystals194:=0
 var styles:={}
 var markers:=0
@@ -666,6 +667,42 @@ func exercise_sign(side:int,layout:int):
 	if s.tracing:pencils230+=1
 	else:slabs230+=1
 
+func exercise_clock(side:int,layout:int):
+	var job=s.witness.Hour233
+	var tool:String=job.SITES[2]
+	g.page=""
+	s.count=0
+	l.marks.clear()
+	job.install(l)
+	at(tool)
+	job.use(l,tool)
+	verify(not job.stage(s,933) and job.route(l)=="secret","clock inaccessible before the grille")
+	l._mark("secret")
+	s.signal_event("secret",34,"")
+	verify(not s.ready() and job.route(l)==tool,"open grille does not repair clock")
+	job.use(l,tool)
+	mine_resume(job,1,2)
+	var p:Vector2=l.sites[tool].pos
+	mine_step(p+Vector2.RIGHT*(.54 if side else -.54),job,.05,layout)
+	job.use(l,tool)
+	mine_resume(job,2+side,2)
+	job.use(l,tool)
+	verify(not s.ready() and job.result(s,933)<0,"no reading on initial contact")
+	mine_step(p,job,.05,layout)
+	if side:
+		mine_step(p+Vector2.UP*.55,job,.1,layout)
+		mine_step(p+Vector2.DOWN*.55,job,.1,layout)
+	mine_step(p,job,1.4,layout)
+	verify(l.sites[tool].ready,"clock ready "+str([layout,side]))
+	job.use(l,tool)
+	verify(s.ready() and not s.witness.progress.has(933) and s.witness.history.get(933)==[34,"dungeon",side],"clock inscription "+str([layout,side]))
+	g.notice=""
+	job.use(l,tool)
+	verify(s.count==1 and g.notice==job.SIGNS[side],"clock remembers without a second payment")
+	s.witness.history.erase(933)
+	clocks233+=1
+	if not layout:finished+=1
+
 func exercise_quay(side:int,layout:int):
 	var cloak:bool=s.current()==172
 	var job=s.witness.Cloak172 if cloak else (s.witness.Crew175 if s.current()==175 else s.witness.Rescue173)
@@ -1015,12 +1052,17 @@ func run_plan(layout:int):
 		s.witness.Vein227.install(l)
 		labels=s.witness.Vein227.SITES.slice(0,4 if s.tracing else 3)
 		s.witness.progress.erase(909)
-	elif s.current()==224:
+	elif s.current() in [224,233]:
 		s.witness.history[888]=[34,"dungeon",layout%2]
 		s.witness.Door222.install(l)
 		verify(l.sites.has_all(s.witness.Door222.SITES.slice(0,3)),"service stair stays in the nave "+str(layout))
+		if s.current()==233:s.witness.history[897]=[34,"dungeon",1-layout%2]
 		s.witness.Deal224.install(l)
 		labels=s.witness.Deal224.SITES.slice(3)
+		if s.current()==233:
+			verify(l.sites.has_all(labels),"ransom beside clock "+str(layout))
+			s.witness.Hour233.install(l)
+			labels=s.witness.Hour233.SITES.slice(2)
 	elif s.current()==222:
 		s.witness.Door222.install(l)
 		labels=s.witness.Door222.SITES.slice(0,3)
@@ -1152,7 +1194,11 @@ func run_plan(layout:int):
 		for x in l.data.traps:verify(p.distance_to(x)>1.23,"trap "+str(layout))
 		markers+=1
 	verify(l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"grille")
-	if s.current() in [229,230]:
+	if s.current()==233:
+		if l.sites.has_all(labels):
+			for side in 2:exercise_clock(side,layout)
+		for k in [888,897]:s.witness.history.erase(k)
+	elif s.current() in [229,230]:
 		if l.sites.has_all(labels):
 			for side in 2:
 				if s.current()==229:exercise_power(side,layout)
@@ -1229,7 +1275,7 @@ func run():
 				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
 			if i==167:verify(s.witness.Shoring167.live(s) and s.goal()[0]==("chest" if t else "secret"),"shoring replaces both fittings")
 			if i==169 and t:verify(s.witness.Bell169.live(s) and s.goal()[0]=="secret" and s.goal()[1]==7,"bell replaces hidden fitting")
-			if i in [187,206,227,230] or (i in [172,184,194,214,216,222,228,229] and not t) or (i in [173,175,180,189,198,201,208,215,219,224] and t) or s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
+			if i in [187,206,227,230] or (i in [172,184,194,214,216,222,228,229] and not t) or (i in [173,175,180,189,198,201,208,215,219,224,233] and t) or s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -1242,11 +1288,12 @@ func run():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	# 71 two-point fixtures, mine samples, tribute, ransom, stairs, stub, pick, roots, the coal workshop, chain, lock, patrol, scales, two supports, bell, cloak, wedge, tag, pass, both hound leads and ten four-point fixtures including the vessel and vent.
+	# One clock, 70 two-point fixtures, mine samples, tribute, ransom, stairs, stub, pick, roots, the coal workshop, chain, lock, patrol, scales, two supports, bell, cloak, wedge, tag, pass, both hound leads and ten four-point fixtures including the vessel and vent.
 	# Both outcomes per lead, with both balance settings for the scales.
 	verify(rescues==2*2*13,"both answers to both underground objectives on all layouts")
 	verify(samples227==2*13 and vents227==2*13 and tributes228==2*13,"sample, airflow and tribute outcomes on all mine layouts")
 	verify(drives229==2*13 and slabs230==2*13 and pencils230==2*13,"both drives, inscriptions and pencil uses on each plan")
+	verify(clocks233==2*13,"both clock outcomes on every floor plan")
 	verify(deals224==2*13,"both fates of the ransom on every floor plan")
 	verify(doors222==2*13,"both service stair releases on every layout")
 	verify(tickets219==2*13,"both ticket stubs on every mine layout")
@@ -1262,6 +1309,6 @@ func run():
 	verify(passes184==2*13,"both pass solutions in every South Castle plan")
 	verify(tags180==2*13,"both tag outcomes in every Copper Bay plan")
 	verify(peals==2*13,"both tides on all layouts")
-	verify(styles.size()==10 and tried==103 and finished==208 and markers==(71*2+22*3+10*4)*13,"coverage")
-	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," copper tags ",tags180," yellow passes ",passes184," vessels ",vessels214," roots ",eyes215," picks ",picks216," samples ",samples227," vents ",vents227," tribute ",tributes228," drives ",drives229," slabs ",slabs230," pencils ",pencils230," ransom ",deals224," stairs ",doors222," stubs ",tickets219," coal ",coals208," souls ",souls206," locks ",locks201," slopes ",slopes198," crystal ",crystals194," chains ",chains189," hounds ",hounds187," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
+	verify(styles.size()==10 and tried==103 and finished==208 and markers==(1+70*2+22*3+10*4)*13,"coverage")
+	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," copper tags ",tags180," yellow passes ",passes184," vessels ",vessels214," roots ",eyes215," picks ",picks216," samples ",samples227," vents ",vents227," tribute ",tributes228," drives ",drives229," slabs ",slabs230," pencils ",pencils230," clocks ",clocks233," ransom ",deals224," stairs ",doors222," stubs ",tickets219," coal ",coals208," souls ",souls206," locks ",locks201," slopes ",slopes198," crystal ",crystals194," chains ",chains189," hounds ",hounds187," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))
