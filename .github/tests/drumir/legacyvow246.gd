@@ -1,6 +1,6 @@
 extends "legacy248.gd"
 
-# Database constraints only. path246 and passage246 cover the actual controls.
+# Database constraints only. path246 and passage248 cover the actual controls.
 func promise_save246(side:int):
 	var job=s.witness.Vow246
 	start_city(246,false)
