@@ -321,7 +321,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
 			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233]:continue
-			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230]:continue
+			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230,237]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current() in [199,231]:continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
@@ -512,7 +512,7 @@ func _visitor():
 	if region==12 and visitor=="Лаит" and ((g.saga.current()==228 and g.saga.tracing) or g.saga.witness.history.has(913)):visitor=""
 	if region==34 and visitor=="Жан" and ((g.saga.current()==221 and g.saga.active) or g.saga.witness.history.has(884)):
 		visitor=""
-	if region==34 and visitor=="Сиреневый" and ((g.saga.current()==222 and g.saga.tracing) or g.saga.witness.history.has(889)):
+	if region==34 and visitor=="Сиреневый" and not g.saga.witness.Door222.on_duty(g.saga) and ((g.saga.current()==222 and g.saga.tracing) or g.saga.witness.history.has(889)):
 		visitor=""
 	if region==8 and visitor=="Авось" and ((g.saga.current()==217 and g.saga.active) or g.saga.witness.history.has(868)):
 		visitor=""
@@ -549,7 +549,7 @@ func refresh_speaker():
 	if region==34 and expected=="Авось" and sites.has(g.saga.witness.Deal224.SITES[0]):return
 	if region==12 and expected=="Лаит" and sites.has(g.saga.witness.Tribute228.SITES[3]):return
 	if region==34 and expected=="Жан" and sites.has(g.saga.witness.Jean221.SITES[0]):return
-	if region==34 and expected=="Сиреневый" and sites.has(g.saga.witness.Door222.SITES[3]):return
+	if region==34 and expected=="Сиреневый" and not g.saga.witness.Door222.on_duty(g.saga) and sites.has(g.saga.witness.Door222.SITES[3]):return
 	if region==8 and expected=="Авось" and sites.has(g.saga.witness.Luck217.SITES[0]):return
 	if region==16 and expected=="Алёнка" and sites.has(g.saga.witness.Vessel214.SITES[3]):return
 	if not sites.has("companion"):
@@ -974,6 +974,7 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key=="companion" and region==34 and g.saga.witness.Bench235.listen(self):return
 	if key=="companion" and region==12 and g.saga.witness.Kids232.listen(self):return
 	if key=="landmark" and region==34 and g.saga.witness.Hour233.listen(self):return
 	if key=="landmark" and region==12 and g.saga.witness.Rat231.listen(self):return
@@ -989,6 +990,15 @@ func use(key:String):
 		return
 	if region==18 and key in g.saga.witness.Bowl212.SITES:
 		g.saga.witness.Bowl212.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Bench235.SITES:
+		g.saga.witness.Bench235.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Saw236.SITES:
+		g.saga.witness.Saw236.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Reserve237.SITES:
+		g.saga.witness.Reserve237.use(self,key)
 		return
 	if region==12 and key in g.saga.witness.Kids232.SITES:
 		g.saga.witness.Kids232.use(self,key)
@@ -1411,6 +1421,9 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and region==34 and g.saga.witness.Bench235.live(g.saga):return g.saga.witness.Bench235.route(self)
+	if active and region==34 and g.saga.witness.Saw236.live(g.saga):return g.saga.witness.Saw236.route(self)
+	if active and region==34 and g.saga.witness.Reserve237.live(g.saga):return g.saga.witness.Reserve237.route(self)
 	if active and region==12 and g.saga.witness.Kids232.live(g.saga):return g.saga.witness.Kids232.route(self)
 	if active and region==34 and g.saga.witness.Hour233.live(g.saga):return g.saga.witness.Hour233.route(self)
 	if active and region==34 and g.saga.witness.Lash234.live(g.saga):return g.saga.witness.Lash234.route(self)

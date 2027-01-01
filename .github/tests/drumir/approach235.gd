@@ -30,9 +30,9 @@ func approach235(side:int):
 			if not ok(l.kind=="market" and l.saga_site()==task and l._pos().distance_to(inside)<.2,"resume inside the market"):return
 			await venue("exit")
 		else:
-			await venue(site)
+			await station151(site)
 			if not failed.is_empty():return
-			if not ok(l.near(site) and l.visitor=="Ноль Пятый" and not g.saga.ready(),"meet Zero Five without an automatic verdict"):return
+			if not ok(g.saga.witness.Bench235.stage(g.saga)==1 and l.near(site) and l.visitor=="Ноль Пятый" and not g.saga.ready(),"meet Zero Five without an automatic verdict"):return
 			if g.page=="district":await press("guide_back")
 			elif g.page=="saga":await press("saga_close")
 		if not failed.is_empty():return

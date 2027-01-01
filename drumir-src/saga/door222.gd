@@ -61,11 +61,16 @@ static func title(i:int,n:int,side:int)->String:
 		4:return ["Перила","Направить","Отойди","Пропустить","Направить"][n]
 		_:return "Греть сургуч" if n in [1,4] else "Жаровня"
 
+# The clerk leaves his desk for the defence. Keep the result of the
+# queue or the seal in place, but never spawn a second copy of him.
+static func on_duty(s)->bool:
+	return s.current()==238 and s.targets("siege",REGION)
+
 static func install(l):
 	if not l.active or l.region!=REGION or not l.sites.has("exit") or (l.kind!="city" and not room(l)):return
 	var s=l.g.saga
 	var k:=TRACE if l.kind=="city" else KEY
-	if k==TRACE and (applies(s) and s.active or result(s,TRACE)>=0) and l.sites.has("companion") and l.visitor=="Сиреневый":
+	if k==TRACE and not on_duty(s) and (applies(s) and s.active or result(s,TRACE)>=0) and l.sites.has("companion") and l.visitor=="Сиреневый":
 		if l.target=="companion":l.stop()
 		l.sites.companion.node.hide()
 		l.sites.companion.node.queue_free()
@@ -81,7 +86,7 @@ static func install(l):
 	for j in 3:
 		var i:=j if k==KEY else 3+j
 		var key:String=SITES[i]
-		if not active or (k==TRACE and side>=0 and i not in [3,4+side]):
+		if not active or (i==3 and on_duty(s)) or (k==TRACE and side>=0 and i not in [3,4+side]):
 			if l.sites.has(key):
 				if l.target==key:l.stop()
 				l.sites[key].node.queue_free()

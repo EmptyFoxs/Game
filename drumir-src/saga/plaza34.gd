@@ -67,6 +67,7 @@ const CASES={
 	224:[ORDER,"Два приказа","Сначала зарегистрировали Лану. Потом господин скрепил приказ. Награду объявили уже после бегства."],
 	225:[PRINT,"Прошение Джу","Сверь край пропуска с нажимом пера. Между отказами приняли ещё одно прошение."],
 	231:[ORDER,"Сырная десятина","Первую корзину получают дети подземья. Потом кладовщик пересчитывает остаток. Королю достаётся последняя."],
+	236:[PRINT,"Стёртые зубцы","Авось оставил на площади поддон с осколками пилы."],
 	233:[HOURS,"Мерная арка","Пока дозор снаружи, Сиреневый держит дугу открытой. Сверь последнее безопасное деление с тенью."],
 	244:[PRINT,"Резец мастера","Квазимодо показывает выемку без следов зубила. Найди пластину, которой реставраторы закрыли скол."],
 	245:[MIRROR,"Буква Дурина","За косицей не видно буквы. Её отражение начинается там, где заканчивается строка."],
@@ -188,7 +189,7 @@ func read_save(cfg):
 	if not a is Dictionary:return
 	for k in a:
 		# Neither rhythm taps nor swipes are evidence of work at a physical station.
-		if k is int and k not in [166,170,174,179,183,185,192,198,203,207,210,212,213,217,224,225,231,233] and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
+		if k is int and k not in [166,170,174,179,183,185,192,198,203,207,210,212,213,217,224,225,231,233,236] and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
 
 func limit(i:int)->int:
 	match CASES[i][0]:
@@ -201,7 +202,7 @@ func limit(i:int)->int:
 func write(cfg):cfg.set_value("saga","rubbing34",stages.duplicate())
 
 func live(s)->bool:
-	if s.current() in [183,185,192,198,203,207,210,212,213,217,224,225,231,233]:return false
+	if s.current() in [183,185,192,198,203,207,210,212,213,217,224,225,231,233,236]:return false
 	if s.current() in [27,31,37,44,46,47,66] and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 
@@ -221,7 +222,7 @@ func chapter(s,l)->int:
 	if l.region==s.witness.Choir166.REGION and s.current()==166 and s.witness.history.has(s.witness.Choir166.KEY):return 166
 	if l.region==3 and s.current()==155 and s.witness.history.has(s.witness.Copper.KEY):return 155
 	for n in range(s.answers.size()-1,19,-1):
-		if n in [183,185,224,225,231,233]:continue
+		if n in [183,185,224,225,231,233,236]:continue
 		if not CASES.has(n) or s.BOOK.CHAPTERS[n][3][1]!=l.region:continue
 		if n==155 and s.witness.history.has(s.witness.Copper.KEY):return n
 		if n==150 and s.witness.history.has(s.witness.Yesterday.KEY):return n
