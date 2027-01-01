@@ -48,6 +48,9 @@ static func route(l)->String:
 static func install(l):
 	if not l.active or l.region!=REGION or l.kind!="city" or not l.sites.has("exit"):return
 	var s=l.g.saga
+	# A gust changes the visitor's action only while the sleeve is in hand.
+	if l.visitor=="Гумунгус" and l.sites.has("companion") and (not live(s) or s.tracing or stage(s)!=3):
+		l.sites.companion.title=l.visitor
 	for i in 3:
 		var key:String=SITES[i]
 		var k:=TRACE if i==2 else KEY
