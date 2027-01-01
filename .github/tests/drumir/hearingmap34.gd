@@ -14,6 +14,15 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	if i==211:
+		var job=s.witness.Drawing211
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==18 and not s.tracing and not s.accounts.live(s) and not s.ready() and l.saga_site()==job.SITES[0],"return to the report table"):return
+		await revisit(job.SITES[0])
+		if not ok(job.stage(s)==1 and not s.ready() and not s.witness.history.has(job.KEY),"talking to Mladkor is not enough"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if i==209:
 		var job=s.witness.Thread209
 		s.signal_event("meet",region,s.speaker())

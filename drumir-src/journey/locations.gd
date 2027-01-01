@@ -436,6 +436,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Rescue173.install(self)
 	g.saga.witness.Star174.install(self)
 	g.saga.witness.Crew175.install(self)
+	if region in [18,19]:
+		for job in g.saga.witness.EIGHT_JOBS:job.install(self)
 	if region==30:
 		for job in g.saga.witness.CITADEL_JOBS:job.install(self)
 	if region==7:
@@ -725,8 +727,8 @@ func near(key:String,r:=2.18)->bool:
 func nearest()->String:
 	# Do not let a passing pedestrian take over the action button while
 	# the player is standing at an instrument. Direct taps remain free.
-	if region in [7,17,22,25,30,31,35]:
-		var jobs:Array=g.saga.witness.CITADEL_JOBS if region==30 else g.saga.witness.FRONTIER_JOBS if region==7 else g.saga.witness.VALLEY_JOBS if region==17 else g.saga.witness.STATUE_JOBS if region==35 else g.saga.witness.FROST_JOBS if region==25 else g.saga.witness.SOUTH_JOBS if region==31 else [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182]
+	if region in [7,17,18,19,22,25,30,31,35]:
+		var jobs:Array=g.saga.witness.EIGHT_JOBS if region in [18,19] else g.saga.witness.CITADEL_JOBS if region==30 else g.saga.witness.FRONTIER_JOBS if region==7 else g.saga.witness.VALLEY_JOBS if region==17 else g.saga.witness.STATUE_JOBS if region==35 else g.saga.witness.FROST_JOBS if region==25 else g.saga.witness.SOUTH_JOBS if region==31 else [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182]
 		for job in jobs:
 			if not job.live(g.saga):continue
 			var station:=""
@@ -795,6 +797,9 @@ func tick(dt:float):
 	if active and region==30 and kind=="dungeon":g.saga.witness.Soul206.tick(self,dt)
 	if active and region==7 and kind in ["temple","dungeon"]:g.saga.witness.Spirit205.tick(self,dt)
 	if active and region==7 and kind=="city":g.saga.witness.Pier204.tick_local(self,dt)
+	if active and region in [18,19]:
+		for job in g.saga.witness.EIGHT_JOBS:
+			if job.REGION==region:job.tick_local(self,dt)
 	if active and region==30 and kind in ["dungeon","city"]:g.saga.witness.Thread209.tick_local(self,dt)
 	if active and region==30 and kind=="city":g.saga.witness.Seraph207.tick_local(self,dt)
 	if active and region==30 and kind=="castle":g.saga.witness.Ember208.tick_local(self,dt)
@@ -956,6 +961,15 @@ func use(key:String):
 		return
 	if region==30 and key in g.saga.witness.Seraph207.SITES:
 		g.saga.witness.Seraph207.use(self,key)
+		return
+	if region==19 and key in g.saga.witness.Vow210.SITES:
+		g.saga.witness.Vow210.use(self,key)
+		return
+	if region==19 and key in g.saga.witness.Names210.SITES:
+		g.saga.witness.Names210.use(self,key)
+		return
+	if region==18 and key in g.saga.witness.Drawing211.SITES:
+		g.saga.witness.Drawing211.use(self,key)
 		return
 	if region==30 and key in g.saga.witness.Thread209.SITES:
 		g.saga.witness.Thread209.use(self,key)
@@ -1293,6 +1307,9 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and region==19 and g.saga.witness.Vow210.live(g.saga):return g.saga.witness.Vow210.route(self)
+	if active and region==19 and g.saga.witness.Names210.live(g.saga):return g.saga.witness.Names210.route(self)
+	if active and region==18 and g.saga.witness.Drawing211.live(g.saga):return g.saga.witness.Drawing211.route(self)
 	if active and region==30 and g.saga.witness.Thread209.live(g.saga):return g.saga.witness.Thread209.route(self)
 	if active and region==7 and g.saga.witness.Oath204.live(g.saga):return g.saga.witness.Oath204.route(self)
 	if active and region==30 and g.saga.witness.Seraph207.live(g.saga):return g.saga.witness.Seraph207.route(self)

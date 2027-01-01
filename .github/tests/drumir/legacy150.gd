@@ -30,7 +30,7 @@ func transfer():
 	hero.preset()
 	hero.write(cfg)
 	s.write(cfg)
-	check(cfg.get_value("saga","edition")==43,"edition 43")
+	check(cfg.get_value("saga","edition")==44,"edition 44")
 	var decoded:=codec.decode(codec.encode(cfg))
 	check(decoded!=null,"profile survives DR34")
 	if decoded!=null:s.read_save(decoded)

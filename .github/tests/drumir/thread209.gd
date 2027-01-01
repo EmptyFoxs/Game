@@ -119,3 +119,6 @@ func thread209(side:int):
 	await leave208()
 	if not ok(l.kind=="city" and l.region==30 and g.saga.current()==210,"new book does not move the hero"):return
 	print("THREAD209 ",side," ",taps," taps ",reloads," DR34 ",local_steps," steps ",underground," attacks")
+
+func start_eight(id:int,play:Callable):
+	await start_frontier(id,play)

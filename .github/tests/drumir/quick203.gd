@@ -5,7 +5,7 @@ func go():
 	await start_frontier(203,tail203)
 
 func start_frontier(id:int,play:Callable):
-	var region:=30 if id>=206 else 7
+	var region:=18 if id==211 else 19 if id==210 else 30 if id>=206 else 7
 	root.disable_3d=true
 	root.size=Vector2i(915,412)
 	scene=load("res://world.tscn")
@@ -95,6 +95,13 @@ func start_frontier(id:int,play:Callable):
 		if id>208:
 			g.saga.witness.history[832]=[30,"castle",side]
 			g.saga.witness.history[833]=[30,"dungeon",side]
+		if id>209:
+			g.saga.deeds[205]=side
+			g.saga.witness.history[836]=[30,"dungeon",side]
+			g.saga.witness.history[837]=[30,"city",side]
+		if id>210:
+			g.saga.witness.history[840]=[19,"temple",side]
+			g.saga.witness.history[841]=[19,"city",side]
 		g.saga._prepare()
 		stick=InputEventScreenTouch.new()
 		stick.index=3
@@ -104,7 +111,7 @@ func start_frontier(id:int,play:Callable):
 		w.enter(w.center(region)+l.DOOR+Vector2(2.,2.))
 		await menu_action("guide_saga")
 		for cmd in ["saga_play","saga_close"]:await press(cmd)
-		await road(w.center(region)+l.DOOR,"Citadel" if region==30 else "Frontier","door"+str(region))
+		await road(w.center(region)+l.DOOR,w.hub_name(region),"door"+str(region))
 		if failed.is_empty():await play.call(side)
 		await retire()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save))
