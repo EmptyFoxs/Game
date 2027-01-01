@@ -2,6 +2,8 @@ extends "journey183.gd"
 
 const Cart183=preload("res://saga/cart183.gd")
 
+func mixed_south()->bool:return false
+
 func debt182(side:int):
 	await super.debt182(side)
 	if failed.is_empty():await cart183(side)
@@ -37,6 +39,11 @@ func wheel183(side:int):
 		for i in 50:frame_inside()
 		if not ok(Cart183.stage(g.saga)==4 and not g.saga.ready(),"weight on pedal "+str([pos,l._pos(),g.notice])):return
 		await view159("cart183-lift")
+	elif g.saga.witness.history.get(733)==[31,"castle",0]:
+		await station151(keys[1])
+		if not ok(Cart183.stage(g.saga)==2 and not g.saga.ready(),"seal the skin in one stroke with the bandage"):return
+		await portable67()
+		if not ok(Cart183.stage(g.saga)==2,"sealed pressure retained"):return
 	else:
 		for n in [1,2,0,1]:
 			await station151(keys[1])
@@ -94,7 +101,8 @@ func spoke183(side:int):
 
 func cart183(side:int):
 	if not ok(l.active and l.kind=="city" and l.region==31 and Cart183.live(g.saga),"south castle gate"):return
-	for trace in [bool(side),not bool(side)]:
+	var first:=bool(side)!=mixed_south()
+	for trace in [first,not first]:
 		if trace:await spoke183(side)
 		else:await wheel183(side)
 		if not failed.is_empty():return

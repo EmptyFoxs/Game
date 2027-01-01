@@ -22,8 +22,13 @@ func papers185(side:int):
 	await venue("cellar")
 	if not ok(l.kind=="cellar" and not g.saga.ready(),"no credit for walking into cellar"):return
 	if not space185(keys.slice(0,3)):return
-	await station151(keys[0])
-	if not ok(not Refuge185.stage(g.saga) and not g.saga.ready(),"empty desk cannot decide outcome"):return
+	if g.saga.witness.history.get(741)==[31,"city",0]:
+		if not ok(Refuge185.stage(g.saga)==2 and l.saga_site()==keys[0] and "VI" in Refuge185.hint(g.saga),"imprint finds family file"):return
+		await portable67()
+		if not ok(Refuge185.stage(g.saga)==2 and not g.saga.ready(),"file offered after transfer, model still available"):return
+	else:
+		await station151(keys[0])
+		if not ok(not Refuge185.stage(g.saga) and not g.saga.ready(),"empty desk cannot decide outcome"):return
 	if side:
 		await station151(keys[2])
 		for i in 180:frame_inside()
@@ -83,8 +88,10 @@ func sign185(side:int):
 
 func refuge185(side:int):
 	if not ok(l.active and l.kind=="city" and l.region==31 and Refuge185.live(g.saga),"refuge starts in South Castle"):return
-	for trace in [bool(side),not bool(side)]:
-		if trace:await sign185(side)
+	var clue:=1-side if mixed_south() else side
+	var first:=mixed_south() or bool(side)
+	for trace in [first,not first]:
+		if trace:await sign185(clue)
 		else:await papers185(side)
 		if not failed.is_empty():return
 	if not ok(g.page=="saga" and g.saga.ready() and g.saga.encounter()[0]=="read","no old arena"):return
@@ -95,11 +102,11 @@ func refuge185(side:int):
 	for cmd in ["saga_next","saga_close"]:await press(cmd)
 	await portable67()
 	if not failed.is_empty():return
-	if not ok(g.saga.answers[185]==side and g.saga.promise(200)==side and g.saga.traces.get(185)==1-side and not Refuge185.stage(g.saga) and not Refuge185.stage(g.saga,741),"answer for 200 and independent trace after restart"):return
+	if not ok(g.saga.answers[185]==side and g.saga.promise(200)==side and g.saga.traces.get(185)==1-clue and g.saga.witness.history.get(741)==[31,"city",clue] and g.saga.witness.history.get(740)==[31,"cellar",side] and not Refuge185.stage(g.saga) and not Refuge185.stage(g.saga,741),"answer for 200 and independent trace after restart"):return
 	if l.kind=="city":await venue("cellar")
 	await station151(Refuge185.SITES[2 if side else 0])
 	if not ok(g.notice==Refuge185.AFTER[side],"revisit the refuge "+g.notice):return
 	await venue("exit")
-	await station151(Refuge185.SITES[5 if side else 3])
-	if not ok(g.notice==Refuge185.SIGNS[side] and g.town.data.silver==due and g.saga.current()==186 and not g.saga.ready() and l.kind=="city" and g.page=="","revisit the sixth sign "+g.notice):return
+	await station151(Refuge185.SITES[5 if clue else 3])
+	if not ok(g.notice==Refuge185.SIGNS[clue] and g.town.data.silver==due and g.saga.current()==186 and not g.saga.ready() and l.kind=="city" and g.page=="","revisit the sixth sign "+g.notice):return
 	print("REFUGE185 ",side," ",taps," taps ",reloads," DR34 ",local_steps," local steps")
