@@ -15,6 +15,10 @@ var _catch:MeshInstance3D
 var _door:MeshInstance3D
 var _relief
 
+# Coordinates in the western beach cell, relative to its centre.
+static func on_landing(p:Vector2)->bool:
+	return absf(p.y-4.85)<=1.86 and p.x>=2.8 and p.x<=12.7
+
 static func clear_at(p:Vector2)->bool:
 	if p.x< -249.7 or p.x> -228.1 or p.y< -1.2 or p.y>18.:return false
 	# Keep the herb border between the tracks and clear a narrow path

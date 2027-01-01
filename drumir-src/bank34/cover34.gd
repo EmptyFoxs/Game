@@ -59,6 +59,7 @@ const WIDTH:=[.77,1.71,2.,2.27]
 
 func _ground(s,p:Vector2,special:Array,blocks:Array,bridges:Array)->float:
 	var at:Vector2=s._world+p
+	if s._world==Vector2(-480,240) and Pier.on_landing(p):return 0.
 	var d:=Roads.distance(p,bits,s.road_edges,s._hub)
 	if d<1.65:return 0.
 	if s._coast and (not s.is_land.call(at) or not s.is_land.call(at+Vector2(.23,.23)) or not s.is_land.call(at-Vector2(.35,.35))):return 0.

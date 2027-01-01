@@ -54,12 +54,6 @@ func detail(batch:MultiMeshInstance3D,q:int):
 	batch.extra_cull_margin=.43
 	if batch.get_child_count():patches.refresh(batch,q)
 
-# Local metres around the western planks. Filter after scoring so the
-# stream seeds, species and relative detail order elsewhere stay intact.
-static func beside_deck(t:Transform3D)->bool:
-	var v:=t.origin
-	return absf(v.z-4.85)>1.86 or v.x<2.8 or v.x>12.7
-
 func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->void:
 	# Keep a small ring of recently streamed CPU layouts. The key uses
 	# exact geometry, including quest sites and changing building footprints.
@@ -79,11 +73,6 @@ func sow(s,parent:Node3D,seed_id:int,special:Array,blocks:Array,bridges:Array)->
 		cover.prepare(s.road_bits,s.road_edges,s._hub)
 		var draw:=cover.order(groups,fill,patches,s,special,blocks,bridges)
 		draw=patches.advance(draw,fill,s,cover,special,blocks,bridges)
-		if s._world==Vector2(-480,240):
-			for kind in draw.keys():
-				draw[kind]=draw[kind].filter(beside_deck)
-				if draw[kind].is_empty():draw.erase(kind)
-			fill=fill.filter(beside_deck)
 		recent[seed_id]={"key":key.duplicate(true),"layout":groups,"draw":draw,"fill":fill}
 	_emit(s,parent,recent[seed_id].draw,recent[seed_id].fill)
 
@@ -159,6 +148,9 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 				if d<5.:d=Roads.distance(p,bits,edge,town)
 				if d<1.65:continue
 				world=origin+p
+		# Reserve the planks before either layout is scored. Filtering a
+		# finished buffer invalidates the prefix and the reference indices.
+		if origin==Vector2(-480,240) and Pier.on_landing(p):continue
 		if coast and (not s.is_land.call(world) or not s.is_land.call(world+Vector2(.23,.23))):continue
 		if (workshop and Workshop.clip_grass(world)) or (pier and Pier.clear_at(world)):continue
 		if canyon:

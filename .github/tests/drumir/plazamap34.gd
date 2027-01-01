@@ -66,6 +66,24 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
+	if i==179:
+		var call=s.witness.Call179
+		check(extra and not a.here(s) and l.sites.has_all(call.SITES),"find claw marks on the quay")
+		g.hero.position=Vector3.ZERO
+		check(call.listen(l) and call.stage(s,717)==1 and not s.ready(),"token is not a completed trace")
+		var post:String=call.SITES[2]
+		var point:Vector2=l.sites[post].pos
+		g.hero.position=Vector3(point.x,0.,point.y)
+		for j in call.notch(s):
+			call.use(l,post)
+			check(not s.ready(),"read tide notches before returning to the jetty")
+		var cfg:=ConfigFile.new()
+		check(cfg.parse(g.logbook)==OK,"measure saved")
+		s.witness.read_save(cfg)
+		check(call.stage(s,717)==1+call.notch(s) and not call.listen(l),"cannot return a token from the gauge")
+		g.hero.position=Vector3.ZERO
+		check(call.listen(l) and s.ready() and s.witness.history.get(717)==[21,"city",1],"dangerous water level recorded at the monument")
+		return
 	if i==174:
 		var star=s.witness.Star174
 		check(not extra and not a.here(s) and l.sites.has_all(star.SITES),"use the two lines of sight at the quay")
@@ -112,7 +130,7 @@ func trial(i:int,extra:bool):
 		var legacy:=ConfigFile.new()
 		legacy.set_value("saga","rubbing34",{166:2,170:1,174:1,179:1})
 		a.read_save(legacy)
-		check(a.stages=={179:1} and not choir.stage(s),"an old beat cannot stand in for an echo")
+		check(a.stages.is_empty() and not choir.stage(s),"an old beat cannot stand in for an echo")
 		for j in a.limit(i):a.step(s,a.beats(i)[j])
 		check(not a.stages.has(i) and not s.ready(),"old rhythm buttons cannot rescue the scouts")
 		var drum:String=choir.SITES[0]

@@ -187,7 +187,7 @@ func read_save(cfg):
 	if not a is Dictionary:return
 	for k in a:
 		# Neither rhythm taps nor swipes are evidence of work at a physical station.
-		if k is int and k not in [166,170,174] and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
+		if k is int and k not in [166,170,174,179] and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
 
 func limit(i:int)->int:
 	match CASES[i][0]:
@@ -204,7 +204,7 @@ func live(s)->bool:
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 
 func here(s)->bool:
-	if s.witness.Star174.live(s) or s.witness.Choir166.live(s) or s.witness.Strand170.live(s):return false
+	if s.witness.Call179.live(s) or s.witness.Star174.live(s) or s.witness.Choir166.live(s) or s.witness.Strand170.live(s):return false
 	# The model issues orders on the square, never through the old court quiz.
 	if s.witness.Copper.live(s):return false
 	if s.witness.Ring.live(s):return false
@@ -247,6 +247,7 @@ func decorate(l):
 	s.witness.Choir166.install(l)
 	s.witness.Strand170.install(l)
 	s.witness.Star174.install(l)
+	s.witness.Call179.install(l)
 	var site:Dictionary=l.sites.landmark
 	if not site.has("old34"):site.old34=[site.title,site.say]
 	var i:=chapter(s,l)
