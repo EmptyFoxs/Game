@@ -5,7 +5,7 @@ func go():
 	await start_frontier(203,tail203)
 
 func start_frontier(id:int,play:Callable):
-	var region:=18 if id==211 else 19 if id==210 else 30 if id>=206 else 7
+	var region:=17 if id==200 else 18 if id==211 else 19 if id==210 else 30 if id>=206 else 7
 	root.disable_3d=true
 	root.size=Vector2i(915,412)
 	scene=load("res://world.tscn")
@@ -71,12 +71,13 @@ func start_frontier(id:int,play:Callable):
 		g.saga.witness.history[793]=[25,"dungeon",side]
 		g.saga.witness.history[796]=[17,"dungeon",side]
 		g.saga.witness.history[797]=[17,"city",side]
-		g.saga.witness.history[800]=[17,"city",side]
-		g.saga.witness.history[801]=[17,"house",side]
-		g.saga.witness.history[804]=[7,"field",side]
-		g.saga.witness.history[805]=[7,"dungeon",side]
-		g.saga.witness.history[808]=[7,"city",side]
-		g.saga.witness.history[809]=[7,"inn",side]
+		if id>200:
+			g.saga.witness.history[800]=[17,"city",side]
+			g.saga.witness.history[801]=[17,"house",side]
+			g.saga.witness.history[804]=[7,"field",side]
+			g.saga.witness.history[805]=[7,"dungeon",side]
+			g.saga.witness.history[808]=[7,"city",side]
+			g.saga.witness.history[809]=[7,"inn",side]
 		if id>203:
 			g.saga.witness.history[812]=[7,"field",side]
 			g.saga.witness.history[813]=[7,"city",side]
