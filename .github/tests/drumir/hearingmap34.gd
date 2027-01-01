@@ -14,6 +14,16 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	if i in [221,222]:
+		var site:String=s.witness.Jean221.SITES[0] if i==221 else s.witness.Door222.SITES[3]
+		var key:int=884 if i==221 else 889
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==34 and s.tracing==(i==222) and not s.accounts.live(s) and not s.ready() and l.saga_site()==site,"Citadel speaker "+site):return
+		await revisit(site)
+		if not ok(not s.ready() and not s.witness.history.has(key),"no entry on greeting "+site):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if i==217:
 		var job=s.witness.Luck217
 		s.signal_event("meet",region,s.speaker())

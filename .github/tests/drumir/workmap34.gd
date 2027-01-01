@@ -40,6 +40,9 @@ func run():
 	if s.trace_goal(154)!=["dungeon",3,"0"]:errors.append("sediment floor")
 	if s.trace_goal(165)!=["room",16,"market"]:errors.append("Hestia's market")
 	if s.trace_goal(166)!=["room",16,"cellar"]:errors.append("echo under the square")
+	if s.trace_goal(218)!=["room",8,"inn"]:errors.append("Mimin in the inn")
+	if s.BOOK.CHAPTERS[219][3]!=["city",8]:errors.append("ticket by the cart")
+	if s.BOOK.CHAPTERS[220][3]!=["room",8,"house"]:errors.append("supper at home")
 	for i in range(17,270):
 		for task in [s.BOOK.CHAPTERS[i][3],s.trace_goal(i)]:
 			if task[0] not in ["room","city","dungeon"]:continue
@@ -76,7 +79,8 @@ func run():
 	cfg.set_value("saga","ledger34",{656:[16,"city",0],657:[15,"house",0],660:[16,"market",1],661:[16,"temple",0],664:[16,"cellar",1],665:[16,"city",0]})
 	s.witness.read_save(cfg)
 	if not s.witness.history.is_empty():errors.append("First City records from the wrong venue")
+	if count!=184:errors.append(["expected 184 objectives",count])
 	print("WORKMAP34 ",count," objectives ",rooms.size()," venues ",floors," layouts ",smallest," entry ",site_gap," other site ",errors.size()," failures ",errors.slice(0,5))
-	quit(int(not errors.is_empty() or count!=181))
+	quit(int(not errors.is_empty()))
 
 func _initialize():run.call_deferred()

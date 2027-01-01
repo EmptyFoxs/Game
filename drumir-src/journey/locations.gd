@@ -320,7 +320,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
-			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216]:continue
+			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222]:continue
 			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current()==199:continue
@@ -436,7 +436,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Rescue173.install(self)
 	g.saga.witness.Star174.install(self)
 	g.saga.witness.Crew175.install(self)
-	if region in [8,16,18,19]:
+	if region in [8,16,18,19,34]:
 		for job in g.saga.witness.EIGHT_JOBS:job.install(self)
 	if region==30:
 		for job in g.saga.witness.CITADEL_JOBS:job.install(self)
@@ -507,6 +507,10 @@ func _visitor():
 	if region==1 and g.saga.field.cup.expects_scout(g.saga):visitor="Клоп"
 	if region==0 and g.saga.field.older.expects(g.saga):visitor="Эрик"
 	# Alyonka already stands beside the listening tube, including on return.
+	if region==34 and visitor=="Жан" and ((g.saga.current()==221 and g.saga.active) or g.saga.witness.history.has(884)):
+		visitor=""
+	if region==34 and visitor=="Сиреневый" and ((g.saga.current()==222 and g.saga.tracing) or g.saga.witness.history.has(889)):
+		visitor=""
 	if region==8 and visitor=="Авось" and ((g.saga.current()==217 and g.saga.active) or g.saga.witness.history.has(868)):
 		visitor=""
 	if region==16 and visitor=="Алёнка" and ((g.saga.current()==214 and g.saga.active) or g.saga.witness.history.has(857)):
@@ -539,6 +543,8 @@ func refresh_speaker():
 	var scout:bool=region==1 and g.saga.field.cup.expects_scout(g.saga)
 	if not scout and not (region==0 and g.saga.field.older.expects(g.saga)) and not (g.saga.targets("meet",region) or g.saga.targets("siege",region)):return
 	var expected:String="Клоп" if scout else g.saga.speaker()
+	if region==34 and expected=="Жан" and sites.has(g.saga.witness.Jean221.SITES[0]):return
+	if region==34 and expected=="Сиреневый" and sites.has(g.saga.witness.Door222.SITES[3]):return
 	if region==8 and expected=="Авось" and sites.has(g.saga.witness.Luck217.SITES[0]):return
 	if region==16 and expected=="Алёнка" and sites.has(g.saga.witness.Vessel214.SITES[3]):return
 	if not sites.has("companion"):
@@ -734,8 +740,8 @@ func near(key:String,r:=2.18)->bool:
 func nearest()->String:
 	# Do not let a passing pedestrian take over the action button while
 	# the player is standing at an instrument. Direct taps remain free.
-	if region in [7,8,16,17,18,19,22,25,30,31,35]:
-		var jobs:Array=g.saga.witness.EIGHT_JOBS if region in [8,16,18,19] else g.saga.witness.CITADEL_JOBS if region==30 else g.saga.witness.FRONTIER_JOBS if region==7 else g.saga.witness.VALLEY_JOBS if region==17 else g.saga.witness.STATUE_JOBS if region==35 else g.saga.witness.FROST_JOBS if region==25 else g.saga.witness.SOUTH_JOBS if region==31 else [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182]
+	if region in [7,8,16,17,18,19,22,25,30,31,34,35]:
+		var jobs:Array=g.saga.witness.EIGHT_JOBS if region in [8,16,18,19,34] else g.saga.witness.CITADEL_JOBS if region==30 else g.saga.witness.FRONTIER_JOBS if region==7 else g.saga.witness.VALLEY_JOBS if region==17 else g.saga.witness.STATUE_JOBS if region==35 else g.saga.witness.FROST_JOBS if region==25 else g.saga.witness.SOUTH_JOBS if region==31 else [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182]
 		for job in jobs:
 			if not job.live(g.saga):continue
 			var station:=""
@@ -804,7 +810,7 @@ func tick(dt:float):
 	if active and region==30 and kind=="dungeon":g.saga.witness.Soul206.tick(self,dt)
 	if active and region==7 and kind in ["temple","dungeon"]:g.saga.witness.Spirit205.tick(self,dt)
 	if active and region==7 and kind=="city":g.saga.witness.Pier204.tick_local(self,dt)
-	if active and region in [8,16,18,19]:
+	if active and region in [8,16,18,19,34]:
 		for job in g.saga.witness.EIGHT_JOBS:
 			if job.REGION==region:job.tick_local(self,dt)
 	if active and region==30 and kind in ["dungeon","city"]:g.saga.witness.Thread209.tick_local(self,dt)
@@ -974,6 +980,15 @@ func use(key:String):
 		return
 	if region==18 and key in g.saga.witness.Bowl212.SITES:
 		g.saga.witness.Bowl212.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Jean221.SITES:
+		g.saga.witness.Jean221.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Door222.SITES:
+		g.saga.witness.Door222.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Vow222.SITES:
+		g.saga.witness.Vow222.use(self,key)
 		return
 	if region==8 and key in g.saga.witness.Ticket219.SITES:
 		g.saga.witness.Ticket219.use(self,key)
@@ -1347,6 +1362,9 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and region==34 and g.saga.witness.Jean221.live(g.saga):return g.saga.witness.Jean221.route(self)
+	if active and region==34 and g.saga.witness.Door222.live(g.saga):return g.saga.witness.Door222.route(self)
+	if active and region==34 and g.saga.witness.Vow222.live(g.saga):return g.saga.witness.Vow222.route(self)
 	if active and region==8 and g.saga.witness.Ticket219.live(g.saga):return g.saga.witness.Ticket219.route(self)
 	if active and region==8 and g.saga.witness.Vow220.live(g.saga):return g.saga.witness.Vow220.route(self)
 	if active and region==8 and g.saga.witness.Table220.live(g.saga):return g.saga.witness.Table220.route(self)
