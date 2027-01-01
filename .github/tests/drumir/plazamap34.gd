@@ -66,6 +66,15 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
+	if i==203:
+		check(extra and not a.live(s) and not a.here(s),"use the cord or drum instead of rubbing")
+		var cfg:=ConfigFile.new()
+		cfg.set_value("saga","rubbing34",{203:1})
+		a.read_save(cfg)
+		check(not a.stages.has(i),"old scratches give no stride")
+		s.signal_event("landmark",7,"")
+		check(not s.ready() and not s.witness.history.has(813),"measure the stride in person")
+		return
 	if i==198:
 		check(not extra and not a.live(s) and not a.here(s),"take control of the crossroads")
 		var cfg:=ConfigFile.new()

@@ -116,7 +116,7 @@ func write(cfg:ConfigFile):
 	witness.write(cfg)
 	token.write(cfg)
 	field.write(cfg)
-	cfg.set_value("saga","edition",40)
+	cfg.set_value("saga","edition",41)
 	cfg.set_value("saga","oath",oath)
 	cfg.set_value("saga","oath_count",oath_count)
 	cfg.set_value("saga","deeds",deeds.duplicate())
@@ -226,6 +226,7 @@ func read_save(cfg:ConfigFile):
 	active=(receipt or not finished()) and is_same(cfg.get_value("saga","active",false),true)
 	if not receipt and not finished():
 		var prior:=_integer(cfg,"count")
+		if current()==203 and _integer(cfg,"edition")<41 and prior==1 and not _has_help("kill"):prior=0
 		if current()==201 and _integer(cfg,"edition")<40 and prior==1 and not _has_help("gather"):prior=0
 		if current()==200 and _integer(cfg,"edition")<40 and prior<3-int(_has_help("kill")):prior=0
 		if current()==192 and _integer(cfg,"edition")<38 and prior==1 and not _has_help("kill"):prior=0
@@ -261,8 +262,8 @@ func read_save(cfg:ConfigFile):
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
 	_restore_chronos(_integer(cfg,"edition"))
-	for key in [656,657,660,661,664,665,668,669,672,673,676,677,680,681,684,685,688,689,692,693,696,697,700,701,704,705,708,709,712,713,716,717,720,721,722,724,725,728,729,732,733,736,737,740,741,744,745,748,749,752,753,756,757,760,761,764,765,768,769,772,773,776,777,778,780,781,784,785,788,789,792,793,796,797,800,801,804,805]:
-		var introduced:=40 if key>=796 else 39 if key>=776 else 38 if key>=756 else 37 if key>=744 else 36 if key>=732 else 35 if key>=720 else 34 if key>=708 else (33 if key>=696 else (32 if key>=684 else (31 if key>=680 else (30 if key>=672 else 29))))
+	for key in [656,657,660,661,664,665,668,669,672,673,676,677,680,681,684,685,688,689,692,693,696,697,700,701,704,705,708,709,712,713,716,717,720,721,722,724,725,728,729,732,733,736,737,740,741,744,745,748,749,752,753,756,757,760,761,764,765,768,769,772,773,776,777,778,780,781,784,785,788,789,792,793,796,797,800,801,804,805,808,809,812,813]:
+		var introduced:=41 if key>=808 else 40 if key>=796 else 39 if key>=776 else 38 if key>=756 else 37 if key>=744 else 36 if key>=732 else 35 if key>=720 else 34 if key>=708 else (33 if key>=696 else (32 if key>=684 else (31 if key>=680 else (30 if key>=672 else 29))))
 		if _integer(cfg,"edition")<introduced:
 			witness.history.erase(key)
 			witness.progress.erase(key)
@@ -275,6 +276,7 @@ func read_save(cfg:ConfigFile):
 			elif key%4:trace_count=1
 			else:main_count=1
 			witness.progress.erase(key)
+	if _integer(cfg,"edition")<41 and not receipt and current()==203 and not main_count and _integer(cfg,"count")==1:witness.progress[812]=1
 	if _integer(cfg,"edition")<40 and not receipt:
 		if current()==199 and _integer(cfg,"trace_count")==1 and not trace_count:witness.progress[797]=1
 		if current()==201 and not main_count and _integer(cfg,"count")==1:witness.progress[804]=1
@@ -480,8 +482,8 @@ func encounter()->Array:
 		return ["read","Ответить Зене",echo(195)]
 	if i==180 and oath and not tracing and not passed and witness.history.has(722):
 		return ["read","Вернуться к Эрику",echo(181)]
-	if i in [171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201] and not passed and not tracing and not oath and witness.history.has(4*i):
-		return ["read",["Ответить Акимову","Вернуть плащ","Вывести Серафима","Сообщить Стасу","Доложить Кате","Ответить Андрею","Отвести Нату к лодке","Передать позывной","Доложить Серафиму","Передать раму Эрику","Отчитаться перед Дурином","Закрыть счёт","Отдать осколок Эрику","Передать допуск Стасу","Унести копию из убежища","Показать след Белке","Позвать Стаса","Ответить Анунаху","Открыть путь обозу","Сигнал Зене","Отправить повозку","Вернуть Стаса в строй","Ответить Лаиту","Развести створки","Разгрузить платформу","Дать Лаиту ответить Кате","Отыскать семью Кравченко","Пропустить носилки","Вывести колонну","Ответить Мире","Поднять люк"][i-171],echo(i+1)]
+	if i in [171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203] and not passed and not tracing and not oath and witness.history.has(4*i):
+		return ["read",["Ответить Акимову","Вернуть плащ","Вывести Серафима","Сообщить Стасу","Доложить Кате","Ответить Андрею","Отвести Нату к лодке","Передать позывной","Доложить Серафиму","Передать раму Эрику","Отчитаться перед Дурином","Закрыть счёт","Отдать осколок Эрику","Передать допуск Стасу","Унести копию из убежища","Показать след Белке","Позвать Стаса","Ответить Анунаху","Открыть путь обозу","Сигнал Зене","Отправить повозку","Вернуть Стаса в строй","Ответить Лаиту","Развести створки","Разгрузить платформу","Дать Лаиту ответить Кате","Отыскать семью Кравченко","Пропустить носилки","Вывести колонну","Ответить Мире","Поднять люк","Ответить Мурашу","Пропустить отставших"][i-171],echo(i+1)]
 	if i==170 and not passed and not tracing and not oath and witness.history.has(680):
 		return ["read","Предупредить Оркуса",echo(171)]
 	if i in [168,169] and not passed and not tracing and not oath and witness.history.has(4*i):
@@ -659,7 +661,7 @@ func _has_help(kind:String)->bool:
 
 func assisted()->bool:
 	if current() in [139,146,157,176,188,194,199] and tracing:return false
-	if witness.Wing201.applies(self) or witness.Gate200.applies(self) or witness.Trail192.applies(self) or witness.Snow186.applies(self) or witness.Ray178.applies(self) or witness.Sand176.applies(self) or witness.Tide170.applies(self) or witness.Flood169.applies(self) or witness.Snare.applies(self) or witness.Trail154.applies(self) or witness.Sprout.applies(self) or witness.Loom.applies(self) or witness.Quiver.applies(self):return false
+	if witness.Tail203.applies(self) or witness.Murash202.applies(self) or witness.Wing201.applies(self) or witness.Gate200.applies(self) or witness.Trail192.applies(self) or witness.Snow186.applies(self) or witness.Ray178.applies(self) or witness.Sand176.applies(self) or witness.Tide170.applies(self) or witness.Flood169.applies(self) or witness.Snare.applies(self) or witness.Trail154.applies(self) or witness.Sprout.applies(self) or witness.Loom.applies(self) or witness.Quiver.applies(self):return false
 	if current()==fittings.Exit117.ID and not tracing and not oath and not scout:return false
 	if (current() in [witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
 	return _has_help(goal()[0]) and goal().size()==4 and goal()[3]>1
@@ -674,7 +676,7 @@ func assistance()->String:
 
 func needed()->int:
 	if current() in [139,146,157,176,188,194,199] and tracing:return 1
-	if witness.Wing201.applies(self) or witness.Gate200.applies(self) or witness.Trail192.applies(self) or witness.Snow186.applies(self) or witness.Ray178.applies(self) or witness.Sand176.applies(self) or witness.Tide170.applies(self) or witness.Flood169.applies(self) or witness.Snare.applies(self) or witness.Trail154.applies(self) or witness.Sprout.applies(self) or witness.Loom.applies(self) or witness.Quiver.applies(self):return 1
+	if witness.Tail203.applies(self) or witness.Murash202.applies(self) or witness.Wing201.applies(self) or witness.Gate200.applies(self) or witness.Trail192.applies(self) or witness.Snow186.applies(self) or witness.Ray178.applies(self) or witness.Sand176.applies(self) or witness.Tide170.applies(self) or witness.Flood169.applies(self) or witness.Snare.applies(self) or witness.Trail154.applies(self) or witness.Sprout.applies(self) or witness.Loom.applies(self) or witness.Quiver.applies(self):return 1
 	if witness.Vein128.applies(self):return 2
 	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return trace_needed()
 	var base:int=goal()[3] if goal().size()==4 else 1
@@ -706,6 +708,8 @@ func destination()->String:
 	if witness.Ribbon190.live(self):return "Площадь · Ленты на рогах" if tracing else "Площадь · Строй Безумцев"
 	if witness.Wagon191.live(self):return "Дом · Лишний тюк" if tracing else "Таверна · Место в повозке"
 	if witness.Pass199.live(self):return "Площадь · Чешуя" if tracing else "Провал Страха · Нижний проход"
+	if witness.Tail203.live(self):return "Площадь · Шаг младшего" if tracing else "Фронтир · Стая у обоза"
+	if witness.Murash202.live(self):return "Трактир" if tracing else "Площадь"
 	if witness.Wing201.live(self):return "Подземелье · Замок люка" if tracing else "Фронтир · Крыло ладьи"
 	if witness.Gate200.live(self):return "Дом · Список у порога" if tracing else "Площадь · Ограда"
 	if witness.Promise194.live(self):return "Белый дозор · "+path(194)[1]
@@ -818,6 +822,8 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Tail203.live(self):return witness.Tail203.hint(self)
+	if witness.Murash202.live(self):return witness.Murash202.hint(self)
 	if witness.Wing201.live(self):return witness.Wing201.hint(self)
 	if witness.Chrono.live(self) and not ready():return witness.Chrono.HINT[witness.Chrono.stage(self)]
 	for job in witness.STATUE_JOBS:
@@ -1020,11 +1026,11 @@ func short_goal()->String:
 	return "Книги · "+where()
 
 func echo(i:int)->String:
-	if i in [169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202]:
+	if i in [169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204]:
 		var prev:=4*(i-1)
 		var news:=PackedStringArray()
-		var main_lines:Array=[witness.Kitchen168.AFTER,witness.Flood169.AFTER,witness.Tide170.AFTER,witness.Dispatch171.AFTER,witness.Cloak172.AFTER,witness.Rescue173.AFTER,witness.Star174.AFTER,witness.Crew175.AFTER,witness.Sand176.AFTER,witness.Nata177.AFTER,witness.Ray178.AFTER,witness.Call179.AFTER,witness.Frame180.AFTER,witness.Durin181.AFTER,witness.Debt182.AFTER,witness.Cart183.AFTER,witness.Pass184.AFTER,witness.Refuge185.AFTER,witness.Snow186.AFTER,witness.Hound187.AFTER,witness.Unicorn188.AFTER,witness.Chain189.AFTER,witness.Ribbon190.AFTER,witness.Wagon191.AFTER,witness.Trail192.AFTER,witness.Lait193.AFTER,witness.Crystal194.AFTER,witness.Raft195.AFTER,witness.Voice196.AFTER,witness.Family197.AFTER,witness.Order198.AFTER,witness.Pass199.AFTER,witness.Gate200.AFTER,witness.Wing201.AFTER][i-169]
-		var trace_lines:Array=[witness.Kitchen168.SIGNS,witness.Bell169.AFTER,witness.Strand170.AFTER,witness.Dispatch171.SIGNS,witness.Cloak172.SIGNS,witness.Rescue173.SIGNS,witness.Star174.SIGNS,witness.Crew175.SIGNS,witness.Sand176.SIGNS,witness.Nata177.SIGNS,witness.Ray178.SIGNS,witness.Call179.SIGNS,witness.Frame180.SIGNS,witness.Durin181.SIGNS,witness.Debt182.SIGNS,witness.Cart183.SIGNS,witness.Pass184.SIGNS,witness.Refuge185.SIGNS,witness.Snow186.SIGNS,witness.Hound187.SIGNS,witness.Unicorn188.SIGNS,witness.Chain189.SIGNS,witness.Ribbon190.SIGNS,witness.Wagon191.SIGNS,witness.Trail192.SIGNS,witness.Lait193.SIGNS,witness.Crystal194.SIGNS,witness.Raft195.SIGNS,witness.Voice196.SIGNS,witness.Family197.SIGNS,witness.Order198.SIGNS,witness.Pass199.SIGNS,witness.Gate200.SIGNS,witness.Wing201.SIGNS][i-169]
+		var main_lines:Array=[witness.Kitchen168.AFTER,witness.Flood169.AFTER,witness.Tide170.AFTER,witness.Dispatch171.AFTER,witness.Cloak172.AFTER,witness.Rescue173.AFTER,witness.Star174.AFTER,witness.Crew175.AFTER,witness.Sand176.AFTER,witness.Nata177.AFTER,witness.Ray178.AFTER,witness.Call179.AFTER,witness.Frame180.AFTER,witness.Durin181.AFTER,witness.Debt182.AFTER,witness.Cart183.AFTER,witness.Pass184.AFTER,witness.Refuge185.AFTER,witness.Snow186.AFTER,witness.Hound187.AFTER,witness.Unicorn188.AFTER,witness.Chain189.AFTER,witness.Ribbon190.AFTER,witness.Wagon191.AFTER,witness.Trail192.AFTER,witness.Lait193.AFTER,witness.Crystal194.AFTER,witness.Raft195.AFTER,witness.Voice196.AFTER,witness.Family197.AFTER,witness.Order198.AFTER,witness.Pass199.AFTER,witness.Gate200.AFTER,witness.Wing201.AFTER,witness.Murash202.AFTER,witness.Tail203.AFTER][i-169]
+		var trace_lines:Array=[witness.Kitchen168.SIGNS,witness.Bell169.AFTER,witness.Strand170.AFTER,witness.Dispatch171.SIGNS,witness.Cloak172.SIGNS,witness.Rescue173.SIGNS,witness.Star174.SIGNS,witness.Crew175.SIGNS,witness.Sand176.SIGNS,witness.Nata177.SIGNS,witness.Ray178.SIGNS,witness.Call179.SIGNS,witness.Frame180.SIGNS,witness.Durin181.SIGNS,witness.Debt182.SIGNS,witness.Cart183.SIGNS,witness.Pass184.SIGNS,witness.Refuge185.SIGNS,witness.Snow186.SIGNS,witness.Hound187.SIGNS,witness.Unicorn188.SIGNS,witness.Chain189.SIGNS,witness.Ribbon190.SIGNS,witness.Wagon191.SIGNS,witness.Trail192.SIGNS,witness.Lait193.SIGNS,witness.Crystal194.SIGNS,witness.Raft195.SIGNS,witness.Voice196.SIGNS,witness.Family197.SIGNS,witness.Order198.SIGNS,witness.Pass199.SIGNS,witness.Gate200.SIGNS,witness.Wing201.SIGNS,witness.Murash202.SIGNS,witness.Tail203.SIGNS][i-169]
 		if i==181 and witness.history.has(722):news.append(witness.Pledge180.AFTER[witness.history[722][2]])
 		elif i==195 and witness.history.has(778):news.append(witness.Promise194.AFTER[witness.history[778][2]])
 		elif witness.history.has(prev):news.append(main_lines[witness.history[prev][2]])
@@ -1562,7 +1568,8 @@ func _locate():
 		witness.Nata177.install(g.locals)
 		witness.Ray178.install(g.locals)
 		witness.Call179.install(g.locals)
-		if g.locals.region==7:witness.Wing201.install(g.locals)
+		if g.locals.region==7:
+			for job in witness.FRONTIER_JOBS:job.install(g.locals)
 		if g.locals.region==17:
 			for job in witness.VALLEY_JOBS:job.install(g.locals)
 		if g.locals.region==35:
@@ -1812,6 +1819,9 @@ func signal_event(kind:String,region:int,extra:String):
 		g.note(short_goal(),3.0)
 
 func _complete():
+	if current()==202 and not tracing and not oath and witness.history.has(witness.Murash202.KEY):
+		_resolve(witness.history[witness.Murash202.KEY][2])
+		return
 	if current()==200 and not tracing and not oath and witness.history.has(witness.Gate200.KEY):
 		_resolve(witness.history[witness.Gate200.KEY][2])
 		return
@@ -2088,7 +2098,8 @@ func command(cmd:String)->bool:
 							if current()==154:witness.Sediment.install(g.locals)
 							if current()==156:witness.Trade.install(g.locals)
 							if current()==156:witness.Manifest.install(g.locals)
-							if g.locals.region==7:witness.Wing201.install(g.locals)
+							if g.locals.region==7:
+								for job in witness.FRONTIER_JOBS:job.install(g.locals)
 							if g.locals.region==17:
 								for job in witness.VALLEY_JOBS:job.install(g.locals)
 							if g.locals.region==35:
