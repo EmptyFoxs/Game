@@ -285,6 +285,11 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.witness.NORTH_ROOMS.has(s.witness.key(s)):
+			var northern:int=s.witness.key(s)
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"visiting the port is not completing the evacuation")
+			s.witness.history[northern]=[25,s.witness.NORTH_ROOMS[northern],s.promise(194) if northern==778 else side]
 		if s.witness.key(s) in [756,757,760,761,764,765,768,769,772,773]:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"no automatic passage at the Statue City")

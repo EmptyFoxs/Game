@@ -14,6 +14,22 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	if i==197:
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==25 and not s.accounts.live(s) and not s.ready() and not s.tracing and l.saga_site() in s.witness.Family197.SITES,"a greeting cannot find the family"):return
+		await revisit(l.saga_site())
+		if not ok(s.witness.progress.get(788,0)>0 and not s.ready(),"walk with the father first"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
+	if i==196:
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==25 and not s.accounts.live(s) and not s.ready() and s.tracing and l.saga_site() in s.witness.Voice196.SITES,"a greeting is not a voice signal"):return
+		await revisit(l.saga_site())
+		if not ok(s.witness.progress.get(785,0)>0 and not s.ready(),"listen for the breath first"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if i==193:
 		s.signal_event("meet",region,s.speaker())
 		if not ok(region==35 and not s.accounts.live(s) and not s.ready() and not s.tracing and l.saga_site() in s.witness.Lait193.SITES,"Lait still needs help after the greeting"):return

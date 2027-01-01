@@ -187,7 +187,7 @@ func read_save(cfg):
 	if not a is Dictionary:return
 	for k in a:
 		# Neither rhythm taps nor swipes are evidence of work at a physical station.
-		if k is int and k not in [166,170,174,179,183,185,192] and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
+		if k is int and k not in [166,170,174,179,183,185,192,198] and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
 
 func limit(i:int)->int:
 	match CASES[i][0]:
@@ -200,7 +200,7 @@ func limit(i:int)->int:
 func write(cfg):cfg.set_value("saga","rubbing34",stages.duplicate())
 
 func live(s)->bool:
-	if s.current() in [183,185,192]:return false
+	if s.current() in [183,185,192,198]:return false
 	if s.current() in [27,31,37,44,46,47,66] and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 

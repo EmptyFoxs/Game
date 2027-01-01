@@ -320,7 +320,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
-			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189]:continue
+			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198]:continue
 			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
@@ -785,7 +785,14 @@ func tick(dt:float):
 		if kind in ["inn","house"]:g.saga.witness.Wagon191.tick(self,dt)
 		if kind in ["city","temple"]:g.saga.witness.Lait193.tick(self,dt)
 	if active and region==25:
-		if kind=="dungeon":g.saga.witness.Hound187.tick(self,dt)
+		if kind=="dungeon":
+			g.saga.witness.Hound187.tick(self,dt)
+			g.saga.witness.Crystal194.tick(self,dt)
+		if kind in ["city","forge"]:g.saga.witness.Raft195.tick(self,dt)
+		if kind in ["city","house"]:g.saga.witness.Voice196.tick(self,dt)
+		if kind in ["city","market"]:g.saga.witness.Family197.tick(self,dt)
+		if kind in ["city","dungeon"]:g.saga.witness.Order198.tick(self,dt)
+		if kind=="city":g.saga.witness.Promise194.tick(self,dt)
 		if kind=="city":g.saga.witness.Unicorn188.tick(self,dt)
 	if active and region==31:
 		if kind in ["city","castle"]:g.saga.witness.Cart183.tick(self,dt)
@@ -929,6 +936,7 @@ func use(key:String):
 				job.use(self,key)
 				return
 	if region==25:
+		if g.saga.witness.Promise194.intercept(self,key):return
 		for job in g.saga.witness.FROST_JOBS:
 			if key in job.SITES:
 				job.use(self,key)
