@@ -320,8 +320,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
-			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173]:continue
-			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184]:continue
+			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187]:continue
+			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
 			if k=="boss" and g.saga.witness.Ring118.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Ring118.RECORD):continue
@@ -435,6 +435,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Rescue173.install(self)
 	g.saga.witness.Star174.install(self)
 	g.saga.witness.Crew175.install(self)
+	if region==25:
+		for job in g.saga.witness.FROST_JOBS:job.install(self)
 	if region==31:
 		for job in g.saga.witness.SOUTH_JOBS:job.install(self)
 	g.saga.witness.Frame180.install(self)
@@ -712,8 +714,8 @@ func near(key:String,r:=2.18)->bool:
 func nearest()->String:
 	# Do not let a passing pedestrian take over the action button while
 	# the player is standing at an instrument. Direct taps remain free.
-	if region in [22,31]:
-		var jobs:Array=g.saga.witness.SOUTH_JOBS if region==31 else [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182]
+	if region in [22,25,31]:
+		var jobs:Array=g.saga.witness.FROST_JOBS if region==25 else g.saga.witness.SOUTH_JOBS if region==31 else [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182]
 		for job in jobs:
 			if not job.live(g.saga):continue
 			var station:=""
@@ -774,6 +776,9 @@ func tap(pos:Vector2)->bool:
 	return true
 func tick(dt:float):
 	if active and region==7 and kind in ["city","castle"]:g.saga.witness.Dispatch171.tick(self,dt)
+	if active and region==25:
+		if kind=="dungeon":g.saga.witness.Hound187.tick(self,dt)
+		if kind=="city":g.saga.witness.Unicorn188.tick(self,dt)
 	if active and region==31:
 		if kind in ["city","castle"]:g.saga.witness.Cart183.tick(self,dt)
 		if kind in ["dungeon","inn"]:g.saga.witness.Pass184.tick(self,dt)
@@ -910,6 +915,11 @@ func use(key:String):
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
 	if key=="landmark" and g.saga.twin.seal(self):return
+	if region==25:
+		for job in g.saga.witness.FROST_JOBS:
+			if key in job.SITES:
+				job.use(self,key)
+				return
 	if region==31:
 		for job in g.saga.witness.SOUTH_JOBS:
 			if key in job.SITES:
@@ -1206,6 +1216,9 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and region==25:
+		for job in g.saga.witness.FROST_JOBS:
+			if job.live(g.saga):return job.route(self)
 	if region==31:
 		for job in g.saga.witness.SOUTH_JOBS:
 			if job.live(g.saga):return job.route(self)
@@ -1421,6 +1434,8 @@ func saga_site()->String:
 
 func saga_label()->String:
 	if w.active and g.saga.witness.Loom.live(g.saga):return "Идти к паутине"
+	if w.active and g.saga.witness.Snow186.live(g.saga) and not g.saga.tracing:return "К следам у дозора"
+	if w.active and g.saga.witness.Unicorn188.live(g.saga) and g.saga.tracing:return "К коням Безумцев"
 	if w.active and g.saga.witness.Ray178.live(g.saga) and not g.saga.tracing:return "К сигнальному парусу"
 	if w.active and g.saga.witness.Sand176.live(g.saga):return "К западному настилу"
 	if w.active and g.saga.witness.Tide170.live(g.saga):return "К кромке моря"
@@ -1445,7 +1460,7 @@ func saga_label()->String:
 
 func saga_hint()->String:
 	var key:=saga_site()
-	if w.active and ((g.saga.witness.Ray178.live(g.saga) and not g.saga.tracing) or g.saga.witness.Sand176.live(g.saga) or g.saga.witness.Tide170.live(g.saga) or g.saga.witness.Flood169.live(g.saga) or g.saga.witness.Foam.live(g.saga) or g.saga.witness.Snare.live(g.saga) or g.saga.witness.Trail154.live(g.saga) or g.saga.witness.Sprout.live(g.saga) or g.saga.witness.Tackle.tracing(g.saga) or g.saga.witness.Slope.tracing(g.saga) or g.saga.witness.Loom.live(g.saga) or g.saga.witness.Quiver.live(g.saga)):return g.saga.instructions()
+	if w.active and ((g.saga.witness.Snow186.live(g.saga) and not g.saga.tracing) or (g.saga.witness.Unicorn188.live(g.saga) and g.saga.tracing) or (g.saga.witness.Ray178.live(g.saga) and not g.saga.tracing) or g.saga.witness.Sand176.live(g.saga) or g.saga.witness.Tide170.live(g.saga) or g.saga.witness.Flood169.live(g.saga) or g.saga.witness.Foam.live(g.saga) or g.saga.witness.Snare.live(g.saga) or g.saga.witness.Trail154.live(g.saga) or g.saga.witness.Sprout.live(g.saga) or g.saga.witness.Tackle.tracing(g.saga) or g.saga.witness.Slope.tracing(g.saga) or g.saga.witness.Loom.live(g.saga) or g.saga.witness.Quiver.live(g.saga)):return g.saga.instructions()
 	match key:
 		"forest34":return g.saga.where()+" · за стенами поселения."
 		"quarter":return "Нажми «Кварталы города» справа."
@@ -1497,7 +1512,7 @@ func scout_saga(force:=false):
 	if s.plaza.Arena71.applies(s):
 		if g.page=="" and g.hp>0:s.plaza.Arena71.step_out(s)
 		return
-	if (s.witness.Ray178.live(s) and not s.tracing) or s.witness.Sand176.live(s) or s.witness.Tide170.live(s) or s.witness.Flood169.live(s) or s.witness.Foam.live(s) or s.witness.Snare.live(s) or s.witness.Trail154.live(s) or s.witness.Sprout.live(s) or s.witness.Tackle.tracing(s) or s.witness.Slope.tracing(s) or s.witness.Loom.live(s) or s.witness.Quiver.live(s) or s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s) or s.witness.Mirror75.ash(s) or s.witness.Stamp90.live(s) or s.witness.Span99.live(s) or s.witness.Vein128.live(s) or s.witness.Bear129.bees(s):return
+	if (s.witness.Snow186.live(s) and not s.tracing) or (s.witness.Unicorn188.live(s) and s.tracing) or (s.witness.Ray178.live(s) and not s.tracing) or s.witness.Sand176.live(s) or s.witness.Tide170.live(s) or s.witness.Flood169.live(s) or s.witness.Foam.live(s) or s.witness.Snare.live(s) or s.witness.Trail154.live(s) or s.witness.Sprout.live(s) or s.witness.Tackle.tracing(s) or s.witness.Slope.tracing(s) or s.witness.Loom.live(s) or s.witness.Quiver.live(s) or s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s) or s.witness.Mirror75.ash(s) or s.witness.Stamp90.live(s) or s.witness.Span99.live(s) or s.witness.Vein128.live(s) or s.witness.Bear129.bees(s):return
 	if not s.active or s.finished() or s.receipt or s.ready():return
 	if g.tracker.active()!=g.tracker.Pin.SAGA or g.page!="" or g.hp<=0:return
 	var task:Array=s.goal()
@@ -1524,6 +1539,8 @@ func saga_world_point():
 	if s.field.playing(s):return s.field.target(s)
 	if s.finished() or s.receipt or s.ready():return null
 	if s.witness.Bear129.bees(s):return w.center(13)+s.witness.Bear129.OFFSETS[s.witness.Bear129.next_hive(s)]
+	if s.witness.Snow186.live(s) and not s.tracing:return s.witness.Snow186.target(w)
+	if s.witness.Unicorn188.live(s) and s.tracing:return s.witness.Unicorn188.target(w)
 	if s.witness.Ray178.live(s) and not s.tracing:return s.witness.Ray178.target(w)
 	if s.witness.Sand176.live(s):return s.witness.Sand176.target(w)
 	if s.witness.Tide170.live(s):return s.witness.Tide170.target(w)
@@ -1595,7 +1612,7 @@ func route(event:String,i:int,detail:String):
 		scout_saga(true)
 		w.navigate(saga_world_point(),true)
 		# The route is guidance only. The player chooses which bank to secure.
-		if (g.saga.witness.Ray178.live(g.saga) and not g.saga.tracing) or g.saga.witness.Sand176.live(g.saga) or g.saga.witness.Tide170.live(g.saga) or g.saga.witness.Flood169.live(g.saga) or g.saga.witness.Foam.live(g.saga) or g.saga.witness.Snare.live(g.saga) or g.saga.witness.Trail154.live(g.saga) or g.saga.witness.Sprout.live(g.saga) or g.saga.witness.Tackle.tracing(g.saga) or g.saga.witness.Slope.tracing(g.saga):return
+		if (g.saga.witness.Snow186.live(g.saga) and not g.saga.tracing) or (g.saga.witness.Unicorn188.live(g.saga) and g.saga.tracing) or (g.saga.witness.Ray178.live(g.saga) and not g.saga.tracing) or g.saga.witness.Sand176.live(g.saga) or g.saga.witness.Tide170.live(g.saga) or g.saga.witness.Flood169.live(g.saga) or g.saga.witness.Foam.live(g.saga) or g.saga.witness.Snare.live(g.saga) or g.saga.witness.Trail154.live(g.saga) or g.saga.witness.Sprout.live(g.saga) or g.saga.witness.Tackle.tracing(g.saga) or g.saga.witness.Slope.tracing(g.saga):return
 		if event=="gather" and _in_field(i):
 			if g.saga.witness.Well84.live(g.saga):
 				var target:String=g.saga.witness.Well84.next(g.saga)

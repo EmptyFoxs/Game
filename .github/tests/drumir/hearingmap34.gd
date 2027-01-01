@@ -14,6 +14,15 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	if i==188:
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==25 and not s.accounts.live(s) and not s.ready() and l.saga_site() in s.witness.Unicorn188.SITES,"a conversation cannot save the drivers"):return
+		var key:String=l.saga_site()
+		await revisit(key)
+		if not ok(s.witness.progress.get(752)==1 and not s.ready(),"start boiling before serving"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if i in [181,182]:
 		var mark:int=s.witness.Durin181.KEY if i==181 else s.witness.Debt182.TRACE
 		var next:String=s.witness.Durin181.SITES[0] if i==181 else s.witness.Debt182.SITES[5]
