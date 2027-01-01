@@ -80,7 +80,8 @@ func run():
 	s.witness.read_save(cfg)
 	if not s.witness.history.is_empty():errors.append("First City records from the wrong venue")
 	if s.BOOK.CHAPTERS[227][3]!=["dungeon",12,"0"]:errors.append("ore samples on the first floor")
-	if count!=185:errors.append(["expected 185 objectives",count])
+	if s.trace_goal(229)!=["room",12,"forge"]:errors.append("copper in the forge")
+	if count!=186:errors.append(["expected 186 objectives",count])
 	print("WORKMAP34 ",count," objectives ",rooms.size()," venues ",floors," layouts ",smallest," entry ",site_gap," other site ",errors.size()," failures ",errors.slice(0,5))
 	quit(int(not errors.is_empty()))
 
