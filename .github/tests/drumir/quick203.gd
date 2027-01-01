@@ -5,7 +5,7 @@ func go():
 	await start_frontier(203,tail203)
 
 func start_frontier(id:int,play:Callable):
-	var region:=17 if id==200 else 16 if id in [213,214,215] else 18 if id in [211,212] else 19 if id==210 else 30 if id>=206 else 7
+	var region:=17 if id==200 else 8 if id in [216,217,218,219,220] else 16 if id in [213,214,215] else 18 if id in [211,212] else 19 if id==210 else 30 if id>=206 else 7
 	root.disable_3d=true
 	root.size=Vector2i(915,412)
 	scene=load("res://world.tscn")
@@ -116,6 +116,21 @@ func start_frontier(id:int,play:Callable):
 		if id>214:
 			g.saga.witness.history[856]=[16,"dungeon",side]
 			g.saga.witness.history[857]=[16,"city",side]
+		if id>215:
+			g.saga.witness.history[860]=[16,"city",side]
+			g.saga.witness.history[861]=[16,"dungeon",side]
+		if id>216:
+			g.saga.witness.history[864]=[8,"dungeon",side]
+			g.saga.witness.history[865]=[8,"forge",side]
+		if id>217:
+			g.saga.witness.history[868]=[8,"city",side]
+			g.saga.witness.history[869]=[8,"city",side]
+		if id>218:
+			g.saga.witness.history[872]=[8,"market",side]
+			g.saga.witness.history[873]=[8,"inn",side]
+		if id>219:
+			g.saga.witness.history[876]=[8,"city",side]
+			g.saga.witness.history[877]=[8,"dungeon",side]
 		g.saga._prepare()
 		stick=InputEventScreenTouch.new()
 		stick.index=3

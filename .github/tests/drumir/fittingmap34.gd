@@ -60,6 +60,8 @@ var souls206:=0
 var coals208:=0
 var vessels214:=0
 var eyes215:=0
+var picks216:=0
+var tickets219:=0
 var crystals194:=0
 var styles:={}
 var markers:=0
@@ -484,7 +486,13 @@ func exercise_sediment(hunt:int,side:int):
 func exercise_quay(side:int,layout:int):
 	var cloak:bool=s.current()==172
 	var job=s.witness.Cloak172 if cloak else (s.witness.Crew175 if s.current()==175 else s.witness.Rescue173)
-	if s.current()==214:
+	if s.current()==219:
+		job=s.witness.Ticket219
+		g.page=""
+	elif s.current()==216:
+		job=s.witness.Pick216
+		g.page=""
+	elif s.current()==214:
 		job=s.witness.Vessel214
 		g.page=""
 	elif s.current()==215:
@@ -517,7 +525,7 @@ func exercise_quay(side:int,layout:int):
 	elif s.current()==184:
 		job=s.witness.Pass184
 		g.page=""
-	var k:int=job.KEY if cloak or s.current() in [184,214] else job.TRACE
+	var k:int=job.KEY if cloak or s.current() in [184,214,216] else job.TRACE
 	var event:="secret" if s.current()==173 else "chest"
 	var steps:Array=[2,0,0,1] if side else [0,1,1,2]
 	if s.current()==173:steps=[2,2,0] if side else [1,1,0]
@@ -526,6 +534,10 @@ func exercise_quay(side:int,layout:int):
 		k=job.job(s)
 		event="secret" if s.tracing else "chest"
 		steps=([0,0,0,3] if side else [3,1,3]) if s.tracing else ([2,2,0] if side else [0,1,1,0])
+	if s.current()==219:steps=[4,6,4,4] if side else [4,5,5]
+	if s.current()==216:
+		event="secret"
+		steps=[0,2,0,2] if side else [0,1,0,0]
 	if s.current()==214:steps=[0,5,5,5,0] if side else ([0,1,2,0] if layout%2 else [0,2,1,0])
 	if s.current()==215:
 		event="secret"
@@ -560,7 +572,7 @@ func exercise_quay(side:int,layout:int):
 	l._mark(event)
 	s.signal_event(event,l.region,"")
 	verify(not s.ready() and not s.witness.history.has(k),"the lock is only access")
-	if s.current() in [214,215]:
+	if s.current() in [214,215,216,219]:
 		verify(job.route(l)==first and not job.stage(s,k),"start at the object, not at the open lock "+str(layout))
 	g.hero.position=Vector3(60,0,60)
 	job.use(l,first)
@@ -568,6 +580,33 @@ func exercise_quay(side:int,layout:int):
 	for j in steps.size():
 		var tool:String=job.SITES[steps[j]]
 		if s.current()!=215 or side or j!=3:at(tool)
+		if s.current()==219 and j==2:
+			job.use(l,tool)
+			verify(not s.ready() and job.stage(s,k)==(3 if side else 2),"a loose edge cannot count")
+			if side:
+				for d in [-1,1]:
+					var edge:Vector2=l.sites[tool].pos+Vector2.RIGHT*.47*d
+					verify(l.valid(edge,.345) and l.clear_path(l.sites[tool].pos,edge,.345),"reach ticket slot "+str(layout))
+					g.hero.position=Vector3(edge.x,0.,edge.y)
+					job.tick_local(l,1./60.)
+				verify(l.sites[tool].edge==3,"both edges under the carbon")
+			else:
+				job.tick_local(l,1.)
+				verify(l.sites[tool].ready,"crease at 90 degrees")
+		if s.current()==216 and j==3:
+			job.use(l,tool)
+			verify(not s.ready() and job.stage(s,k)==(5 if side else 3),"no immediate pull")
+			if side:
+				var drum:Vector2=l.sites[tool].pos
+				var prev:=drum
+				for step in 17:
+					var pos:=drum+Vector2.from_angle(step*TAU/16.)*.61
+					verify(l.valid(pos,.345) and l.clear_path(prev,pos,.345),"space to wind the drum "+str([layout,step]))
+					g.hero.position=Vector3(pos.x,0.,pos.y)
+					job.tick_local(l,1./60.)
+					prev=pos
+			else:job.tick_local(l,2.)
+			verify(l.sites[tool].ready,"release the pick "+str([layout,side]))
 		job.use(l,tool)
 		if cloak and not side and j==1:job.tick(l,3.)
 		if s.current()==215 and not side and j==2:
@@ -655,7 +694,7 @@ func exercise_quay(side:int,layout:int):
 			s.witness.write(cfg)
 			s.witness.read_save(cfg)
 			verify(job.stage(s,k)==n,"resume at the quay")
-			if s.current() in [214,215]:
+			if s.current() in [214,215,216,219]:
 				var next:String=job.route(l)
 				verify(next in job.SITES and l.sites.has(next) and (next==tool or not l.nav.plan(l.sites[tool].pos,l.sites[next].pos).is_empty()),"walk to the next tool "+str([layout,n,next]))
 	verify(s.ready() and s.witness.history.get(k)==[l.region,"dungeon",side],"resolve in place "+str(layout))
@@ -668,6 +707,8 @@ func exercise_quay(side:int,layout:int):
 	if s.current()==208:coals208+=1
 	if s.current()==214:vessels214+=1
 	if s.current()==215:eyes215+=1
+	if s.current()==216:picks216+=1
+	if s.current()==219:tickets219+=1
 	if s.current()==206:souls206+=1
 	if s.current()==201:locks201+=1
 	if s.current()==198:slopes198+=1
@@ -685,7 +726,7 @@ func run_plan(layout:int):
 	l.marks.clear()
 	s.count=0
 	var leash:bool=s.witness.Leash.live(s)
-	var quay:bool=s.current() in [172,173,175,180,184,187,189,194,198,201,206,208,214,215]
+	var quay:bool=s.current() in [172,173,175,180,184,187,189,194,198,201,206,208,214,215,216,219]
 	var bell:bool=s.witness.Bell169.live(s)
 	var shoring:bool=s.witness.Shoring167.live(s)
 	l.level=2 if leash else 0
@@ -708,7 +749,16 @@ func run_plan(layout:int):
 	var patrol:bool=s.witness.Lower.live(s)
 	var sediment:bool=s.witness.Sediment.live(s)
 	var labels:Array=[Fit.PASS,Fit.PLACE]
-	if s.current() in [214,215]:
+	if s.current()==219:
+		s.witness.history[864]=[8,"dungeon",layout%2]
+		s.witness.Pick216.install(l)
+		verify(l.sites.has_all(s.witness.Pick216.SITES.slice(0,3)),"earlier mining equipment remains "+str(layout))
+		s.witness.Ticket219.install(l)
+		labels=s.witness.Ticket219.SITES.slice(4)
+	elif s.current()==216:
+		s.witness.Pick216.install(l)
+		labels=s.witness.Pick216.SITES.slice(0,3)
+	elif s.current() in [214,215]:
 		# Include the old rescue supports and the vessel when finding
 		# room for the roots. Match the order used when entering the floor.
 		s.witness.history[668]=[16,"dungeon",0]
@@ -832,6 +882,7 @@ func run_plan(layout:int):
 			for side in 2:exercise_quay(side,layout)
 		s.witness.history.erase(688)
 		s.witness.history.erase(692)
+		if s.current()==219:s.witness.history.erase(864)
 		if s.current() in [214,215]:
 			for k in [668,669,856]:s.witness.history.erase(k)
 	elif bell:
@@ -890,7 +941,7 @@ func run():
 				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
 			if i==167:verify(s.witness.Shoring167.live(s) and s.goal()[0]==("chest" if t else "secret"),"shoring replaces both fittings")
 			if i==169 and t:verify(s.witness.Bell169.live(s) and s.goal()[0]=="secret" and s.goal()[1]==7,"bell replaces hidden fitting")
-			if i in [187,206] or (i in [172,184,194,214] and not t) or (i in [173,175,180,189,198,201,208,215] and t) or s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
+			if i in [187,206] or (i in [172,184,194,214,216] and not t) or (i in [173,175,180,189,198,201,208,215,219] and t) or s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -903,9 +954,11 @@ func run():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	# 76 two-point fixtures, roots, the coal workshop, chain, lock, patrol, scales, two supports, bell, cloak, wedge, tag, pass, both hound leads and nine four-point fixtures including the vessel.
+	# 74 two-point fixtures, stub, pick, roots, the coal workshop, chain, lock, patrol, scales, two supports, bell, cloak, wedge, tag, pass, both hound leads and nine four-point fixtures including the vessel.
 	# Both outcomes per lead, with both balance settings for the scales.
 	verify(rescues==2*2*13,"both answers to both underground objectives on all layouts")
+	verify(tickets219==2*13,"both ticket stubs on every mine layout")
+	verify(picks216==2*13,"root and winch on every mine layout")
 	verify(vessels214==2*13 and eyes215==2*13,"vessel and roots, both branches on every plan")
 	verify(coals208==2*13,"both coal impressions on every plan")
 	verify(souls206==4*13,"scales, wax, names and capacity on every layout")
@@ -917,6 +970,6 @@ func run():
 	verify(passes184==2*13,"both pass solutions in every South Castle plan")
 	verify(tags180==2*13,"both tag outcomes in every Copper Bay plan")
 	verify(peals==2*13,"both tides on all layouts")
-	verify(styles.size()==10 and tried==101 and finished==204 and markers==(76*2+16*3+9*4)*13,"coverage")
-	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," copper tags ",tags180," yellow passes ",passes184," vessels ",vessels214," roots ",eyes215," coal ",coals208," souls ",souls206," locks ",locks201," slopes ",slopes198," crystal ",crystals194," chains ",chains189," hounds ",hounds187," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
+	verify(styles.size()==10 and tried==101 and finished==204 and markers==(74*2+18*3+9*4)*13,"coverage")
+	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," copper tags ",tags180," yellow passes ",passes184," vessels ",vessels214," roots ",eyes215," picks ",picks216," stubs ",tickets219," coal ",coals208," souls ",souls206," locks ",locks201," slopes ",slopes198," crystal ",crystals194," chains ",chains189," hounds ",hounds187," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

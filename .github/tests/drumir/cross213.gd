@@ -1,4 +1,4 @@
-extends "eyes215.gd"
+extends "table220.gd"
 
 # Walk the real road with the Shadow decision still pending downstream.
 # Deliberately cross the two physical results for each of the new jobs.

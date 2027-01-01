@@ -43,11 +43,17 @@ const Bowl212=preload("res://saga/bowl212.gd")
 const Hearth213=preload("res://saga/hearth213.gd")
 const Vessel214=preload("res://saga/vessel214.gd")
 const Eyes215=preload("res://saga/eyes215.gd")
-const EIGHT_JOBS:=[Vow210,Names210,Drawing211,Vow212,Bowl212,Hearth213,Vessel214,Eyes215]
+const Pick216=preload("res://saga/pick216.gd")
+const Luck217=preload("res://saga/luck217.gd")
+const Dia218=preload("res://saga/dia218.gd")
+const Ticket219=preload("res://saga/ticket219.gd")
+const Vow220=preload("res://saga/vow220.gd")
+const Table220=preload("res://saga/table220.gd")
+const EIGHT_JOBS:=[Vow210,Names210,Drawing211,Vow212,Bowl212,Hearth213,Vessel214,Eyes215,Pick216,Luck217,Dia218,Ticket219,Vow220,Table220]
 const CITADEL_JOBS:=[Soul206,Seraph207,Ember208,Thread209]
 const FRONTIER_JOBS:=[Wing201,Murash202,Tail203,Oath204,Pier204,Spirit205]
 const VALLEY_JOBS:=[Pass199,Gate200]
-const EVAC_ROOMS:={Murash202.KEY:[7,"city"],Murash202.TRACE:[7,"inn"],Pass199.KEY:[17,"dungeon"],Pass199.TRACE:[17,"city"],Gate200.KEY:[17,"city"],Gate200.TRACE:[17,"house"],Wing201.KEY:[7,"field"],Wing201.TRACE:[7,"dungeon"],Tail203.KEY:[7,"field"],Tail203.TRACE:[7,"city"],Pier204.KEY:[7,"city"],Pier204.TRACE:[7,"field"],Spirit205.KEY:[7,"dungeon"],Spirit205.TRACE:[7,"temple"],Soul206.KEY:[30,"dungeon"],Soul206.TRACE:[30,"dungeon"],Oath204.KEY:[7,"city"],Seraph207.KEY:[30,"city"],Seraph207.TRACE:[30,"city"],Ember208.KEY:[30,"castle"],Ember208.TRACE:[30,"dungeon"],Thread209.KEY:[30,"dungeon"],Thread209.TRACE:[30,"city"],Names210.KEY:[19,"temple"],Names210.TRACE:[19,"city"],Vow210.KEY:[19,"city"],Drawing211.KEY:[18,"city"],Drawing211.TRACE:[18,"house"],Bowl212.KEY:[18,"city"],Bowl212.TRACE:[18,"temple"],Vow212.KEY:[18,"city"],Hearth213.KEY:[16,"house"],Hearth213.TRACE:[16,"city"],Vessel214.KEY:[16,"dungeon"],Vessel214.TRACE:[16,"city"],Eyes215.KEY:[16,"city"],Eyes215.TRACE:[16,"dungeon"]}
+const EVAC_ROOMS:={Murash202.KEY:[7,"city"],Murash202.TRACE:[7,"inn"],Pass199.KEY:[17,"dungeon"],Pass199.TRACE:[17,"city"],Gate200.KEY:[17,"city"],Gate200.TRACE:[17,"house"],Wing201.KEY:[7,"field"],Wing201.TRACE:[7,"dungeon"],Tail203.KEY:[7,"field"],Tail203.TRACE:[7,"city"],Pier204.KEY:[7,"city"],Pier204.TRACE:[7,"field"],Spirit205.KEY:[7,"dungeon"],Spirit205.TRACE:[7,"temple"],Soul206.KEY:[30,"dungeon"],Soul206.TRACE:[30,"dungeon"],Oath204.KEY:[7,"city"],Seraph207.KEY:[30,"city"],Seraph207.TRACE:[30,"city"],Ember208.KEY:[30,"castle"],Ember208.TRACE:[30,"dungeon"],Thread209.KEY:[30,"dungeon"],Thread209.TRACE:[30,"city"],Names210.KEY:[19,"temple"],Names210.TRACE:[19,"city"],Vow210.KEY:[19,"city"],Drawing211.KEY:[18,"city"],Drawing211.TRACE:[18,"house"],Bowl212.KEY:[18,"city"],Bowl212.TRACE:[18,"temple"],Vow212.KEY:[18,"city"],Hearth213.KEY:[16,"house"],Hearth213.TRACE:[16,"city"],Vessel214.KEY:[16,"dungeon"],Vessel214.TRACE:[16,"city"],Eyes215.KEY:[16,"city"],Eyes215.TRACE:[16,"dungeon"],Pick216.KEY:[8,"dungeon"],Pick216.TRACE:[8,"forge"],Luck217.KEY:[8,"city"],Luck217.TRACE:[8,"city"],Dia218.KEY:[8,"market"],Dia218.TRACE:[8,"inn"],Ticket219.KEY:[8,"city"],Ticket219.TRACE:[8,"dungeon"],Vow220.KEY:[8,"city"],Table220.KEY:[8,"house"],Table220.TRACE:[8,"inn"]}
 const Crystal194=preload("res://saga/crystal194.gd")
 const Raft195=preload("res://saga/raft195.gd")
 const Voice196=preload("res://saga/voice196.gd")
@@ -216,9 +222,10 @@ func read_save(cfg):
 	if progress.get(Pledge180.KEY,0)>3:progress.erase(Pledge180.KEY)
 	if progress.get(Promise194.KEY,0)>3:progress.erase(Promise194.KEY)
 	if not Oath204.valid(Oath204.KEY,progress.get(Oath204.KEY,0)):progress.erase(Oath204.KEY)
+	if not Vow220.valid(Vow220.KEY,progress.get(Vow220.KEY,0)):progress.erase(Vow220.KEY)
 	if not Vow212.valid(Vow212.KEY,progress.get(Vow212.KEY,0)):progress.erase(Vow212.KEY)
 	if not Vow210.valid(Vow210.KEY,progress.get(Vow210.KEY,0)):progress.erase(Vow210.KEY)
-	for job in [Pier204,Spirit205,Soul206,Seraph207,Ember208,Thread209,Names210,Drawing211,Bowl212,Hearth213,Vessel214,Eyes215,Tail203,Murash202,Wing201,Pass199,Gate200,Crystal194,Raft195,Voice196,Family197,Order198,Chain189,Ribbon190,Wagon191,Trail192,Lait193,Snow186,Hound187,Unicorn188,Cart183,Pass184,Refuge185,Frame180,Durin181,Debt182,Nata177,Ray178,Call179,Star174,Crew175,Sand176,Dispatch171,Cloak172,Rescue173]:
+	for job in [Pier204,Spirit205,Soul206,Seraph207,Ember208,Thread209,Names210,Drawing211,Bowl212,Hearth213,Vessel214,Eyes215,Pick216,Luck217,Dia218,Ticket219,Table220,Tail203,Murash202,Wing201,Pass199,Gate200,Crystal194,Raft195,Voice196,Family197,Order198,Chain189,Ribbon190,Wagon191,Trail192,Lait193,Snow186,Hound187,Unicorn188,Cart183,Pass184,Refuge185,Frame180,Durin181,Debt182,Nata177,Ray178,Call179,Star174,Crew175,Sand176,Dispatch171,Cloak172,Rescue173]:
 		for k in [job.KEY,job.TRACE]:
 			if not job.valid(k,progress.get(k,0)):progress.erase(k)
 	for job in [Tide170,Strand170]:

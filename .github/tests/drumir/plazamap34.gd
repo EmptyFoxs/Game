@@ -66,13 +66,13 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
-	if i in [212,213]:
-		check(extra==(i==213) and not a.live(s) and not a.here(s),"use the basin or the woodpile")
+	if i in [212,213,217]:
+		check(extra==(i!=212) and not a.live(s) and not a.here(s),"use the basin or the woodpile")
 		var cfg:=ConfigFile.new()
 		cfg.set_value("saga","rubbing34",{i:1})
 		a.read_save(cfg)
-		s.signal_event("landmark",18 if i==212 else 16,"")
-		check(not a.stages.has(i) and not s.ready() and not s.witness.history.has(848 if i==212 else 853),"a rubbing cannot still the water or split wood")
+		s.signal_event("landmark",l.region,"")
+		check(not a.stages.has(i) and not s.ready() and not s.witness.history.has(848 if i==212 else 853 if i==213 else 869),"a rubbing cannot still the water or split wood")
 		return
 	if i==210:
 		check(extra and not a.live(s) and not a.here(s),"use tags or recognise a silhouette")
