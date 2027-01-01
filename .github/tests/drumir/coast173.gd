@@ -22,6 +22,9 @@ func survey173():
 			pier=Vector2(part.global_position.x,part.global_position.z)
 		if part is MultiMeshInstance3D and part.name.begins_with("Road34_") and part.is_visible_in_tree():
 			plants+=part.multimesh.visible_instance_count
+			for index in part.multimesh.instance_count:
+				var at:Vector3=part.multimesh.get_instance_transform(index).origin
+				if not ok(absf(at.z-4.85)>1.85 or at.x<2.81 or at.x>12.69,"open boardwalk "+str(at)):return
 	if not ok(pier.is_finite() and plants>0,"western dock and planted verge "+str([pier,plants])):return
 	var deck:=pier+Vector2(2.36,0.)
 	var skiff:=pier-Vector2(2.32,2.58)

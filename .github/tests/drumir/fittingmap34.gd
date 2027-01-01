@@ -467,11 +467,12 @@ func exercise_sediment(hunt:int,side:int):
 
 func exercise_quay(side:int,layout:int):
 	var cloak:bool=s.current()==172
-	var job=s.witness.Cloak172 if cloak else s.witness.Rescue173
+	var job=s.witness.Cloak172 if cloak else (s.witness.Crew175 if s.current()==175 else s.witness.Rescue173)
 	var k:int=job.KEY if cloak else job.TRACE
-	var event:="chest" if cloak else "secret"
+	var event:="secret" if s.current()==173 else "chest"
 	var steps:Array=[2,0,0,1] if side else [0,1,1,2]
-	if not cloak:steps=[2,2,0] if side else [1,1,0]
+	if s.current()==173:steps=[2,2,0] if side else [1,1,0]
+	if s.current()==175:steps=[5,5,4] if side else [3,4,3]
 	s.count=0
 	s.witness.history.erase(k)
 	s.witness.progress.erase(k)
@@ -515,7 +516,7 @@ func run_plan(layout:int):
 	l.marks.clear()
 	s.count=0
 	var leash:bool=s.witness.Leash.live(s)
-	var quay:bool=s.current() in [172,173]
+	var quay:bool=s.current() in [172,173,175]
 	var bell:bool=s.witness.Bell169.live(s)
 	var shoring:bool=s.witness.Shoring167.live(s)
 	l.level=2 if leash else 0
@@ -539,13 +540,18 @@ func run_plan(layout:int):
 	var sediment:bool=s.witness.Sediment.live(s)
 	var labels:Array=[Fit.PASS,Fit.PLACE]
 	if quay:
-		if s.current()==173:s.witness.history[688]=[21,"dungeon",0]
+		if s.current()==175:s.witness.history[692]=[21,"dungeon",1]
+		if s.current() in [173,175]:s.witness.history[688]=[21,"dungeon",0]
 		s.witness.Cloak172.install(l)
 		labels=s.witness.Cloak172.SITES.slice(0,3)
-		if s.current()==173:
+		if s.current() in [173,175]:
 			verify(l.sites.has_all(labels),"earlier cloak survives")
 			s.witness.Rescue173.install(l)
 			labels=s.witness.Rescue173.SITES
+		if s.current()==175:
+			verify(l.sites.has_all(labels),"the pool remains accessible")
+			s.witness.Crew175.install(l)
+			labels=s.witness.Crew175.SITES.slice(3)
 	elif bell:
 		s.witness.Bell169.install(l)
 		labels=s.witness.Bell169.SITES
@@ -610,6 +616,7 @@ func run_plan(layout:int):
 		if l.sites.has_all(labels):
 			for side in 2:exercise_quay(side,layout)
 		s.witness.history.erase(688)
+		s.witness.history.erase(692)
 	elif bell:
 		if l.sites.has_all(labels):
 			for side in 2:exercise_bell(side,layout)
@@ -666,7 +673,7 @@ func run():
 				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
 			if i==167:verify(s.witness.Shoring167.live(s) and s.goal()[0]==("chest" if t else "secret"),"shoring replaces both fittings")
 			if i==169 and t:verify(s.witness.Bell169.live(s) and s.goal()[0]=="secret" and s.goal()[1]==7,"bell replaces hidden fitting")
-			if (i==172 and not t) or (i==173 and t) or s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
+			if (i==172 and not t) or (i in [173,175] and t) or s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -679,10 +686,10 @@ func run():
 			tried+=1
 		s.answers.append(0 if s.scene(i)[0]=="vow" else -1)
 	g.hud.free()
-	# 88 two-point fixtures, lock, patrol, scales, two supports, bell, cloak, wedge and five four-point fixtures.
+	# 87 two-point fixtures, lock, patrol, scales, two supports, bell, cloak, wedge and five four-point fixtures.
 	# Both outcomes per lead, with both balance settings for the scales.
 	verify(rescues==2*2*13,"both answers to both underground objectives on all layouts")
 	verify(peals==2*13,"both tides on all layouts")
-	verify(styles.size()==10 and tried==101 and finished==204 and markers==(88*2+8*3+5*4)*13,"coverage")
+	verify(styles.size()==10 and tried==101 and finished==204 and markers==(87*2+9*3+5*4)*13,"coverage")
 	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

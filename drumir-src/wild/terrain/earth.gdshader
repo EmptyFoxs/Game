@@ -567,6 +567,19 @@ void fragment(){
             n+=vec2(.021,-.031)*dry_bank*pocket*(gravel-.4);
         }
     }
+    // Fine sand exposed at low tide by the west pier. Fade within the
+    // cell, keeping the outer banks and the road surface unchanged.
+    if(province34==21 && craft24>0) {
+        vec2 shore34=world-vec2(-466.,242.);
+        float reach34=1.-smoothstep(.51,1.,length(shore34*vec2(.106,.078))+.09*(mid-.5));
+        float fan34=reach34*(1.-smoothstep(.02,.23,stone))*(1.-wet)*(1.-road);
+        float tide34=smoothstep(-6.,3.,shore34.x+1.3*(broad-.5));
+        float comb34=sin(10.*shore34.x+2.5*mid+.7*shore34.y);
+        vec3 sand34=mix(vec3(.25,.17,.095),vec3(.55,.39,.20),tide34);
+        bed=mix(bed,sand34*(.77+.27*grit+.08*comb34)+.19*soil,fan34*.83);
+        rough=mix(rough,.34+.51*tide34,fan34);
+        n.x+=fan34*.039*comb34;
+    }
     // A wet road remains darker after the shower passes. Reuse the grain
     // taps so pooled rain adds no additional texture lookups.
     float damp = rainfall*(1.-lava)*(1.-snow)*(1.-wet);

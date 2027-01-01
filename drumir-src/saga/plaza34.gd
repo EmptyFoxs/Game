@@ -187,7 +187,7 @@ func read_save(cfg):
 	if not a is Dictionary:return
 	for k in a:
 		# Neither rhythm taps nor swipes are evidence of work at a physical station.
-		if k is int and k not in [166,170] and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
+		if k is int and k not in [166,170,174] and CASES.has(k) and a[k] is int and a[k]>=0 and a[k]<limit(k):stages[k]=a[k]
 
 func limit(i:int)->int:
 	match CASES[i][0]:
@@ -204,7 +204,7 @@ func live(s)->bool:
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
 
 func here(s)->bool:
-	if s.witness.Choir166.live(s) or s.witness.Strand170.live(s):return false
+	if s.witness.Star174.live(s) or s.witness.Choir166.live(s) or s.witness.Strand170.live(s):return false
 	# The model issues orders on the square, never through the old court quiz.
 	if s.witness.Copper.live(s):return false
 	if s.witness.Ring.live(s):return false
@@ -214,6 +214,7 @@ func here(s)->bool:
 
 func chapter(s,l)->int:
 	if live(s) and s.goal()[1]==l.region:return s.current()
+	if l.region==21 and s.current()==174 and s.witness.history.has(696):return 174
 	if l.region==7 and s.current()==170 and s.witness.history.has(681):return 170
 	if l.region==s.witness.Choir166.REGION and s.current()==166 and s.witness.history.has(s.witness.Choir166.KEY):return 166
 	if l.region==3 and s.current()==155 and s.witness.history.has(s.witness.Copper.KEY):return 155
@@ -245,11 +246,13 @@ func decorate(l):
 	s.witness.Garden93.install(l)
 	s.witness.Choir166.install(l)
 	s.witness.Strand170.install(l)
+	s.witness.Star174.install(l)
 	var site:Dictionary=l.sites.landmark
 	if not site.has("old34"):site.old34=[site.title,site.say]
 	var i:=chapter(s,l)
 	var pending:bool=live(s) and i==s.current()
 	var side:int=-1 if pending else s.traces.get(i,s.answers[i] if i>=0 and i<s.answers.size() else -1)
+	if i==174 and s.witness.history.has(696):side=s.witness.history[696][2]
 	if i==170 and s.witness.history.has(681):side=s.witness.history[681][2]
 	if i==166 and s.witness.history.has(s.witness.Choir166.KEY):side=s.witness.history[s.witness.Choir166.KEY][2]
 	if i==27 and s.field.choice.has(27):side=s.field.choice[27]
@@ -270,6 +273,9 @@ func decorate(l):
 		site.title="Окно семьи" if channel==0 else "Карта переходов"
 		site.say="Из глубины комнаты отвечают дважды. На стекле след маленькой ладони." if channel==0 else "Вчера горело всего три огонька. Сегодня дорога тянется до самой воды."
 		if s.traces.has(269):site.say+=" Жетон вернулся в семью Миры." if side==0 else " Твой жетон висит у дороги."
+	elif i==174 and s.witness.history.has(696):
+		site.title=CASES[i][1]
+		site.say=s.witness.Star174.AFTER[side]
 	elif i==170 and s.witness.history.has(681):
 		site.title=CASES[i][1]
 		site.say=s.witness.Strand170.AFTER[side]
