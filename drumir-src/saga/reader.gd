@@ -194,6 +194,9 @@ func _trace(h,saga,i:int,p:Vector2):
 		if i==242 and saga.witness.history.has(969):action=["Укрыть Элкила","Выследить людей Шада"][n]
 		if i==243 and saga.witness.history.has(973):action=["Проводить раненых","Предупредить дозор"][n]
 		if i==244 and saga.witness.history.has(977):action=["Отнести запись родным","Передать список Стражам"][n]
+		if i==246 and saga.witness.history.has(985):action=["Позвать семью Гамми","Указать путь дозору"][n]
+		if i==247 and saga.witness.history.has(989):action=["Помочь ученикам Ава","Передать выкройку дозору"][n]
+		if i==248 and saga.witness.history.has(993):action=["Увести зверей к воде","Выставить дозор"][n]
 		if i==245 and saga.witness.history.has(981):action=["Послать весть семье","Послать разведчиков"][n]
 		if i==238 and saga.witness.history.has(953):action=["Позвать носильщиков","Отправить подкрепление"][n]
 		if i==239 and saga.witness.history.has(957):action=["Передать знак семьям","Предупредить заставу"][n]
@@ -221,7 +224,7 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
-	if i in [164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245] and (saga.witness.history.has(4*i) or (i==180 and saga.witness.history.has(722)) or (i==194 and saga.witness.history.has(778)) or (i==204 and saga.witness.history.has(818)) or (i==210 and saga.witness.history.has(842)) or (i==212 and saga.witness.history.has(850)) or (i==220 and saga.witness.history.has(882)) or (i==222 and saga.witness.history.has(890)) or (i==228 and saga.witness.history.has(914)) or (i==239 and saga.witness.history.has(958)) or (i==245 and saga.witness.history.has(982))):body=saga.echo(i+1)
+	if i in [164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248] and (saga.witness.history.has(4*i) or (i==180 and saga.witness.history.has(722)) or (i==194 and saga.witness.history.has(778)) or (i==204 and saga.witness.history.has(818)) or (i==210 and saga.witness.history.has(842)) or (i==212 and saga.witness.history.has(850)) or (i==220 and saga.witness.history.has(882)) or (i==222 and saga.witness.history.has(890)) or (i==228 and saga.witness.history.has(914)) or (i==239 and saga.witness.history.has(958)) or (i==245 and saga.witness.history.has(982)) or (i==246 and saga.witness.history.has(986))):body=saga.echo(i+1)
 	if i==163 and (saga.witness.history.has(saga.witness.Glass163.KEY) or saga.witness.history.has(saga.witness.Twin.KEY)):body=saga.echo(164)+" "+body
 	if i==162 and saga.witness.history.has(saga.witness.Leash.KEY):body=saga.echo(163)
 	if i==161 and saga.witness.history.has(saga.witness.Pin.KEY):body=saga.echo(162)
