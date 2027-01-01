@@ -79,7 +79,8 @@ func run():
 	cfg.set_value("saga","ledger34",{656:[16,"city",0],657:[15,"house",0],660:[16,"market",1],661:[16,"temple",0],664:[16,"cellar",1],665:[16,"city",0]})
 	s.witness.read_save(cfg)
 	if not s.witness.history.is_empty():errors.append("First City records from the wrong venue")
-	if count!=184:errors.append(["expected 184 objectives",count])
+	if s.BOOK.CHAPTERS[227][3]!=["dungeon",12,"0"]:errors.append("ore samples on the first floor")
+	if count!=185:errors.append(["expected 185 objectives",count])
 	print("WORKMAP34 ",count," objectives ",rooms.size()," venues ",floors," layouts ",smallest," entry ",site_gap," other site ",errors.size()," failures ",errors.slice(0,5))
 	quit(int(not errors.is_empty()))
 

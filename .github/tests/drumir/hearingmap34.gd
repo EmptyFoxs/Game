@@ -14,6 +14,20 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	if i==228:
+		var job=s.witness.Tribute228
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==12 and s.tracing and not s.accounts.live(s) and not s.ready() and l.saga_site()==job.SITES[3] and l.visitor!="Лаит","only one Lait at the writing desk"):return
+		await revisit(job.SITES[3])
+		if not ok(job.stage(s,job.TRACE)==1 and l.saga_site()==job.SITES[4] and l.sites.has(job.SITES[5]),"choose between the two fragments and cooling the seals"):return
+		var checkpoint:=ConfigFile.new()
+		s.write(checkpoint)
+		s.read_save(checkpoint)
+		s.signal_event("meet",region,s.speaker())
+		if not ok(job.stage(s,job.TRACE)==1 and not s.ready() and not s.witness.history.has(job.TRACE),"the letter is still unread after reload"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if i in [221,222]:
 		var site:String=s.witness.Jean221.SITES[0] if i==221 else s.witness.Door222.SITES[3]
 		var key:int=884 if i==221 else 889
