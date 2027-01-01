@@ -14,6 +14,29 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	if i==209:
+		var job=s.witness.Thread209
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==30 and s.tracing and not s.accounts.live(s) and not s.ready() and l.saga_site()==job.SITES[3],"find the Fallen on the street"):return
+		await revisit(job.SITES[3])
+		if not ok(job.stage(s,job.TRACE)==1 and not s.ready() and not s.witness.history.has(job.TRACE),"the thread needs a reply"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
+	if i==207:
+		var job=s.witness.Seraph207
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==30 and not s.accounts.live(s) and not s.ready() and not s.tracing and l.saga_site()==job.SITES[0],"greeting cannot move the gate"):return
+		await revisit(job.SITES[0])
+		if not ok(job.stage(s)==1 and not s.ready(),"gate still needs pressure"):return
+		var cfg:=ConfigFile.new()
+		s.write(cfg)
+		s.read_save(cfg)
+		s.signal_event("meet",region,s.speaker())
+		if not ok(job.stage(s)==1 and not s.ready() and not s.witness.history.has(job.KEY),"no testimony after reload"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if i==202:
 		var job=s.witness.Murash202
 		s.signal_event("meet",region,s.speaker())

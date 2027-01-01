@@ -103,7 +103,15 @@ static func install_local(l):
 	var s=l.g.saga
 	var n:=stage(s)
 	var side:=result(s,KEY)
-	if side<0 and (not n or not s.active or not applies(s)):return
+	# A switch at the pier must reserve the same moorings as a reload.
+	# Remove the unused route before the oath chooses its berth.
+	if side<0 and (not n or not s.active or not applies(s)):
+		for key in SITES:
+			if not l.sites.has(key):continue
+			if l.target==key:l.stop()
+			l.sites[key].node.queue_free()
+			l.sites.erase(key)
+		return
 	for i in [2,0,1]:
 		var key:String=SITES[i]
 		if not l.sites.has(key):
