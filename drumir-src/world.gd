@@ -567,7 +567,9 @@ func move_unit(unit,vector:Vector2):
 	unit.position=floor_pos(next)
 
 func separate_actors():
-	var active:=[hero]
+	# Sailing has already been resolved for this step. Shore patrols cannot
+	# push a hull, or launch a hero who has just stepped onto the beach.
+	var active:=[] if wild.sail() else [hero]
 	for f in foes:
 		if not f.dead and not f.get("veiled",false):active.append(f.node)
 	for i in active.size():
@@ -578,12 +580,15 @@ func separate_actors():
 			var penetration:=body_radius(a)+body_radius(b)-offset.length()
 			if penetration<=0.:continue
 			var n:=offset.normalized() if offset.length_squared()>.000001 else Vector2.RIGHT
-			var share:=.5 if i>0 else (.78 if b._kind=="boss" else .33)
+			var share:=.5 if a!=hero else (.78 if b._kind=="boss" else .33)
 			motion.transfer(a,b,n)
 			var from_b:=xz(b.position)
 			move_unit(b,n*penetration*(1.0-share))
 			var moved:=(xz(b.position)-from_b).dot(n)
+			var previous:Vector3=a.position
 			move_unit(a,-n*maxf(0.,penetration-moved))
+			if a==hero and wild.active and not wild.data.land(xz(a.position)):
+				a.position=previous
 			var rest:=body_radius(a)+body_radius(b)-xz(b.position).distance_to(xz(a.position))
 			if rest>.001:move_unit(b,n*rest)
 
