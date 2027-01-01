@@ -14,6 +14,7 @@ uniform int climate;
 uniform bool boardwalk;
 uniform int street = -1;
 uniform int district = -1;
+uniform bool fort_court34 = false;
 uniform bool orchard_floor34 = true;
 varying vec2 world;
 
@@ -127,6 +128,21 @@ void fragment() {
 		vec3 glaze=district==33?vec3(.13,.445,.341):(district==35?vec3(.86,.74,.59):vec3(.42,.193,.302));
 		vec3 inlay=mix(glaze,vec3(.778,.564,.311),1.-smoothstep(.009,.032,joint));
 		c=mix(c,inlay*(.578+tile.x),.711*road);
+	} else if (district==34 && fort_court34 && craft24>0 && room<.5) {
+		// Dark basalt under the wall. Damp mortar spreads through the joints
+		// at the base of the stalls, stopping short of the worn carriageway.
+		vec2 course=world*vec2(.91,1.46)+rough*.056;
+		course.x+=.5*mod(floor(course.y),2.);
+		vec2 gap=abs(fract(course)-.5);
+		float seam34=smoothstep(.423,.497,max(gap.x,gap.y));
+		float seep=smoothstep(.16,.52,ground.g+.28*layout.g+.12*rough.x);
+		float moss=seep*(.33+.54*seam34+.13*edge);
+		vec3 basalt=vec3(.19,.21,.235)*(.62+.88*ground.r+.27*tile.b);
+		vec3 lichen=mix(vec3(.054,.09,.046),vec3(.23,.29,.097),ground.g);
+		vec3 apron=mix(basalt*(1.-.51*seam34),lichen,moss);
+		c=mix(c,apron,.81*(1.-road));
+		c=mix(c,c*vec3(.72,.82,.87),edge*(1.-moss));
+		rough*=1.-.37*seam34*(1.-road);
 	} else if (district==32 && orchard_floor34 && craft24>0 && room<.5) {
 		float soil_line=dot(world,vec2(.71,.43))+1.32*ground.r;
 		float relief=.51*ground.r+.28*ground.g+.21*tile.g;

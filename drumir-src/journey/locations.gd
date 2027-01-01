@@ -321,7 +321,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
 			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233,239]:continue
-			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230,237]:continue
+			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230,237,240]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current() in [199,231]:continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
@@ -975,6 +975,7 @@ func use(key:String):
 		var report:int=g.saga.witness.history[g.siege.Gate69.METHOD][2]
 		g.note(g.siege.Gate69.STORY[report],5.)
 		return
+	if key=="companion" and region==34 and g.saga.witness.Bear241.begin(self):return
 	if key=="companion" and region==34 and g.saga.witness.Bench235.listen(self):return
 	if key=="companion" and region==12 and g.saga.witness.Kids232.listen(self):return
 	if key=="landmark" and region==34 and g.saga.witness.Hour233.listen(self):return
@@ -1000,6 +1001,15 @@ func use(key:String):
 		return
 	if region==34 and key in g.saga.witness.Vow239.SITES:
 		g.saga.witness.Vow239.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Cage240.SITES:
+		g.saga.witness.Cage240.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Bear241.SITES:
+		g.saga.witness.Bear241.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Bead242.SITES:
+		g.saga.witness.Bead242.use(self,key)
 		return
 	if region==34 and key in g.saga.witness.Bench235.SITES:
 		g.saga.witness.Bench235.use(self,key)
@@ -1433,6 +1443,9 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and region==34 and g.saga.witness.Cage240.live(g.saga):return g.saga.witness.Cage240.route(self)
+	if active and region==34 and g.saga.witness.Bear241.live(g.saga):return g.saga.witness.Bear241.route(self)
+	if active and region==34 and g.saga.witness.Bead242.live(g.saga):return g.saga.witness.Bead242.route(self)
 	if active and region==34 and g.saga.witness.Evac238.live(g.saga):return g.saga.witness.Evac238.route(self)
 	if active and region==34 and g.saga.witness.Last239.live(g.saga):return g.saga.witness.Last239.route(self)
 	if active and region==34 and g.saga.witness.Vow239.live(g.saga):return g.saga.witness.Vow239.route(self)

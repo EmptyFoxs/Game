@@ -14,8 +14,8 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
-	if i in [232,235]:
-		var job=s.witness.Kids232 if i==232 else s.witness.Bench235
+	if i in [232,235,241]:
+		var job=s.witness.Kids232 if i==232 else s.witness.Bench235 if i==235 else s.witness.Bear241
 		s.signal_event("meet",region,s.speaker())
 		if not ok(region==job.REGION and not s.tracing and not s.accounts.live(s) and not s.ready() and l.saga_site()=="companion" and l.visitor==s.speaker(),"find the actual speaker on the square"):return
 		await revisit("companion")
