@@ -285,6 +285,12 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event("gather",18,"")
 			check(s.count==previous,"gravel is not a resource quota")
 			s.witness.history[s.witness.Slope.KEY]=[18,"city",0]
+		if s.witness.key(s) in [732,733,736,737,740,741]:
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"no automatic payment for the South Castle")
+			var job31:int=s.witness.key(s)
+			var place31:String={733:"castle",736:"dungeon",737:"inn",740:"cellar"}.get(job31,"city")
+			s.witness.history[job31]=[31,place31,side]
 		if s.witness.key(s) in [720,721,722,724,725,728,729]:
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"no credit for entering the bay or opening a chest")

@@ -66,6 +66,21 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
+	if i in [183,185]:
+		var job=s.witness.Cart183 if i==183 else s.witness.Refuge185
+		var mark:int=732 if i==183 else 741
+		check(extra==(i==185) and not a.live(s) and not a.here(s),"new plaza jobs use the actual wagon and shelter")
+		var cfg:=ConfigFile.new()
+		cfg.set_value("saga","rubbing34",{183:2,185:4})
+		a.read_save(cfg)
+		check(not a.stages.has(i),"old plaza swipes cannot solve the new job")
+		l.sites["exit"]={"pos":Vector2(0.,7.)}
+		l.sites["castle"]={"pos":Vector2(-4.,-4.)}
+		l.sites["market"]={"pos":Vector2(4.,-4.)}
+		job.install(l)
+		s.signal_event("landmark",31,"")
+		check(not s.ready() and not s.witness.history.has(mark) and job.route(l) in l.sites and l.sites.has_all(job.SITES.slice(0,3) if i==183 else job.SITES.slice(3)),"no credit on arrival")
+		return
 	if i==179:
 		var call=s.witness.Call179
 		check(extra and not a.here(s) and l.sites.has_all(call.SITES),"find claw marks on the quay")

@@ -184,6 +184,7 @@ func _trace(h,saga,i:int,p:Vector2):
 		if awarded:label+=("   +1 древесина" if n==0 else "   +1 руда")
 		_fit(h,label,p.x+329,p.y+y,600,JADE if n==0 else GOLDEN,h.BODY,21)
 		var action:String=entry[3+n]
+		if i==183 and saga.witness.history.has(733):action=["Отдать находку лекарям","Передать находку дозору"][n]
 		if i==179 and saga.witness.history.has(717):action=["Передать жетон лекарю","Передать жетон дозору"][n]
 		h.button("saga_care" if n==0 else "saga_watch",action,p+Vector2(329,y+62),572,false,77)
 	h.words("Заверши основную главу, чтобы закрепить решение",p+Vector2(329,431),18,DIM)
@@ -193,7 +194,7 @@ func _result(h,saga,i:int,p:Vector2,history:bool):
 	var choice:int=saga.answers[i]
 	var head:String=e[1+2*choice] if choice>=0 else ("Запись разведчика" if history else "Глава пройдена")
 	var body:String=e[2+2*choice] if choice>=0 else e.back()
-	if i in [164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182] and (saga.witness.history.has(4*i) or (i==180 and saga.witness.history.has(722))):body=saga.echo(i+1)
+	if i in [164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185] and (saga.witness.history.has(4*i) or (i==180 and saga.witness.history.has(722))):body=saga.echo(i+1)
 	if i==163 and (saga.witness.history.has(saga.witness.Glass163.KEY) or saga.witness.history.has(saga.witness.Twin.KEY)):body=saga.echo(164)+" "+body
 	if i==162 and saga.witness.history.has(saga.witness.Leash.KEY):body=saga.echo(163)
 	if i==161 and saga.witness.history.has(saga.witness.Pin.KEY):body=saga.echo(162)
