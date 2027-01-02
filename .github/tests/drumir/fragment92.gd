@@ -57,6 +57,9 @@ func cellar92(side:int):
 func play92(side:int):
 	await road(w.center(18)+Vector2(6,11),"Second fragment road")
 	await road(w.center(18)+l.DOOR,"Second fragment gate","door18")
+	await in_city92(side)
+
+func in_city92(side:int):
 	if side:await cellar92(side)
 	await forge92(side)
 	if not side:await cellar92(side)
