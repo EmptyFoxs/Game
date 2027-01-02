@@ -582,6 +582,7 @@ func tick(dt:float):
 		_shot(from,p,true)
 		barrage_wait=6.3 if fort.style=="fire" else 9.7
 	for a in squad:_ally_tick(a,dt)
+	if region==15 and defending:g.saga.witness.Wedge96.tick(self)
 	if region==19 and defending:g.saga.field.wing.tick(self,dt)
 	_banner(dt)
 	if _ended or not active:return

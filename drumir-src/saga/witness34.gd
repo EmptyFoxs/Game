@@ -664,6 +664,7 @@ func install(l):
 		notice=""
 		if old.case_id in Freight.KEYS and l.target==SITE:l.stop()
 		if old.case_id==Mould91.KEY:Mould91.clear_tools(l)
+		if old.case_id==Walls97.KEY:Walls97.clear_tools(l)
 		old.node.free()
 		l.sites.erase(SITE)
 	if id<0:
@@ -672,6 +673,7 @@ func install(l):
 	var at:=Freight.site(self,s,id,result) if id in Freight.KEYS else spot(l)
 	if id==Throne.CASE:at=Throne.STONE
 	if id==Mould91.KEY:at=Mould91.TABLE
+	if id==Walls97.KEY:at=Vector2(0.,1.6)
 	if id==Parcel79.KEY:at=Parcel79.table(l,at)
 	var prop:=MeshInstance3D.new()
 	prop.name="Evidence34"
@@ -822,6 +824,7 @@ func install(l):
 	if id==Circle.CASE:title=Circle.NAME if doing else Circle.NAME_END[result]
 	l.sites[SITE]={"key":SITE,"title":title,"node":prop,"pos":at,"case_id":id,"result":result}
 	if id==Mould91.KEY:Mould91.install(l)
+	if id==Walls97.KEY:Walls97.install(l)
 	if l.kind=="dungeon":Mirror75.install(self,l,id,result,at)
 
 func use(l):

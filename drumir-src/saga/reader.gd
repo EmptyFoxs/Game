@@ -170,6 +170,13 @@ func _trace(h,saga,i:int,p:Vector2):
 		saga.token.draw(h,saga,p)
 		return
 	var entry:Array=saga.lead(i)
+	if i==saga.witness.Courier98.ID and saga.witness.Courier98.result(saga)>=0:
+		var done:int=saga.witness.Courier98.result(saga)
+		h.words("Крылатый почтальон",p+Vector2(329,54),32,h.HIGHLIGHT,h.TITLE)
+		_paragraph(h,saga.witness.Courier98.REPORT[done],p+Vector2(44,116),570,140)
+		_fit(h,"Дозор   ·   помощь в бою" if done else "Забота   ·   помощь при сборе",p.x+329,p.y+277,570,GOLDEN,h.BODY,21)
+		h.button("saga_watch" if done else "saga_care","Подтвердить помощь Оркусу",p+Vector2(329,365),550,false,77)
+		return
 	var recorded:bool=i in [168,177,182] and saga.witness.history.has(i*4+1)
 	h.words(("Слив открыт" if i==168 else ("Судьба припасов" if i==177 else "Двойная строка")) if recorded else "Кому помочь?",p+Vector2(329,42),36,h.HIGHLIGHT,h.TITLE)
 	var effects:="Решение влияет на финал"

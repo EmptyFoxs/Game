@@ -281,7 +281,20 @@ func cascades(detail):
 	var data:Array=mesh.surface_get_arrays(0)
 	var points:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
 	var wind:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
-	var i:int=detail.cascade_start
+	var i:int=detail.sedge_start
+	var banks:=[0,0]
+	for leaf_base:Vector3 in detail.sedge_roots:
+		banks[int(leaf_base.x>0.)]+=1
+		verify(points[i]==leaf_base and leaf_base in rocks and is_zero_approx(wind[i].y),"sedge attached to stone")
+		i+=1
+		for j in 9:
+			var arch:=points[i].lerp(points[i+1],.5)
+			verify(points[i+2].y>arch.y+.03 and points[i+3].y<arch.y,"raised midrib and drooping tip")
+			verify(wind[i].y>0. and wind[i].y<wind[i+3].y,"wind bends the sedge tip")
+			i+=4
+	verify(banks.min()>=2 and i==detail.cascade_start,"tufts beside wheel and far bank")
+	print("WOODLINE34 sedge ",banks)
+
 	var clumps:=[0,0]
 	var fire_gap:=INF
 	var deck_gap:=INF
@@ -298,7 +311,7 @@ func cascades(detail):
 				i+=7
 			verify(points[i-7].y<lip.y-.51,"leaf hangs below cap")
 	verify(clumps.min()>=4 and i==points.size(),"both sides of the crossing")
-	for k in range(detail.cascade_start,points.size()):
+	for k in range(detail.sedge_start,points.size()):
 		var p:=Vector2(points[k].x,points[k].z)
 		var gust:=.06*wind[k].y
 		for fire in g.abbey.BRAZIERS:fire_gap=minf(fire_gap,p.distance_to(fire)-gust)
@@ -308,6 +321,40 @@ func cascades(detail):
 			mill_gap=minf(mill_gap,Trim.AXLE.z-p.y-.42-gust)
 	verify(fire_gap>.72 and deck_gap>.8 and mill_gap>.1,"clear braziers, deck, wheel")
 	print("WOODLINE34 lip clumps ",clumps," fire ",fire_gap," deck ",deck_gap," mill ",mill_gap," triangles ",mesh.surface_get_array_index_len(0)/3)
+
+func brakes(simple,detail):
+	var common:=PackedVector3Array()
+	for layer in [simple,detail]:
+		var name:="October" if layer==simple else "MeadowNorth"
+		var data:Array=layer.get_node(name).mesh.surface_get_arrays(0)
+		var xyz:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+		var wind:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
+		var at:int=layer.brakes_start
+		var start:=at
+		var groups:=[0,0,0,0]
+		var path:=INF
+		var fire:=INF
+		for p:Vector2 in simple.BRAKES:
+			var pos:=Vector3(Trail.center_x(p.y)+p.x,-.016,p.y)
+			groups[int(p.x>0.)+2*int(p.y< -14.)]+=1
+			for frond in 3:
+				verify(xyz[at]==pos and is_zero_approx(wind[at].y),"anchored field fern")
+				var base:=at
+				at+=1
+				for j in 4:
+					verify(wind[at].y>wind[at-1].y and wind[at]==wind[at+1] and wind[at]==wind[at+2],"rib and leaflets in the gust")
+					for v in range(at,at+3):
+						var pt:=Vector2(xyz[v].x,xyz[v].z)
+						var gust:=.06*wind[v].y
+						path=minf(path,Trail.distance_m(pt)-gust)
+						fire=minf(fire,pt.distance_to(Vector2(simple.PIT.x,simple.PIT.z))-gust)
+						verify(absf(pt.y)-gust>6.45,"fern tips outside bridge")
+					at+=3
+				verify(xyz[at-3].y<xyz[at-6].y and xyz[at-3].distance_to(xyz[base])>.44,"arched frond")
+		verify(path>1.1 and fire>.84 and groups.min()>=2,"both sides to camp, clear hearth and lane")
+		if layer==simple:common=xyz.slice(start,at)
+		else:verify(common==xyz.slice(start,at),"same contours on both detail levels")
+		print("WOODLINE34 ",name," fronds ",groups," lane ",path," pit ",fire)
 
 func edges():
 	var detail=g.abbey.get_node("Riverbank34")
@@ -320,6 +367,7 @@ func edges():
 		verify(not g.in_bounds(foot) and Trail.distance_m(foot)>2.15,"do not block the north gate")
 		verify(is_equal_approx(p.y,Valley.height_at(foot)-.025),"roots sit on the sloping ground")
 	cascades(detail)
+	brakes(simple,detail)
 	shoulders(simple,detail)
 	camp_cover(simple)
 	stockade(simple)

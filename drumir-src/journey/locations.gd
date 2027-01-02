@@ -830,6 +830,8 @@ func tick(dt:float):
 	if active and region==7 and kind in ["temple","dungeon"]:g.saga.witness.Spirit205.tick(self,dt)
 	if active and region==10 and kind=="city" and g.saga.current()==86:g.saga.plaza.Clay86.tick_local(self,dt)
 	if active and region==18 and kind=="temple" and g.saga.current()==91:g.saga.witness.Mould91.tick(self)
+	if active and region==17 and kind=="city" and g.saga.current()==98:g.saga.witness.Courier98.tick(self,dt)
+	if active and region==15 and kind=="castle" and g.saga.current()==97:g.saga.witness.Walls97.tick(self,dt)
 	if active and region==7 and kind=="city":g.saga.witness.Pier204.tick_local(self,dt)
 	if active and region in [0,8,12,16,18,19,34]:
 		for job in g.saga.witness.EIGHT_JOBS:
@@ -1389,6 +1391,7 @@ func use(key:String):
 	if region==3 and g.saga.plaza.Portico87.use(self,key):return
 	if region==30 and (g.saga.plaza.Gates102.use(self,key) or g.saga.fittings.Tuzik108.revisit(self,key)):return
 	if region==18 and kind=="temple" and g.saga.witness.Mould91.use(self,key):return
+	if region==15 and kind=="castle" and g.saga.witness.Walls97.use(self,key):return
 	if region==18 and g.saga.plaza.Border103.use(self,key):return
 	if region==32 and g.saga.witness.Garden93.use(self,key):return
 	if region==15 and g.saga.witness.Wedge96.use_after(self,key):return
@@ -1543,6 +1546,7 @@ func _district_gate()->bool:
 
 func _saga_site(event:String,i:int,detail:String)->String:
 	if active and kind=="temple" and region==18 and g.saga.witness.Mould91.live(g.saga):return g.saga.witness.Mould91.route(self)
+	if active and kind=="castle" and region==15 and g.saga.witness.Walls97.live(g.saga):return g.saga.witness.Walls97.route(self)
 	if active and (annex or kind=="siege") and _district_gate():return "backdoor" if annex else "battle"
 	if active and region==34 and g.saga.witness.Collection251.live(g.saga):return g.saga.witness.Collection251.route(self)
 	if active and region==34 and g.saga.witness.Pendulum253.live(g.saga):return g.saga.witness.Pendulum253.route(self)

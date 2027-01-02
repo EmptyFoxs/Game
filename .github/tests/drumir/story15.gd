@@ -553,7 +553,11 @@ func credit_objective(goal:Array,response:String,side:int):
 		if s.witness.Courier98.tracing(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"unrelated gatherings cannot trace the courier")
-			response=s.witness.Courier98.SITES[previous]
+			var mail=s.witness.Courier98
+			response=mail.SITES[1-side]
+			s.signal_event("gather",mail.REGION,response)
+			check(s.count==previous,"the stand alone cannot dispatch a familiar")
+			s.witness.progress[mail.KEY]=(mail.SEWN if not side else mail.WRAPPED) if previous else (1<<(1-side))
 		if s.witness.Bear129.bees(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"random ingredients do not replace the Arha honey")

@@ -13,8 +13,30 @@ func checking98(side:int):
 	await revisit(Courier.SITES[side])
 	if not ok(Courier.mask(g.saga)==(1<<side) and g.saga.trace_count==1,"one station earns one observation after reload"):return
 	await revisit(Courier.SITES[1-side])
-	if not ok(g.saga.ready() and Courier.mask(g.saga)==3,"both materials examined"):return
+	if not ok(not g.saga.ready() and Courier.mask(g.saga)==3 and g.saga.trace_count==1,"materials alone do not fix the strap"):return
+	await revisit(Courier.PERCH)
+	if not ok(Courier.state(g.saga)==3,"no work without cloth"):return
+	await revisit(Courier.SITES[1-side])
+	await revisit(Courier.SITES[side])
+	if not ok(l.saga_site()==Courier.PERCH and Courier.state(g.saga)==[Courier.LINEN,Courier.POCKET][side],"exchange materials before fitting"):return
+	await portable67()
+	await revisit(Courier.PERCH)
+	if not ok(not g.saga.ready() and Courier.state(g.saga)==[Courier.SETTLE,Courier.FLIGHT][side],"actual start on the perch"):return
+	await take("memory-lun-courier-perch-"+str(side))
+	if side:
+		await portable67()
+		if not ok(l.sites[Courier.PERCH].state==5 and l.saga_site()==Courier.SITES[1],"follow the test flight after reload"):return
+		await revisit(Courier.SITES[0])
+		if not ok(not g.saga.ready(),"cannot sew at the linen rack"):return
+		await revisit(Courier.SITES[1])
+	else:
+		for tick in 80:
+			frame_inside()
+			if g.saga.ready():break
+	if not ok(g.saga.ready() and Courier.result(g.saga)==side,"courier prepared on site"):return
+	await portable67()
 	await menu_action("guide_saga")
+	if not ok(not g.hud.zones.has("saga_care" if side else "saga_watch"),"journal cannot reverse a finished job"):return
 	await press("saga_care" if side==0 else "saga_watch")
 	await press("saga_close")
 	await revisit(Courier.SITES[side])
@@ -76,6 +98,6 @@ func go():
 		if not failed.is_empty():break
 	if failed.is_empty():
 		ok(parcels98.size()==2 and parcels98[0]!=parcels98[1],"the town remembers both decisions")
-		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==4,"four rendered frames")
+		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==6,"six rendered frames")
 	print("COURIER98 ",count," checks ",length_m," m ",reloads," transfers ",taps," taps ",snapshots," frames ",failed.slice(0,3))
 	quit(int(not failed.is_empty()))

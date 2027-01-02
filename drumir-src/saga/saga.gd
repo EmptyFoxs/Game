@@ -1062,6 +1062,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if witness.Courier98.tracing(self):return witness.Courier98.hint(self)
 	if plaza.Formation81.tracing(self):return plaza.Formation81.instructions(self)
 	if witness.Collection251.live(self):return witness.Collection251.hint(self)
 	if witness.Letter260.live(self):return witness.Letter260.hint(self)
@@ -1225,6 +1226,7 @@ func instructions()->String:
 	if plaza.Gates102.live(self):return plaza.Gates102.hint(self)
 	if witness.Stamp90.live(self):return witness.Stamp90.hint(self)
 	if witness.Mould91.live(self):return witness.Mould91.hint(self)
+	if witness.Walls97.live(self):return witness.Walls97.hint(self)
 	if plaza.Portico87.live(self):return plaza.Portico87.hint(self)
 	if plaza.Clay86.tracing(self):return plaza.Clay86.trace_scene(self)
 	if plaza.Clay86.live(self):return plaza.Clay86.hint(self)
@@ -2170,7 +2172,11 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="gather" and witness.Bear129.bees(self) and extra not in witness.Bear129.HIVES:return
 	if kind=="gather" and witness.Vein128.live(self) and extra not in witness.Vein128.SITES:return
 	if kind=="gather" and witness.Span99.live(self) and (witness.Span99.mask(self)!=3 or extra not in witness.Span99.SITES):return
-	if kind=="gather" and witness.Courier98.tracing(self) and extra not in witness.Courier98.SITES:return
+	if kind=="gather" and witness.Courier98.tracing(self):
+		var delivery:int=witness.Courier98.result(self)
+		if extra not in witness.Courier98.SITES:return
+		if trace_count==0 and witness.Courier98.mask(self)!=(1<<witness.Courier98.SITES.find(extra)):return
+		if trace_count==1 and (delivery<0 or extra!=witness.Courier98.SITES[delivery]):return
 	if kind=="gather" and witness.Rain85.tracing(self) and extra not in witness.Rain85.MAT_SITES:return
 	if kind=="gather" and witness.Mirror75.ash(self) and extra not in witness.Mirror75.SAMPLES:return
 	if kind=="gather" and witness.Stamp90.live(self) and (witness.Stamp90.result(self)<0 or extra!=witness.Stamp90.SITES[witness.Stamp90.result(self)]):return
@@ -2453,6 +2459,7 @@ func _chapter_command(action:String):
 		if ready() and action in ["care","watch"]:
 			if current()==0 and token.visited and (not token.compared or not token.here(self)):return
 			if current() in [168,177,182] and witness.history.has(4*current()+1) and witness.history[4*current()+1][2]!=int(action=="watch"):return
+			if current()==witness.Courier98.ID and witness.Courier98.result(self) not in [-1,int(action=="watch")]:return
 			decision=int(action=="watch")
 			if current()==plaza.Border103.ID:witness.progress.erase(plaza.Border103.KEY)
 			if current()==plaza.Clay86.ID:plaza.Clay86.finish_trace(self)

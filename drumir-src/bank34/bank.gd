@@ -13,6 +13,9 @@ const RUSH = [Color("666e34"),Color("82723a"),Color("496542"),Color("494c24")]
 var verge_points:=PackedVector2Array()
 var lip_roots:=PackedVector3Array()
 var cascade_start:=0
+var sedge_start:=0
+var sedge_roots:=PackedVector3Array()
+var brakes_start:=0
 var _crown:ShaderMaterial
 var _grade:=-1
 
@@ -108,13 +111,13 @@ func _make_bank()->void:
 		for i in 12:
 			var x:=side*(5.07+.535*i)
 			var p:=Vector3(x,.007,-_f(6.63,7.07))
-			_rosette(p,_f(.54,1.01),4)
+			_rosette(p,_f(.54,1.01),3 if absf(x)>8. else 4)
 			if i%2==0:_tuft(p+_disk(.23),_f(.39,.65),false)
 		# Low plant colonies stay on the margins of the walking path.
 		for i in 17:
 			var z:=_f(-16.,-6.74)
 			var x:=side*_f(2.53,6.46)+Trail.center_x(z)
-			_rosette(Vector3(x,0.,z),_f(.44,.94))
+			_rosette(Vector3(x,0.,z),_f(.44,.94),5 if absf(x)>4.85 else 6)
 	# Low thickets in two tiers. Soft runners end below the hip.
 	for j in 9:
 		var x:float=[-5.,-4.42,-4.8,-4.1,-4.84,4.72,6.55,6.73,7.44][j]
@@ -134,8 +137,16 @@ func _make_bank()->void:
 				_blade(a,leaf_dir,span*_f(.42,.69),paint.darkened(.45-.44*t),.35,_f(-.56,.35))
 	# Reinvest the last subdivisions of the densely overlapping rushes
 	# in foliage visible against the stream. Preserve all other seeds.
-	cascade_start=point.size()
 	var state:=rng.state
+	rng.seed=343797
+	# Split the outer fronds less often where they overlap. Use the
+	# released vertices for sedge on the five exposed stone crowns.
+	sedge_start=point.size()
+	for lip in lip_roots:
+		if absf(lip.x)>6. and absf(lip.x)<9.:
+			sedge_roots.append(lip)
+			_sedge(lip)
+	cascade_start=point.size()
 	rng.seed=343797
 	for lip in lip_roots:_cascade(lip)
 	rng.state=state
@@ -216,10 +227,41 @@ func _shelf(p:Vector3,w:float,h:float)->Vector3:
 		_face(a+5,b+5,start+6*N)
 	return lip
 
+# At the mill the spray keeps the head of each tuft green. The leaves
+# fan sideways above the paddles, with narrow pointed tips and a dark
+# basal fold. The opposite bank sits in the alder shade.
+func _sedge(root:Vector3):
+	var sun:=root.x>0.
+	var gold:=Color("ca9848") if sun else Color("788f40")
+	var start:=point.size()
+	_v(root,Vector3.UP,Color("2a351b"))
+	for j in 9:
+		var d:=_rad(2.4*j+root.x)
+		var axis:=Vector3(d.x,0.,absf(d.z)*.41)
+		var side:=d.cross(UP)
+		var height:=_f(.45,.91)*(1. if sun else .77)
+		var reach:=_f(.32,.71)
+		var curl:=.65-.52*reach
+		var paint:=Color("485e29").lerp(gold,_f(.17,.94))
+		var width:=side*_f(.045,.083)
+		var elbow:=root+axis*reach*.37+UP*height*.54
+		var tip:=root+axis*reach+UP*height*curl
+		var k:=point.size()
+		var n:=(UP-axis).normalized()
+		_v(elbow-width,n,paint.darkened(.35),Vector2(0.,.23))
+		_v(elbow+width,n,paint,Vector2(0.,.23))
+		_v(elbow+UP*.039,UP,paint.lightened(.14),Vector2(0.,.23))
+		_v(tip,(UP+axis).normalized(),paint.lightened(.09),Vector2(0.,.63))
+		_face(start,k,k+2)
+		_face(start,k+2,k+1)
+		_face(k,k+3,k+2)
+		_face(k+2,k+3,k+1)
+
 # Two runners share a true vertex of the rock cap. Buds and stem have
 # matching wind weights at the junction, while the blade tips flutter.
 func _cascade(lip:Vector3):
 	var sun:=Color("779636").lerp(Color("c99237"),_f(.05,.72))
+	if lip.x<0.:sun=sun.lerp(Color("4a692c"),.52)
 	var length_m:=_f(.96,1.76)
 	for side:float in [-1.,1.]:
 		# The stem hugs the river-facing side of the shelf.
@@ -508,7 +550,7 @@ func _sward(p:Vector3,height:float,col:Color,clump:=0.)->void:
 			# One straight blade retains the same tip and random sequence.
 			# Spend the two saved joints on fern silhouettes at the margins.
 			var end:=base+(UP*_f(.46,.93)+axis*_f(.50,.84))*h
-			if i==3:
+			if i==3 or (i==2 and p.z< -6. and absf(p.x)>6.4 and turn<1.6):
 				_v(end,UP,tip,Vector2(0,h*.86))
 				_face(first,first+2,first+1)
 				continue

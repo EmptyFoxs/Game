@@ -20,6 +20,7 @@ var ledge_ranges:Array[Vector2i]=[]
 var camp_roots:=PackedVector2Array()
 var sorrel_roots:=PackedVector3Array()
 var fern_roots:=PackedVector3Array()
+var brakes_start:=0
 var profile:=-1
 
 func _ready():
@@ -100,7 +101,7 @@ func _blades(bank:int):
 			_v(root+width,face,dye.darkened(.53))
 			# Retain curved blades along the trail. In the deep bed, let
 			# some tips grow straight so the rim can share this budget.
-			if (i+j)%4==0 and d>1.7:
+			if ((i+j)%4==0 or (bank<0 and i%2==0 and absf(x)>5.7)) and d>1.7:
 				_v(root+dir*span+UP*h,UP,dye.lightened(.21),Vector2(0.,h))
 				_face(first,first+2,first+1)
 			else:
@@ -614,12 +615,50 @@ static func _runners(mesh,bank:int,rich:bool):
 				mesh._face(first+1,first+2,first+3)
 				mesh._face(first+2,first+4,first+3)
 
+# New copper fronds grow between the larger clumps. The fan is rooted
+# on the terrace and leans away from the tread. Each pair of leaflets
+# shares the moving centre rib, leaving air between consecutive pairs.
+const BRAKES:=[
+	Vector2(-1.96,-8.06),Vector2(-2.84,-8.47),Vector2(2.38,-8.77),
+	Vector2(1.97,-11.83),Vector2(-2.35,-12.51),Vector2(2.13,-14.2),
+	Vector2(-2.21,-15.25),Vector2(-2.63,-15.61),Vector2(2.31,-16.73),
+	Vector2(2.15,-19.11),Vector2(-2.25,-18.21),Vector2(2.76,-21.72)]
+static func _brakes(mesh):
+	mesh.brakes_start=mesh.point.size()
+	for offset:Vector2 in BRAKES:
+		var x:=Track.center_x(offset.y)+offset.x
+		var p:=Vector3(x,-.016,offset.y)
+		var side:=signf(offset.x)
+		var sun:=.5+.5*sin(x*4.1-offset.y*.8)
+		var hue:=Color("638136").lerp(Color("bd662a"),sun)
+		for j in 3:
+			var d:=Vector3(side*.55,0.,j-1.+.2*sin(x*3.7)).normalized()
+			var span:=.69+.26*cos(x+offset.y*1.6+j*3.)
+			var across:=d.cross(UP)
+			var last:int=mesh.point.size()
+			mesh._v(p,UP,hue.darkened(.67))
+			for k in 4:
+				var t:=(k+1)*.25
+				var v:=p+(d*t*t+UP*t*(2.95-2.4*t))*span
+				var n:=(UP+d*(t-.51)).normalized()
+				var m:=Vector2(0.,t*.83)
+				var tint:=hue.darkened(.43-.46*t)
+				var joint:int=mesh.point.size()
+				var spray:=across*span*(.087+.168*sin(PI*t))
+				mesh._v(v,n,tint.lightened(.13),m)
+				mesh._v(v-spray-d*.048,(n-across*.44).normalized(),tint,m)
+				mesh._v(v+spray+d*.036,(n+across*.44).normalized(),tint,m)
+				mesh._face(last,joint+1,joint)
+				mesh._face(last,joint,joint+2)
+				last=joint
+
 # Break the straight edge where the flat turf meets the scree. One
 # compact fan per two metres of margin, skipping the village gate, the
 # den and the torch bases. Use the same anchors and colour drift for
 # every phone profile. Nothing is planted on the deck or over a gate.
 static func skirt(mesh,bank:int,rich:bool):
 	_runners(mesh,bank,rich)
+	if bank<0:_brakes(mesh)
 	var south:=bank>0
 	var rim:=9.12 if south else 11.13
 	var depth:=20.1 if south else 24.1
