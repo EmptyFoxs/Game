@@ -320,7 +320,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
-			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233,239,243,248,249,250,253]:continue
+			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233,239,243,248,249,250,253,259]:continue
 			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230,237,240,246,252,255]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current() in [199,231,243]:continue
@@ -436,7 +436,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 	g.saga.witness.Rescue173.install(self)
 	g.saga.witness.Star174.install(self)
 	g.saga.witness.Crew175.install(self)
-	if region in [8,12,16,18,19,34]:
+	if region in [0,8,12,16,18,19,34]:
 		for job in g.saga.witness.EIGHT_JOBS:job.install(self)
 	if region==30:
 		for job in g.saga.witness.CITADEL_JOBS:job.install(self)
@@ -749,8 +749,8 @@ func near(key:String,r:=2.18)->bool:
 func nearest()->String:
 	# Do not let a passing pedestrian take over the action button while
 	# the player is standing at an instrument. Direct taps remain free.
-	if region in [7,8,12,16,17,18,19,22,25,30,31,34,35]:
-		var jobs:Array=g.saga.witness.EIGHT_JOBS if region in [8,12,16,18,19,34] else g.saga.witness.CITADEL_JOBS if region==30 else g.saga.witness.FRONTIER_JOBS if region==7 else g.saga.witness.VALLEY_JOBS if region==17 else g.saga.witness.STATUE_JOBS if region==35 else g.saga.witness.FROST_JOBS if region==25 else g.saga.witness.SOUTH_JOBS if region==31 else [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182]
+	if region in [0,7,8,12,16,17,18,19,22,25,30,31,34,35]:
+		var jobs:Array=g.saga.witness.EIGHT_JOBS if region in [0,8,12,16,18,19,34] else g.saga.witness.CITADEL_JOBS if region==30 else g.saga.witness.FRONTIER_JOBS if region==7 else g.saga.witness.VALLEY_JOBS if region==17 else g.saga.witness.STATUE_JOBS if region==35 else g.saga.witness.FROST_JOBS if region==25 else g.saga.witness.SOUTH_JOBS if region==31 else [g.saga.witness.Frame180,g.saga.witness.Durin181,g.saga.witness.Debt182]
 		for job in jobs:
 			if not job.live(g.saga):continue
 			var station:=""
@@ -829,7 +829,7 @@ func tick(dt:float):
 	if active and region==30 and kind=="dungeon":g.saga.witness.Soul206.tick(self,dt)
 	if active and region==7 and kind in ["temple","dungeon"]:g.saga.witness.Spirit205.tick(self,dt)
 	if active and region==7 and kind=="city":g.saga.witness.Pier204.tick_local(self,dt)
-	if active and region in [8,12,16,18,19,34]:
+	if active and region in [0,8,12,16,18,19,34]:
 		for job in g.saga.witness.EIGHT_JOBS:
 			if job.REGION==region:job.tick_local(self,dt)
 	if active and region==30 and kind in ["dungeon","city"]:g.saga.witness.Thread209.tick_local(self,dt)
@@ -992,6 +992,8 @@ func use(key:String):
 	if key=="companion" and region==34 and g.saga.witness.Bear241.begin(self):return
 	if key=="companion" and region==34 and g.saga.witness.Bench235.listen(self):return
 	if key=="companion" and region==12 and g.saga.witness.Kids232.listen(self):return
+	if region==19 and key=="companion" and g.saga.witness.Shard257.begin(self):return
+	if key=="landmark" and region==34 and g.saga.witness.Map256.listen(self):return
 	if key=="landmark" and region==34 and g.saga.witness.Pendulum253.listen(self):return
 	if key=="landmark" and region==34 and g.saga.witness.Hour233.listen(self):return
 	if key=="landmark" and region==12 and g.saga.witness.Rat231.listen(self):return
@@ -1037,6 +1039,18 @@ func use(key:String):
 		return
 	if region==34 and key in g.saga.witness.Wall254.SITES:
 		g.saga.witness.Wall254.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Map256.SITES:
+		g.saga.witness.Map256.use(self,key)
+		return
+	if region==19 and key in g.saga.witness.Shard257.SITES:
+		g.saga.witness.Shard257.use(self,key)
+		return
+	if region==19 and key in g.saga.witness.Bread258.SITES:
+		g.saga.witness.Bread258.use(self,key)
+		return
+	if region==0 and key in g.saga.witness.Coin259.SITES:
+		g.saga.witness.Coin259.use(self,key)
 		return
 	if region==34 and key in g.saga.witness.Braces255.SITES:
 		g.saga.witness.Braces255.use(self,key)
@@ -1481,7 +1495,7 @@ const FIELD_GOALS=["kill","gather"]
 # These local missions start behind the gate, even with a field or dungeon event in an old save.
 func _district_gate()->bool:
 	var s=g.saga
-	return s.witness.Braces255.live(s) or s.witness.Pendulum253.live(s) or s.witness.Vow253.live(s) or s.witness.Wall254.live(s) or s.witness.Collection251.live(s) or s.witness.Spark252.live(s) or s.witness.Gear247.live(s) or s.witness.Hunters248.live(s) or s.witness.Fairy249.live(s) or s.witness.Bloom250.live(s)
+	return s.witness.Coin259.live(s) or s.witness.Map256.gated(s) or s.witness.Shard257.live(s) or s.witness.Bread258.live(s) or s.witness.Braces255.live(s) or s.witness.Pendulum253.live(s) or s.witness.Vow253.live(s) or s.witness.Wall254.live(s) or s.witness.Collection251.live(s) or s.witness.Spark252.live(s) or s.witness.Gear247.live(s) or s.witness.Hunters248.live(s) or s.witness.Fairy249.live(s) or s.witness.Bloom250.live(s)
 
 func _saga_site(event:String,i:int,detail:String)->String:
 	if active and (annex or kind=="siege") and _district_gate():return "backdoor" if annex else "battle"
@@ -1489,6 +1503,10 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if active and region==34 and g.saga.witness.Pendulum253.live(g.saga):return g.saga.witness.Pendulum253.route(self)
 	if active and region==34 and g.saga.witness.Vow253.live(g.saga):return g.saga.witness.Vow253.route(self)
 	if active and region==34 and g.saga.witness.Wall254.live(g.saga):return g.saga.witness.Wall254.route(self)
+	if active and region==34 and g.saga.witness.Map256.live(g.saga):return g.saga.witness.Map256.route(self)
+	if active and region==19 and g.saga.witness.Shard257.live(g.saga):return g.saga.witness.Shard257.route(self)
+	if active and region==19 and g.saga.witness.Bread258.live(g.saga):return g.saga.witness.Bread258.route(self)
+	if active and region==0 and g.saga.witness.Coin259.live(g.saga):return g.saga.witness.Coin259.route(self)
 	if active and region==34 and g.saga.witness.Braces255.live(g.saga):return g.saga.witness.Braces255.route(self)
 	if active and region==34 and g.saga.witness.Spark252.live(g.saga):return g.saga.witness.Spark252.route(self)
 	if active and region==34 and g.saga.witness.Shad243.live(g.saga):return g.saga.witness.Shad243.route(self)

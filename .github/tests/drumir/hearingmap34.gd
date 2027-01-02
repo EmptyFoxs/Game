@@ -33,8 +33,8 @@ func meeting(i:int,side:int):
 		visited_districts[region]=true
 		proofs+=1
 		return
-	if i in [232,235,241,244]:
-		var job=s.witness.Kids232 if i==232 else s.witness.Bench235 if i==235 else s.witness.Bear241 if i==241 else s.witness.Debt244
+	if i in [232,235,241,244,257]:
+		var job=s.witness.Kids232 if i==232 else s.witness.Bench235 if i==235 else s.witness.Bear241 if i==241 else s.witness.Debt244 if i==244 else s.witness.Shard257
 		s.signal_event("meet",region,s.speaker())
 		if not ok(region==job.REGION and s.tracing==(i==244) and not s.accounts.live(s) and not s.ready() and l.saga_site()=="companion" and l.visitor==s.speaker(),"find the actual speaker on the square"):return
 		await revisit("companion")
