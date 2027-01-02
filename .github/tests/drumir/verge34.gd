@@ -41,6 +41,50 @@ func inspect(anchors:PackedVector2Array):
 	check(Trail.distance_m(Trail.SIDE[-1])<.001,"south gate")
 	check(Trail.distance_m(Trail.DEN)<.001,"north gate")
 
+# Pull the folded leaves out of the actual high-detail draw. The two
+# southern lanes share a narrow wedge, so a density count alone can
+# mistake planting on the fork for improved ground cover.
+func inspect_blossoms(bank,south:bool):
+	var name:="MeadowSouth" if south else "MeadowNorth"
+	var arrays:Array=bank.get_node(name).mesh.surface_get_arrays(0)
+	var xyz:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var flex:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+	var patches:Array=bank.ORCHARD if south else bank.CAMP
+	var sides:=[0,0]
+	var roots:={}
+	var tips:=0
+	var clearance:=INF
+	var flowering:=false
+	var petals:=0
+	var colours:PackedColorArray=arrays[Mesh.ARRAY_COLOR]
+	for j in xyz.size():
+		# The outer hedge also has folded leaves, but those grow on twigs.
+		# Our flowers form the last strip and have folded leaves at soil level.
+		var blade:=absf(flex[j].x-.25)<.001
+		var ground:=blade and xyz[j].y<0. and flex[j].y<.06
+		if ground:flowering=true
+		if not flowering:continue
+		var p:=Vector2(xyz[j].x,xyz[j].z)
+		# The shader's maximum displacement is .054 * length(vec2(1,.45)).
+		var gust:=.06*flex[j].y
+		clearance=minf(clearance,Trail.distance_m(p)-gust)
+		check(p.distance_to(Vector2(bank.Border.PIT.x,bank.Border.PIT.z))-gust>.84,"leaves through coals")
+		check(xyz[j].y<.68,"low foliage")
+		if xyz[j].y>.31 and colours[j].r>colours[j].g*1.2 and absf(flex[j].y-.34)<.001:
+			petals+=1
+		if flex[j].y>.5:tips+=1
+		if ground:roots[p]=true
+	for patch:Vector2 in patches:
+		var near:=0
+		for p:Vector2 in roots:
+			if p.distance_to(patch)<.4:near+=1
+		check(near>=3,"missing blossom cluster "+str(patch))
+		sides[int(patch.x>Trail.center_x(patch.y))]+=1
+	check(petals>=roots.size()*5,"coloured petals "+name)
+	check(sides.min()>=2 and tips>=roots.size()*5,"responsive leaves on both shoulders "+name)
+	check(clearance>1.04,"blossoms across the trail "+name)
+	print("BLOSSOMS ",name," stems ",roots.size()," tips ",tips," petals ",petals," clear ",clearance)
+
 func run():
 	var g=load("res://preview34/bridge.tscn").instantiate()
 	root.add_child(g)
@@ -50,6 +94,7 @@ func run():
 	await process_frame
 	var bank=g.abbey.get_node("Riverbank34")
 	inspect(bank.verge_points)
+	for south in [true,false]:inspect_blossoms(bank,south)
 	var tris:=0
 	var cache:={}
 	for name in ["MeadowSouth","MeadowNorth","UltraSouth","UltraNorth"]:

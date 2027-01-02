@@ -384,6 +384,7 @@ func _meadow(side:int,bank:String)->void:
 			if d>1.24 and rng.randf()<.29 and safe:
 				accents.append(foot)
 	Border.skirt(self,side,true)
+	_blossoms(side)
 	_finish("Meadow"+bank,false)
 	# Only the overstorey of oat heads and fine leaf pairs is optional.
 	# Do not thin the underlying verge when the detail tier changes.
@@ -403,6 +404,40 @@ func _meadow(side:int,bank:String)->void:
 			for k in 3:
 				_petal(tip+axis*(k*.019),_rad(k*2.4+p.x),.044,Color("e7bd74"),.66)
 	_finish("Ultra"+bank,false)
+
+# The ground between the orchard paths is narrower than two tread widths.
+# Frame it from the outside. Beyond the water the copper heads lead up
+# to the camp, leaving the fire ring and gate clear.
+const ORCHARD:=[Vector2(-6.31,10.54),Vector2(-4.95,10.68),Vector2(-3.24,10.14),
+	Vector2(-1.97,15.99),Vector2(-.48,13.62),Vector2(.98,11.59)]
+const CAMP:=[Vector2(-3.3,-14.87),Vector2(-3.74,-18.74),Vector2(-1.45,-21.78),
+	Vector2(.9,-13.66),Vector2(2.45,-16.31),Vector2(2.38,-19.63)]
+
+func _blossoms(side:int)->void:
+	# The seed heads in Ultra are seeded independently below.
+	rng.seed=347612+side
+	var foliage:=Color("618333") if side>0 else Color("7a7028")
+	var flower:=Color("ec99a3") if side>0 else Color("d8561f")
+	for patch:Vector2 in (ORCHARD if side>0 else CAMP):
+		var turn:=_f(0.,TAU)
+		var base:=Vector3(patch.x,-.014,patch.y)
+		for i in 3:
+			var stem:=base+_rad(turn+2.4*i)*(.19*i)
+			var scale:=_f(.94,1.11)-.135*i
+			var head:=stem+(_rad(turn+i)*.11+UP*.54)*scale
+			var leaf:=foliage.lerp(Color("b9ac42"),_f(.02,.42))
+			for j in 5:
+				var axis:=_rad(turn+j*2.4+i)
+				_blade(stem,axis,_f(.31,.44)*scale,leaf,.52,.71+.3*j)
+			_stem(stem,head,leaf,.014)
+			for j in 2:
+				_leaf(stem.lerp(head,.46+.18*j),_rad(turn+i+PI*j),.19*scale,leaf,.25,.52)
+			# The stamens, petals and stem tip share the same wind response.
+			var hue:=flower.lerp(Color("ffe1a4"),_f(.03,.36))
+			for j in 5:
+				_petal(head,_rad(turn+j*TAU/5.),.138*scale,hue,.29+.13*i)
+			for j in 3:
+				_petal(head,_rad(turn+j*TAU/3.),.057*scale,Color("ffc04d"),.98)
 
 func _sward(p:Vector3,height:float,col:Color)->void:
 	var turn:=_f(0.,TAU)

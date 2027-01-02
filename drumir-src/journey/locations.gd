@@ -320,7 +320,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
-			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233,239,243,248]:continue
+			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233,239,243,248,249,250]:continue
 			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230,237,240,246]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current() in [199,231,243]:continue
@@ -818,7 +818,10 @@ func tick(dt:float):
 		if kind in ["forge","dungeon"]:g.saga.witness.Ruby246.tick_local(self,dt)
 		if kind in ["inn","castle"]:g.saga.witness.Vow246.tick_local(self,dt)
 		if kind in ["city","market","forge"]:g.saga.witness.Gear247.tick_local(self,dt)
-		if kind in ["city","dungeon"]:g.saga.witness.Hunters248.tick_local(self,dt)
+		if kind in ["city","dungeon"]:
+			g.saga.witness.Hunters248.tick_local(self,dt)
+			g.saga.witness.Fairy249.tick_local(self,dt)
+		if kind in ["temple","dungeon"]:g.saga.witness.Bloom250.tick_local(self,dt)
 		if kind in ["city","inn"]:g.saga.witness.Letter245.tick_local(self,dt)
 		if kind in ["inn","house"]:g.saga.witness.Wagon191.tick(self,dt)
 		if kind in ["city","temple"]:g.saga.witness.Lait193.tick(self,dt)
@@ -1455,10 +1458,10 @@ func _patrol(i:int)->Vector2:
 const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
-# The two old field counters now represent work on the town side of the gate.
+# These local missions start behind the gate, even with a field or dungeon event in an old save.
 func _statue_gate()->bool:
 	var s=g.saga
-	return s.witness.Gear247.live(s) or s.witness.Hunters248.live(s)
+	return s.witness.Gear247.live(s) or s.witness.Hunters248.live(s) or s.witness.Fairy249.live(s) or s.witness.Bloom250.live(s)
 
 func _saga_site(event:String,i:int,detail:String)->String:
 	if active and region==34 and g.saga.witness.Shad243.live(g.saga):return g.saga.witness.Shad243.route(self)
