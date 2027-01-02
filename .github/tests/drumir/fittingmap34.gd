@@ -72,6 +72,9 @@ var drives229:=0
 var slabs230:=0
 var pencils230:=0
 var sparks252:=0
+var pendulums253:=0
+var braces255:=0
+var plumbs255:=0
 var catches243:=0
 var jewels246:=0
 var wheels248:=0
@@ -775,6 +778,107 @@ func exercise_spark(side:int,layout:int):
 	sparks252+=1
 	if not layout:finished+=1
 
+func exercise_pendulum(side:int,layout:int):
+	var job=s.witness.Pendulum253
+	var key:String=job.SITES[0]
+	g.page=""
+	s.count=0
+	l.marks.clear()
+	job.install(l)
+	var p:Vector2=l.sites[key].pos
+	at(key)
+	job.use(l,key)
+	verify(not job.stage(s) and job.route(l)=="secret","clock is behind the grille")
+	l._mark("secret")
+	s.signal_event("secret",34,"")
+	verify(not s.ready() and job.route(l)==key,"lifting the grille cannot stop time")
+	job.use(l,key)
+	mine_resume(job,1,0)
+	mine_step(p+Vector2.RIGHT*(.56 if side else -.56),job,.05,layout)
+	job.use(l,key)
+	mine_resume(job,2+side,0)
+	mine_step(p,job,.05,layout)
+	job.use(l,key)
+	verify(job.stage(s)==2+side,"wait for the bob or wind the brake")
+	if side:
+		for point in job.WIND:mine_step(p+point*.56,job,.1,layout)
+	else:
+		mine_step(p+Vector2.LEFT*.56,job,.25,layout)
+		job.use(l,key)
+		verify(job.stage(s)==2,"cannot catch the bob too soon")
+		mine_step(p+Vector2.LEFT*.56,job,.9,layout)
+	job.use(l,key)
+	mine_resume(job,4+side,0)
+	if not side:mine_step(p+Vector2.LEFT*.56,job,.05,layout)
+	mine_step(p,job,.84 if side else .1,layout)
+	job.use(l,key)
+	verify(s.ready() and s.witness.history.get(job.KEY)==[34,"dungeon",side] and not s.witness.progress.has(job.KEY),"stop the clock "+str([layout,side]))
+	g.notice=""
+	job.use(l,key)
+	verify(s.count==1 and g.notice==job.AFTER[side] and not l.sites[key].has("tool"),"pendulum remains still")
+	s.witness.history.erase(job.KEY)
+	pendulums253+=1
+	if not layout:finished+=1
+
+func exercise_braces(side:int,layout:int):
+	var job=s.witness.Braces255
+	var site:=int(s.tracing)
+	var key:String=job.SITES[site]
+	var k:int=job.job(s)
+	g.page=""
+	s.count=0
+	l.marks.clear()
+	job.install(l)
+	var p:Vector2=l.sites[key].pos
+	at(key)
+	if s.tracing:
+		job.use(l,key)
+		verify(not job.stage(s,k) and job.route(l)=="chest","the plumb must come from the chest")
+		l._mark("chest")
+		s.signal_event("chest",34,"")
+	else:s.signal_event("dungeon",34,"0")
+	verify(not s.ready() and job.route(l)==key,"the floor or chest alone cannot earn credit")
+	job.use(l,key)
+	mine_resume(job,1,site)
+	mine_step(p+Vector2.RIGHT*(.56 if side else -.56),job,.05,layout)
+	job.use(l,key)
+	mine_resume(job,2+side,site)
+	mine_step(p,job,.05,layout)
+	job.use(l,key)
+	verify(job.stage(s,k)==2+side,"first touch cannot finish the repair")
+	if s.tracing:
+		if side:mine_step(p+Vector2.RIGHT*.56,job,.63,layout)
+		else:
+			for offset in job.RAIL:mine_step(p+offset,job,.1,layout)
+	elif side:
+		for offset in job.CROSS:mine_step(p+offset,job,.1,layout)
+	else:
+		var start:=Vector2.LEFT if layout%2 else Vector2.RIGHT
+		mine_step(p+start*.56,job,.46,layout)
+		job.use(l,key)
+		verify(job.stage(s,k)==2,"one pole cannot support the arch")
+		mine_step(p-start*.56,job,.46,layout)
+	job.use(l,key)
+	mine_resume(job,4+side,site)
+	if s.tracing and side:
+		for offset in job.SLOPE:mine_step(p+offset,job,.1,layout)
+	else:
+		var point:=p+(Vector2.UP if s.tracing or side else Vector2.DOWN)*.56
+		mine_step(point,job,.27,layout)
+		job.use(l,key)
+		verify(job.stage(s,k)==4+side,"no early release of the weight or rope")
+		mine_step(point,job,1.04,layout)
+	job.use(l,key)
+	verify(s.ready() and s.witness.history.get(k)==[34,"dungeon",side] and not s.witness.progress.has(k),"arch and plumb "+str([layout,side]))
+	g.notice=""
+	job.use(l,key)
+	verify(s.count==1 and g.notice==(job.SIGNS if s.tracing else job.AFTER)[side],"saved repair")
+	s.witness.history.erase(k)
+	if s.tracing:
+		plumbs255+=1
+		if not layout:finished+=1
+	else:braces255+=1
+
 func exercise_catch(side:int,layout:int):
 	var job=s.witness.Shad243
 	var k:int=job.TRACE
@@ -1394,38 +1498,38 @@ func run_plan(layout:int):
 		s.witness.Vein227.install(l)
 		labels=s.witness.Vein227.SITES.slice(0,4 if s.tracing else 3)
 		s.witness.progress.erase(909)
-	elif s.current() in [224,233,237,239,240,243,252]:
+	elif s.current() in [224,233,237,239,240,243,252,253,255]:
 		s.witness.history[888]=[34,"dungeon",layout%2]
 		s.witness.Door222.install(l)
 		verify(l.sites.has_all(s.witness.Door222.SITES.slice(0,3)),"service stair stays in the nave "+str(layout))
-		if s.current() in [233,237,239,240,243,252]:s.witness.history[897]=[34,"dungeon",1-layout%2]
+		if s.current() in [233,237,239,240,243,252,253,255]:s.witness.history[897]=[34,"dungeon",1-layout%2]
 		s.witness.Deal224.install(l)
 		labels=s.witness.Deal224.SITES.slice(3)
-		if s.current() in [233,237,239,240,243,252]:
-			if s.current() in [237,239,240,243,252]:s.witness.history[933]=[34,"dungeon",layout%2]
+		if s.current() in [233,237,239,240,243,252,253,255]:
+			if s.current() in [237,239,240,243,252,253,255]:s.witness.history[933]=[34,"dungeon",layout%2]
 			verify(l.sites.has_all(labels),"ransom beside clock "+str(layout))
 			s.witness.Hour233.install(l)
 			labels=s.witness.Hour233.SITES.slice(2)
-		if s.current() in [237,239,240,243,252]:
-			if s.current() in [239,240,243,252]:
+		if s.current() in [237,239,240,243,252,253,255]:
+			if s.current() in [239,240,243,252,253,255]:
 				s.witness.history[948]=[34,"dungeon",layout%2]
 				s.witness.history[949]=[34,"dungeon",1-layout%2]
 			verify(l.sites.has_all(labels),"old clock remains beside the circuit")
 			s.witness.Reserve237.install(l)
 			labels=s.witness.Reserve237.SITES
-		if s.current() in [239,240,243,252]:
-			if s.current() in [240,243,252]:s.witness.history[957]=[34,"dungeon",layout%2]
+		if s.current() in [239,240,243,252,253,255]:
+			if s.current() in [240,243,252,253,255]:s.witness.history[957]=[34,"dungeon",layout%2]
 			verify(l.sites.has_all(labels),"circuit survives beside the bolt")
 			s.witness.Last239.install(l)
 			labels=s.witness.Last239.SITES.slice(1)
-		if s.current() in [240,243,252]:
-			if s.current() in [243,252]:s.witness.history[961]=[34,"dungeon",1-layout%2]
+		if s.current() in [240,243,252,253,255]:
+			if s.current() in [243,252,253,255]:s.witness.history[961]=[34,"dungeon",1-layout%2]
 			verify(l.sites.has_all(labels),"the bolt remains beside the cage")
 			s.witness.Cage240.install(l)
 			labels=s.witness.Cage240.SITES.slice(2)
-		if s.current() in [243,252]:
+		if s.current() in [243,252,253,255]:
 			verify(l.sites.has_all(labels),"the cage and the latch share the nave")
-			if s.current()==252:s.witness.history[973]=[34,"dungeon",layout%2]
+			if s.current()>=252:s.witness.history[973]=[34,"dungeon",layout%2]
 			s.witness.Shad243.install(l)
 			labels=s.witness.Shad243.SITES.slice(1)
 			var latch:Vector2=s.witness.Shad243.place(l,true)
@@ -1435,10 +1539,21 @@ func run_plan(layout:int):
 			verify(not l.nav.walls.has(l.data.gate) and not l.nav.plan(l.data.start,l.sites.relic.pos).is_empty(),"planning a catch cannot relock the relic")
 			l.nav.walls.append(l.data.gate)
 			l.nav.grids.clear()
-		if s.current()==252:
+		if s.current()>=252:
 			verify(l.sites.has_all(labels),"keep the open latch beside the spare cell")
+			if s.current()>252:s.witness.history[1008]=[34,"dungeon",layout%2]
 			s.witness.Spark252.install(l)
 			labels=s.witness.Spark252.SITES.slice(0,1)
+		if s.current()>=253:
+			verify(l.sites.has_all(labels),"spare cell survives beside the clock")
+			if s.current()==255:s.witness.history[1012]=[34,"dungeon",1-layout%2]
+			s.witness.Pendulum253.install(l)
+			labels.append(s.witness.Pendulum253.SITES[0])
+		if s.current()==255:
+			verify(l.sites.has_all(labels),"the cell and clock remain beside the braces")
+			s.witness.history[1020]=[34,"dungeon",layout%2]
+			s.witness.Braces255.install(l)
+			labels=s.witness.Braces255.SITES
 	elif s.current()==222:
 		s.witness.Door222.install(l)
 		labels=s.witness.Door222.SITES.slice(0,3)
@@ -1594,6 +1709,24 @@ func run_plan(layout:int):
 				if s.current()>=249:exercise_water(side,layout)
 				else:exercise_watch(side,layout)
 		for k in [757,985,993,996,1000]:s.witness.history.erase(k)
+	elif s.current()==255:
+		# The chest is the fitting lead. Also test its companion, the floor
+		# objective, on the same map without counting it as another fitting.
+		if l.sites.has_all(labels):
+			var arch:Vector2=l.sites[labels[0]].pos
+			var plumb:Vector2=l.sites[labels[1]].pos
+			for side in 2:exercise_braces(side,layout)
+			s.witness.history.erase(1020)
+			s.witness.history[1021]=[34,"dungeon",1-layout%2]
+			s.tracing=false
+			for side in 2:exercise_braces(side,layout)
+			s.tracing=true
+			verify(l.sites[labels[0]].pos==arch and l.sites[labels[1]].pos==plumb,"keep positions across leads")
+		for k in [888,897,933,948,949,957,961,973,1008,1012,1020,1021]:s.witness.history.erase(k)
+	elif s.current()==253:
+		if l.sites.has_all(labels):
+			for side in 2:exercise_pendulum(side,layout)
+		for k in [888,897,933,948,949,957,961,973,1008]:s.witness.history.erase(k)
 	elif s.current()==252:
 		if l.sites.has_all(labels):
 			for side in 2:exercise_spark(side,layout)
@@ -1689,7 +1822,7 @@ func run():
 		s._prepare()
 		for t in [false,true]:
 			s.tracing=t
-			if i in [251,252]:
+			if i in [251,252,253,255]:
 				l.region=34
 				l.annex=true
 				verify(l.saga_site()=="backdoor","return from the side hall")
@@ -1703,7 +1836,7 @@ func run():
 				verify(s.witness.Sediment.live(s) and s.goal()==["dungeon",3,"0"],"sediment replaces the chest prism")
 			if i==167:verify(s.witness.Shoring167.live(s) and s.goal()[0]==("chest" if t else "secret"),"shoring replaces both fittings")
 			if i==169 and t:verify(s.witness.Bell169.live(s) and s.goal()[0]=="secret" and s.goal()[1]==7,"bell replaces hidden fitting")
-			if i in [187,206,227,230,237] or (i in [172,184,194,214,216,222,228,229,249,250,252] and not t) or (i in [173,175,180,189,198,201,208,215,219,224,233,239,240,243,246,248] and t) or s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
+			if i in [187,206,227,230,237] or (i in [172,184,194,214,216,222,228,229,249,250,252,253] and not t) or (i in [173,175,180,189,198,201,208,215,219,224,233,239,240,243,246,248,255] and t) or s.witness.Bell169.live(s) or s.witness.Shoring167.live(s) or s.witness.Leash.live(s) or s.witness.Acid.live(s) or f.Winch.live(s) or s.witness.Sluice.live(s) or s.witness.Manifest.live(s) or s.witness.Lock148.live(s) or s.witness.Lower.live(s) or s.witness.Sediment.live(s):
 				verify(not f.enabled(s),"custom encounter replaces the old fitting")
 				for j in 13:run_plan(j)
 				tried+=1
@@ -1725,6 +1858,7 @@ func run():
 	verify(reserve237==4*13,"both reserve leads and both ways on every plan")
 	verify(jewels246==26 and wheels248==26,"both bead and wheel results on every plan")
 	verify(channels249==26 and roots250==26,"both rill and root outcomes on every plan")
+	verify(pendulums253==26 and braces255==26 and plumbs255==26,"clock, arch and plumb on all layouts")
 	verify(sparks252==26,"storekeeper and journal on every plan")
 	verify(catches243==2*13,"both latch outcomes on every plan")
 	verify(cages240==2*13,"cage and impression on every plan")
@@ -1746,5 +1880,5 @@ func run():
 	verify(tags180==2*13,"both tag outcomes in every Copper Bay plan")
 	verify(peals==2*13,"both tides on all layouts")
 	verify(styles.size()==10 and tried==105 and finished==212 and markers==(6+63*2+25*3+11*4)*13,"coverage")
-	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," copper tags ",tags180," yellow passes ",passes184," vessels ",vessels214," roots ",eyes215," picks ",picks216," samples ",samples227," vents ",vents227," tribute ",tributes228," drives ",drives229," slabs ",slabs230," pencils ",pencils230," reserve ",reserve237," beads ",jewels246," wheels ",wheels248," rills ",channels249," roots250 ",roots250," sparks ",sparks252," catches ",catches243," cages ",cages240," bolts ",bolts239," clocks ",clocks233," ransom ",deals224," stairs ",doors222," stubs ",tickets219," coal ",coals208," souls ",souls206," locks ",locks201," slopes ",slopes198," crystal ",crystals194," chains ",chains189," hounds ",hounds187," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
+	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," copper tags ",tags180," yellow passes ",passes184," vessels ",vessels214," roots ",eyes215," picks ",picks216," samples ",samples227," vents ",vents227," tribute ",tributes228," drives ",drives229," slabs ",slabs230," pencils ",pencils230," reserve ",reserve237," beads ",jewels246," wheels ",wheels248," rills ",channels249," roots250 ",roots250," sparks ",sparks252," pendulums ",pendulums253," braces ",braces255," plumbs ",plumbs255," catches ",catches243," cages ",cages240," bolts ",bolts239," clocks ",clocks233," ransom ",deals224," stairs ",doors222," stubs ",tickets219," coal ",coals208," souls ",souls206," locks ",locks201," slopes ",slopes198," crystal ",crystals194," chains ",chains189," hounds ",hounds187," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

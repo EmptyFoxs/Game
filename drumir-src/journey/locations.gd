@@ -320,8 +320,8 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		# A quest can lead back to a previously cleared chamber.
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
-			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233,239,243,248,249,250]:continue
-			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230,237,240,246,252]:continue
+			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233,239,243,248,249,250,253]:continue
+			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230,237,240,246,252,255]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current() in [199,231,243]:continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
@@ -566,6 +566,7 @@ func refresh_speaker():
 	post.node=g.castbook.spawn(root,visitor,post.pos)
 
 func siege_briefing()->bool:
+	if g.saga.current()==254 and g.saga.witness.Wall254.stage(g.saga)>0:return false
 	if g.saga.current()==238 and g.saga.witness.Evac238.stage(g.saga)>0:return false
 	if g.saga.current()==204 and g.saga.witness.Pier204.stage(g.saga)>0:return false
 	if g.saga.current()==189 and g.saga.witness.Chain189.stage(g.saga)>0:return false
@@ -991,6 +992,7 @@ func use(key:String):
 	if key=="companion" and region==34 and g.saga.witness.Bear241.begin(self):return
 	if key=="companion" and region==34 and g.saga.witness.Bench235.listen(self):return
 	if key=="companion" and region==12 and g.saga.witness.Kids232.listen(self):return
+	if key=="landmark" and region==34 and g.saga.witness.Pendulum253.listen(self):return
 	if key=="landmark" and region==34 and g.saga.witness.Hour233.listen(self):return
 	if key=="landmark" and region==12 and g.saga.witness.Rat231.listen(self):return
 	if key=="landmark" and g.saga.twin.seal(self):return
@@ -1026,6 +1028,18 @@ func use(key:String):
 		return
 	if region==34 and key in g.saga.witness.Collection251.SITES:
 		g.saga.witness.Collection251.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Pendulum253.SITES:
+		g.saga.witness.Pendulum253.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Vow253.SITES:
+		g.saga.witness.Vow253.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Wall254.SITES:
+		g.saga.witness.Wall254.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Braces255.SITES:
+		g.saga.witness.Braces255.use(self,key)
 		return
 	if region==34 and key in g.saga.witness.Spark252.SITES:
 		g.saga.witness.Spark252.use(self,key)
@@ -1467,11 +1481,15 @@ const FIELD_GOALS=["kill","gather"]
 # These local missions start behind the gate, even with a field or dungeon event in an old save.
 func _district_gate()->bool:
 	var s=g.saga
-	return s.witness.Collection251.live(s) or s.witness.Spark252.live(s) or s.witness.Gear247.live(s) or s.witness.Hunters248.live(s) or s.witness.Fairy249.live(s) or s.witness.Bloom250.live(s)
+	return s.witness.Braces255.live(s) or s.witness.Pendulum253.live(s) or s.witness.Vow253.live(s) or s.witness.Wall254.live(s) or s.witness.Collection251.live(s) or s.witness.Spark252.live(s) or s.witness.Gear247.live(s) or s.witness.Hunters248.live(s) or s.witness.Fairy249.live(s) or s.witness.Bloom250.live(s)
 
 func _saga_site(event:String,i:int,detail:String)->String:
 	if active and (annex or kind=="siege") and _district_gate():return "backdoor" if annex else "battle"
 	if active and region==34 and g.saga.witness.Collection251.live(g.saga):return g.saga.witness.Collection251.route(self)
+	if active and region==34 and g.saga.witness.Pendulum253.live(g.saga):return g.saga.witness.Pendulum253.route(self)
+	if active and region==34 and g.saga.witness.Vow253.live(g.saga):return g.saga.witness.Vow253.route(self)
+	if active and region==34 and g.saga.witness.Wall254.live(g.saga):return g.saga.witness.Wall254.route(self)
+	if active and region==34 and g.saga.witness.Braces255.live(g.saga):return g.saga.witness.Braces255.route(self)
 	if active and region==34 and g.saga.witness.Spark252.live(g.saga):return g.saga.witness.Spark252.route(self)
 	if active and region==34 and g.saga.witness.Shad243.live(g.saga):return g.saga.witness.Shad243.route(self)
 	if active and region==34 and g.saga.witness.Cage240.live(g.saga):return g.saga.witness.Cage240.route(self)

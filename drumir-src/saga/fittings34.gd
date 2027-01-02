@@ -81,8 +81,8 @@ func read_save(cfg):
 			if k is int and k>=42 and k<540 and saved[k] is int and saved[k] in range(6):archive[k]=saved[k]
 
 func enabled(s)->bool:
-	if s.current() in [169,180,239,240,243,246,248] and s.tracing:return false
-	if s.current() in [167,172,173,175,184,187,189,194,198,201,206,208,214,215,216,219,222,224,227,228,229,230,233,237,249,252] and not s.oath and not s.scout:return false
+	if s.current() in [169,180,239,240,243,246,248,255] and s.tracing:return false
+	if s.current() in [167,172,173,175,184,187,189,194,198,201,206,208,214,215,216,219,222,224,227,228,229,230,233,237,249,252,253] and not s.oath and not s.scout:return false
 	if s.current() in [Winch.ID,161,162] and s.tracing:return false
 	if s.current() in [148,156,157] and not s.tracing and not s.oath and not s.scout:return false
 	if s.current() in [33,36,55,61] and s.field.playing(s):return false

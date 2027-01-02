@@ -8,6 +8,7 @@ const SHAPES={
 "Грым":["goblin","patch","bald","none","crook","knife","ede6cd 77594b 586050 d8a465",.68],
 "Эрик":["man","plate","beard","band","axe","vets","bd7945 6f8796 38514c e9be78",1.02],
 "Стас":["man","rogue","crop","hood","knife","knife","332523 44556a 293346 d0aa64",1.],
+"Часовщик":["man","smith","moustache","lens","jewel","ruby","b5b0a1 87745a 37555b ff725b",.95],
 "Мира":["woman","courier","braid","band","scroll","satchel","5e3028 755342 2c64a0 82daff",.95],
 "Дежурная смены":["woman","medic","bun","visor","slate","none","442d31 c4e4eb 2e848f 81e9ef",.95],
 "Лена":["elf","robe","long","flowers","flowers","none","e7c889 c4dfe3 558a91 ecd992",.92],
