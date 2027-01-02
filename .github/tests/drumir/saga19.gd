@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SPECIAL_PROMISES:=[180,194,204,210,212,220,222,228,239,245,246,253,260,264,267,269]
+
 var checks:=0
 var taps:=0
 var rooms:=0
@@ -133,7 +135,7 @@ func tap(key:String):
 	taps+=1
 	await process_frame
 
-func approach(key:String):
+func walk_to(key:String):
 	s.open()
 	var here:Vector3=g.hero.position
 	var district:int=l.region
@@ -145,7 +147,13 @@ func approach(key:String):
 		var before:Vector2=l._pos()
 		g.step(1./30.)
 		check(l._pos().distance_to(before)<.6 and not s.ready(),"walk step "+key)
-	check(not s.ready() and l.near(key) and l.nearest()==key,"walk to "+key)
+	# A citizen can move away from the spot marked when the walk began.
+	if key in ["citizen1","citizen2","guard1","guard2"] and l.nearest()!=key:
+		steer(l.sites[key].pos)
+	check(not s.ready() and l.near(key) and l.nearest()==key,"walk to "+key+" near "+l.nearest())
+
+func approach(key:String):
+	await walk_to(key)
 	await tap("nearby")
 
 # The door only opens the room. Work at its actual station before reporting.
@@ -194,6 +202,249 @@ func station_steps(room:String,seed:int,side:int)->Array:
 		_:check(false,"unsupported station "+room)
 	return cmds
 
+# Work at the marker with the virtual stick. Timed actions only advance
+# through physics and use the same nearby button as the walking routes.
+func frame_inside():
+	var before:Vector2=l._pos()
+	g.step(1./60.)
+	g.update_camera(1./60.)
+	check(l._pos().distance_to(before)<.49 and not s.ready(),"manual step")
+
+func steer(to:Vector2):
+	var stick:=InputEventScreenTouch.new()
+	var drag:=InputEventScreenDrag.new()
+	stick.position=Vector2(159,g.hud.size.y-157)
+	stick.index=3
+	drag.index=3
+	stick.pressed=true
+	g.hud._input(stick)
+	check(g.hud.stick_id==3,"capture stick")
+	for frame in 150:
+		var aim:Vector2=to-l._pos()
+		if aim.length()<.14:break
+		var point:Vector3=g.hero.position+Vector3(aim.x,0.,aim.y)
+		drag.position=stick.position+g.camera.unproject_position(g.hero.position).direction_to(g.camera.unproject_position(point))*72.
+		g.hud._input(drag)
+		frame_inside()
+	stick.pressed=false
+	g.hud._input(stick)
+	for j in 5:frame_inside()
+	check(g.hud.stick_id!=3 and to.distance_to(l._pos())<.2,"steer "+str([to,l._pos(),l.kind]))
+
+func act_at(a:Dictionary,cue:String="open"):
+	for frame in 360:
+		if cue=="" or a.get(cue,false):break
+		frame_inside()
+	check(cue=="" or a.get(cue,false),"wait for "+cue+" at "+a.key)
+	check(not s.ready() and s.oath and s.paid==s.current() and l.nearest()==a.key,"action at "+a.key)
+	await tap("nearby")
+
+func visit(key:String):
+	check(l.saga_site()==key and l.sites.has(key) and not s.ready(),"next station "+key+" from "+l.saga_site())
+	await approach(key)
+
+# The later promises have their own stations. The first touch starts
+# the job. A second action may need a different position or a timed cue.
+func room_work(i:int,side:int,a:Dictionary):
+	var p:Vector2=a.pos
+	var w=s.witness
+	match i:
+		210:
+			if side:
+				await visit(w.Vow210.SITES[3])
+				await visit(w.Vow210.SITES[4])
+			else:
+				steer(p+w.Vow210.LIGHT_SPOT)
+				await act_at(a)
+		222:
+			if side:
+				for mark in w.Vow222.MARKS:
+					steer(p+mark)
+					await act_at(a)
+			else:await act_at(a)
+		228:
+			if side:
+				for basin in [w.Vow228.HEAT,w.Vow228.COOL]:
+					steer(p+basin)
+					await act_at(a)
+			else:
+				for letter in w.Vow228.TYPE:
+					steer(p+letter)
+					await act_at(a,"")
+		239:
+			var job=w.Vow239
+			if side:
+				steer(p+job.RIGHT)
+				steer(p+job.LEFT)
+				await act_at(a)
+				steer(p+job.KNOT)
+				# Pull up to the bench, with the hook still in reach.
+				steer(p+job.PULL*.8)
+				await act_at(a)
+			else:
+				for bell in [job.LEFT,job.RIGHT]:
+					steer(p+bell)
+					await act_at(a)
+		245:
+			var marks:Array=w.Vow245.NOTCHES
+			steer(p+marks[0])
+			steer(p+marks[2])
+			await act_at(a)
+			if side:
+				for j in [1,0,1]:steer(p+marks[j])
+			else:steer(p)
+			await act_at(a)
+
+# From 246 the keeper also receives the result. Check both durable
+# stages, without saving intermediate motion as a completed action.
+func keeper(i:int,side:int,a:Dictionary):
+	var p:Vector2=a.pos
+	var w=s.witness
+	var k:int=w.key(s)
+	check(w.progress.get(k)==1+2*side,"first inspection "+a.key)
+	match i:
+		246:steer(p if side else p+Vector2.RIGHT*.62)
+		253:
+			if side:
+				for point in w.Vow253.RIM:steer(p+point*.56)
+			else:
+				steer(p+Vector2.LEFT*.56)
+				for frame in 185:
+					if a.step:break
+					frame_inside()
+				check(a.step==1,"first swing")
+				steer(p+Vector2.RIGHT*.56)
+		260:
+			if side:steer(p+Vector2.LEFT*.56)
+			else:
+				for plate in w.Letter260.PLATES:steer(p+plate)
+		264:
+			var start:=Vector2(-.45,-.45) if side else Vector2.DOWN*.56
+			for point in [start,Vector2.ZERO,-start]:steer(p+point)
+		267:steer(p if side else p+Vector2.UP*.54)
+		269:
+			if side:steer(p+Vector2.LEFT*.59)
+			else:
+				for eye in w.Cord269.CROSS:steer(p+eye)
+	await act_at(a,"ready")
+	resume()
+	check(w.progress.get(k)==2+2*side and not s.ready(),"second inspection "+a.key)
+	match i:
+		246:steer(p+Vector2.RIGHT*1.02 if side else p)
+		253:steer(p+w.Vow253.FOCUS if side else p)
+		260:
+			if side:
+				steer(p+Vector2.RIGHT*.56)
+				for frame in 145:
+					if a.step:break
+					frame_inside()
+				check(a.step==1,"second sentry")
+			steer(p)
+		264:
+			if side:
+				steer(p+Vector2.LEFT*.56)
+				for frame in 95:frame_inside()
+				steer(p)
+			else:steer(p+Vector2.RIGHT*.56)
+		267:
+			if side:
+				steer(p+Vector2.RIGHT*.53)
+				await act_at(a,"ready")
+				check(a.step!=0 and not s.ready(),"first reply")
+				steer(p+Vector2.LEFT*.53)
+			else:
+				for point in [Vector2.DOWN,Vector2.ZERO,Vector2.UP]:steer(p+point*.54)
+		269:
+			steer(p+Vector2.DOWN*.59)
+			if side:
+				for frame in 100:
+					if a.age<=.04:break
+					frame_inside()
+				steer(p+Vector2.RIGHT*.58)
+			else:
+				for frame in 61:frame_inside()
+				steer(p+Vector2.UP*.59)
+	await act_at(a,"ready")
+
+func square_work(i:int,side:int):
+	var w=s.witness
+	if i==180:
+		for key in (["guard2","landmark"] if side else ["guard1","citizen1"]):await visit(key)
+		return
+	if i==194 and not side:await visit("citizen2")
+	if i==220 and side:
+		var stone:Dictionary=l.sites[w.Vow220.SITES[2]]
+		for angle in w.Vow220.ANGLES:
+			steer(stone.pos+angle)
+			await act_at(stone,"aligned")
+	var key:String=l.saga_site()
+	check(l.kind=="city" and l.sites.has(key) and not s.ready(),"return to square "+key)
+	if not l.sites.has(key):return
+	await walk_to(key)
+	var a:Dictionary=l.sites[key]
+	var p:Vector2=a.pos
+	if i==220 and not side:
+		for bowl in w.Vow220.PLACES:
+			steer(p+bowl)
+			await act_at(a,"")
+		return
+	await tap("nearby")
+	match i:
+		194:await act_at(a,"aligned")
+		204:
+			if not side:
+				for point in w.Oath204.TURN:steer(p+point)
+			await act_at(a)
+		210:
+			if side:
+				check(a.knocks==1 and not s.ready(),"first knock")
+				await act_at(a,"")
+				await act_at(a)
+		212:
+			steer(p)
+			if side:
+				steer(p+Vector2.LEFT*.8)
+				steer(p+Vector2.RIGHT*.8)
+			await act_at(a)
+
+# Two doors serve more than one job. Swap the active order inside,
+# then verify that the guide selects a different object in that room.
+func shared_room(i:int,marker:String):
+	var w=s.witness
+	var other:String=w.Gear264.SITES[1] if i==264 else w.Window269.SITES[0]
+	var expected:String=w.Gear264.SITES[2] if i==264 else w.Cord269.SITES[0]
+	var here:Vector2=l._pos()
+	check(marker==expected and not l.sites.has(other),"promise station "+marker)
+	s.open()
+	await tap("saga_trace" if i==264 else "saga_fight")
+	check(l.saga_site()==other and l.sites.has(other) and not l.sites.has(marker) and not s.ready(),"independent station "+other)
+	await tap("saga_trace" if i==264 else "saga_oath")
+	check(s.oath and not s.tracing and l.saga_site()==marker and l._pos()==here and not s.ready(),"return to promise in place")
+
+func special_promise(i:int,side:int,key:String):
+	var w=s.witness
+	var k:int=w.key(s)
+	if s.goal()[0]=="room":
+		rooms+=1
+		var marker:String=l.saga_site()
+		check(l.kind==key and key==s.detail() and l.sites.has(marker) and not s.ready(),"room "+key)
+		if not l.sites.has(marker):return
+		if (i==264 and side==1) or (i==269 and side==0):await shared_room(i,marker)
+		await visit(marker)
+		check(w.progress.has(k) and not s.ready(),"start work at "+marker)
+		resume()
+		if i>=246:await keeper(i,side,l.sites[marker])
+		else:
+			await room_work(i,side,l.sites[marker])
+			check(l.saga_site()=="exit" and not s.ready(),"take evidence outside")
+			await visit("exit")
+	else:
+		check(w.progress.has(k) and not s.ready(),"start work at "+key)
+		resume()
+	if i<246:await square_work(i,side)
+	check(w.history.get(k)==[l.region,l.kind,side] and not w.history.has(i*4),"promise ledger "+str(k))
+	check(s.oath and not s.main_count and s.encounter()[0]=="read" and g.page=="saga","report promise")
+
 func run():
 	root.disable_3d=true
 	if DisplayServer.get_name()=="headless":root.size=Vector2i(844,390)
@@ -231,6 +482,7 @@ func run():
 				s.command("saga_pick"+str(side))
 				check(s.receipt and s.deeds.get(i,-1)==side,"sealed deed")
 				setup(i,0)
+	var custom:=0
 	for i in s.PATHS:
 		var options:=[]
 		for side in 2:
@@ -238,12 +490,17 @@ func run():
 			l.unload()
 			setup(i,side)
 			var original:Array=s.goal()
+			var wallet:int=g.town.data.silver
 			check(s.promise(i)==side and abs(s.PATHS[i][0])<i,"prior decision")
 			# Fixture enters the relevant city district, then walks through the
 			# same doors and manual interactions as a real player.
 			s.open()
 			await tap("saga_oath")
-			check(s.oath and s.goal()!=original and s.goal()!=s.trace_goal(i),"new physical goal")
+			if i==264 and side==1:
+				check(s.oath and s.goal()!=original and s.goal()==s.trace_goal(i) and s.detail()=="castle","inventory and comb share a door")
+			elif i==269 and side==0:
+				check(s.oath and s.goal()==original and s.goal()!=s.trace_goal(i) and s.detail()=="house","prism and cord share a door")
+			else:check(s.oath and s.goal()!=original and s.goal()!=s.trace_goal(i),"new physical goal")
 			if not s.oath:continue
 			options.append(s.goal())
 			await tap("saga_trace")
@@ -264,7 +521,9 @@ func run():
 				# The gate can already be within reach of the stone.
 				s.open()
 			else:await approach(key)
-			if key==s.witness.Pledge100.GUIDE:
+			if i in SPECIAL_PROMISES:
+				await special_promise(i,side,key)
+			elif key==s.witness.Pledge100.GUIDE:
 				check(s.witness.Pledge100.near(s) and not s.ready(),"guide before examining cable")
 				await tap("saga_sign_pulse")
 				resume()
@@ -280,26 +539,30 @@ func run():
 				await tap("saga_plaza_bridge")
 			elif i>=17 and s.goal()[0]=="room":
 				await evidence(key)
-			check(s.ready(),"arrival "+key)
+			check(s.ready() and s.paid==i and g.town.data.silver==wallet,"arrival without payment "+key)
 			if not s.ready():continue
 			resume()
 			for k in 16:
 				if s.receipt:break
 				var e:Array=s.encounter()
-				if i==210 and k==0:check(e[0]==("ordeal" if side==0 else "vow"),"family path")
+				if i==210 and k==0:check(e[0]=="read" and s.witness.Vow210.result(s)==side,"family path")
 				var pick:int=side if e[0] in ["vow","deed"] else (0 if e[0]=="read" else s.trials.hint(e,s.state))
 				if g.page!="saga":s.open()
 				await tap("saga_pick"+str(pick))
 				if s.passed or k==0:resume()
-			check(s.receipt and s.used_paths.get(i,-1)==side,"diary credit")
-			if s.receipt and s.used_paths.get(i,-1)==side:completed+=1
+			check(s.receipt and s.used_paths.get(i,-1)==side and s.paid==i+1 and g.town.data.silver==wallet+s.silver(i),"diary credit and payment")
+			if i==210:check(s.answers[210]==side and s.promise(220)==side,"family decision carried forward")
+			if s.receipt and s.used_paths.get(i,-1)==side:
+				completed+=1
+				if i in SPECIAL_PROMISES:custom+=1
 			var coins:int=g.town.data.silver
 			s.command("saga_pick1")
 			check(g.town.data.silver==coins,"single reward")
 		check(options.size()==2 and options[0]!=options[1],"two destinations")
 	check(rooms==83,"all room stations")
+	check(custom==32 and custom==2*SPECIAL_PROMISES.size(),"both sides of all special promises")
 	check(completed==106 and completed==2*s.PATHS.size(),"all paths reported")
-	print("SAGA19 ",checks," checks, ",notes.size()," letters, ",encounters," trials, ",s.DEEDS.size()," choices, ",completed," conditional walks, ",rooms," rooms, ",taps," taps, failures=",failures)
+	print("SAGA19 ",checks," checks, ",notes.size()," letters, ",encounters," trials, ",s.DEEDS.size()," choices, ",completed," conditional walks including ",custom," special, ",rooms," rooms, ",taps," taps, failures=",failures)
 	g.queue_free()
 	await process_frame
 	quit(int(failures!=0))

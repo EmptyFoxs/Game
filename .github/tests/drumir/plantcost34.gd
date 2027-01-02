@@ -145,8 +145,12 @@ func measure(k:Vector2i):
 					if at.distance_squared_to(offset)<1.21:
 						verify(false,"vegetation occupies "+site.key)
 			props[site.kind]=props.get(site.kind,0)+1
+		if s._area==7:
+			var well=g.saga.witness.Well84
+			for id in [well.PUMP,well.RACK,well.SHADE]:
+				verify(w.objs.has(id) and w.objs[id].kind=="well84","reserved water station "+id)
 		for kind in ROAD_PROPS[s._area]:
-			verify(props.get(kind,0)==(3 if kind in ["slope139","loom140","tackle146","sprout147"] else 2),"prop footprints "+kind)
+			verify(props.get(kind,0)==(3 if kind in ["well84","slope139","loom140","tackle146","sprout147"] else 2),"prop footprints "+kind)
 	inspect(0,w.chunks[k].root,layout)
 	var low:=Node3D.new()
 	var high:=Node3D.new()

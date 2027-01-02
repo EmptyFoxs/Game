@@ -663,6 +663,9 @@ func command(cmd:String)->bool:
 	if not active or g.page!="" or not cmd.begins_with("siege_"):return false
 	if _ended:return true
 	var key:=cmd.substr(6)
+	if key=="divert85":
+		g.saga.witness.Rain85.divert(self)
+		return true
 	if key in Ladder146.POSTS:
 		ladder146.order(self,Ladder146.POSTS.find(key))
 		return true

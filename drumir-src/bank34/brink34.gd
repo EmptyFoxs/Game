@@ -16,6 +16,7 @@ var runners:=PackedVector2Array()
 var feet:=PackedVector2Array()
 var outer_roots:=PackedVector3Array()
 var vine_starts:=PackedInt32Array()
+var ledge_ranges:Array[Vector2i]=[]
 var camp_roots:=PackedVector2Array()
 var sorrel_roots:=PackedVector3Array()
 var fern_roots:=PackedVector3Array()
@@ -39,6 +40,7 @@ func refit_sculpt24():
 		_fence_growth()
 		_portal(Vector3(1.2,0.,-24.86),X,Z,1.73)
 		_portal(Vector3(-9.98,0.,12.),-Z,X,1.03)
+		_rock_garden()
 		_camp_docks()
 		_sorrel()
 		_bracken()
@@ -132,10 +134,10 @@ func _blades(bank:int):
 			_limb(PackedVector3Array([root,ear]),.011,.007,3,dye)
 			for k in 4:_leaf(ear,_rad(k*1.57+x),.081,hue,.0,.47)
 
-func _pole(a:Vector3,b:Vector3,r:float,col:Color):
+func _pole(a:Vector3,b:Vector3,r:float,col:Color,squared:=false):
 	# A squared timber for beams, thin spokes and splinters. Keep the
 	# larger hubs and logs rounded where their silhouette reads.
-	_limb(PackedVector3Array([a,b]),r,r*.85,6 if r>.062 else 4,col)
+	_limb(PackedVector3Array([a,b]),r,r*.85,6 if r>.062 and not squared else 4,col)
 
 func _wayside():
 	# South: a cart lost its load. A torn hoop, broken spokes and sheaves
@@ -195,7 +197,8 @@ func _wayside():
 	for h in [.62,1.29]:
 		var rim:=PackedVector3Array()
 		var r:=.21 if h<1. else .093
-		for i in 13:rim.append(PIT+UP*h+_rad(i*PI/6.)*r)
+		# Both hoops are under half a metre across in the camp view.
+		for i in 9:rim.append(PIT+UP*h+_rad(i*PI/4.)*r)
 		_limb(rim,.027,.028,4,Color("976740"))
 	var kettle:=PackedVector3Array([PIT+UP*.28,PIT+UP*.44,PIT+UP*.61])
 	_limb(kettle,.207,.194,12,Color("343440"))
@@ -402,6 +405,72 @@ func _stockade_vine(at:Vector3,h:float):
 			_face(b,a,a+1)
 			_face(a,a+1,a+2)
 
+# A pair of mossy shelves below the vines. Each cross-section runs from
+# buried scree over the rounded lip and back into the existing cliff.
+# The tall ends break in opposite directions beside the two banners.
+func _rock_garden():
+	rng.seed=348628
+	_ledge([
+		Vector3(-7.65,-.09,-24.42),Vector3(-6.96,.47,-24.32),
+		Vector3(-6.33,.65,-24.19),Vector3(-5.91,1.48,-24.31),
+		Vector3(-5.48,1.74,-24.15),Vector3(-4.93,.98,-24.08),
+		Vector3(-4.1,.55,-24.39),Vector3(-3.29,-.09,-24.5)])
+	_ledge([
+		Vector3(5.32,-.09,-24.37),Vector3(5.83,.64,-24.06),
+		Vector3(6.48,1.11,-24.28),Vector3(7.31,.71,-24.12),
+		Vector3(7.88,1.46,-24.16),Vector3(8.52,1.92,-24.02),
+		Vector3(9.28,.86,-24.31),Vector3(10.57,-.09,-24.49)])
+
+func _ledge(rim:Array[Vector3]):
+	var first:=point.size()
+	for i in rim.size():
+		var p:=rim[i]
+		var slope:=rim[mini(i+1,rim.size()-1)]-rim[maxi(0,i-1)]
+		var up:=Z.cross(slope).normalized()
+		var n:=(up*.38+Z).normalized()
+		var k:=point.size()
+		_v(Vector3(p.x,-.19,p.z+.24),Z,Color("202021"),STONE)
+		_v(Vector3(p.x,p.y*_f(.48,.78),p.z+_f(.06,.2)),n,Color("37392e"),STONE)
+		_v(p,up,Color("435529"),STONE)
+		_v(p-Z*.97+UP*.12,up,Color("354227"),STONE)
+		if i==0:continue
+		for j in 3:
+			var a:=k+j
+			_face(a-4,a-3,a)
+			_face(a-3,a+1,a)
+	# Stagger the wind-bent fans across the crest. Share the position
+	# with the rock, but keep the two shader material selectors separate.
+	for i in range(2,6):
+		var p:=rim[i]
+		var k:=point.size()
+		_v(p,UP,Color("28331a"))
+		for j in (3 if i%2 else 2):
+			# A long outer blade spills over the moss instead of
+			# following the vertical stems of the stockade vines.
+			var side:=1 if j==1 or (j==2 and p.x>0.) else -1
+			var h:=_f(.53,.93)
+			var rise:=-p.y*.56 if j==2 else _f(-.12,.79)
+			var tip:=p+X*side*h+Z*_f(.33,.51)+UP*rise
+			var center:=p.lerp(tip,.52)+UP*.22+Z*.08
+			var w:=(UP*.78+Z*.47-X*side*rise)*h*.31
+			var dye:=Color("72932b").lerp(Color("ed9632"),_f(.04,.76))
+			var a:=point.size()
+			_v(center-w,Z,dye.darkened(.28),Vector2(0.,.3))
+			_v(center+w,UP,dye,Vector2(0.,.3))
+			if j==2:
+				# Roll the overhanging leaf over its rib into the shade.
+				_v(center+Z*.09,(Z+UP*.52).normalized(),dye,Vector2(0.,.3))
+				_v(tip,Z,dye.darkened(.16),Vector2(0.,.78))
+				_face(k,a,a+2)
+				_face(k,a+2,a+1)
+				_face(a,a+3,a+2)
+				_face(a+2,a+3,a+1)
+			else:
+				_v(tip,(UP+Z).normalized(),dye.lightened(.1),Vector2(0.,.78))
+				_face(k,a,a+1)
+				_face(a,a+1,a+2)
+	ledge_ranges.append(Vector2i(first,point.size()))
+
 # Bark ribs recede inside the otherwise featureless grey tunnel. Stay
 # outside the fixed walk limits on both banks. Reuse the wayside draw.
 func _portal(p:Vector3,side:Vector3,out:Vector3,scale:float):
@@ -412,15 +481,17 @@ func _portal(p:Vector3,side:Vector3,out:Vector3,scale:float):
 		var frame:=PackedVector3Array()
 		for corner in arch:
 			frame.append(p+((side*corner.x+UP*corner.y)*(1.-depth*.24)-out*depth)*scale)
-		_limb(frame,.1*scale,.1*scale,6,col)
+		# Squared sleepers, collars and inner ribs leave the geometry
+		# budget for the exposed rock lip. Keep the front arch rounded.
+		_limb(frame,.1*scale,.1*scale,6 if depth==0. else 4,col)
 		for i in [1,6]:
 			_pole(frame[i],frame[i]+UP*.42*scale+side*(.52 if i==1 else -.52)*scale,.057*scale,col)
-			_pole(frame[i]-UP*.18*scale,frame[i]-UP*.088*scale,.136*scale,Color("4e463a"))
+			_pole(frame[i]-UP*.18*scale,frame[i]-UP*.088*scale,.136*scale,Color("4e463a"),true)
 	for i in 5:
 		var center:=p+out*(.08-.18*i)*scale+UP*.006
 		var extent:=side*(1.19-i*.069)*scale
 		var c:=Color("604533").darkened(.115*i)
-		_pole(center-extent,center+extent,.089*scale,c)
+		_pole(center-extent,center+extent,.089*scale,c,true)
 	for s:float in [-1.,1.]:
 		var foot:=p+side*s*scale*1.15
 		_pole(foot+UP*.21,foot+UP*.21-out*scale,.051*scale,Color("6c5340"))

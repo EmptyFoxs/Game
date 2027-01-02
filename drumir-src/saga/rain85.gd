@@ -4,6 +4,9 @@ const ID:=85
 const REGION:=10
 const KEY:=340
 const MATS:=341
+# The first step when diverting water is a pickup. Only the drop-off
+# commits the survivor, so the carrier may still turn back.
+const CARRY:=3
 const MAT_SITES:=["rain85_mat_a","rain85_mat_b"]
 const MAT_LABELS:=["Циновка с верблюжьим знаком","Циновка со знаком баллисты"]
 const MAT_LOCATIONS:=[Vector2(-12.4,14.1),Vector2(12.9,12.6)]
@@ -68,8 +71,8 @@ static func mat_use(w,item:Dictionary):
 	w.g.save_game()
 
 static func briefing(s)->String:
-	var extra:=" Циновки сверены. "+("Водоносы ждут за стеной." if s.decision==0 else "Расчёт готов у баллисты.") if s.decision>=0 else ""
-	return "Из Фронтира доставили два бурдюка. "+("Под полосатой тканью ждут водоносы." if remembered(s)==0 else "У щита дозора готов расчёт.")+" В проломе выбери, кому отдать сырые циновки. Потом удержи знамя и встречай обоз у ворот."+extra
+	var extra:=" Циновки уже на месте." if s.decision>=0 else ""
+	return "Вода у "+("водоносов." if remembered(s)==0 else "баллисты.")+" Укрой их сразу или забери бурдюки и перенеси на другую сторону знамени."+extra
 
 static func place(battle):
 	var l=battle.g.locals
@@ -85,7 +88,7 @@ static func place(battle):
 		positions.append(at)
 		var node:=MeshInstance3D.new()
 		node.name=SITES[i]
-		node.mesh=Art.new().cover(i,false)
+		node.mesh=Art.new().cover(i,false,i==remembered(s))
 		node.material_override=battle.fort.material
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.position=Vector3(at.x,0.,at.y)
@@ -93,12 +96,16 @@ static func place(battle):
 		l.sites[SITES[i]]={"key":SITES[i],"title":LABELS[i],"pos":at,"node":node}
 
 static func usable(battle,key:String)->bool:
-	return battle.defending and battle.region==REGION and live(battle.g.saga) and key in SITES and battle.g.locals.sites.has(key) and not battle.g.saga.witness.progress.has(KEY)
+	return battle.defending and battle.region==REGION and live(battle.g.saga) and key in SITES and battle.g.locals.sites.has(key) and battle.g.saga.witness.progress.get(KEY,0) in [0,CARRY]
 
 static func use(battle,key:String):
 	var s=battle.g.saga
 	var i:=SITES.find(key)
-	if i<0 or not usable(battle,key):return
+	if i<0 or not usable(battle,key) or not battle.g.locals.near(key):return
+	var supply:=remembered(s)
+	if i!=supply and s.witness.progress.get(KEY,0)!=CARRY:
+		battle.g.note("Циновки сухие. Забери воду у "+("водоносов." if supply==0 else "баллисты."),3.)
+		return
 	s.witness.progress[KEY]=i+1
 	var node:MeshInstance3D=battle.g.locals.sites[key].node
 	node.mesh=Art.new().cover(i,true)
@@ -107,8 +114,36 @@ static func use(battle,key:String):
 		battle.g.note("Водонос спрятался под циновкой. К знамени пришёл караульный.",4.)
 	else:
 		battle.fire_wait=0.
-		battle.g.note("Расчёт облился водой и снова зарядил баллисту.",4.)
+		# A loaded engine should actually fire, even on a fresh cooldown.
+		var distance:=INF
+		var target:=Vector2.ZERO
+		for foe in battle.g.foes:
+			if foe.dead or not foe.active:continue
+			var pos:Vector2=battle._pos(foe)
+			var d:=pos.distance_squared_to(battle.fort.flag)
+			if d<distance:
+				distance=d
+				target=pos
+		if distance<INF:
+			battle.fort.fire(target)
+			battle._shot(battle.g.floor_pos(battle.fort.engine,1.69),target,false)
+		battle.g.note("Расчёт под мокрой циновкой прикрыл знамя. Баллиста снова заряжена.",4.)
 	s.g.save_game()
+
+static func divert(battle):
+	var s=battle.g.saga
+	var origin:=remembered(s)
+	var key:String=SITES[origin]
+	if not usable(battle,key) or s.witness.progress.has(KEY):return
+	var l=battle.g.locals
+	if not l.near(key):
+		l.walk(l.sites[key].pos)
+		battle.g.note("Подойди к бурдюкам и забери воду.",2.)
+		return
+	l.stop()
+	s.witness.progress[KEY]=CARRY
+	l.sites[key].node.mesh=Art.new().cover(origin,false)
+	battle.g.note("Вода у тебя. Накрой людей у стены или расчёт у орудия.",4.)
 
 static func finish(battle):
 	if not battle.defending or battle.region!=REGION:return
@@ -146,14 +181,23 @@ static func revisit(l,key:String)->bool:
 
 static func tabs(battle,h):
 	if battle.region!=REGION or not battle.defending or not live(battle.g.saga):return
+	var s=battle.g.saga
+	var carrying:bool=s.witness.progress.get(KEY,0)==CARRY
 	for i in SITES.size():
 		if not usable(battle,SITES[i]):continue
 		var pos:=Vector2(h.size.x*.5+240.*(i-.5),204.)
-		h.button("siege_"+SITES[i],ACTIONS[i],pos,219,battle.g.locals.near(SITES[i]),54)
+		if not carrying and i!=remembered(s):
+			h.button("siege_divert85","Взять воду",pos,219,battle.g.locals.near(SITES[1-i]),54)
+		else:
+			h.button("siege_"+SITES[i],ACTIONS[i],pos,219,battle.g.locals.near(SITES[i]),54)
 
 class Art extends "res://craft24/geometry.gd":
-	func cover(i:int,saved:bool)->Mesh:
+	func cover(i:int,saved:bool,water:=false)->Mesh:
 		rng.seed=850+i
+		if water:
+			for x:float in [-.33,.33]:
+				stone(Vector3(x,.33,.46),Vector3(.23,.30,.23),Color("a9794e"),CLOTH,10,.023)
+				rod(Vector3(x,.52,.46),Vector3(x,.72,.46),.069,IVORY,CLOTH,8)
 		if i==0:
 			for x:float in [-.79,.79]:
 				rod(Vector3(x,.0,-.22),Vector3(x,1.44,.09),.073,OAK,WOOD,8)

@@ -335,6 +335,18 @@ func trial(i:int,extra:bool):
 		check(cfg.parse(g.logbook)==OK and s.witness.progress.get(saved)==3,"both clues saved")
 		s.witness.read_save(cfg)
 		check(s.witness.progress.get(saved)==3,"restore clues")
+		if i==86:
+			check(not s.ready() and route.prepared(s)==-1,"samples need a physical test")
+			var press86:Vector2=l.sites[route.SITES[1]].pos
+			var page86:String=g.page
+			g.page=""
+			for stroke in 2:
+				for offset86 in range(-6,7):
+					g.hero.position=Vector3(press86.x,0.,press86.y+.1*offset86)
+					route.tick_local(l,.016)
+			route.use(l,route.SITES[1])
+			g.page=page86
+			check(route.prepared(s)==1,"worked the press")
 		a.step(s,action)
 		check(not s.ready(),"out of reach")
 		g.hero.position=Vector3.ZERO

@@ -572,6 +572,11 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"the map needs two survey points")
 			s.witness.progress[s.plaza.Border103.KEY]=3
+		if s.plaza.Clay86.live(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"a visit does not prove the clay sample")
+			var clay=s.plaza.Clay86
+			s.witness.history[clay.KEY]=[clay.REGION,"city",0]
 		if s.plaza.Gates102.live(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"the landmark alone cannot resolve the approach")

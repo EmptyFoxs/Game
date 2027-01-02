@@ -174,10 +174,59 @@ func fern_cover(simple):
 		groups[int(p.y<0.)]+=1
 	verify(groups.min()>=6,"broken fronds on both outer slopes")
 
+func ledges(simple,vertices:PackedVector3Array,sway:PackedVector2Array):
+	var fans:=[0,0]
+	var nearest:=INF
+	for section:Vector2i in simple.ledge_ranges:
+		var first:=section.x
+		var rim:=PackedVector3Array()
+		var high:=0.
+		var low:=INF
+		var side:=int(vertices[first].x>Trail.DEN.x)
+		# Eight cross-sections, each with a buried foot, a shoulder,
+		# a mossy crown and a return running back into the old rock.
+		for i in range(first,first+32,4):
+			var foot:=vertices[i]
+			var top:=vertices[i+2]
+			rim.append(top)
+			verify(foot.y<Valley.height_at(Vector2(foot.x,foot.z)) and foot.z>top.z,"buried toe of slope")
+			verify(vertices[i+3].z<top.z-.9 and sway[i+2]==simple.STONE,"fixed stone cap")
+			if top.y>0.:
+				high=maxf(high,top.y)
+				low=minf(low,top.y)
+		verify(rim[-1].x-rim[0].x>4. and high>1.6 and low<.7,"broken slope across the cliff base")
+		var tips:=0
+		var folds:=0
+		var fire_gap:=INF
+		for i in range(first,section.y):
+			var v:=vertices[i]
+			var p:=Vector2(v.x,v.z)
+			var gust:=.06*sway[i].y
+			nearest=minf(nearest,Trail.distance_m(p)-gust)
+			verify(p.y+gust< -23.4,"slope and moving tips outside combat")
+			for fire in g.abbey.BRAZIERS:
+				fire_gap=minf(fire_gap,p.distance_to(fire)-gust)
+			if i<first+32:continue
+			if is_zero_approx(sway[i].y):
+				verify(v in rim and v.y>.4,"wind-bent leaves rooted on the lip")
+				fans[side]+=1
+			elif sway[i].y>.6:
+				verify(sway[i-1].y>0. and sway[i-1].y<sway[i].y,"soft tips on ledge")
+				if sway[i-3].y==sway[i-1].y:
+					var middle:=vertices[i-3].lerp(vertices[i-2],.5)
+					verify(vertices[i-1].z>middle.z+.08 and v.y<middle.y,"raised rib on drooping leaves")
+					folds+=1
+				tips+=1
+		verify(fire_gap>.8,"rock garden clear of braziers")
+		verify(tips>=10 and folds>=2,"foliage on each shelf")
+	verify(fans.min()>=4 and nearest>3.,"planted shelves on both sides of the gate")
+	print("WOODLINE34 cliff fans ",fans," lane clearance ",nearest)
+
 func stockade(simple):
 	var data:Array=simple.get_node("Wayside").mesh.surface_get_arrays(0)
 	var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
 	var sway:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
+	ledges(simple,vertices,sway)
 	var per_side:=[0,0]
 	var tall:=[0,0]
 	var fans:=[0,0]

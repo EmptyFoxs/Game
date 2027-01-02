@@ -13,9 +13,15 @@ func defence(side:int):
 	var stepped:=0.
 	var stock:int=battle.squad.size()
 	var fresh_panel:=false
+	var carry:=Rain.remembered(g.saga)!=side
+	var lifted:=false
 	for j in 5100:
 		if not failed.is_empty() or g.resolving or g.hp<=0.:break
 		stages[battle.phase]=true
+		if carry and not lifted and j%20==0 and g.hud.zones.has("siege_divert85"):
+			await press("siege_divert85")
+			lifted=g.saga.witness.progress.get(Rain.KEY,0)==Rain.CARRY
+			if lifted and not ok(l.near(Rain.SITES[1-side]) and Rain.outcome(g.saga)==-1,"picked up at the actual source"):return
 		if not fresh_panel and g.hud.zones.has("siege_"+kit):
 			var zone:Rect2=g.hud.zones["siege_"+kit]
 			if not ok(Rect2(Vector2.ZERO,g.hud.size).encloses(zone),"crew button inside phone viewport"):return
@@ -50,7 +56,7 @@ func defence(side:int):
 		if j%22==0:await process_frame
 		if j%240==239:print("RAIN85 path ",side," ticks ",j," phase ",battle.phase," hp ",g.hp," used ",used," pos ",l._pos()," count ",battle.kills)
 	if not ok(g.saga.witness.history.get(Rain.MATS)==[10,"city",1-side],"mat choice stays independent of the living crew"):return
-	if not ok(used and battle.won and battle.progress>=1. and stages.size()==3 and battle.kills>0 and stepped>6.,"won real fight "+str([used,battle.won,stages,g.hp,l._pos()])):return
+	if not ok(fresh_panel and lifted==carry and used and battle.won and battle.progress>=1. and stages.size()==3 and battle.kills>0 and stepped>6.,"won real fight "+str([used,battle.won,stages,g.hp,l._pos()])):return
 	if side==0 and not ok(battle.squad.size()>stock,"the rescued water crew dispatches a guard"):return
 	await process_frame
 	await process_frame
@@ -77,7 +83,7 @@ func go():
 		for k in ["class1","next","next","enter","pause","settings16","settings16_reset","settings16_auto","quality","quality","shadows","settings16_back","resume"]:await press(k)
 		for n in 85:g.saga.answers.append(side if g.saga.scene(n)[0]=="vow" else -1)
 		g.saga.paid=85
-		g.saga.witness.history[Well.KEY]=[7,"city",side]
+		g.saga.witness.history[Well.KEY]=[7,"city",1-side]
 		g.saga._prepare()
 		stick=InputEventScreenTouch.new()
 		stick.index=3

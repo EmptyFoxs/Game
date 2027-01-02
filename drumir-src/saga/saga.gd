@@ -1222,7 +1222,7 @@ func instructions()->String:
 	if plaza.Gates102.live(self):return plaza.Gates102.hint(self)
 	if plaza.Portico87.live(self):return plaza.Portico87.hint(self)
 	if plaza.Clay86.tracing(self):return plaza.Clay86.trace_scene(self)
-	if plaza.Clay86.live(self):return plaza.Clay86.SCENE
+	if plaza.Clay86.live(self):return plaza.Clay86.hint(self)
 	if witness.Rain85.tracing(self):return witness.Rain85.mat_hint()
 	if witness.Rain85.live(self) and not ready():return witness.Rain85.briefing(self)
 	if witness.Well84.live(self):return witness.Well84.hint(self)
@@ -2150,6 +2150,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="landmark" and witness.Shadow127.live(self) and not witness.history.has(witness.Shadow127.KEY):return
 	if kind=="landmark" and witness.Breach114.tracing(self) and not witness.history.has(witness.Breach114.ASH):return
 	if kind=="landmark" and plaza.Border103.live(self) and plaza.Border103.known(self)!=3:return
+	if kind=="landmark" and plaza.Clay86.live(self) and not witness.history.has(plaza.Clay86.KEY):return
 	if kind=="landmark" and plaza.Gates102.live(self) and not witness.history.has(plaza.Gates102.KEY):return
 	if witness.Bagh77.surveying(self) and not witness.history.has(witness.Bagh77.KEY):return
 	if kind=="kill" and fittings.Exit117.live(self) and extra!=fittings.Exit117.TITLES[fittings.Exit117.side(self)]:return

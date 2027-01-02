@@ -828,6 +828,7 @@ func tick(dt:float):
 		if kind in ["city","temple"]:g.saga.witness.Lait193.tick(self,dt)
 	if active and region==30 and kind=="dungeon":g.saga.witness.Soul206.tick(self,dt)
 	if active and region==7 and kind in ["temple","dungeon"]:g.saga.witness.Spirit205.tick(self,dt)
+	if active and region==10 and kind=="city" and g.saga.current()==86:g.saga.plaza.Clay86.tick_local(self,dt)
 	if active and region==7 and kind=="city":g.saga.witness.Pier204.tick_local(self,dt)
 	if active and region in [0,8,12,16,18,19,34]:
 		for job in g.saga.witness.EIGHT_JOBS:
@@ -1750,8 +1751,8 @@ func _saga_site(event:String,i:int,detail:String)->String:
 			if sites.has(key) and sites[key].state==0:return key
 	if active and kind=="city" and region==10 and g.saga.plaza.Clay86.tracing(g.saga):return g.saga.plaza.Clay86.REPAIR
 	if active and kind=="city" and region==10 and g.saga.plaza.Clay86.live(g.saga):
-		for key in g.saga.plaza.Clay86.SITES:
-			if sites.has(key) and sites[key].state==0:return key
+		var clay_target:String=g.saga.plaza.Clay86.route(self)
+		if clay_target!="":return clay_target
 	if active and kind=="city" and region==35 and g.saga.witness.Palms80.tracing(g.saga):
 		for key in g.saga.witness.Palms80.TOOLS:
 			if sites.has(key) and not sites[key].seen:return key
