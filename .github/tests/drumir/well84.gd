@@ -4,67 +4,80 @@ const Well=preload("res://saga/well84.gd")
 var outcomes84:=[]
 var vertices84:=[]
 
-func water_site(key:String):
-	if not ok(w.objs.has(key),"well site "+key):return
-	var p:Vector2=w.objs[key].pos
-	await road(p,"Frontier "+key,key)
-
-func market84(side:int):
-	await road(w.center(7)+l.DOOR,"Frontier gate","door7")
-	if not ok(l.region==7 and l.kind=="city","walk through actual gate"):return
-	await venue("market")
-	await venue("witness34")
-	await press("saga_sign_ink")
-	if not ok(not g.saga.ready() and g.saga.witness.notice!="","both clues required"):return
-	await press("saga_sign_neck" if side else "saga_sign_map")
-	await portable67()
-	await venue("witness34")
-	await press("saga_sign_map" if side else "saga_sign_neck")
-	await press("saga_sign_ink")
-	if not ok(g.saga.ready(),"known water marks"):return
-	await press("saga_watch" if side else "saga_care")
-	await press("saga_close")
-	await venue("exit")
-	await venue("exit")
-
 func water84(side:int):
+	await route84(self,side)
+
+static func water_site(run,key:String):
+	if not run.ok(run.w.objs.has(key),"well site "+key):return
+	var p:Vector2=run.w.objs[key].pos
+	await run.road(p,"Frontier "+key,key)
+
+static func market84(run,side:int):
+	await run.road(run.w.center(7)+run.l.DOOR,"Frontier gate","door7")
+	if not run.ok(run.l.region==7 and run.l.kind=="city","walk through actual gate"):return
+	await run.venue("market")
+	await run.venue("witness34")
+	await run.press("saga_sign_ink")
+	if not run.ok(not run.g.saga.ready() and run.g.saga.witness.notice!="","both clues required"):return
+	await run.press("saga_sign_neck" if side else "saga_sign_map")
+	await run.portable67()
+	await run.venue("witness34")
+	await run.press("saga_sign_map" if side else "saga_sign_neck")
+	await run.press("saga_sign_ink")
+	if not run.ok(run.g.saga.ready(),"known water marks"):return
+	await run.press("saga_watch" if side else "saga_care")
+	await run.press("saga_close")
+	await run.venue("exit")
+	await run.venue("exit")
+
+static func route84(run,side:int):
 	if side:
-		await menu_action("guide_saga")
-		await press("saga_trace")
-		await press("saga_close")
-		await market84(side)
-	await road(w.center(7)+Vector2(0,14),"Frontier well path")
-	if not ok(w.objs.has_all([Well.PUMP,Well.RACK]),"well and rack in the same streamed approach"):return
-	var a:Vector2=w.objs[Well.PUMP].pos
-	var b:Vector2=w.objs[Well.RACK].pos
-	if not ok(a.distance_to(b)>12. and w.valid(a,.45) and w.valid(b,.45),"separate unobstructed destinations"):return
+		await run.menu_action("guide_saga")
+		await run.press("saga_trace")
+		await run.press("saga_close")
+		await market84(run,side)
+	await run.road(run.w.center(7)+Vector2(0,14),"Frontier well path")
+	if not run.ok(run.w.objs.has_all([Well.PUMP,Well.RACK,Well.SHADE]),"well and rack in the same streamed approach"):return
+	var a:Vector2=run.w.objs[Well.PUMP].pos
+	var b:Vector2=run.w.objs[Well.RACK].pos
+	if not run.ok(a.distance_to(b)>12. and run.w.valid(a,.45) and run.w.valid(b,.45),"separate unobstructed destinations"):return
+	await water_site(run,Well.SHADE)
+	if not run.ok(Well.phase(run.g.saga)==0 and not run.g.saga.ready(),"no delivery with empty hands"):return
 	var first:=Well.PUMP if side else Well.RACK
-	await water_site(first)
-	if not ok(Well.phase(g.saga)==(2 if side else 1) and not g.saga.ready(),"one action cannot fill the skins"):return
-	await reload_world84()
-	await water_site(Well.RACK if side else Well.PUMP)
-	if not ok(Well.phase(g.saga)==3 and not g.saga.ready(),"both actions still require a return to the pump"):return
-	await take("memory-lun-well-path-"+str(side))
-	await water_site(Well.PUMP)
-	if not ok(g.saga.ready() and g.saga.witness.history.get(Well.KEY)==[7,"city",side],"supply ready with the last cradle outcome"):return
+	await water_site(run,first)
+	if not run.ok(Well.phase(run.g.saga)==(2 if side else 1) and not run.g.saga.ready(),"one action cannot fill the skins"):return
+	await run.reload_world84()
+	await water_site(run,Well.RACK if side else Well.PUMP)
+	if not run.ok(Well.phase(run.g.saga)==3 and not run.g.saga.ready(),"both actions still require a return to the pump"):return
+	await run.take("memory-lun-well-path-"+str(side))
+	await water_site(run,Well.PUMP)
+	if not run.ok(Well.phase(run.g.saga)==7 and not run.g.saga.ready(),"full skins still need a destination"):return
+	await run.reload_world84()
+	await water_site(run,Well.PUMP)
+	if not run.ok(Well.phase(run.g.saga)==7 and not run.g.saga.ready() and Well.recommended(run.g.saga)==side,"water saved, no reward for pumping twice"):return
+	# Go against the smith's advice. His cover must not choose the recipient.
+	var choice:=1-side
+	var stop:=Well.RACK if choice else Well.SHADE
+	await water_site(run,stop)
+	if not run.ok(run.g.saga.ready() and run.g.saga.witness.history.get(Well.KEY)==[7,"city",choice],"recipient chosen on foot"):return
 	if side==0:
-		await press("saga_trace")
-		await press("saga_close")
-		await market84(side)
-		await menu_action("guide_saga")
-	await press("saga_pick2")
-	if not ok(g.saga.receipt and g.saga.paid==85,"signed the supply"):return
-	await press("saga_next")
-	await press("saga_close")
-	await reload_world84()
-	await water_site(Well.RACK if side else Well.PUMP)
-	if not ok(g.notice==Well.REPORT[side] and g.saga.echo(85)==Well.REPORT[side],"route remembered after return"):return
-	var item:Dictionary=w.objs[Well.RACK if side else Well.PUMP]
+		await run.press("saga_trace")
+		await run.press("saga_close")
+		await market84(run,side)
+		await run.menu_action("guide_saga")
+	await run.press("saga_pick2")
+	if not run.ok(run.g.saga.receipt and run.g.saga.paid==85,"signed the supply"):return
+	await run.press("saga_next")
+	await run.press("saga_close")
+	await run.reload_world84()
+	await water_site(run,stop)
+	if not run.ok(run.g.notice==Well.REPORT[choice] and run.g.saga.echo(85)==Well.REPORT[choice],"route remembered after return"):return
+	var item:Dictionary=run.w.objs[stop]
 	var shape:=hash(item.node.get_node("Station84").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
-	if not ok(item.title==Well.AFTER[side] and item.get("packed84",-2)==side and shape not in vertices84,"physical packed state after reload"):return
-	vertices84.append(shape)
-	await take("memory-lun-well-return-"+str(side))
-	outcomes84.append(g.notice)
+	if not run.ok(item.title==Well.AFTER[choice] and item.get("packed84",-2)==choice and shape not in run.vertices84,"physical packed state after reload"):return
+	run.vertices84.append(shape)
+	await run.take("memory-lun-well-return-"+str(side))
+	run.outcomes84.append(run.g.notice)
 
 func reload_world84():
 	var at:Vector2=w.pos()

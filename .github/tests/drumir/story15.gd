@@ -515,10 +515,37 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"unrelated kills cannot clear Zena's route")
 			response=s.fittings.Spiral104.TITLES[s.fittings.Spiral104.side(s)]
+		if s.witness.Palms80.tracing(s):
+			var marble=s.witness.Palms80
+			response="marble80_cool"
+			for stage in [0,1,2,3,5]:
+				s.witness.progress[marble.TRACE]=stage
+				s.signal_event(goal[0],goal[1],response)
+				check(s.count==previous and marble.tools(s)==stage,"cooling needs water and an impression")
+			s.witness.progress[marble.TRACE]=7
+			s.signal_event(goal[0],goal[1],"")
+			s.signal_event(goal[0],-1,response)
+			check(s.count==previous and marble.tools(s)==7,"a landmark or a foreign spring cannot spend the impression")
+			s.signal_event(goal[0],goal[1],response)
+			check(s.ready() and not s.witness.progress.has(marble.TRACE),"cooling frees the piece and consumes the imprint")
+			return
 		if s.plaza.Formation81.tracing(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"ordinary kills cannot clear a statue passage")
-			response=s.plaza.Formation81.POSTS[0 if previous==0 else 2]
+			# Match cross(): only the first prop and the crossing emit events.
+			# Without a saved shadow the first hit looks like an old patrol.
+			var guard=s.plaza.Formation81
+			var first:int=guard.first(s)
+			if previous==0:
+				response=guard.route(s)
+				check(response==guard.POSTS[first] and guard.phase(s)==0,"shadow starts at the chosen prop")
+				s.witness.progress[guard.SHADOW]=1
+			else:
+				check(guard.phase(s)==1 and guard.route(s)==guard.POSTS[1-first],"other prop after reload")
+				s.witness.progress[guard.SHADOW]=2
+				response=guard.route(s)
+				check(response==guard.POSTS[2] and not s.ready(),"holding the blades is not crossing")
+				s.witness.progress.erase(guard.SHADOW)
 		if s.witness.Wedge96.tracing(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"a normal patrol cannot identify a false standard")
@@ -642,6 +669,27 @@ func prepare(i:int):
 	s.open()
 
 func edge_cases():
+	var guard=s.plaza.Formation81
+	prepare(guard.ID)
+	s.command("saga_trace")
+	var patrol:=ConfigFile.new()
+	s.write(patrol)
+	patrol.set_value("saga","trace_count",1)
+	s.read_save(patrol)
+	check(s.tracing and not s.ready() and guard.phase(s)==1,"unassisted old patrol keeps one step")
+	patrol.set_value("saga","traces",{80:1})
+	s.read_save(patrol)
+	check(s.tracing and s.ready() and s.decision==-1,"assisted old patrol can choose a side")
+	for side in 2:
+		patrol.set_value("saga","decision",side)
+		s.read_save(patrol)
+		check(s.decision==side and not s.tracing and s.trace_count==2,"keep signed patrol decision")
+	patrol.set_value("saga","decision",-1)
+	for stage in [1,2]:
+		patrol.set_value("saga","work34",{guard.SHADOW:stage})
+		s.read_save(patrol)
+		check(s.tracing and not s.ready() and s.trace_count==1 and guard.phase(s)==stage,"allies cannot open a live guard passage")
+
 	prepare(Sprout.ID)
 	var old_garden:=ConfigFile.new()
 	s.write(old_garden)

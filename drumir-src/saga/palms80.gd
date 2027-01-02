@@ -196,8 +196,7 @@ static func trace_act(p,s,cmd:String):
 		if not (n&4):p.problem="Сперва сними слепок. Вода смоет узор."
 		elif not (n&2):p.problem="Набери воды у родника."
 		else:
-			s.witness.progress.erase(TRACE)
-			s.signal_event("landmark",REGION,"")
+			s.signal_event("landmark",REGION,"marble80_cool")
 			s.g.trail.speech.say(s.g.trail,"Камень остыл. Теперь вынь обломок по шву.","Анунах")
 			p.decorate(s.g.locals)
 	s.g.hud.queue_redraw()

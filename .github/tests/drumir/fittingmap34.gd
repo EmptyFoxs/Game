@@ -211,7 +211,14 @@ func exercise(detour:bool):
 		verify(before==f.work,"restore "+cmd)
 		f.where=Fit.PLACE
 		f.visiting=k
-	verify(s.ready() and f.archive.get(k)==int(detour) and not l.sites.has(Fit.PASS),"resolution "+str(sequence))
+	if k==Fit.Cradle83.CORE:
+		verify(not s.ready() and f.route(l)==Fit.Cradle83.PORTER,"lift is not delivery")
+		if detour:
+			at(Fit.Cradle83.WINCH)
+			f.use(l,Fit.Cradle83.WINCH)
+		at(Fit.Cradle83.PORTER)
+		f.use(l,Fit.Cradle83.PORTER)
+	verify(s.ready() and f.archive.get(k)==int(detour)*(3 if k==Fit.Cradle83.CORE else 1) and not l.sites.has(Fit.PASS),"resolution "+str(sequence))
 	verify(l.sites.has(Fit.PLACE)==(k==42) and s.paid==0 and not s.receipt,"no duplicate award")
 	for node in [Fit.PLACE,Fit.PASS,Fit.MARK]:f.drop(l,node)
 	finished+=1
@@ -1920,6 +1927,7 @@ func run_plan(layout:int):
 		labels=s.witness.Lock148.SITES
 	else:
 		f.install(l)
+		if f.key(s)==Fit.Cradle83.CORE:labels.append_array([Fit.Cradle83.WINCH,Fit.Cradle83.PORTER])
 		if f.key(s) in [Fit.Burrow.SCENT,Fit.Burrow.SHELL]:
 			labels.append(Fit.Burrow.HIDE)
 			labels.append(Fit.Burrow.EDGE if f.key(s)==Fit.Burrow.SCENT else Fit.Burrow.PAW)
@@ -2148,6 +2156,6 @@ func run():
 	verify(peals==2*13,"both tides on all layouts")
 	verify(shafts264==26,"both shaft tools on all layouts")
 	verify(nets266==26 and nuts267==26,"nets and roots on all plans")
-	verify(styles.size()==10 and tried==105 and finished==212 and markers==(9+58*2+25*3+13*4)*13,"coverage")
+	verify(styles.size()==10 and tried==105 and finished==212 and markers==(9+57*2+25*3+14*4)*13,"coverage")
 	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," copper tags ",tags180," yellow passes ",passes184," vessels ",vessels214," roots ",eyes215," picks ",picks216," samples ",samples227," vents ",vents227," tribute ",tributes228," drives ",drives229," slabs ",slabs230," pencils ",pencils230," reserve ",reserve237," beads ",jewels246," wheels ",wheels248," rills ",channels249," roots250 ",roots250," sparks ",sparks252," pendulums ",pendulums253," braces ",braces255," plumbs ",plumbs255," gates ",gates259," slots ",slots259," catches ",catches243," cages ",cages240," bolts ",bolts239," clocks ",clocks233," ransom ",deals224," stairs ",doors222," stubs ",tickets219," coal ",coals208," souls ",souls206," locks ",locks201," slopes ",slopes198," crystal ",crystals194," chains ",chains189," hounds ",hounds187," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

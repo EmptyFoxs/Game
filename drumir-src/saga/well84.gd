@@ -6,6 +6,7 @@ const KEY:=336
 const FLASK:=337
 const PUMP:="well84_pump"
 const RACK:="well84_rack"
+const SHADE:="well84_shade"
 const AFTER:=["Два бурдюка под навесом","Запас воды у караульной отметки"]
 const REPORT:=[
 	"Алексей оставил воду под полосатой тканью. В каньоне бурдюки подадут к людям из укрытия.",
@@ -21,13 +22,21 @@ const FLASK_REPORT:=[
 static func live(s)->bool:
 	return s.active and s.current()==ID and not s.receipt and not s.oath and not s.tracing and not s.ready()
 
-static func phase(s)->int:return int(s.witness.progress.get(KEY,0))&3
+static func phase(s)->int:
+	var n:int=s.witness.progress.get(KEY,0)
+	return n if n in [1,2,3,7] else 0
+
+static func recommended(s)->int:
+	return s.witness.history.get(s.witness.Cradle83.FORGE,[13,"forge",0])[2]
 
 static func next(s)->String:
+	if phase(s)==7:return RACK if recommended(s) else SHADE
 	return RACK if not phase(s)&1 else PUMP
 
 static func hint(s)->String:
 	var state:=phase(s)
+	if state==7:
+		return ("Дурин советует стойку. " if recommended(s) else "Дурин советует навес. ")+"Отнеси воду под навес для людей или на стойку дозора. Выбор за тобой."
 	if state==0:return "За стенами Фронтира найди стойку бурдюков и колодец. Если рукоять заедает, проверь деревянный штифт."
 	if not state&1:return "Отнеси пустые бурдюки к колодцу. Они висят на стойке южнее ворот."
 	if not state&2:return "У колодца выправь штифт. Без него рукоять не держит давление."
@@ -35,12 +44,12 @@ static func hint(s)->String:
 
 static func anchors(w,k:Vector2i,c:Vector2,special:Array,things:Array):
 	if k!=w.data.CELLS[REGION]:return
-	var d:=[Vector2(-8.6,15.2),Vector2(10.4,11.6)]
+	var d:=[Vector2(-8.6,15.2),Vector2(10.4,11.6),Vector2(1.6,23.4)]
 	for i in d.size():
 		var local:Vector2=d[i]
-		var key:String=[PUMP,RACK][i]
+		var key:String=[PUMP,RACK,SHADE][i]
 		special.append(local)
-		things.append({"key":key,"kind":"well84","title":["Последний колодец","Стойка бурдюков"][i],"pos":c+local,"job":i})
+		things.append({"key":key,"kind":"well84","title":["Последний колодец","Стойка бурдюков","Навес водоносов"][i],"pos":c+local,"job":i})
 
 static func create(w,item:Dictionary,holder:Node3D):
 	var m:=MeshInstance3D.new()
@@ -53,15 +62,18 @@ static func create(w,item:Dictionary,holder:Node3D):
 static func appearance(s,item:Dictionary):
 	var result:int=s.witness.history.get(KEY,[REGION,"city",-1])[2]
 	var phase_id:=result if result==item.job else -1
+	if result==0:phase_id=0 if item.job==2 else -1
+	if result<0 and phase(s)==7:phase_id=-3
 	if item.get("packed84",-2)==phase_id:return
 	item.packed84=phase_id
 	item.node.get_node("Station84").mesh=Art.new().field(item.job,phase_id)
-	item.title=AFTER[phase_id] if phase_id>=0 else ["Последний колодец","Стойка бурдюков"][item.job]
+	item.title=AFTER[phase_id] if phase_id>=0 else ["Последний колодец","Стойка бурдюков","Навес водоносов"][item.job]
+	if phase_id==-3:item.title=["Колодец","Вода для дозора","Вода для людей"][item.job]
 
 static func visible(s,item:Dictionary)->bool:
 	if s.active and s.current()==ID and not s.receipt and not s.witness.history.has(KEY):return true
 	var known:Array=s.witness.history.get(KEY,[])
-	return not known.is_empty() and item.job==known[2]
+	return not known.is_empty() and item.job==(1 if known[2] else 2)
 
 static func use(w,item:Dictionary):
 	var g=w.g
@@ -71,19 +83,26 @@ static func use(w,item:Dictionary):
 		if result>=0:g.note(REPORT[result],5.)
 		return
 	var state:=phase(s)
-	if item.key==RACK:
+	if state==7 and item.key in [SHADE,RACK]:
+		var by_guard:=int(item.key==RACK)
+		s.witness.history[KEY]=[REGION,"city",by_guard]
+		s.witness.progress.erase(KEY)
+		for j in s.needed():s.signal_event("gather",REGION,"")
+		g.trail.speech.say(g.trail,REPORT[by_guard],"Алексей")
+		s.open()
+	elif state==7 or item.key==SHADE:
+		g.note(hint(s),6.)
+		return
+	elif item.key==RACK:
 		s.witness.progress[KEY]=state|1
 		g.note("Алексей оставил два пустых бурдюка.",4.)
 	elif not state&2:
 		s.witness.progress[KEY]=state|2
 		g.note("Штифт сел в паз. Теперь рукоять повернётся на полный оборот.",4.)
 	elif state&1:
-		var by_guard:=int(s.witness.history.get(s.witness.Cradle83.FORGE,[13,"forge",0])[2])
-		s.witness.history[KEY]=[REGION,"city",by_guard]
-		s.witness.progress.erase(KEY)
-		for j in s.needed():s.signal_event("gather",REGION,"")
-		g.trail.speech.say(g.trail,REPORT[by_guard],"Алексей")
-		s.open()
+		s.witness.progress[KEY]=7
+		g.note(hint(s),7.)
+		g.trail.speech.say(g.trail,hint(s),"Алексей")
 	else:
 		g.note("Воды хватит на два бурдюка. Принеси их со стойки.",4.)
 	g.save_game()
@@ -119,6 +138,17 @@ static func panel(w,h,s,p:Vector2):
 class Art extends "res://craft24/geometry.gd":
 	func field(mode:int,packed:int)->Mesh:
 		rng.seed=840+mode
+		if mode==2:
+			for x:float in [-.82,.82]:
+				for z:float in [-.49,.49]:box(x,.86,z,.088,1.72,.088,BEAM,WOOD)
+			for i in 7:
+				box((i-3)*.274,1.72-.012*abs(i-3),0.,.28,.075,1.34,IVORY if i%2 else Color("548a7b"),CLOTH)
+			box(0.,.21,0.,1.54,.14,.72,OAK,WOOD)
+			if packed==0:
+				for x:float in [-.35,.35]:
+					stone(Vector3(x,.51,0),Vector3(.24,.29,.23),Color("a27954"),CLOTH,12,.024)
+					rod(Vector3(x,.73,0),Vector3(x,.86,0),.065,IVORY,CLOTH,8)
+			return finish()
 		if mode==0:
 			band(0.,0.,.14,.57,.37,STONE_GREY,STONE,20)
 			ring(0.,0.,.49,.59,.58,.46,STONE_GREY,STONE,20)

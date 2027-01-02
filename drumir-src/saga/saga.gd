@@ -2124,6 +2124,9 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="dungeon" and witness.Order133.live(self) and not witness.history.has(witness.Order133.RECORD):return
 	if kind=="dungeon" and witness.Echo130.live(self) and not witness.history.has(witness.Echo130.RECORD):return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
+	if kind=="landmark" and witness.Palms80.tracing(self):
+		if region!=witness.Palms80.REGION or witness.Palms80.tools(self)!=7 or extra!="marble80_cool":return
+		witness.progress.erase(witness.Palms80.TRACE)
 	if kind=="landmark" and plaza.verse.live(self) and plaza.verse.ending<0:return
 	if kind=="landmark" and witness.Edge.live(self) and not witness.history.has(witness.Edge.KEY):return
 	if kind=="room" and witness.key(self)==witness.Crutch.KEY and not witness.history.has(witness.Crutch.KEY):return

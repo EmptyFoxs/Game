@@ -342,27 +342,39 @@ func _bracken():
 # were buried in the cliff to the front of the stockade, in the same draw.
 func _fence_growth():
 	rng.seed=349321
-	for i in 11:
-		var p:=Vector2(9.+i*.5,-24.25-.50*(i%3))
+	# Broken fans at the foot of the two stone faces, then loose outliers
+	# up the exposed eastern slope. The inner bed is level at z >= -24.1.
+	for p:Vector2 in [
+			Vector2(-5.24,-23.96),Vector2(-4.86,-23.65),Vector2(-3.72,-23.72),
+			Vector2(5.84,-23.85),Vector2(6.95,-23.57),Vector2(7.28,-23.95),
+			Vector2(7.75,-23.84),Vector2(8.9,-23.6),Vector2(10.32,-23.97),
+			Vector2(11.5,-24.25),Vector2(13.5,-25.75)]:
 		var at:=Vector3(p.x,Valley.height_at(p)-.025,p.y)
 		outer_roots.append(at)
+		var warmth:=.5+.5*cos(2.7*p.x)
+		var col:=Color("4c6b32").lerp(Color("c87c25"),warmth)
 		for j in 2:
-			var d:=_rad(p.x*.74+j*2.399963)
-			_leaf(at,d,_f(.46,.78),Color("807632"),.57,_f(.78,1.25))
-	for x:float in [-9.4,-8.85,-6.4,-4.1,5.74,6.31,8.7,10.4]:
+			var d:=(Z+X*(1.25-2.5*j+sin(p.x)*.53)).normalized()
+			_leaf(at,d,_f(.64,1.)+.16*warmth,col,.57,_f(.54,1.51))
+	for x:float in [-9.4,-8.85,-5.32,-3.77,5.93,7.15,7.78,10.4]:
 		var at:=Vector3(x,Valley.height_at(Vector2(x,-24.25))-.025,-24.25)
 		outer_roots.append(at)
-		_stockade_vine(at,_f(1.45,2.68))
+		# Taller on each rock face, then trail off towards the banners.
+		var h:=_f(1.45,2.68)
+		if x in [7.15,-5.32]:h=3.22+.09*h
+		_stockade_vine(at,h)
 
 # Alternate the facing of the leaves along a twisting stem. Both leaves
 # share the stem's fixed edge, so even a full gust cannot detach them.
 func _stockade_vine(at:Vector3,h:float):
 	vine_starts.append(point.size())
 	var base:=Color("34451e")
-	var sun:=Color("c49a3a") if at.x>0. else Color("9eae47")
+	var sun:=Color("a17d33") if at.x>0. else Color("839747")
+	var mature:=h>2.68
 	for i in 5:
 		var t:=i*.25
-		var root:=at+UP*h*t+X*sin(t*5.4+at.x)*.16*t+Z*(.09*sin(t*PI))
+		var curl:=sin(t*5.4+at.x)*(.49 if mature else .16)
+		var root:=at+UP*h*t+X*curl*t+Z*(.09*sin(t*PI))
 		var k:=point.size()
 		var dye:=base.lerp(sun,t*.72)
 		_v(root-X*.029,Z,dye)
@@ -372,15 +384,21 @@ func _stockade_vine(at:Vector3,h:float):
 		_face(last,k,last+1)
 		_face(last+1,k,k+1)
 		for side:int in [-1,1]:
-			var s:=_f(.37,.61)*(1.14-.28*t)
-			var limb:=root+X*side*s+Z*_f(.14,.33)+UP*_f(-.31,.19)
-			var vein:=root.lerp(limb,.47)+Z*.09
+			# Stagger each pair: one older leaf droops past the rib of
+			# the previous pair while its smaller partner reaches for light.
+			var long_leaf:bool=(side>0)==(i%2==0)
+			var s:=_f(.37,.61)*(1.14-.28*t)*(1.32 if mature else 1.)
+			var fall:=_f(-.18,.18)+(-.77 if long_leaf else .45)*s
+			var limb:=root+X*side*s+Z*_f(.14,.33)+UP*fall
+			var vein:=root.lerp(limb,.43)+Z*.09+UP*.07
+			var crosswise:=(UP*s-X*side*fall).normalized()*s
 			var a:=point.size()
 			var b:=k+int(side>0)
 			var n:=(Z+UP*.72+X*side*.24).normalized()
-			_v(vein-UP*s*.37,n,dye.darkened(.24),Vector2(0.,.28))
-			_v(vein+UP*s*.38,n,dye,Vector2(0.,.28))
-			_v(limb,n,dye.lightened(.15),Vector2(0.,.74))
+			var hue:=dye if long_leaf else dye.lerp(Color("c88c2b"),.32)
+			_v(vein-crosswise*.22,n,hue.darkened(.37),Vector2(0.,.28))
+			_v(vein+crosswise*.37,n,hue,Vector2(0.,.28))
+			_v(limb,n,hue.lightened(.07),Vector2(0.,.74))
 			_face(b,a,a+1)
 			_face(a,a+1,a+2)
 
@@ -465,7 +483,17 @@ static func _runners(mesh,bank:int,rich:bool):
 		for j in n:
 			var z:=bank*(6.99+(j+.45)*depth/n)
 			var pocket:=shoulder_mass(z,sign_x)
-			var x:=Track.center_x(z)+sign_x*(1.31+.51*(1.-pocket)+sin(z*2.17+sign_x*1.71)*.19)
+			var offset:=1.31+.51*(1.-pocket)+sin(z*2.17+sign_x*1.71)*.19
+			# Let the footpath widen between dense patches. Keep one rooted
+			# shoot per interval, but move off the regular line in pairs and
+			# small groups. Preserve the narrow corridor beside the coals.
+			var drift:=0.
+			if z< -13.:
+				var shelter:=smoothstep(0.,1.7,-13.-z)
+				if sign_x<0:shelter*=smoothstep(.92,1.52,absf(z-PIT.z))
+				drift=shelter*smoothstep(-.57,.9,sin(z*3.4+sign_x*1.47)+.61*cos(z*7.3))
+				offset+=.62*drift
+			var x:=Track.center_x(z)+sign_x*offset
 			var p:=Vector2(x,z)
 			var lane:=Track.distance_m(p)
 			var fire:=p.distance_to(Vector2(PIT.x,PIT.z))
@@ -480,12 +508,17 @@ static func _runners(mesh,bank:int,rich:bool):
 			var bud:=smoothstep(.24,.85,pocket+.24*cos(5.8*z+sign_x))*(.76+.24*sin(8.79*z+sign_x))
 			var sun:=Color("b1c954") if bank>0 else Color("cd8936")
 			var dye:=green.lerp(ripe,mass).lerp(sun,bud*.61)
+			if z< -13.:
+				var shade_band:=smoothstep(-.47,.39,sin(z*2.48+sign_x*2.1)+.53*cos(z*4.7))
+				dye=dye.lerp(Color("38502b"),.78*shade_band)
+				bud=clampf(bud+.58*drift-.47*shade_band,0.,1.)
 			for k in (2 if rich else 1):
 				var lean:=.64+.47*sin(j*2.387+sign_x+k*1.33)
 				var axis:=Vector3(sign_x*lean,0.,(1. if k==0 else -1.)*bank).normalized()
 				var across:=axis.cross(UP)
 				var width:=across*(.032+.019*mass+.082*bud)
 				var h:=(.11+.19*mass+.23*bud+.068*lean)*(1.-.19*k)
+				h*=1.+.52*drift
 				var twist:=(lean-.64)*.68
 				# Worst horizontal gust adds just under .06 times the flex.
 				h=minf(h,span/(.90+absf(twist)))

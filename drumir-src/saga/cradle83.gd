@@ -3,6 +3,13 @@ extends RefCounted
 const ID:=83
 const CORE:=166
 const FORGE:=333
+const WINCH:="fit34_cradle_winch"
+const PORTER:="fit34_cradle_porter"
+const HAUL:=[
+	"Лямки на плечах носильщиков. Донеси люльку к Дурину у выхода. Если тяжело, можно закрепить её на лебёдке.",
+	"Канат натянут. Иди к Дурину у выхода, он примет люльку с блока."
+]
+const TRACKS:=["Дурин повесил на крюк потёртые лямки носильщиков.","Дурин оставил грузовой блок над ступенями. Теперь им пользуются носильщики."]
 const TITLE:="Люлька Дурина"
 const AFTER:=["Глухой кожух","Подъёмное смотровое окно"]
 const REPORT:=[
@@ -24,13 +31,50 @@ static func finish_fit(f,s,a:Array,command:String):
 		a[1]=1|((int(command=="frame")+1)<<1)
 		f.notice="Ложе держится." if int(command=="frame")==support_type(s) else "Ложе качнулось. Проверь, на чём гномы вынесли кладку."
 	elif command=="lift" and a[1]==(1|((support_type(s)+1)<<1)):
-		f.finish(s,s.g.locals,a)
+		a[2]=1
+		var l=s.g.locals
+		f.work[CORE]=a
+		f.where=""
+		l.sites[f.PLACE].node.mesh=Art.new().build(false,-1,-1,false)
+		s.g.panel("")
+		s.g.note(HAUL[0],7.)
+		s.g.trail.speech.say(s.g.trail,HAUL[0],"Дурин")
+		s.g.save_game()
 		return
 	else:
 		f.notice="Сначала подложи войлок и закрепи подходящее основание."
 	f.work[CORE]=a
 	s.g.save_game()
 	s.g.hud.queue_redraw()
+
+static func carrying(f,s)->int:
+	var a:Array=f.bundle(s)
+	if a[1]!=3+2*support_type(s) or a[2] not in [1,2]:return 0
+	return a[2]
+
+static func set_up(f,l):
+	f.place(l,WINCH,"Грузовой блок",f.position_at(l,l.sites.secret.pos),CORE,-1,-1)
+	f.place(l,PORTER,"Дурин у выхода",f.position_at(l,l.data.start),CORE,-1,-1)
+
+static func use(f,l,label:String):
+	var s=l.g.saga
+	var stage:=carrying(f,s)
+	if not stage:
+		l.g.note("Сначала уложи яйцо в люльку у сундука.",4.)
+		return
+	if label==PORTER:
+		var a:Array=f.bundle(s)
+		f.finish(s,l,a)
+		if s.ready():s.open()
+		return
+	if label==WINCH and stage==1:
+		var a:Array=f.bundle(s)
+		a[2]=2
+		f.work[CORE]=a
+		l.sites[WINCH].node.mesh=Art.new().hoist(true,true)
+		l.g.save_game()
+		stage=2
+	l.g.note(HAUL[stage-1],6.)
 
 static func diagram(f,h,s,p:Vector2,a:Array):
 	var m:=p+Vector2(329,0)
@@ -74,7 +118,23 @@ static func draw(w,h,s,p:Vector2):
 	r._fit(h,w.notice,m.x,m.y+426,586,h.GOLD,h.BODY,19)
 
 class Art extends "res://craft24/geometry.gd":
-	func build(forge:bool,variant:int,state:int)->Mesh:
+	func hoist(pulley:bool,loaded:bool)->Mesh:
+		rng.seed=834
+		for x:float in [-.53,.53]:
+			box(x,.72,0.,.135,1.44,.18,BEAM,WOOD)
+			rod(Vector3(x,.45,0.),Vector3(x,.04,.36),.07,OAK,WOOD,7)
+		box(0.,1.48,0.,1.31,.14,.17,OAK,WOOD)
+		if pulley:
+			rod(Vector3(0.,1.26,-.08),Vector3(0.,1.26,.15),.235,BRASS,METAL,14)
+			for x:float in [-.21,.21]:
+				rod(Vector3(x,1.27,.08),Vector3(x,.32,.08),.026,IVORY,CLOTH,7)
+			if loaded:stone(Vector3(0.,.51,.08),Vector3(.23,.28,.21),IVORY,STONE,10)
+		else:
+			flag(-.53,1.44,0.,.67,.51,Color("478785"))
+			box(0.,.38,0.,1.19,.17,.57,OAK,WOOD)
+			for x:float in [-.26,.26]:rod(Vector3(x,.48,-.23),Vector3(x,.48,.23),.046,IVORY,CLOTH,7)
+		return finish()
+	func build(forge:bool,variant:int,state:int,egg:=true)->Mesh:
 		rng.seed=833
 		var y:=.94 if forge else .34
 		for x:float in [-.68,.68]:
@@ -82,7 +142,7 @@ class Art extends "res://craft24/geometry.gd":
 		for z:float in [-.35,.35]:box(0,y,z,1.48,.121,.11,OAK,WOOD)
 		stone(Vector3(0,y+.083,0),Vector3(.60,.116,.39),Color("6e6d55") if variant!=1 else Color("736552"),CLOTH,12,.024)
 		for x:float in [-.5,.5]:rod(Vector3(x,y+.037,-.36),Vector3(x,y+.037,.36),.041,BRASS,METAL,10)
-		if not forge:
+		if not forge and egg:
 			stone(Vector3(0,y+.295,.005),Vector3(.29,.347,.281),Color("cebe94"),STONE,14,.029)
 			for i in 3:
 				rod(Vector3(-.074+i*.074,y+.53,.192),Vector3(-.072+i*.076,y+.586+.027*(i%2),.16),.012,Color("b28d50"),STONE,7)

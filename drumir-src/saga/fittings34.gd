@@ -136,11 +136,13 @@ func route(l)->String:
 	var s=l.g.saga
 	if not applies(s,l) or not l.sites.has(PLACE):return ""
 	var n:int=bundle(s)[0]
+	if key(s)==Cradle83.CORE and Cradle83.carrying(self,s):return Cradle83.PORTER
 	if n in [1,2]:return PASS
 	if key(s) in [Burrow.SCENT,Burrow.SHELL] and access(s,l):return Burrow.route(self,s)
 	return PLACE if access(s,l) else s.goal()[0]
 
 func hint(s)->String:
+	if key(s)==Cradle83.CORE and Cradle83.carrying(self,s):return Cradle83.HAUL[Cradle83.carrying(self,s)-1]
 	if key(s) in [Burrow.SCENT,Burrow.SHELL]:return Burrow.hint(self,s)
 	var d:="рычаг" if s.goal()[0]=="secret" else "сундук"
 	return "Первый ярус. Используй "+d+" или найди боковой лаз на плане. Затем осмотри «"+cargo(s)+"»."
@@ -244,7 +246,10 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	elif id==Portico87.GRILLE and label!=PASS:
 		obj.mesh=Portico87.Model.new().beam(-1 if label==PLACE else result/2)
 	elif id==Cradle83.CORE and label!=PASS:
-		obj.mesh=Cradle83.Art.new().build(false,Cradle83.support_type(l.g.saga),result)
+		var stage:=Cradle83.carrying(self,l.g.saga) if label!=MARK else 0
+		if label==MARK:obj.mesh=Cradle83.Art.new().hoist(result>=2,false)
+		elif label in [Cradle83.WINCH,Cradle83.PORTER]:obj.mesh=Cradle83.Art.new().hoist(label==Cradle83.WINCH,stage==2)
+		else:obj.mesh=Cradle83.Art.new().build(false,Cradle83.support_type(l.g.saga),result,stage==0)
 	elif id==Lathe74.SCREW and label!=PASS:
 		obj.mesh=Lathe74.Art.new().build(-1 if label==PLACE else result/2,false)
 	elif id==Arena71.ID and label!=PASS:
@@ -302,6 +307,7 @@ func install(l):
 		var canine:=id in [42,43] and archive.has(42)
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
 		if id in [Burrow.SCENT,Burrow.SHELL]:title=["Лежанка Багиры","Кошачья тропа","Гнездо во мху","Белый обход"][2*int(id==Burrow.SHELL)+mini(result/2,1)]
+		if id==Cradle83.CORE:title="Грузовой блок" if result>=2 else "Лямки носильщиков"
 		if id==Ratchet131.FIT:title="Привод Дроидов"
 		if id==Echo130.FIT:title="Часы под сводом"
 		if id==Wax149.FIT:title="Восковые ступени"
@@ -327,6 +333,10 @@ func install(l):
 		drop(l,PLACE)
 		place(l,PLACE,"Открыть клетку",position_at(l,l.sites.secret.pos),42,HOUND,4)
 		return
+	if l.region==13 and not (applies(s,l) and key(s)==Cradle83.CORE):
+		for post in [Cradle83.PORTER,Cradle83.WINCH]:
+			if l.target==post:l.stop()
+			drop(l,post)
 	if l.region==13 and not (applies(s,l) and key(s) in [Burrow.SCENT,Burrow.SHELL]):Burrow.clear_sites(self,l)
 	if not applies(s,l):
 		drop(l,PLACE)
@@ -345,6 +355,7 @@ func install(l):
 	if bundle(s)[0]!=3:
 		place(l,PASS,"Боковой лаз",position_at(l,other),k,-3,bundle(s)[0])
 
+	if k==Cradle83.CORE and not l.sites.has(Cradle83.PORTER):Cradle83.set_up(self,l)
 	if k in [Burrow.SCENT,Burrow.SHELL]:Burrow.set_up(self,l,k)
 
 func echo(s)->String:
@@ -363,6 +374,9 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if entry.ticket==Cradle83.CORE:
+			l.g.note(Cradle83.TRACKS[int(entry.result>=2)],5.)
+			return
 		if entry.ticket in [Burrow.SCENT,Burrow.SHELL] and s.traces.has(n):
 			l.g.note(Burrow.REPORT[n-77][s.traces[n]],5.)
 			return
@@ -443,6 +457,9 @@ func use(l,label:String):
 		s.open()
 		return
 	if not applies(s,l) or l.sites[label].ticket!=key(s):return
+	if key(s)==Cradle83.CORE and (label in [Cradle83.PORTER,Cradle83.WINCH] or Cradle83.carrying(self,s)):
+		Cradle83.use(self,l,label)
+		return
 	if key(s) in [Burrow.SCENT,Burrow.SHELL] and label!=PASS and (label!=PLACE or access(s,l)):
 		Burrow.use(self,l,label)
 		return
@@ -465,6 +482,7 @@ func starts(s)->int:return (key(s)+1)%3
 
 func finish(s,l,a:Array):
 	archive[key(s)]=int(a[0]==3)
+	if key(s)==Cradle83.CORE and a[2]==2:archive[key(s)]+=2
 	work.erase(key(s))
 	where=""
 	s.signal_event(s.goal()[0],l.region,s.detail())
