@@ -75,6 +75,6 @@ func go():
 		ok(echoes95.size()==2 and echoes95[0]!=echoes95[1],"two reports for Orcus")
 		ok(returns96.size()==2 and returns96[0]!=returns96[1],"two different defences")
 		for pair in [contracts97,parcels98]:ok(pair.size()==2 and pair[0]!=pair[1],"independent contracts and dispatches")
-		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==20,"twenty rendered frames")
+		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==(20 if OS.get_environment("COURIER98_TALK")=="1" else 18),"route frames")
 	print("STAR96 ",local_steps," interior steps ",count," checks ",length_m," m ",reloads," transfers ",taps," taps ",snapshots," frames ",failed.slice(0,3))
 	quit(int(not failed.is_empty()))

@@ -747,6 +747,13 @@ func near(key:String,r:=2.18)->bool:
 	if annex and key.begins_with("gem"):r=minf(r,1.48)
 	return sites.has(key) and _pos().distance_to(sites[key].pos)<=r and clear_path(_pos(),sites[key].pos,.01)
 func nearest()->String:
+	# A steward stands between the two guards. Give the one who saw
+	# the banner the action button only while carrying the unsigned seal.
+	if region==15 and kind=="castle" and g.saga.current()==97:
+		var walls=g.saga.witness.Walls97
+		if walls.live(g.saga) and walls.warrant(g.saga)==walls.SEAL:
+			var guard:String=walls.SITES[2+walls.plate_side(g.saga)]
+			if near(guard) and usable(guard):return guard
 	# Do not let a passing pedestrian take over the action button while
 	# the player is standing at an instrument. Direct taps remain free.
 	if region in [0,7,8,12,16,17,18,19,22,25,30,31,34,35]:

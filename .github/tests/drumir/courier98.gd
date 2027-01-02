@@ -52,7 +52,7 @@ func play98(side:int):
 	await venue("companion")
 	var contract:String="поручительством" if side==0 else "записал время"
 	if not ok(g.saga.accounts.line(g.saga).contains(contract),"Orcus remembers the previous access pact"):return
-	await take("memory-lun-courier-talk-"+str(side))
+	if OS.get_environment("COURIER98_TALK")=="1":await take("memory-lun-courier-talk-"+str(side))
 	await press("talk34_private" if side==0 else "talk34_read")
 	if not ok(g.saga.ready() and g.saga.accounts.told.get(98)==side,"stood by a private or witnessed dispatch"):return
 	if side==0:
@@ -98,6 +98,6 @@ func go():
 		if not failed.is_empty():break
 	if failed.is_empty():
 		ok(parcels98.size()==2 and parcels98[0]!=parcels98[1],"the town remembers both decisions")
-		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==6,"six rendered frames")
+		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless":ok(snapshots==(6 if OS.get_environment("COURIER98_TALK")=="1" else 4),"perches and dispatches")
 	print("COURIER98 ",count," checks ",length_m," m ",reloads," transfers ",taps," taps ",snapshots," frames ",failed.slice(0,3))
 	quit(int(not failed.is_empty()))

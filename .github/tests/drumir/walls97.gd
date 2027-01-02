@@ -23,7 +23,10 @@ func warrant97(pact:int):
 		if not ok(l.saga_site()==Walls.SITES[2+who],"marked guard from actual standard"):return
 		await revisit(Walls.SITES[3-who])
 		if not ok(Walls.warrant(g.saga)==Walls.SEAL,"guard without the standard cannot witness"):return
-		await revisit(Walls.SITES[2+who])
+		var guard:String=Walls.SITES[2+who]
+		Hands91.move86(self,l.sites[guard].pos+Vector2(1.15 if not who else -1.15,.55))
+		if not ok(l.nearest()==guard,"nearby selects the guard instead of the steward"):return
+		await press("nearby")
 		if not ok(Walls.warrant(g.saga)==Walls.SIGNED,"the actual guard signs"):return
 	await portable67()
 	ok(l.saga_site()=="witness34" and not g.saga.ready() and Walls.warrant(g.saga)==(Walls.SIGNED if not pact else Walls.TIMED),"return with a valid pact")
