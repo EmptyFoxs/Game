@@ -33,12 +33,12 @@ func meeting(i:int,side:int):
 		visited_districts[region]=true
 		proofs+=1
 		return
-	if i in [232,235,241,244,257]:
-		var job=s.witness.Kids232 if i==232 else s.witness.Bench235 if i==235 else s.witness.Bear241 if i==241 else s.witness.Debt244 if i==244 else s.witness.Shard257
+	if i in [232,235,241,244,257,260,261]:
+		var job=s.witness.Kids232 if i==232 else s.witness.Bench235 if i==235 else s.witness.Bear241 if i==241 else s.witness.Debt244 if i==244 else s.witness.Shard257 if i==257 else s.witness.Letter260 if i==260 else s.witness.Tanya261
 		s.signal_event("meet",region,s.speaker())
-		if not ok(region==job.REGION and s.tracing==(i==244) and not s.accounts.live(s) and not s.ready() and l.saga_site()=="companion" and l.visitor==s.speaker(),"find the actual speaker on the square"):return
+		if not ok(region==job.REGION and s.tracing==(i in [244,260]) and not s.accounts.live(s) and not s.ready() and l.saga_site()=="companion" and l.visitor==s.speaker(),"find the actual speaker on the square"):return
 		await revisit("companion")
-		var key:int=job.TRACE if i==244 else job.KEY
+		var key:int=job.TRACE if i in [244,260] else job.KEY
 		if not ok(job.stage(s,key)==1 and not s.ready() and not s.witness.history.has(key),"a conversation cannot complete the work"):return
 		visited_districts[region]=true
 		proofs+=1

@@ -992,6 +992,10 @@ func use(key:String):
 	if key=="companion" and region==34 and g.saga.witness.Bear241.begin(self):return
 	if key=="companion" and region==34 and g.saga.witness.Bench235.listen(self):return
 	if key=="companion" and region==12 and g.saga.witness.Kids232.listen(self):return
+	if region==0 and key=="companion" and g.saga.witness.Letter260.begin(self):return
+	if region==0 and key=="companion" and g.saga.witness.Tanya261.begin(self):return
+	if region==0 and key=="landmark" and g.saga.witness.Tanya261.listen(self):return
+	if region==0 and key=="landmark" and g.saga.witness.Palm262.listen(self):return
 	if region==19 and key=="companion" and g.saga.witness.Shard257.begin(self):return
 	if key=="landmark" and region==34 and g.saga.witness.Map256.listen(self):return
 	if key=="landmark" and region==34 and g.saga.witness.Pendulum253.listen(self):return
@@ -1048,6 +1052,15 @@ func use(key:String):
 		return
 	if region==19 and key in g.saga.witness.Bread258.SITES:
 		g.saga.witness.Bread258.use(self,key)
+		return
+	if region==0 and key in g.saga.witness.Letter260.SITES:
+		g.saga.witness.Letter260.use(self,key)
+		return
+	if region==0 and key in g.saga.witness.Tanya261.SITES:
+		g.saga.witness.Tanya261.use(self,key)
+		return
+	if region==0 and key in g.saga.witness.Palm262.SITES:
+		g.saga.witness.Palm262.use(self,key)
 		return
 	if region==0 and key in g.saga.witness.Coin259.SITES:
 		g.saga.witness.Coin259.use(self,key)
@@ -1495,7 +1508,7 @@ const FIELD_GOALS=["kill","gather"]
 # These local missions start behind the gate, even with a field or dungeon event in an old save.
 func _district_gate()->bool:
 	var s=g.saga
-	return s.witness.Coin259.live(s) or s.witness.Map256.gated(s) or s.witness.Shard257.live(s) or s.witness.Bread258.live(s) or s.witness.Braces255.live(s) or s.witness.Pendulum253.live(s) or s.witness.Vow253.live(s) or s.witness.Wall254.live(s) or s.witness.Collection251.live(s) or s.witness.Spark252.live(s) or s.witness.Gear247.live(s) or s.witness.Hunters248.live(s) or s.witness.Fairy249.live(s) or s.witness.Bloom250.live(s)
+	return s.witness.Letter260.live(s) or s.witness.Tanya261.live(s) or s.witness.Palm262.live(s) or s.witness.Coin259.live(s) or s.witness.Map256.gated(s) or s.witness.Shard257.live(s) or s.witness.Bread258.live(s) or s.witness.Braces255.live(s) or s.witness.Pendulum253.live(s) or s.witness.Vow253.live(s) or s.witness.Wall254.live(s) or s.witness.Collection251.live(s) or s.witness.Spark252.live(s) or s.witness.Gear247.live(s) or s.witness.Hunters248.live(s) or s.witness.Fairy249.live(s) or s.witness.Bloom250.live(s)
 
 func _saga_site(event:String,i:int,detail:String)->String:
 	if active and (annex or kind=="siege") and _district_gate():return "backdoor" if annex else "battle"
@@ -1506,6 +1519,9 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if active and region==34 and g.saga.witness.Map256.live(g.saga):return g.saga.witness.Map256.route(self)
 	if active and region==19 and g.saga.witness.Shard257.live(g.saga):return g.saga.witness.Shard257.route(self)
 	if active and region==19 and g.saga.witness.Bread258.live(g.saga):return g.saga.witness.Bread258.route(self)
+	if active and region==0 and g.saga.witness.Letter260.live(g.saga):return g.saga.witness.Letter260.route(self)
+	if active and region==0 and g.saga.witness.Tanya261.live(g.saga):return g.saga.witness.Tanya261.route(self)
+	if active and region==0 and g.saga.witness.Palm262.live(g.saga):return g.saga.witness.Palm262.route(self)
 	if active and region==0 and g.saga.witness.Coin259.live(g.saga):return g.saga.witness.Coin259.route(self)
 	if active and region==34 and g.saga.witness.Braces255.live(g.saga):return g.saga.witness.Braces255.route(self)
 	if active and region==34 and g.saga.witness.Spark252.live(g.saga):return g.saga.witness.Spark252.route(self)

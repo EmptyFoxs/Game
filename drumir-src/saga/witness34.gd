@@ -94,7 +94,10 @@ const Map256=preload("res://saga/map256.gd")
 const Shard257=preload("res://saga/shard257.gd")
 const Bread258=preload("res://saga/bread258.gd")
 const Coin259=preload("res://saga/coin259.gd")
-const EIGHT_JOBS:=[Vow210,Names210,Drawing211,Vow212,Bowl212,Hearth213,Vessel214,Eyes215,Pick216,Luck217,Dia218,Ticket219,Vow220,Table220,Jean221,Door222,Vow222,Lana223,Deal224,Petition225,Ore226,Vein227,Tribute228,Vow228,Power229,Sign230,Rat231,Kids232,Hour233,Lash234,Bench235,Saw236,Reserve237,Evac238,Last239,Vow239,Cage240,Bear241,Bead242,Shad243,Collection251,Spark252,Pendulum253,Vow253,Wall254,Braces255,Map256,Shard257,Bread258,Coin259]
+const Letter260=preload("res://saga/letter260.gd")
+const Tanya261=preload("res://saga/tanya261.gd")
+const Palm262=preload("res://saga/palm262.gd")
+const EIGHT_JOBS:=[Vow210,Names210,Drawing211,Vow212,Bowl212,Hearth213,Vessel214,Eyes215,Pick216,Luck217,Dia218,Ticket219,Vow220,Table220,Jean221,Door222,Vow222,Lana223,Deal224,Petition225,Ore226,Vein227,Tribute228,Vow228,Power229,Sign230,Rat231,Kids232,Hour233,Lash234,Bench235,Saw236,Reserve237,Evac238,Last239,Vow239,Cage240,Bear241,Bead242,Shad243,Collection251,Spark252,Pendulum253,Vow253,Wall254,Braces255,Map256,Shard257,Bread258,Coin259,Letter260,Tanya261,Palm262]
 const CITADEL_JOBS:=[Soul206,Seraph207,Ember208,Thread209]
 const FRONTIER_JOBS:=[Wing201,Murash202,Tail203,Oath204,Pier204,Spirit205]
 const VALLEY_JOBS:=[Pass199,Gate200]
@@ -107,7 +110,9 @@ const EVAC_ROOMS:={Murash202.KEY:[7,"city"],Murash202.TRACE:[7,"inn"],Pass199.KE
  Braces255.KEY:[34,"dungeon"],Braces255.TRACE:[34,"dungeon"],
  Map256.KEY:[34,"city"],Map256.TRACE:[34,"market"],Shard257.KEY:[19,"city"],Shard257.TRACE:[19,"temple"],
  Bread258.KEY:[19,"house"],Bread258.TRACE:[19,"market"],
- Coin259.KEY:[0,"dungeon"],Coin259.TRACE:[0,"dungeon"]}
+ Coin259.KEY:[0,"dungeon"],Coin259.TRACE:[0,"dungeon"],
+ Letter260.KEY:[0,"house"],Letter260.TRACE:[0,"city"],Letter260.OATH:[0,"inn"],
+ Tanya261.KEY:[0,"city"],Tanya261.TRACE:[0,"city"],Palm262.KEY:[0,"city"],Palm262.TRACE:[0,"house"]}
 const Crystal194=preload("res://saga/crystal194.gd")
 const Raft195=preload("res://saga/raft195.gd")
 const Voice196=preload("res://saga/voice196.gd")
@@ -276,6 +281,7 @@ func read_save(cfg):
 	if progress.get(Pledge180.KEY,0)>3:progress.erase(Pledge180.KEY)
 	if progress.get(Promise194.KEY,0)>3:progress.erase(Promise194.KEY)
 	if not Oath204.valid(Oath204.KEY,progress.get(Oath204.KEY,0)):progress.erase(Oath204.KEY)
+	if not Letter260.valid(Letter260.OATH,progress.get(Letter260.OATH,0)):progress.erase(Letter260.OATH)
 	if not Vow253.valid(Vow253.KEY,progress.get(Vow253.KEY,0)):progress.erase(Vow253.KEY)
 	if not Vow246.valid(Vow246.KEY,progress.get(Vow246.KEY,0)):progress.erase(Vow246.KEY)
 	if not Vow245.valid(Vow245.KEY,progress.get(Vow245.KEY,0)):progress.erase(Vow245.KEY)
@@ -285,7 +291,7 @@ func read_save(cfg):
 	if not Vow220.valid(Vow220.KEY,progress.get(Vow220.KEY,0)):progress.erase(Vow220.KEY)
 	if not Vow212.valid(Vow212.KEY,progress.get(Vow212.KEY,0)):progress.erase(Vow212.KEY)
 	if not Vow210.valid(Vow210.KEY,progress.get(Vow210.KEY,0)):progress.erase(Vow210.KEY)
-	for job in [Pier204,Spirit205,Soul206,Seraph207,Ember208,Thread209,Names210,Drawing211,Bowl212,Hearth213,Vessel214,Eyes215,Pick216,Luck217,Dia218,Ticket219,Table220,Jean221,Door222,Lana223,Deal224,Petition225,Ore226,Vein227,Tribute228,Power229,Sign230,Rat231,Kids232,Hour233,Lash234,Bench235,Saw236,Reserve237,Evac238,Last239,Cage240,Bear241,Bead242,Shad243,Debt244,Letter245,Ruby246,Gear247,Hunters248,Fairy249,Bloom250,Collection251,Spark252,Pendulum253,Wall254,Braces255,Map256,Shard257,Bread258,Coin259,Tail203,Murash202,Wing201,Pass199,Gate200,Crystal194,Raft195,Voice196,Family197,Order198,Chain189,Ribbon190,Wagon191,Trail192,Lait193,Snow186,Hound187,Unicorn188,Cart183,Pass184,Refuge185,Frame180,Durin181,Debt182,Nata177,Ray178,Call179,Star174,Crew175,Sand176,Dispatch171,Cloak172,Rescue173]:
+	for job in [Pier204,Spirit205,Soul206,Seraph207,Ember208,Thread209,Names210,Drawing211,Bowl212,Hearth213,Vessel214,Eyes215,Pick216,Luck217,Dia218,Ticket219,Table220,Jean221,Door222,Lana223,Deal224,Petition225,Ore226,Vein227,Tribute228,Power229,Sign230,Rat231,Kids232,Hour233,Lash234,Bench235,Saw236,Reserve237,Evac238,Last239,Cage240,Bear241,Bead242,Shad243,Debt244,Letter245,Ruby246,Gear247,Hunters248,Fairy249,Bloom250,Collection251,Spark252,Pendulum253,Wall254,Braces255,Map256,Shard257,Bread258,Coin259,Letter260,Tanya261,Palm262,Tail203,Murash202,Wing201,Pass199,Gate200,Crystal194,Raft195,Voice196,Family197,Order198,Chain189,Ribbon190,Wagon191,Trail192,Lait193,Snow186,Hound187,Unicorn188,Cart183,Pass184,Refuge185,Frame180,Durin181,Debt182,Nata177,Ray178,Call179,Star174,Crew175,Sand176,Dispatch171,Cloak172,Rescue173]:
 		for k in [job.KEY,job.TRACE]:
 			if not job.valid(k,progress.get(k,0)):progress.erase(k)
 	for job in [Tide170,Strand170]:
@@ -342,7 +348,9 @@ func read_save(cfg):
 			var entry=archive[k]
 			if k is int and EVAC_ROOMS.has(k):
 				var room:Array=EVAC_ROOMS[k]
-				if k==Vow253.KEY:
+				if k==Letter260.OATH:
+					if entry not in [[0,"inn",0],[0,"castle",1]]:continue
+				elif k==Vow253.KEY:
 					if entry not in [[34,"house",0],[34,"forge",1]]:continue
 				elif k==Vow246.KEY:
 					if entry not in [[35,"castle",0],[35,"inn",1]]:continue
