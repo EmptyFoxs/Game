@@ -261,6 +261,16 @@ func start_frontier(id:int,play:Callable):
 		if id>261:
 			g.saga.witness.history[1044]=[0,"city",side]
 			g.saga.witness.history[1045]=[0,"city",1-side]
+		if id>262:
+			g.saga.witness.history[1048]=[0,"city",1-side]
+			g.saga.witness.history[1049]=[0,"house",side]
+		if id>263:
+			g.saga.deeds[20]=side
+			g.saga.witness.history[1052]=[0,"temple",side]
+			g.saga.witness.history[1053]=[0,"inn",1-side]
+		if id>264:
+			g.saga.witness.history[1056]=[0,"dungeon",side]
+			g.saga.witness.history[1057]=[0,"castle",1-side]
 		g.saga._prepare()
 		stick=InputEventScreenTouch.new()
 		stick.index=3
