@@ -587,7 +587,10 @@ func credit_objective(goal:Array,response:String,side:int):
 			check(s.count==previous,"ordinary ore cannot advance the samples")
 			var stamp=s.witness.Stamp90
 			s.witness.progress[stamp.WORK]=3
-			response=stamp.SITES[1]
+			s.signal_event(goal[0],goal[1],stamp.SITES[0])
+			check(s.count==previous,"both samples still need a use in the world")
+			s.witness.progress[stamp.WORK]=3|stamp.FINISHED|(stamp.PRESERVE if not side else 0)
+			response=stamp.SITES[1-side]
 		if s.witness.Mirror75.ash(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"ordinary gathering cannot coat the shield")

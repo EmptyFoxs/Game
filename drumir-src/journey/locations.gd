@@ -829,6 +829,7 @@ func tick(dt:float):
 	if active and region==30 and kind=="dungeon":g.saga.witness.Soul206.tick(self,dt)
 	if active and region==7 and kind in ["temple","dungeon"]:g.saga.witness.Spirit205.tick(self,dt)
 	if active and region==10 and kind=="city" and g.saga.current()==86:g.saga.plaza.Clay86.tick_local(self,dt)
+	if active and region==18 and kind=="temple" and g.saga.current()==91:g.saga.witness.Mould91.tick(self)
 	if active and region==7 and kind=="city":g.saga.witness.Pier204.tick_local(self,dt)
 	if active and region in [0,8,12,16,18,19,34]:
 		for job in g.saga.witness.EIGHT_JOBS:
@@ -1387,6 +1388,7 @@ func use(key:String):
 	if region==29 and g.saga.field.agate.use(self,key):return
 	if region==3 and g.saga.plaza.Portico87.use(self,key):return
 	if region==30 and (g.saga.plaza.Gates102.use(self,key) or g.saga.fittings.Tuzik108.revisit(self,key)):return
+	if region==18 and kind=="temple" and g.saga.witness.Mould91.use(self,key):return
 	if region==18 and g.saga.plaza.Border103.use(self,key):return
 	if region==32 and g.saga.witness.Garden93.use(self,key):return
 	if region==15 and g.saga.witness.Wedge96.use_after(self,key):return
@@ -1540,6 +1542,7 @@ func _district_gate()->bool:
 	return s.witness.Letter260.live(s) or s.witness.Tanya261.live(s) or s.witness.Palm262.live(s) or s.witness.Ash263.live(s) or s.witness.Gear264.live(s) or s.witness.Key265.live(s) or s.witness.Net266.gated(s) or s.witness.Nut267.live(s) or s.witness.Line268.live(s) or s.witness.Window269.live(s) or s.witness.Cord269.live(s) or s.witness.Coin259.live(s) or s.witness.Map256.gated(s) or s.witness.Shard257.live(s) or s.witness.Bread258.live(s) or s.witness.Braces255.live(s) or s.witness.Pendulum253.live(s) or s.witness.Vow253.live(s) or s.witness.Wall254.live(s) or s.witness.Collection251.live(s) or s.witness.Spark252.live(s) or s.witness.Gear247.live(s) or s.witness.Hunters248.live(s) or s.witness.Fairy249.live(s) or s.witness.Bloom250.live(s)
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and kind=="temple" and region==18 and g.saga.witness.Mould91.live(g.saga):return g.saga.witness.Mould91.route(self)
 	if active and (annex or kind=="siege") and _district_gate():return "backdoor" if annex else "battle"
 	if active and region==34 and g.saga.witness.Collection251.live(g.saga):return g.saga.witness.Collection251.route(self)
 	if active and region==34 and g.saga.witness.Pendulum253.live(g.saga):return g.saga.witness.Pendulum253.route(self)
@@ -1988,7 +1991,7 @@ func saga_world_point():
 	if s.witness.Vein128.live(s):return w.center(13)+s.witness.Vein128.POSITIONS[s.witness.Vein128.next(s)]
 	if s.witness.Span99.live(s):return w.center(17)+s.witness.Span99.POSITIONS[s.witness.Span99.first(s)]
 	if s.witness.Stamp90.live(s):
-		var slot:int=s.witness.Stamp90.next(s)
+		var slot:int=s.witness.Stamp90.route(s)
 		return w.center(12)+s.witness.Stamp90.OFFSETS[slot]
 	if s.witness.Mirror75.ash(s):
 		var key:String=s.witness.Mirror75.find_sample(s)
@@ -2061,8 +2064,8 @@ func route(event:String,i:int,detail:String):
 				var target:String=g.saga.witness.Span99.SITES[g.saga.witness.Span99.first(g.saga)]
 				if w.objs.has(target):w.auto_interact=target
 			elif g.saga.witness.Stamp90.live(g.saga):
-				var target:String=g.saga.witness.Stamp90.SITES[g.saga.witness.Stamp90.next(g.saga)]
-				if w.objs.has(target):w.auto_interact=target
+				# Never commit the player's choice of tool or delivery on arrival.
+				w.auto_interact=""
 			elif g.saga.witness.Mirror75.ash(g.saga):
 				var target:String=g.saga.witness.Mirror75.find_sample(g.saga)
 				if w.objs.has(target):w.auto_interact=target

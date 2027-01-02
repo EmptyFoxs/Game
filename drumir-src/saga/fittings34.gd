@@ -137,11 +137,17 @@ func route(l)->String:
 	if not applies(s,l) or not l.sites.has(PLACE):return ""
 	var n:int=bundle(s)[0]
 	if key(s)==Cradle83.CORE and Cradle83.carrying(self,s):return Cradle83.PORTER
+	if key(s)==Portico87.GRILLE and access(s,l):
+		var line:=Portico87.stage(s,bundle(s))
+		if line:return Portico87.RIG[line-1]
 	if n in [1,2]:return PASS
 	if key(s) in [Burrow.SCENT,Burrow.SHELL] and access(s,l):return Burrow.route(self,s)
 	return PLACE if access(s,l) else s.goal()[0]
 
 func hint(s)->String:
+	if key(s)==Portico87.GRILLE:
+		var line:=Portico87.stage(s,bundle(s))
+		if line:return Portico87.HAUL[line-1]
 	if key(s)==Cradle83.CORE and Cradle83.carrying(self,s):return Cradle83.HAUL[Cradle83.carrying(self,s)-1]
 	if key(s) in [Burrow.SCENT,Burrow.SHELL]:return Burrow.hint(self,s)
 	var d:="рычаг" if s.goal()[0]=="secret" else "сундук"
@@ -244,7 +250,9 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	elif id==Fragment92.CORE and label!=PASS:
 		obj.mesh=Fragment92.Art.new().bench(1,-1 if label==PLACE else result/2)
 	elif id==Portico87.GRILLE and label!=PASS:
-		obj.mesh=Portico87.Model.new().beam(-1 if label==PLACE else result/2)
+		if label in Portico87.RIG:obj.mesh=Portico87.Model.new().rig(label==Portico87.BLOCK,result==2)
+		elif label==MARK:obj.mesh=Portico87.Model.new().beam(l.g.saga.traces.get(Portico87.ID,result/2),result>=4)
+		else:obj.mesh=Portico87.Model.new().beam(-1)
 	elif id==Cradle83.CORE and label!=PASS:
 		var stage:=Cradle83.carrying(self,l.g.saga) if label!=MARK else 0
 		if label==MARK:obj.mesh=Cradle83.Art.new().hoist(result>=2,false)
@@ -290,7 +298,10 @@ func sign(s):
 		if id%2==1:
 			if s.decision<0:
 				if id!=Wax149.FIT or not s.witness.history.has(Wax149.RECORD):archive.erase(id)
-			elif archive.has(id):archive[id]=2*s.decision+(archive[id]%2)
+			elif archive.has(id):
+				# 4/5 reserve the counterweight. The verdict lives in traces.
+				if id==Portico87.GRILLE and archive[id]>=4:continue
+				archive[id]=2*s.decision+(archive[id]%2)
 		elif s.oath or s.scout>0:archive.erase(id)
 	notice=""
 
@@ -307,6 +318,7 @@ func install(l):
 		var canine:=id in [42,43] and archive.has(42)
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
 		if id in [Burrow.SCENT,Burrow.SHELL]:title=["Лежанка Багиры","Кошачья тропа","Гнездо во мху","Белый обход"][2*int(id==Burrow.SHELL)+mini(result/2,1)]
+		if id==Portico87.GRILLE:title="Засов с противовесом" if result>=4 else "Ручной засов"
 		if id==Cradle83.CORE:title="Грузовой блок" if result>=2 else "Лямки носильщиков"
 		if id==Ratchet131.FIT:title="Привод Дроидов"
 		if id==Echo130.FIT:title="Часы под сводом"
@@ -333,6 +345,7 @@ func install(l):
 		drop(l,PLACE)
 		place(l,PLACE,"Открыть клетку",position_at(l,l.sites.secret.pos),42,HOUND,4)
 		return
+	if l.region==Portico87.REGION and not (applies(s,l) and key(s)==Portico87.GRILLE):Portico87.clear(self,l)
 	if l.region==13 and not (applies(s,l) and key(s)==Cradle83.CORE):
 		for post in [Cradle83.PORTER,Cradle83.WINCH]:
 			if l.target==post:l.stop()
@@ -347,6 +360,7 @@ func install(l):
 	drop(l,PLACE)
 	drop(l,PASS)
 	if l.region==13:Burrow.clear_sites(self,l)
+	if k==Portico87.GRILLE:Portico87.clear(self,l)
 	var origin:Vector2=l.sites[s.goal()[0]].pos
 	var through:bool=s.goal()[0]=="secret"
 	var other:Vector2=l.sites.chest2.pos if through else l.sites.secret.pos
@@ -355,6 +369,7 @@ func install(l):
 	if bundle(s)[0]!=3:
 		place(l,PASS,"Боковой лаз",position_at(l,other),k,-3,bundle(s)[0])
 
+	if k==Portico87.GRILLE:Portico87.tools(self,l)
 	if k==Cradle83.CORE and not l.sites.has(Cradle83.PORTER):Cradle83.set_up(self,l)
 	if k in [Burrow.SCENT,Burrow.SHELL]:Burrow.set_up(self,l,k)
 
@@ -431,7 +446,8 @@ func use(l,label:String):
 			l.g.note(Breach114.AFTER[mode],6.)
 			return
 		if entry.ticket==Portico87.GRILLE:
-			l.g.note(s.lead(Portico87.ID)[3+s.traces.get(Portico87.ID,0)],5.)
+			var prefix:=Portico87.TRACK if entry.result>=4 else ""
+			l.g.note(prefix+s.lead(Portico87.ID)[3+s.traces.get(Portico87.ID,0)],6.)
 			return
 		if entry.ticket==Lathe74.SCREW:
 			l.g.note(Lathe74.REPORT[entry.result/2],5.)
@@ -457,6 +473,9 @@ func use(l,label:String):
 		s.open()
 		return
 	if not applies(s,l) or l.sites[label].ticket!=key(s):return
+	if key(s)==Portico87.GRILLE and label in Portico87.RIG:
+		Portico87.haul(self,l,label)
+		return
 	if key(s)==Cradle83.CORE and (label in [Cradle83.PORTER,Cradle83.WINCH] or Cradle83.carrying(self,s)):
 		Cradle83.use(self,l,label)
 		return
@@ -482,6 +501,7 @@ func starts(s)->int:return (key(s)+1)%3
 
 func finish(s,l,a:Array):
 	archive[key(s)]=int(a[0]==3)
+	if key(s)==Portico87.GRILLE and Portico87.stage(s,a)==2:archive[key(s)]+=4
 	if key(s)==Cradle83.CORE and a[2]==2:archive[key(s)]+=2
 	work.erase(key(s))
 	where=""

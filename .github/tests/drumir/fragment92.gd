@@ -59,9 +59,10 @@ func play92(side:int):
 	await road(w.center(18)+l.DOOR,"Second fragment gate","door18")
 	await in_city92(side)
 
-func in_city92(side:int):
+func in_city92(side:int,mould:=-1):
+	if mould<0:mould=side
 	if side:await cellar92(side)
-	await forge92(side)
+	await forge92(mould)
 	if not side:await cellar92(side)
 	await menu_action("guide_saga")
 	await press("saga_pick0")
@@ -72,7 +73,7 @@ func in_city92(side:int):
 	await venue("forge")
 	await portable67()
 	await revisit("witness34")
-	if not ok(g.notice==Fragment.REPORT[side] and g.saga.echo(93)==Fragment.REPORT[side],"the installed support is retained"):return
+	if not ok(g.notice==Fragment.REPORT[mould] and g.saga.echo(93)==Fragment.REPORT[mould],"the installed support is retained"):return
 	joints92.append(g.notice)
 	await take("memory-lun-fragment-return-"+str(side))
 

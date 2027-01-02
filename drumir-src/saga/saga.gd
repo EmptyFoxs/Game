@@ -713,6 +713,9 @@ func encounter()->Array:
 		return ["read","Передать мерку Дурину",witness.Span99.REPORT[witness.Span99.route_side(self)]]
 	if i==witness.Walls97.ID and witness.history.has(witness.Walls97.KEY):
 		return ["read","Скрепить договор",witness.Walls97.REPORT[witness.history[witness.Walls97.KEY][2]]]
+	if i==witness.Stamp90.ID and not oath and not tracing and witness.Stamp90.result(self)>=0:
+		var side:int=witness.Stamp90.result(self)
+		return ["read","Доложить Ауле",witness.Stamp90.RETURN[side]]
 	if i==witness.Fragment92.ID and not oath and witness.history.has(witness.Fragment92.KEY):return witness.Fragment92.SCENE
 	if i==witness.Heart89.ID and not oath and not passed and witness.history.has(witness.Heart89.KEY):return witness.Heart89.SCENE
 	if i==plaza.Formation81.ID and witness.history.has(plaza.Formation81.KEY) and not oath:
@@ -1021,7 +1024,7 @@ func destination()->String:
 	if fittings.Nerve106.live(self):return fittings.Nerve106.TITLES[fittings.Nerve106.hand(self)]
 	if fittings.Spiral104.live(self):return fittings.Spiral104.TITLES[fittings.Spiral104.side(self)]
 	if fittings.Orcus95.live(self):return fittings.Orcus95.SIDES[fittings.Orcus95.district(self)]
-	if witness.Stamp90.live(self):return "Рудники Эльдорадо · подпорка и отвал"
+	if witness.Stamp90.live(self):return "Эльдорадо · "+witness.Stamp90.title(self,witness.Stamp90.route(self))
 	if witness.Mirror75.ash(self):return "Пещеры Арха · жаровня и щель со сквозняком"
 	if witness.Heart89.open(self):return "Сердце Храма · распорка и тяга первого яруса"
 	if witness.Bell88.hunt(self) and not ready():return ["Дорога к носилкам · восточная тропа","Белая нить · западный подход к храму"][witness.Bell88.side(self)]
@@ -1220,6 +1223,8 @@ func instructions()->String:
 		return witness.Wall124.GUIDE[report]+" Затем удержи крепость."
 	if plaza.Border103.live(self):return plaza.Border103.hint(self)
 	if plaza.Gates102.live(self):return plaza.Gates102.hint(self)
+	if witness.Stamp90.live(self):return witness.Stamp90.hint(self)
+	if witness.Mould91.live(self):return witness.Mould91.hint(self)
 	if plaza.Portico87.live(self):return plaza.Portico87.hint(self)
 	if plaza.Clay86.tracing(self):return plaza.Clay86.trace_scene(self)
 	if plaza.Clay86.live(self):return plaza.Clay86.hint(self)
@@ -2168,7 +2173,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="gather" and witness.Courier98.tracing(self) and extra not in witness.Courier98.SITES:return
 	if kind=="gather" and witness.Rain85.tracing(self) and extra not in witness.Rain85.MAT_SITES:return
 	if kind=="gather" and witness.Mirror75.ash(self) and extra not in witness.Mirror75.SAMPLES:return
-	if kind=="gather" and witness.Stamp90.live(self) and (witness.Stamp90.mask(self)!=3 or extra not in witness.Stamp90.SITES):return
+	if kind=="gather" and witness.Stamp90.live(self) and (witness.Stamp90.result(self)<0 or extra!=witness.Stamp90.SITES[witness.Stamp90.result(self)]):return
 	if detail()!="" and detail()!=extra:return
 	if kind=="meet" and extra!=speaker():return
 	if kind=="meet" and plaza.Clay86.tracing(self) and not plaza.Clay86.trace_ready(self):return
@@ -2210,6 +2215,9 @@ func signal_event(kind:String,region:int,extra:String):
 		g.note(short_goal(),3.0)
 
 func _complete():
+	if current()==witness.Stamp90.ID and not oath and not tracing and witness.Stamp90.result(self)>=0:
+		_resolve(witness.Stamp90.result(self))
+		return
 	if current()==269 and oath and not tracing and witness.history.has(1078):
 		_resolve(witness.history[1078][2])
 		return

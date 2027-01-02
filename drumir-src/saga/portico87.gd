@@ -3,6 +3,14 @@ extends RefCounted
 const ID:=87
 const KEY:=348
 const GRILLE:=175
+const BLOCK:="fit34_portico_block"
+const WEIGHT:="fit34_portico_weight"
+const RIG:=[BLOCK,WEIGHT]
+const HAUL:=[
+	"Канат на кольце. Заведи свободный конец за поворотный блок у сундука.",
+	"Блок держит канат. У входа сними стопор противовеса."
+]
+const TRACK:="Каменный груз теперь держит засов. Часовой может управлять им у входа. "
 const REGION:=3
 const SITES:=["portico87_poles","portico87_steps"]
 const NAMES:=["Колья под носилки","След у узких ступеней"]
@@ -60,6 +68,7 @@ static func use(l,key:String)->bool:
 		l.g.note(RETURN[i],5.)
 	elif live(s):
 		s.witness.progress[KEY]=found(s)|(1<<i)
+		s.plaza.problem=""
 		l.g.note(SEEN[i],5.)
 		l.g.save_game()
 		install(l)
@@ -68,7 +77,7 @@ static func use(l,key:String)->bool:
 static func act(p,s,cmd:String):
 	if cmd!="rank":return
 	if found(s)!=3:
-		p.problem="На плане пока только один подход. Осмотри второй."
+		p.problem="Осмотри оба подхода." if not found(s) else "На плане пока только один подход. Осмотри второй."
 		s.g.hud.queue_redraw()
 		return
 	s.signal_event("landmark",REGION,"")
@@ -87,19 +96,76 @@ static func draw(p,h,s,o:Vector2):
 	p.button(h,m,"rank","Нанести на план",0,365,421,state==3)
 	r._fit(h,p.problem,m.x,m.y+430,585,h.GOLD,h.BODY,19)
 
+# The first two slots are the old entrance and ring. Hauling is optional
+# and independent of both the seal and the eventual beneficiaries.
+static func stage(s,a:Array)->int:
+	return a[2] if a[1]==2+mark(s) and a[2] in [1,2] else 0
+
+static func clear(f,l):
+	for label in RIG:
+		if l.target==label:l.stop()
+		f.drop(l,label)
+
+static func tools(f,l):
+	var n:=stage(l.g.saga,f.bundle(l.g.saga))
+	if n==0:
+		clear(f,l)
+		return
+	for label in RIG:
+		var block:bool=label==BLOCK
+		var title:=("Канат на блоке" if n==2 else "Поворотный блок") if block else "Стопор противовеса"
+		if l.sites.has(label):
+			var tool:Dictionary=l.sites[label]
+			if tool.result!=n:
+				tool.result=n
+				tool.title=title
+				tool.node.mesh=Model.new().rig(block,n==2)
+			continue
+		var anchor:Vector2=l.sites.chest.pos if block else l.data.start
+		f.place(l,label,title,f.position_at(l,anchor),GRILLE,-1,n)
+
+static func haul(f,l,label:String):
+	var s=l.g.saga
+	var a:Array=f.bundle(s)
+	var n:=stage(s,a)
+	if not n or not f.access(s,l) or l.danger():return
+	if n==1 and label==BLOCK:
+		a[2]=2
+		f.work[GRILLE]=a
+		tools(f,l)
+		l.g.save_game()
+	elif n==2 and label==WEIGHT:
+		f.finish(s,l,a)
+		if s.ready():s.open()
+		return
+	l.g.note(HAUL[a[2]-1],6.)
+
 static func fit(f,s,a:Array,cmd:String):
 	var want:=2+mark(s)
 	f.notice=""
-	if cmd=="brush":
+	if cmd=="line" and a[1]==want:
+		if not stage(s,a):a[2]=1
+		f.work[GRILLE]=a
+		f.where=""
+		tools(f,s.g.locals)
+		s.g.panel("")
+		s.g.note(HAUL[a[2]-1],6.)
+		s.g.save_game()
+		return
+	elif cmd=="brush":
 		a[1]=1
 	elif cmd.begins_with("key") and a[1]>0:
 		a[1]=2+int(cmd.ends_with("1"))
 		f.notice="Кольцо ложится в паз." if a[1]==want else "Кольцо ходит свободно. Засов не сдвинется."
 	elif cmd=="pull" and a[1]==want:
+		a[2]=0
 		f.finish(s,s.g.locals,a)
 		return
 	else:
 		f.notice="Засов тяжёлый. Сначала расчисти метки, затем возьмись за нужное кольцо."
+	if not stage(s,a):
+		a[2]=0
+		clear(f,s.g.locals)
 	f.work[GRILLE]=a
 	s.g.save_game()
 	s.g.hud.queue_redraw()
@@ -108,12 +174,13 @@ static func fit_draw(f,h,s,p:Vector2,a:Array):
 	var m:=p+Vector2(329,0)
 	var r=s.reader
 	r._fit(h,"Под портиком",m.x,m.y+40,591,h.GOLD,h.TITLE,31)
-	r._paragraph(h,"Пришлось спуститься под колонны. Из двух колец лишь одно держит общий засов. Его метка совпадёт с печатью стража из каньона.",p+Vector2(42,75),570,104)
+	r._paragraph(h,"Найди кольцо с печатью стража. Тяни сам или веди канат через блок к противовесу. Тогда часовой сможет двигать засов от входа.",p+Vector2(42,75),570,104)
 	r._fit(h,("Клеймо гончаров на левом кольце" if mark(s)==0 else "Знак щита на правом кольце") if a[1]>0 else "Кольца скрыты под пылью",m.x,m.y+216,579,h.IVORY,h.BODY,23)
 	f.btn(h,m,0,3,"brush","Смахнуть пыль")
 	f.btn(h,m,1,3,"key0","Левое кольцо")
 	f.btn(h,m,2,3,"key1","Правое кольцо")
-	f.btn(h,m,0,1,"pull","Отвести засов",360)
+	f.btn(h,m,0,2,"pull","Тянуть вручную",360)
+	f.btn(h,m,1,2,"line","К канату" if stage(s,a) else "Привязать канат",360)
 	r._fit(h,f.notice,m.x,m.y+419,586,h.GOLD,h.BODY,20)
 
 class Model extends "res://craft24/geometry.gd":
@@ -132,10 +199,35 @@ class Model extends "res://craft24/geometry.gd":
 				for n in 3:rod(Vector3(.11*n,.20+.161*n,.21*n-.3),Vector3(.10+.15*n,.222+.153*n,.22*n-.139),.024,IVORY,CLOTH,6)
 			if phase==2:flag(-.67,1.21,.08,.34,.38,Color("716585"))
 		return finish()
-	func beam(status:int)->Mesh:
+	func rig(block:bool,ready:bool)->Mesh:
+		rng.seed=874
+		ashlar(Vector3(0.,.13,0.),Vector3(.57,.14,.39),.052,STONE_GREY,STONE)
+		for x:float in [-.41,.41]:
+			box(x,.84,0.,.13,1.27,.17,BEAM,WOOD)
+		box(0.,1.45,0.,1.13,.14,.22,OAK,WOOD)
+		if block:
+			rod(Vector3(0.,.99,-.12),Vector3(0.,.99,.14),.30,IRON,METAL,18)
+			rod(Vector3(0.,.99,.14),Vector3(0.,.99,.20),.10,BRASS,METAL,12)
+			if ready:
+				for x:float in [-.31,.31]:
+					rod(Vector3(x,.99,.03),Vector3(x,.25,.39),.031,IVORY,CLOTH,8)
+					rod(Vector3(x,.99,.03),Vector3(x*.64,1.26,.03),.031,IVORY,CLOTH,8)
+				rod(Vector3(-.20,1.26,.03),Vector3(.2,1.26,.03),.031,IVORY,CLOTH,8)
+		else:
+			rod(Vector3(0.,.91,0.),Vector3(0.,1.51,0.),.045,IVORY,CLOTH,8)
+			ashlar(Vector3(0.,.91,0.),Vector3(.282,.30,.23),.057,STONE_GREY,STONE)
+			box(0.,.91,0.,.095,.64,.48,IRON,METAL)
+			rod(Vector3(-.46,.58,.04),Vector3(.50,.58,.28),.043,BRASS,METAL,9)
+			jewel(.50,.58,.28,.084,IVORY if ready else BRONZE,CLOTH)
+		return finish()
+	func beam(status:int,weighted:=false)->Mesh:
 		rng.seed=873
 		for x:float in [-.64,.64]:ashlar(Vector3(x,.709,0.),Vector3(.139,.703,.193),.052,STONE_GREY,STONE)
 		box(0.,1.042,.07,1.37,.272,.226,BEAM,WOOD)
+		if weighted:
+			rod(Vector3(0.,1.03,.23),Vector3(0.,.47,.23),.038,IVORY,CLOTH,8)
+			ashlar(Vector3(0.,.27,.23),Vector3(.19,.25,.17),.038,STONE_GREY,STONE)
+			box(0.,.27,.23,.08,.54,.38,IRON,METAL)
 		for i in 2:
 			var x:=-.38+.76*i
 			stone(Vector3(x,.949,.202),Vector3(.125,.099,.034),BRASS if status!=i else Color("678b7c"),METAL,12,.005)

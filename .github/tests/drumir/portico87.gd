@@ -12,6 +12,34 @@ func inspect87(key:String,after:=false):
 	var index:=Portico.SITES.find(key)
 	ok(g.page=="" and (g.notice==Portico.RETURN[index] if after else bool(Portico.found(g.saga)&(1<<index))),"walked to "+key)
 
+func weight87(side:int)->bool:
+	return side==1
+
+func rope87():
+	await press("saga_fit_line")
+	if not ok(g.page=="" and l.sites.has_all(Portico.RIG) and l.saga_site()==Portico.BLOCK,"chain leads to the pulley"):return
+	var pulley:Vector2=l.sites[Portico.BLOCK].pos
+	var stop:Vector2=l.sites[Portico.WEIGHT].pos
+	if not ok(pulley.distance_to(stop)>3. and pulley.distance_to(l.sites[g.saga.fittings.PLACE].pos)>3.,"separate stations "+str([pulley,stop,l.sites[g.saga.fittings.PLACE].pos])):return
+	await approach77(Portico.WEIGHT)
+	if not ok(not g.saga.ready() and l.saga_site()==Portico.BLOCK,"no early release of the weight"):return
+	await approach77(Portico.BLOCK)
+	if not ok(not g.saga.ready() and l.saga_site()==Portico.WEIGHT and l.sites[Portico.BLOCK].result==2,"cable exactly once around block"):return
+	await portable67()
+	if not ok(l.saga_site()==Portico.WEIGHT and l.sites[Portico.BLOCK].result==2 and l.sites[Portico.WEIGHT].pos.distance_to(stop)<.01,"weighted cable survives transfer"):return
+	await approach77(Portico.BLOCK)
+	if not ok(not g.saga.ready(),"must still walk to the weight"):return
+	for attempt in 9:
+		fight_inside()
+		if not failed.is_empty():return
+		await menu_action("guide_walk:"+Portico.WEIGHT)
+		for i in 1500:
+			if g.page!="" or l.danger() or (l.trail.is_empty() and l.target==""):break
+			frame_inside()
+		if not l.danger():break
+	if not ok(g.page=="saga" and l._pos().distance_to(stop)<2.2,"release at the counterweight"):return
+	ok(not l.sites.has(Portico.BLOCK) and not l.sites.has(Portico.WEIGHT),"rig retired")
+
 func bolt87(side:int):
 	await menu_action("guide_saga")
 	await press("saga_trace")
@@ -34,8 +62,11 @@ func bolt87(side:int):
 	await press("saga_fit_key"+str(1-side))
 	await press("saga_fit_pull")
 	if not ok(not g.saga.ready(),"wrong ring remains locked"):return
+	await press("saga_fit_line")
+	if not ok(not l.sites.has(Portico.BLOCK) and not g.saga.ready(),"wrong ring cannot tension a line"):return
 	await press("saga_fit_key"+str(side))
-	await press("saga_fit_pull")
+	if weight87(side):await rope87()
+	else:await press("saga_fit_pull")
 	if not ok(g.saga.ready() and g.saga.fittings.archive.has(Portico.GRILLE),"access secured by the marked ring"):return
 	await press("saga_care" if side else "saga_watch")
 	await press("saga_close")
@@ -66,6 +97,7 @@ func play87(side:int):
 	await press("saga_close")
 	if g.page=="district":await press("guide_back")
 	await inspect87(Portico.SITES[1-side])
+	if not ok(g.saga.plaza.problem=="","clear the stale missing-route warning"):return
 	await venue("landmark")
 	await press("guide_saga")
 	await take("memory-lun-portico-map-"+str(side))
@@ -83,6 +115,7 @@ func play87(side:int):
 	await portable67()
 	await inspect87(Portico.SITES[side],true)
 	if not ok(g.saga.traces.get(87)==1-side and g.saga.echo(88)==Portico.RETURN[side] and not l.sites.has(Portico.SITES[1-side]),"choices kept separately"):return
+	if not ok(g.saga.fittings.archive.get(Portico.GRILLE)==int(not side)+(4 if weight87(side) else (1-side)*2),"approach, line and verdict survive transfer"):return
 	await take("memory-lun-portico-return-"+str(side))
 	outcomes87.append(g.notice)
 

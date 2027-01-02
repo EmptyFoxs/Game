@@ -559,6 +559,13 @@ static func _runners(mesh,bank:int,rich:bool):
 			# shoot per interval, but move off the regular line in pairs and
 			# small groups. Preserve the narrow corridor beside the coals.
 			var drift:=0.
+			# The first bend used to be edged by two straight rows of
+			# identical amber triangles. Drift around the stones in
+			# irregular pairs before returning to the camp shoulders.
+			if z<0. and z>= -13.:
+				var hollow:=sin(z*2.72+sign_x*1.91)+.73*cos(z*8.7+sign_x)
+				drift=smoothstep(-.55,.94,hollow)*(1.-smoothstep(11.8,13.,-z))
+				offset+=.55*drift
 			if z< -13.:
 				var shelter:=smoothstep(0.,1.7,-13.-z)
 				if sign_x<0:shelter*=smoothstep(.92,1.52,absf(z-PIT.z))
@@ -579,7 +586,7 @@ static func _runners(mesh,bank:int,rich:bool):
 			var bud:=smoothstep(.24,.85,pocket+.24*cos(5.8*z+sign_x))*(.76+.24*sin(8.79*z+sign_x))
 			var sun:=Color("b1c954") if bank>0 else Color("cd8936")
 			var dye:=green.lerp(ripe,mass).lerp(sun,bud*.61)
-			if z< -13.:
+			if z<0.:
 				var shade_band:=smoothstep(-.47,.39,sin(z*2.48+sign_x*2.1)+.53*cos(z*4.7))
 				dye=dye.lerp(Color("38502b"),.78*shade_band)
 				bud=clampf(bud+.58*drift-.47*shade_band,0.,1.)

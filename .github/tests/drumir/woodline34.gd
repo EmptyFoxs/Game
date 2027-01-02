@@ -20,6 +20,8 @@ func shoulders(simple,detail):
 	var counts:=PackedInt32Array([0,0,0,0])
 	var previous:=[6.99,6.99]
 	var pockets:=[0,0]
+	var openings:=[0,0]
+	var dense:=[0,0]
 	var near_lane:=[0,0]
 	var gap:=0.
 	for p:Vector2 in simple.runners:
@@ -31,6 +33,11 @@ func shoulders(simple,detail):
 			verify(absf(dx)>=expected-.001 and absf(dx)<=expected+.621,"staggered camp shoulders")
 			if absf(dx)>2.:pockets[edge]+=1
 			if absf(dx)<1.45:near_lane[edge]+=1
+		elif p.y<0.:
+			var setback:=absf(dx)-expected
+			verify(setback>=-.001 and setback<=.551,"north bend remains close to road")
+			if setback>.37:openings[edge]+=1
+			if setback<.06:dense[edge]+=1
 		else:verify(is_equal_approx(absf(dx),expected),"original approach and bridge")
 		verify(Trail.distance_m(p)>=1.079,"outside every walking lane")
 		verify(p.distance_squared_to(Vector2(simple.PIT.x,simple.PIT.z))>=simple.PIT_GAP_SQ,"clear of campfire")
@@ -41,6 +48,8 @@ func shoulders(simple,detail):
 	for count in counts:verify(count>25,"two planted edges per bank")
 	for stop:float in previous:gap=maxf(gap,23.09-stop)
 	verify(gap<.28,"no bare strip on the northern approach")
+	verify(openings.min()>=4 and dense.min()>=4,"interrupted rows on both sides of the bridge exit")
+	print("WOODLINE34 north bend openings ",openings," near ",dense)
 	print("WOODLINE34 wide pockets ",pockets," near ",near_lane)
 	verify(pockets.min()>=3 and near_lane.min()>=3,"broken edge on both sides of camp")
 	print("WOODLINE34 runners ",counts," maximum north interval ",gap)
@@ -265,6 +274,41 @@ func stockade(simple):
 	verify(tall.min()>=1 and fans.min()>=3,"climbers and low cover at both rocks")
 	print("WOODLINE34 stockade ",per_side," fans ",fans," tall ",tall," clear ",gap)
 
+func cascades(detail):
+	const Trim=preload("res://craft24/trim.gd")
+	var rocks:PackedVector3Array=detail.get_node("Rift").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var mesh=detail.get_node("Bracken").mesh
+	var data:Array=mesh.surface_get_arrays(0)
+	var points:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var wind:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
+	var i:int=detail.cascade_start
+	var clumps:=[0,0]
+	var fire_gap:=INF
+	var deck_gap:=INF
+	var mill_gap:=INF
+	verify(mesh.get_surface_count()==1 and mesh.surface_get_array_index_len(0)<=12810*3 and points.size()<=11701,"no increase to the old bank batch")
+	for lip:Vector3 in detail.lip_roots:
+		verify(lip in rocks and lip.y>0.,"root on actual rock above water")
+		clumps[int(lip.x>0.)]+=1
+		for stem in 2:
+			verify(points[i]==lip and is_zero_approx(wind[i].y),"creeper rooted in rock")
+			i+=2
+			for j in 6:
+				verify(points[i]==points[i+2] and wind[i].y==wind[i+2].y and wind[i+6].y>wind[i].y,"joined leaf in a gust")
+				i+=7
+			verify(points[i-7].y<lip.y-.51,"leaf hangs below cap")
+	verify(clumps.min()>=4 and i==points.size(),"both sides of the crossing")
+	for k in range(detail.cascade_start,points.size()):
+		var p:=Vector2(points[k].x,points[k].z)
+		var gust:=.06*wind[k].y
+		for fire in g.abbey.BRAZIERS:fire_gap=minf(fire_gap,p.distance_to(fire)-gust)
+		deck_gap=minf(deck_gap,absf(p.x)-gust-3.83)
+		# Between the wheel rims, even the tips stay behind both paddles.
+		if absf(p.x-Trim.AXLE.x)<Trim.RADIUS+.25:
+			mill_gap=minf(mill_gap,Trim.AXLE.z-p.y-.42-gust)
+	verify(fire_gap>.72 and deck_gap>.8 and mill_gap>.1,"clear braziers, deck, wheel")
+	print("WOODLINE34 lip clumps ",clumps," fire ",fire_gap," deck ",deck_gap," mill ",mill_gap," triangles ",mesh.surface_get_array_index_len(0)/3)
+
 func edges():
 	var detail=g.abbey.get_node("Riverbank34")
 	var simple=g.abbey.get_node("Brink34")
@@ -275,6 +319,7 @@ func edges():
 		var foot:=Vector2(p.x,p.z)
 		verify(not g.in_bounds(foot) and Trail.distance_m(foot)>2.15,"do not block the north gate")
 		verify(is_equal_approx(p.y,Valley.height_at(foot)-.025),"roots sit on the sloping ground")
+	cascades(detail)
 	shoulders(simple,detail)
 	camp_cover(simple)
 	stockade(simple)

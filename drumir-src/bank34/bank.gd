@@ -11,6 +11,8 @@ const AUTUMN = preload("res://bank34/foliage.gdshader")
 const CANOPY = [Color("d99f32"),Color("cd5624"),Color("eeae39"),Color("868020")]
 const RUSH = [Color("666e34"),Color("82723a"),Color("496542"),Color("494c24")]
 var verge_points:=PackedVector2Array()
+var lip_roots:=PackedVector3Array()
+var cascade_start:=0
 var _crown:ShaderMaterial
 var _grade:=-1
 
@@ -47,7 +49,10 @@ func _make_bank()->void:
 			_shelf(foot,span,_f(1.82,2.49))
 			if s<0. or x>8.68:
 				_shelf(foot+Vector3(_f(-.27,.34),0.,_f(.93,1.46)),span*.89,_f(.64,1.53))
-			_shelf(Vector3(s*(x-.027),-1.49,-5.39),span*.91,_f(1.68,1.91))
+			var lip:=_shelf(Vector3(s*(x-.027),-1.49,-5.39),span*.91,_f(1.68,1.91))
+			# Skip the two braziers and leave patches of bare rock between
+			# the drapes. The wheel turns in front of the eastern ledge.
+			if i in ([1,2,4,5,6] if s<0. else [2,3,4,5,7]):lip_roots.append(lip)
 			# Below the balustrade of the near shore, keep the view open.
 			if i<6:_shelf(Vector3(s*x,-2.62,_f(4.23,5.17)),span,_f(1.44,2.21))
 		# Small, flush fragments in wheel ruts. Larger stones border the path.
@@ -103,7 +108,7 @@ func _make_bank()->void:
 		for i in 12:
 			var x:=side*(5.07+.535*i)
 			var p:=Vector3(x,.007,-_f(6.63,7.07))
-			_rosette(p,_f(.54,1.01))
+			_rosette(p,_f(.54,1.01),4)
 			if i%2==0:_tuft(p+_disk(.23),_f(.39,.65),false)
 		# Low plant colonies stay on the margins of the walking path.
 		for i in 17:
@@ -127,6 +132,13 @@ func _make_bank()->void:
 				var leaf_dir:=d.rotated(UP,1.074 if i%2 else -1.073)
 				var a:=p+(d+UP*(1.83-.93*t))*t*span
 				_blade(a,leaf_dir,span*_f(.42,.69),paint.darkened(.45-.44*t),.35,_f(-.56,.35))
+	# Reinvest the last subdivisions of the densely overlapping rushes
+	# in foliage visible against the stream. Preserve all other seeds.
+	cascade_start=point.size()
+	var state:=rng.state
+	rng.seed=343797
+	for lip in lip_roots:_cascade(lip)
+	rng.state=state
 	_finish("Bracken")
 	for side:float in [-1.,1.]:
 		for i in 17:
@@ -171,7 +183,7 @@ func _make_bank()->void:
 
 # Strata share an oblique fracture plane. Each lip has an undercut,
 # a near-vertical wet face and a broad sloped cap where moss can hold.
-func _shelf(p:Vector3,w:float,h:float)->void:
+func _shelf(p:Vector3,w:float,h:float)->Vector3:
 	var start:=point.size()
 	var tone:=Color("9c9993").darkened(_f(.0,.21))
 	var phase:=_f(.0,TAU)
@@ -193,13 +205,46 @@ func _shelf(p:Vector3,w:float,h:float)->void:
 			var v:=(d+UP*normal_y).normalized()
 			_v(pos,v,tone*ao[k],STONE)
 	_v(p+UP*h*1.03,UP,tone,STONE)
+	var lip:=point[start+5]
 	for j in N:
 		var a:=start+j*6
+		if point[a+5].z>lip.z:lip=point[a+5]
 		var b:=start+((j+1)%N)*6
 		for k in 5:
 			_face(a+k,b+k,a+k+1)
 			_face(b+k,b+k+1,a+k+1)
 		_face(a+5,b+5,start+6*N)
+	return lip
+
+# Two runners share a true vertex of the rock cap. Buds and stem have
+# matching wind weights at the junction, while the blade tips flutter.
+func _cascade(lip:Vector3):
+	var sun:=Color("779636").lerp(Color("c99237"),_f(.05,.72))
+	var length_m:=_f(.96,1.76)
+	for side:float in [-1.,1.]:
+		# The stem hugs the river-facing side of the shelf.
+		var last:=point.size()
+		var spread:=_f(.18,.47)
+		var drop:=length_m*_f(.57,1.)
+		var dye:=Color("34441f")
+		_v(lip,Vector3.BACK,dye)
+		_v(lip+Vector3.RIGHT*.027,Vector3.BACK,dye)
+		for i in 6:
+			var t:=(i+1.)/6.
+			var bend:=sin(t*3.75)*.09+spread*t
+			var outward:=.26*sin(t*2.34)+.17*t
+			var p:=lip+Vector3(side*bend,-drop*t*t,outward)
+			var here:=point.size()
+			var flex:=Vector2(0.,t*.23)
+			_v(p,Vector3.BACK,dye,flex)
+			_v(p+Vector3.RIGHT*(.027-.016*t),Vector3.BACK,dye,flex)
+			_face(last,here,last+1)
+			_face(last+1,here,here+1)
+			last=here
+			var d:=Vector3(side*(1. if i%2 else -.68),0.,.51).normalized()
+			var leaf:=point.size()
+			_leaf(p,d,_f(.29,.46)*(1.-.42*t),sun.darkened(.34*t),.56+.31*t,_f(-.93,.36))
+			style[leaf]=flex
 
 func _alder(foot:Vector3,crown:Vector3,colour:int)->void:
 	var line:=PackedVector3Array([foot])
@@ -276,7 +321,7 @@ func _blade(p:Vector3,d:Vector3,h:float,col:Color,motion:float,lift:float)->void
 		_face(k+4,k+3,a+7)
 
 # From the shaded central bud to the rim, one indexed strip per leaf.
-func _rosette(p:Vector3,s:float)->void:
+func _rosette(p:Vector3,s:float,segments:=6)->void:
 	var phase:=_f(0.,TAU)
 	var col:=_pick(RUSH).darkened(.10)
 	for j in 7:
@@ -285,8 +330,8 @@ func _rosette(p:Vector3,s:float)->void:
 		var span:=_f(.62,1.)*s
 		var hue:=col.lerp(_pick(RUSH),_f(.12,.52))
 		var first:=point.size()
-		for k in 7:
-			var t:=k/6.
+		for k in segments+1:
+			var t:=float(k)/segments
 			var tip:=p+(out*t+UP*t*(2.16-1.91*t))*span
 			var n:=(UP+out*(t-.53)*2.3).normalized()
 			var shadow:=hue.darkened(.66-.62*t)

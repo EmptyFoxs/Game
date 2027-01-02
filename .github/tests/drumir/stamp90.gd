@@ -1,7 +1,18 @@
-extends "well84.gd"
+extends "heart89.gd"
 
 const Stamp=preload("res://saga/stamp90.gd")
 var signs90:=[]
+
+func stroke90(target:Vector2):
+	if not failed.is_empty():return
+	finger(true)
+	for j in 94:
+		if w.pos().distance_to(target)<.117:break
+		steer(target,true)
+		advance()
+	finger(false)
+	for j in 4:advance()
+	ok(w.pos().distance_to(target)<.26,"stick reaches the working edge "+str([target,w.pos()]))
 
 func sample90(i:int,after:=false):
 	var key:String=Stamp.SITES[i]
@@ -9,7 +20,26 @@ func sample90(i:int,after:=false):
 	await road(w.objs[key].pos,"Eldorado "+key,key)
 	if after:
 		ok(g.notice==Stamp.RETURN[i] and w.objs[key].title==Stamp.AFTER[i],"material visible after leaving")
-	else:ok(bool(Stamp.mask(g.saga)&(1<<i)),"examined sample")
+		return
+	if not ok(not g.saga.ready() and not Stamp.mask(g.saga)&(1<<i),"arrival does not work the tool"):return
+	var at:Vector2=w.objs[key].pos
+	if i:
+		stroke90(at+Vector2(0.,.14))
+		stroke90(at+Vector2(0.,1.12))
+		stroke90(at+Vector2(.89,1.12))
+		if not ok(not Stamp.mask(g.saga)&2,"wrong end of sieve"):return
+		stroke90(at+Vector2(-.89,1.12))
+		stroke90(at+Vector2(.89,1.12))
+		if not ok(bool(g.saga.witness.progress[Stamp.WORK]&Stamp.SHIFT) and not g.saga.ready(),"sieve still needs its return pass"):return
+		await transfer_arha()
+		if not ok(bool(g.saga.witness.progress[Stamp.WORK]&Stamp.SHIFT),"half-sifted ore survives the crossing"):return
+		stroke90(at+Vector2(-.89,1.12))
+	else:
+		stroke90(at+Vector2(0.,.47))
+		if not ok(bool(g.saga.witness.progress[Stamp.WORK]&Stamp.ARMED),"lever hooked"):return
+		stroke90(at+Vector2(0.,2.06))
+	ok(bool(Stamp.mask(g.saga)&(1<<i)) and not g.saga.ready(),"ore by hand "+str([i,w.pos(),g.saga.witness.progress]))
+
 
 func hammer90(side:int):
 	await menu_action("guide_saga")
@@ -36,19 +66,24 @@ func hammer90(side:int):
 
 func run90(side:int):
 	if side:await hammer90(side)
-	var before:Vector2=w.pos()
-	g.emit_event("gather",12,"0")
-	if not ok(not g.saga.ready() and before==w.pos(),"unrelated ore does not advance the quest"):return
+	if not ok(not g.saga.ready() and w.active and not w.travel_target,"no credit for reaching the mines"):return
 	await sample90(side)
-	await reload_world84()
+	if not failed.is_empty():return
+	await transfer_arha()
 	await sample90(1-side)
-	if not ok(g.saga.ready() and Stamp.mask(g.saga)==3,"examined both outcrops"):return
-	if not side:
-		await press("saga_close")
-		await hammer90(side)
-		await menu_action("guide_saga")
+	if not failed.is_empty():return
+	if not ok(not g.saga.ready() and Stamp.mask(g.saga)==3 and Stamp.result(g.saga)<0,"both samples before deciding"):return
+	if not side:await hammer90(side)
+	if not failed.is_empty():return
+	await transfer_arha()
+	var key:String=Stamp.SITES[side]
+	await road(w.objs[key].pos,"Bring ore "+str(side),key)
+	if not ok(g.saga.ready() and Stamp.result(g.saga)==side and g.saga.encounter()[0]=="read","decide at the actual outcrop"):return
+	await transfer_arha()
+	await menu_action("guide_saga")
+	if not ok(g.saga.ready() and Stamp.result(g.saga)==side and not g.hud.zones.has("saga_pick1"),"the book cannot switch the on-site choice"):return
 	var out:Vector2=w.pos()
-	await press("saga_pick"+str(side))
+	await press("saga_pick0")
 	await press("saga_next")
 	await press("saga_close")
 	if not ok(g.saga.current()==91 and g.saga.answers[90]==side and g.saga.traces.get(90)==side and w.pos()==out,"chapter continues from the real road"):return

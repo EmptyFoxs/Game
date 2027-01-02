@@ -823,6 +823,7 @@ func tap(target:Vector2)->bool:
 func tick(dt:float):
 	var p:=pos()
 	travel_time+=dt
+	if g.saga.current()==90:g.saga.witness.Stamp90.tick(self,p)
 	if g.saga.current()==140:g.saga.witness.Loom.tick(self,p)
 	if g.saga.current()==192:g.saga.witness.Trail192.tick(self,p)
 	if g.saga.current()==201:g.saga.witness.Wing201.tick(self,p)
