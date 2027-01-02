@@ -165,18 +165,45 @@ func fern_cover(simple):
 		groups[int(p.y<0.)]+=1
 	verify(groups.min()>=6,"broken fronds on both outer slopes")
 
+func stockade(simple):
+	var data:Array=simple.get_node("Wayside").mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var sway:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
+	var per_side:=[0,0]
+	var gap:=INF
+	for first:int in simple.vine_starts:
+		var foot:=vertices[first].lerp(vertices[first+1],.5)
+		var spot:=Vector2(foot.x,foot.z)
+		per_side[int(foot.x>Trail.DEN.x)]+=1
+		verify(is_equal_approx(foot.y,Valley.height_at(spot)-.025),"planted vine")
+		verify(vertices[first+26].y>1.3 and is_zero_approx(sway[first].y),"fixed base and climbing stem")
+		# Two root vertices, then four tiers of two edges and paired leaves.
+		for j in range(first,first+34):
+			var p:=Vector2(vertices[j].x,vertices[j].z)
+			var margin:=.06*sway[j].y
+			gap=minf(gap,Trail.distance_m(p)-margin)
+			verify(p.y+margin< -23.4,"stockade growth stays behind the combat limit")
+			for fire in g.abbey.BRAZIERS:
+				verify(p.distance_to(fire)>.8+margin,"vine clear of flame")
+		for j in range(first+2,first+34,8):
+			for tip:int in [j+4,j+7]:
+				verify(sway[tip].y>.6 and sway[tip].y>sway[tip-1].y and sway[tip-1].y>sway[j].y,"flexible leaf tip")
+	verify(per_side.min()>=3 and gap>3.,"clear gate and both stockade edges")
+	print("WOODLINE34 stockade ",per_side," clear ",gap)
+
 func edges():
 	var detail=g.abbey.get_node("Riverbank34")
 	var simple=g.abbey.get_node("Brink34")
 	grade(3)
 	grade(1)
-	verify(simple.outer_roots.size()==19,"19 clusters beyond the north fence")
+	verify(simple.outer_roots.size()==19,"19 clusters along the north fence and slope")
 	for p:Vector3 in simple.outer_roots:
 		var foot:=Vector2(p.x,p.z)
 		verify(not g.in_bounds(foot) and Trail.distance_m(foot)>2.15,"do not block the north gate")
 		verify(is_equal_approx(p.y,Valley.height_at(foot)-.025),"roots sit on the sloping ground")
 	shoulders(simple,detail)
 	camp_cover(simple)
+	stockade(simple)
 	sorrel_cover(simple)
 	fern_cover(simple)
 	dock_shape(simple)

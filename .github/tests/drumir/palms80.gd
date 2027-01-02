@@ -3,6 +3,41 @@ extends "parcel79.gd"
 const Palms=preload("res://saga/palms80.gd")
 var return_lines:=[]
 
+func marble(side:int):
+	var here:Vector2=l._pos()
+	var previous:=Palms.mask(g.saga.witness)
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	if not ok(l._pos().distance_to(here)<.1 and l.sites.has_all(Palms.TOOLS) and not l.sites.has(Palms.SITES[0]),"switch on foot to the carver"):return
+	await revisit(Palms.TOOLS[side])
+	await revisit(Palms.TOOLS[side])
+	if not ok(Palms.tools(g.saga)==1<<side,"no duplicate pickup"):return
+	await transfer_arha()
+	if not ok(l.saga_site()==Palms.TOOLS[1-side] and l.sites[Palms.TOOLS[side]].seen,"other station remains reachable"):return
+	if side:await revisit(Palms.TOOLS[0])
+	await venue("landmark")
+	await press("guide_saga")
+	await press("saga_plaza_cool")
+	if not ok(not g.saga.ready() and g.saga.plaza.problem!="","water before impression rejected"):return
+	await press("saga_plaza_imprint")
+	if not side:
+		await press("saga_plaza_cool")
+		if not ok(not g.saga.ready() and Palms.tools(g.saga)==5,"mould alone cannot free sign"):return
+	await press("saga_close")
+	if g.page=="district":await press("guide_back")
+	await transfer_arha()
+	if not side:await revisit(Palms.TOOLS[1])
+	if not ok(Palms.tools(g.saga)==7 and l.saga_site()=="landmark","return to the seam"):return
+	await venue("landmark")
+	await press("guide_saga")
+	await press("saga_plaza_cool")
+	if not ok(g.saga.ready() and not l.sites.has(Palms.TOOLS[0]),"fragment extracted in person"):return
+	await press("saga_watch" if side==0 else "saga_care")
+	await press("saga_close")
+	if g.page=="district":await press("guide_back")
+	if not ok(Palms.mask(g.saga.witness)==previous and g.saga.decision==1-side and l.sites.has_all(Palms.SITES),"resume the earlier inscription"):return
+
 func play80(side:int):
 	await road(w.center(35)+Vector2(6.,11.),"Statue City road")
 	await road(w.center(35)+l.DOOR,"Statue City gate","door35")
@@ -22,8 +57,10 @@ func play80(side:int):
 	var order:=[3,2,1,0] if side==0 else [1,0,3,2]
 	await walk_sign(Palms.SITES[order[0]])
 	if not ok(Palms.mask(g.saga.witness)==1<<order[0],"first piece credited once"):return
-	await portable67()
+	await transfer_arha()
 	if not ok(Palms.mask(g.saga.witness)==1<<order[0] and l.sites[Palms.SITES[order[0]]].seen,"checkpoint retained"):return
+	await marble(side)
+	if not failed.is_empty():return
 	for i in order.slice(1):
 		await walk_sign(Palms.SITES[i])
 	if not ok(Palms.mask(g.saga.witness)==15 and not g.saga.ready(),"all four found before returning"):return
@@ -35,7 +72,8 @@ func play80(side:int):
 	if not ok(g.saga.receipt and g.saga.paid==81,"restored the verse"):return
 	await press("saga_next")
 	await press("saga_close")
-	await portable67()
+	await transfer_arha()
+	if not ok(g.saga.traces.get(80)==1-side and g.saga.paid==81,"independent marble outcome recorded once"):return
 	await revisit("witness34")
 	if not ok(g.saga.echo(81)==Palms.REPORT[side] and g.notice==Palms.REPORT[side],"previous route changes the visible clue and its words"):return
 	await take("memory-lun-palms-return-"+str(side))

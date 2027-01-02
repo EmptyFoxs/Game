@@ -1702,6 +1702,10 @@ func _saga_site(event:String,i:int,detail:String)->String:
 		if active and kind=="city" and region==17:return g.saga.witness.Courier98.route(self)
 		if w.active:return "door"
 		return "gate" if g.in_city else "exit"
+	if g.saga.plaza.Formation81.tracing(g.saga):
+		if active and kind=="city" and region==35:return g.saga.plaza.Formation81.route(g.saga)
+		if w.active:return "door"
+		return "gate" if g.in_city else "exit"
 	if g.saga.witness.Wedge96.tracing(g.saga):
 		if active and kind=="city" and region==15:return g.saga.witness.Wedge96.trace_site(self)
 		if w.active:return "door"
@@ -1748,6 +1752,10 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if active and kind=="city" and region==10 and g.saga.plaza.Clay86.live(g.saga):
 		for key in g.saga.plaza.Clay86.SITES:
 			if sites.has(key) and sites[key].state==0:return key
+	if active and kind=="city" and region==35 and g.saga.witness.Palms80.tracing(g.saga):
+		for key in g.saga.witness.Palms80.TOOLS:
+			if sites.has(key) and not sites[key].seen:return key
+		return "landmark"
 	if active and kind=="city" and region==35 and g.saga.plaza.Formation81.live(g.saga):
 		var formation=g.saga.plaza.Formation81
 		for key in formation.SITES:
@@ -1903,7 +1911,7 @@ func _live_resource()->bool:
 # A different pinned job neither deploys this party nor changes its path.
 func scout_saga(force:=false):
 	var s=g.saga
-	if s.witness.Wedge96.tracing(s) or s.witness.Courier98.tracing(s):return
+	if s.plaza.Formation81.tracing(s) or s.witness.Wedge96.tracing(s) or s.witness.Courier98.tracing(s):return
 	if s.fittings.Exit117.live(s):
 		if g.page=="" and g.hp>0. and _in_field(s.fittings.Exit117.REGION) and g.tracker.active()==g.tracker.Pin.SAGA:s.fittings.Exit117.deploy(s)
 		return
@@ -1985,6 +1993,7 @@ func saga_world_point():
 		var key:String=s.witness.Mirror75.find_sample(s)
 		if w.objs.has(key):return w.objs[key].pos
 		return w.center(13)+Vector2(0.,15.)
+	if s.plaza.Formation81.tracing(s):return w.center(35)+DOOR
 	if s.witness.Wedge96.tracing(s):return w.center(15)+DOOR
 	if s.witness.Courier98.tracing(s):return w.center(17)+DOOR
 	if s.fittings.Exit117.live(s):return s.fittings.Exit117.anchor(w,s.fittings.Exit117.side(s))

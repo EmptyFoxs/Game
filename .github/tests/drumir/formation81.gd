@@ -7,6 +7,30 @@ var filming:=false
 func take(label:String):
 	if filming:await super.take(label)
 
+func swords(side:int):
+	var origin:Vector2=l._pos()
+	await menu_action("guide_saga")
+	await press("saga_trace")
+	await press("saga_close")
+	if not ok(l._pos().distance_to(origin)<.1 and l.sites.has_all(Formation.POSTS),"swords on this square"):return
+	var first:=Formation.first(g.saga)
+	await revisit(Formation.POSTS[2])
+	if not ok(g.saga.trace_count==0 and not g.saga.ready(),"closed passage"):return
+	await revisit(Formation.POSTS[first])
+	await revisit(Formation.POSTS[first])
+	if not ok(g.saga.trace_count==1 and not g.saga.ready() and Formation.phase(g.saga)==1,"two separate levers"):return
+	await transfer_arha()
+	if not ok(l.saga_site()==Formation.POSTS[1-first],"keep the changed shadow"):return
+	await revisit(Formation.POSTS[1-first])
+	await transfer_arha()
+	if not ok(l.saga_site()==Formation.POSTS[2] and not g.saga.ready(),"the blades are held but nobody has crossed"):return
+	await venue(Formation.POSTS[2])
+	if not ok(g.saga.ready() and g.page=="saga","cross the actual passage"):return
+	await press("saga_watch" if side else "saga_care")
+	await press("saga_close")
+	await revisit(Formation.POSTS[2])
+	ok(g.notice==Formation.GUARD_WORDS[side] and l.sites.has_all(Formation.SITES),"path reflects decision")
+
 func play81(side:int):
 	if not failed.is_empty():return
 	if not ok(g.saga.current()==81 and g.saga.witness.history.get(Palms.KEY)==[35,"city",side],"the actual outcome of the previous chapter decides the formation"):return
@@ -19,8 +43,10 @@ func play81(side:int):
 	await press("saga_close")
 	if g.page=="district":await press("guide_back")
 	await clue(Formation.SITES[side])
-	await portable67()
+	await transfer_arha()
 	if not ok(Formation.found(g.saga)==1<<side,"progress restored between observations"):return
+	await swords(side)
+	if not failed.is_empty():return
 	await clue(Formation.SITES[1-side])
 	if not ok(Formation.found(g.saga)==3 and not g.saga.ready(),"walked to both clues"):return
 	await venue("landmark")
@@ -35,7 +61,10 @@ func play81(side:int):
 	await press("saga_next")
 	await press("saga_close")
 	if g.page=="district":await press("guide_back")
-	await portable67()
+	await transfer_arha()
+	if not ok(g.saga.traces.get(81)==side,"guard result persisted"):return
+	await revisit(Formation.POSTS[2])
+	if not ok(g.notice==Formation.GUARD_WORDS[side],"the passage survives loading"):return
 	await clue(Formation.SITES[side],true)
 	if not ok(not l.sites.has(Formation.SITES[1-side]) and g.saga.echo(82)==Formation.WORDS[side],"revisited only the chosen gate"):return
 	await take("memory-lun-formation-return-"+str(side))

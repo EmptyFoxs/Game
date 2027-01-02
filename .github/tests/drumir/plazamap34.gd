@@ -263,6 +263,28 @@ func trial(i:int,extra:bool):
 		g.hero.position=Vector3.ZERO
 		return
 	check(a.here(s) and not s.ready(),"arriving is not enough")
+	if i==80 and extra:
+		var marble=s.witness.Palms80
+		await tap("plaza_cool",true)
+		check(not s.ready(),"water without mould")
+		for key in marble.TOOLS:
+			check(l.sites.has(key),"tool on square "+key)
+			if not l.sites.has(key):return
+			var at:Vector2=l.sites[key].pos
+			g.hero.position=Vector3(at.x,0.,at.y)
+			marble.use(l,key)
+		check(marble.tools(s)==3,"both materials")
+		a.step(s,"imprint")
+		check(marble.tools(s)==3,"no remote imprint")
+		g.hero.position=Vector3.ZERO
+		await tap("plaza_imprint",true)
+		var cfg:=ConfigFile.new()
+		check(cfg.parse(g.logbook)==OK,"save after imprint")
+		s.witness.read_save(cfg)
+		check(marble.tools(s)==7 and not s.ready(),"loaded imprint")
+		await tap("plaza_cool",true)
+		check(s.ready() and marble.tools(s)==0,"freed the fragment")
+		return
 	var bespoke:={
 		[81,false]:[a.Formation81,"set"], [86,false]:[a.Clay86,"mark"],
 		[87,false]:[a.Portico87,"rank"], [93,false]:[s.witness.Garden93,"garden"],

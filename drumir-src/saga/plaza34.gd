@@ -78,6 +78,8 @@ const CASES={
 	269:[BEAT,"Первый жетон","Три удара. Пауза. Ещё два. Мира ждёт у окна. Ответь так, как в день первой встречи."]
 }
 const LISTS={27:["Отбор","Башня","Турнир"],93:["Кошель","Вода","Росток"],198:["Кравченко","Носилки","Стража"],224:["Запись","Приказ","Награда"],231:["Дети","Остаток","Король"]}
+const Verse78=preload("res://saga/verse78.gd")
+var verse:=Verse78.new()
 var stages:={}
 var problem:=""
 var track_area:=Rect2()
@@ -132,7 +134,7 @@ func grab(s,id:int,pos:Vector2)->bool:
 			start=pos
 			pointer=id
 		return true
-	if s.view!="chapter" or not track_area.has_point(pos) or not here(s) or Border103.live(s) or CASES[s.current()][0]!=TRACK:return false
+	if s.view!="chapter" or not track_area.has_point(pos) or not here(s) or Border103.live(s) or verse.live(s) or CASES[s.current()][0]!=TRACK:return false
 	if pointer==-20:
 		rubbing=true
 		working=s.current()
@@ -181,6 +183,7 @@ func drop(s,id:int,canceled:bool)->bool:
 func reset():
 	cancel()
 	stages.clear()
+	verse=Verse78.new()
 	problem=""
 
 func read_save(cfg):
@@ -199,9 +202,12 @@ func limit(i:int)->int:
 		ORDER,HAND,TRACK:return 3
 	return 4
 
-func write(cfg):cfg.set_value("saga","rubbing34",stages.duplicate())
+func write(cfg):
+	verse.write(cfg)
+	cfg.set_value("saga","rubbing34",stages.duplicate())
 
 func live(s)->bool:
+	if s.current()==Verse78.ID:return verse.live(s)
 	if s.current() in [183,185,192,198,203,207,210,212,213,217,224,225,231,233,236,244,245,253,256,261,262,269]:return false
 	if s.current() in [27,31,37,44,46,47,66] and s.field.playing(s):return false
 	return s.active and not s.finished() and not s.receipt and not s.ready() and CASES.has(s.current()) and s.goal()[0]=="landmark"
@@ -217,6 +223,7 @@ func here(s)->bool:
 
 func chapter(s,l)->int:
 	if live(s) and s.goal()[1]==l.region:return s.current()
+	if l.region==Verse78.REGION and verse.ending>=0:return Verse78.ID
 	if l.region==21 and s.current()==174 and s.witness.history.has(696):return 174
 	if l.region==7 and s.current()==170 and s.witness.history.has(681):return 170
 	if l.region==s.witness.Choir166.REGION and s.current()==166 and s.witness.history.has(s.witness.Choir166.KEY):return 166
@@ -236,6 +243,7 @@ func decorate(l):
 	Portal70.install(l)
 	Arena71.install(l)
 	Formation81.install(l)
+	s.witness.Palms80.install_trace(l)
 	Clay86.install(l)
 	Portico87.install(l)
 	Gates102.install(l)
@@ -257,6 +265,7 @@ func decorate(l):
 	var i:=chapter(s,l)
 	var pending:bool=live(s) and i==s.current()
 	var side:int=-1 if pending else s.traces.get(i,s.answers[i] if i>=0 and i<s.answers.size() else -1)
+	if i==Verse78.ID:side=verse.ending
 	if i==174 and s.witness.history.has(696):side=s.witness.history[696][2]
 	if i==170 and s.witness.history.has(681):side=s.witness.history[681][2]
 	if i==166 and s.witness.history.has(s.witness.Choir166.KEY):side=s.witness.history[s.witness.Choir166.KEY][2]
@@ -271,7 +280,10 @@ func decorate(l):
 	site.title=site.old34[0]
 	site.say=site.old34[1]
 	if i<0:return
-	if pending:
+	if i==Verse78.ID:
+		site.title=Verse78.TITLE if pending else Verse78.TITLES[side]
+		site.say=Verse78.HINT if pending else Verse78.AFTER[side]
+	elif pending:
 		site.title=CASES[i][1]
 		site.say=CASES[i][2]
 	elif i==269 and channel>=0:
@@ -305,6 +317,7 @@ func decorate(l):
 	elif i==47 and s.field.choice.has(47):
 		site.title=s.field.Promise47.TITLES[side]
 		site.say=s.field.Promise47.LORE[side]
+	elif i==80 and side>=0:site.say=s.witness.Palms80.MEMORY[side]
 	elif i==58 and side>=0:
 		site.title=s.witness.Throne.TRACE[side]
 		site.say=s.witness.Throne.RETOLD[side]
@@ -332,7 +345,8 @@ func decorate(l):
 	elif side>=0:site.say=s.lead(i)[3+side] if s.traces.has(i) else s.scene(i)[1+2*side]
 	var piece:=MeshInstance3D.new()
 	piece.name="Plaza34"
-	if i==48:piece.mesh=s.field.keep.seal(s,pending)
+	if i==Verse78.ID:piece.mesh=Verse78.Art.new().spears(side)
+	elif i==48:piece.mesh=s.field.keep.seal(s,pending)
 	elif i==66 and s.field.choice.has(66):piece.mesh=s.field.Agate.Art.new().trophy(side,s.traces.get(66,-1))
 	elif i==58:piece.mesh=s.witness.Throne.Art.new().stone(pending,side)
 	elif channel>=0:piece.mesh=Carver.new().window(channel,side if s.traces.has(269) else -1)
@@ -377,6 +391,12 @@ func step(s,cmd:String):
 		Landing.act(s,cmd.trim_prefix("landing_"))
 		return
 	if not here(s):return
+	if verse.live(s):
+		verse.act(self,s,cmd)
+		return
+	if s.witness.Palms80.tracing(s):
+		s.witness.Palms80.trace_act(self,s,cmd)
+		return
 	var i:int=s.current()
 	if s.witness.Hearth132.trace(s):
 		s.witness.Hearth132.choose(self,s,cmd)
@@ -469,6 +489,12 @@ func button(h,m:Vector2,k:String,label:String,x:float,y:float,w:=183.,on:=false)
 	h.button("saga_plaza_"+k,label,m+Vector2(x,y),w,on,67)
 
 func draw(h,s,p:Vector2):
+	if verse.live(s):
+		verse.draw(self,h,s,p)
+		return
+	if s.witness.Palms80.tracing(s):
+		s.witness.Palms80.trace_draw(self,h,s,p)
+		return
 	if s.witness.Hearth132.trace(s):
 		s.witness.Hearth132.draw_coal(self,h,s,p)
 		return

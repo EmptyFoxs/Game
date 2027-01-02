@@ -15,6 +15,7 @@ var woodline:=PackedVector2Array()
 var runners:=PackedVector2Array()
 var feet:=PackedVector2Array()
 var outer_roots:=PackedVector3Array()
+var vine_starts:=PackedInt32Array()
 var camp_roots:=PackedVector2Array()
 var sorrel_roots:=PackedVector3Array()
 var fern_roots:=PackedVector3Array()
@@ -337,25 +338,51 @@ func _bracken():
 			_v(base+axis*reach+UP*rise*.81,UP,tint.lightened(.11),Vector2(0.,.9))
 			_face(start,point.size()-1,start+1)
 
-# Grow low fern and sorrel in broken groups beyond the north fence,
-# adhering to the sloping terrain and keeping the approach in silhouette.
+# Keep the low eastern cover on the exposed slope. Move the clumps that
+# were buried in the cliff to the front of the stockade, in the same draw.
 func _fence_growth():
 	rng.seed=349321
-	for i in 19:
-		var x:=5.9+i*.46+_f(-.14,.14)
-		var density:=.53+.26*sin(i*1.32)+.15*cos(i*2.49)
-		var z:=-26.06-.89*density+_f(-.38,.32)
-		if x>9.1 and i%3!=2:z+=1.85
-		var h:=Valley.height_at(Vector2(x,z))
-		var at:=Vector3(x,h-.025,z)
+	for i in 11:
+		var p:=Vector2(9.+i*.5,-24.25-.50*(i%3))
+		var at:=Vector3(p.x,Valley.height_at(p)-.025,p.y)
 		outer_roots.append(at)
-		var dye:=Color("48552a").lerp(Color("867638"),density)
-		for j in (5 if density>.49 else 3):
-			var d:=_rad(x*.74+j*2.399963)
-			var span:=_f(.32,.56)
-			var root:=at+d*.10
-			root.y=Valley.height_at(Vector2(root.x,root.z))-.018
-			_leaf(root,d,span,dye,.53,_f(.62,1.17))
+		for j in 2:
+			var d:=_rad(p.x*.74+j*2.399963)
+			_leaf(at,d,_f(.46,.78),Color("807632"),.57,_f(.78,1.25))
+	for x:float in [-9.4,-8.85,-6.4,-4.1,5.74,6.31,8.7,10.4]:
+		var at:=Vector3(x,Valley.height_at(Vector2(x,-24.25))-.025,-24.25)
+		outer_roots.append(at)
+		_stockade_vine(at,_f(1.45,2.68))
+
+# Alternate the facing of the leaves along a twisting stem. Both leaves
+# share the stem's fixed edge, so even a full gust cannot detach them.
+func _stockade_vine(at:Vector3,h:float):
+	vine_starts.append(point.size())
+	var base:=Color("34451e")
+	var sun:=Color("c49a3a") if at.x>0. else Color("9eae47")
+	for i in 5:
+		var t:=i*.25
+		var root:=at+UP*h*t+X*sin(t*5.4+at.x)*.16*t+Z*(.09*sin(t*PI))
+		var k:=point.size()
+		var dye:=base.lerp(sun,t*.72)
+		_v(root-X*.029,Z,dye)
+		_v(root+X*.029,Z,dye)
+		if i==0:continue
+		var last:=k-2 if i==1 else k-8
+		_face(last,k,last+1)
+		_face(last+1,k,k+1)
+		for side:int in [-1,1]:
+			var s:=_f(.37,.61)*(1.14-.28*t)
+			var limb:=root+X*side*s+Z*_f(.14,.33)+UP*_f(-.31,.19)
+			var vein:=root.lerp(limb,.47)+Z*.09
+			var a:=point.size()
+			var b:=k+int(side>0)
+			var n:=(Z+UP*.72+X*side*.24).normalized()
+			_v(vein-UP*s*.37,n,dye.darkened(.24),Vector2(0.,.28))
+			_v(vein+UP*s*.38,n,dye,Vector2(0.,.28))
+			_v(limb,n,dye.lightened(.15),Vector2(0.,.74))
+			_face(b,a,a+1)
+			_face(a,a+1,a+2)
 
 # Bark ribs recede inside the otherwise featureless grey tunnel. Stay
 # outside the fixed walk limits on both banks. Reuse the wayside draw.

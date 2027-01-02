@@ -515,6 +515,10 @@ func credit_objective(goal:Array,response:String,side:int):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"unrelated kills cannot clear Zena's route")
 			response=s.fittings.Spiral104.TITLES[s.fittings.Spiral104.side(s)]
+		if s.plaza.Formation81.tracing(s):
+			s.signal_event(goal[0],goal[1],response)
+			check(s.count==previous,"ordinary kills cannot clear a statue passage")
+			response=s.plaza.Formation81.POSTS[0 if previous==0 else 2]
 		if s.witness.Wedge96.tracing(s):
 			s.signal_event(goal[0],goal[1],response)
 			check(s.count==previous,"a normal patrol cannot identify a false standard")

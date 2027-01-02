@@ -73,6 +73,16 @@ static func place(l,center:Vector2,i:int,taken:Array[Vector2],excluded:=SITES)->
 	return best
 
 static func use(l,key:String)->bool:
+	var tool:=TOOLS.find(key)
+	if tool>=0:
+		var story=l.g.saga
+		if tracing(story) and l.sites.has(key) and l.near(key):
+			story.witness.progress[TRACE]=tools(story)|(1<<tool)
+			story.plaza.problem=""
+			l.g.note(FOUND[tool],5.)
+			l.g.save_game()
+			install_trace(l)
+		return true
 	var index:=SITES.find(key)
 	if index<0:return false
 	var s=l.g.saga
@@ -130,4 +140,91 @@ class Art extends "res://craft24/geometry.gd":
 			box(.08,1.03,.117,.57,.37,.027,IVORY,CLOTH)
 			for i in (1 if result==0 else 3):
 				jewel(-.12+i*.19,1.08,.15,.077,BRASS if result else Color("6d8b70"))
+		return finish()
+
+# The wax mould and the cold spring are independent of the four palm inscriptions.
+const TRACE:=321
+const TOOLS:=["marble80_wax","marble80_cup"]
+const PICKUP:=["Воск резчика","Чаша у родника"]
+const FOUND:=["Разомни воск и приложи к ладони у памятника.","Чаша полна. Вода остудит мрамор, но сперва сними оттиск."]
+const MEMORY:=["Анунах соединил обе половинки знака. В углублении лежит слепок для следующего путника.","Обломок подошёл к замку арки. На ладони виден оттиск короны."]
+
+static func tracing(s)->bool:
+	return s.current()==80 and s.active and s.tracing and not s.ready() and not s.receipt
+
+static func tools(s)->int:
+	var n:int=s.witness.progress.get(TRACE,0)
+	return n if n in [1,2,3,5,7] else 0
+
+static func install_trace(l):
+	if l.region!=REGION or l.kind!="city":return
+	var s=l.g.saga
+	var taking:=tracing(s)
+	var taken:Array[Vector2]=[]
+	for i in 2:
+		var key:String=TOOLS[i]
+		var found:=bool(tools(s)&(1<<i))
+		var at:=Vector2.ZERO
+		if taking:
+			at=place(l,l.sites.landmark.pos,2*i+1,taken,TOOLS)
+			taken.append(at)
+		if l.sites.has(key):
+			var old:Dictionary=l.sites[key]
+			if taking and old.seen==found and old.pos.is_equal_approx(at):continue
+			if l.target==key:l.stop()
+			old.node.queue_free()
+			l.sites.erase(key)
+		if not taking:continue
+		var obj:=MeshInstance3D.new()
+		obj.name=key
+		obj.mesh=Carver.new().bench(i,found)
+		obj.position=Vector3(at.x,0,at.y)
+		obj.material_override=l.streets._material._material
+		obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		l.root.add_child(obj)
+		l.sites[key]={"key":key,"title":PICKUP[i],"pos":at,"node":obj,"seen":found}
+
+static func trace_act(p,s,cmd:String):
+	var n:=tools(s)
+	p.problem=""
+	if cmd=="imprint":
+		if n&1:
+			s.witness.progress[TRACE]=n|4
+			s.g.save_game()
+		else:p.problem="Нужен воск со стола резчика."
+	elif cmd=="cool":
+		if not (n&4):p.problem="Сперва сними слепок. Вода смоет узор."
+		elif not (n&2):p.problem="Набери воды у родника."
+		else:
+			s.witness.progress.erase(TRACE)
+			s.signal_event("landmark",REGION,"")
+			s.g.trail.speech.say(s.g.trail,"Камень остыл. Теперь вынь обломок по шву.","Анунах")
+			p.decorate(s.g.locals)
+	s.g.hud.queue_redraw()
+
+static func trace_draw(p,h,s,origin:Vector2):
+	var center:=origin+Vector2(329,0)
+	var n:=tools(s)
+	var r=s.reader
+	r._fit(h,"Тёплый мрамор",center.x,center.y+40,590,h.GOLD,h.TITLE,30)
+	r._paragraph(h,"В пальцах статуи зажат обломок. Сними на воск узор и остуди шов водой из родника.",origin+Vector2(42,73),575,116)
+	r._fit(h,("Слепок готов" if n&4 else "Есть воск" if n&1 else "Найди воск")+"  ·  "+("Чаша полна" if n&2 else "Нужна вода"),center.x,center.y+208,560,h.IVORY,h.BODY,23)
+	p.button(h,center,"imprint","Снять слепок",0,275,400.,bool(n&1))
+	p.button(h,center,"cool","Остудить шов",0,354,400.,n==7)
+	r._fit(h,p.problem,center.x,center.y+425,580,h.GOLD,h.BODY,21)
+
+class Carver extends "res://craft24/geometry.gd":
+	func bench(i:int,found:bool)->Mesh:
+		rng.seed=821+i
+		ashlar(Vector3(0.,.32,0.),Vector3(1.03,.64,.63),.08,Color("817d75"),STONE)
+		if i==0:
+			box(0.,.69,0.,1.25,.10,.72,OAK,WOOD)
+			rod(Vector3(-.48,.79,-.2),Vector3(.07,.79,.21),.046,IRON,METAL,7)
+			if not found:box(.3,.82,0.,.32,.15,.38,Color("e6ae49"),CLOTH)
+		else:
+			box(0.,.65,0.,.9,.05,.55,Color("5da1ac"),GLASS)
+			if not found:
+				for j in 12:
+					var a:=TAU*j/12.
+					stone(Vector3(.23*cos(a),.77,.23*sin(a)),Vector3(.078,.13,.078),BRASS,METAL,6)
 		return finish()

@@ -275,7 +275,17 @@ func read_save(cfg:ConfigFile):
 		tracing=decision<0 and is_same(cfg.get_value("saga","tracing",false),true)
 
 	plaza.read_save(cfg)
+	plaza.verse.read_save(self,cfg)
 	witness.read_save(cfg)
+	if current()==81 and trace_count==1 and not plaza.Formation81.phase(self):
+		# A single kill used to finish the old patrol with help.
+		if _has_help("kill"):
+			trace_count=2
+			var legacy=cfg.get_value("saga","decision",-1)
+			if legacy is int and legacy in [0,1]:
+				decision=legacy
+				tracing=false
+		else:witness.progress[plaza.Formation81.SHADOW]=1
 	if current()==140 and not receipt:
 		if not witness.history.has(witness.Loom.KEY) and _integer(cfg,"count")<3-int(_has_help("kill")):main_count=0
 		if decision<0 and not witness.history.has(witness.Loom.TRACE):trace_count=0
@@ -690,6 +700,8 @@ func encounter()->Array:
 		return ["read","Выслушать Зену",fittings.Pipes104.FOLLOW[fittings.Pipes104.side(self)]]
 	if i==plaza.Gates102.ID and not oath and witness.history.has(plaza.Gates102.KEY):
 		return ["read","Передать маршрут Андрею",plaza.Gates102.REPORT[plaza.Gates102.choice(self)]]
+	if i==78 and oath and not tracing and plaza.verse.ending>=0:
+		return ["read","Передать кладку",plaza.Verse78.AFTER[plaza.verse.ending]]
 	if i==75 and oath and witness.history.has(witness.Pledge75.KEY):return witness.Pledge75.SCENE[witness.Pledge75.side(self)]
 	if i==fittings.Scouts101.ID and fittings.archive.has(fittings.Scouts101.CORE):
 		return ["read","Отпустить разведчиков",fittings.Scouts101.HUSH[fittings.Scouts101.method(self)]]
@@ -751,7 +763,7 @@ func trace_goal(i:int)->Array:
 
 func trace_needed()->int:
 	if current() in [139,146,157,176,188,194,199,204,238,241,249,252,256]:return 1
-	if current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return 2
+	if current() in [75,plaza.Formation81.ID,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return 2
 	var task:=trace_goal(current())
 	return maxi(1,task[3]-int(_has_help(task[0]))) if task.size()==4 else 1
 
@@ -795,7 +807,7 @@ func assisted()->bool:
 	if current() in [139,146,157,176,188,194,199,204] and tracing:return false
 	if witness.Letter260.applies(self) or witness.Tanya261.applies(self) or witness.Palm262.applies(self) or witness.Ash263.applies(self) or witness.Gear264.applies(self) or witness.Key265.applies(self) or witness.Net266.applies(self) or witness.Nut267.applies(self) or witness.Line268.applies(self) or witness.Window269.applies(self) or witness.Cord269.applies(self) or witness.Coin259.applies(self) or witness.Map256.applies(self) or witness.Shard257.applies(self) or witness.Bread258.applies(self) or witness.Braces255.applies(self) or witness.Pendulum253.applies(self) or witness.Vow253.applies(self) or witness.Wall254.applies(self) or witness.Collection251.applies(self) or witness.Spark252.applies(self) or witness.Fairy249.applies(self) or witness.Bloom250.applies(self) or witness.Gear247.applies(self) or witness.Hunters248.applies(self) or witness.Bear241.applies(self) or witness.Evac238.applies(self) or witness.Last239.applies(self) or witness.Lash234.applies(self) or witness.Tail203.applies(self) or witness.Murash202.applies(self) or witness.Wing201.applies(self) or witness.Gate200.applies(self) or witness.Trail192.applies(self) or witness.Snow186.applies(self) or witness.Ray178.applies(self) or witness.Sand176.applies(self) or witness.Tide170.applies(self) or witness.Flood169.applies(self) or witness.Snare.applies(self) or witness.Trail154.applies(self) or witness.Sprout.applies(self) or witness.Loom.applies(self) or witness.Quiver.applies(self):return false
 	if current()==fittings.Exit117.ID and not tracing and not oath and not scout:return false
-	if (current() in [witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
+	if (current() in [plaza.Formation81.ID,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID] and tracing) or (current()==witness.Well84.ID and not tracing and not oath):return false
 	return _has_help(goal()[0]) and goal().size()==4 and goal()[3]>1
 
 func assistance()->String:
@@ -810,7 +822,7 @@ func needed()->int:
 	if current() in [139,146,157,176,188,194,199,204] and tracing:return 1
 	if witness.Letter260.applies(self) or witness.Tanya261.applies(self) or witness.Palm262.applies(self) or witness.Ash263.applies(self) or witness.Gear264.applies(self) or witness.Key265.applies(self) or witness.Net266.applies(self) or witness.Nut267.applies(self) or witness.Line268.applies(self) or witness.Window269.applies(self) or witness.Cord269.applies(self) or witness.Coin259.applies(self) or witness.Map256.applies(self) or witness.Shard257.applies(self) or witness.Bread258.applies(self) or witness.Braces255.applies(self) or witness.Pendulum253.applies(self) or witness.Vow253.applies(self) or witness.Wall254.applies(self) or witness.Collection251.applies(self) or witness.Spark252.applies(self) or witness.Fairy249.applies(self) or witness.Bloom250.applies(self) or witness.Gear247.applies(self) or witness.Hunters248.applies(self) or witness.Bear241.applies(self) or witness.Evac238.applies(self) or witness.Last239.applies(self) or witness.Lash234.applies(self) or witness.Tail203.applies(self) or witness.Murash202.applies(self) or witness.Wing201.applies(self) or witness.Gate200.applies(self) or witness.Trail192.applies(self) or witness.Snow186.applies(self) or witness.Ray178.applies(self) or witness.Sand176.applies(self) or witness.Tide170.applies(self) or witness.Flood169.applies(self) or witness.Snare.applies(self) or witness.Trail154.applies(self) or witness.Sprout.applies(self) or witness.Loom.applies(self) or witness.Quiver.applies(self):return 1
 	if witness.Vein128.applies(self):return 2
-	if tracing and current() in [75,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return trace_needed()
+	if tracing and current() in [75,plaza.Formation81.ID,witness.Rain85.ID,witness.Wedge96.ID,witness.Courier98.ID,fittings.Spiral104.ID,witness.Bear129.ID]:return trace_needed()
 	var base:int=goal()[3] if goal().size()==4 else 1
 	return maxi(1,base-int(assisted()))
 
@@ -831,6 +843,8 @@ func speaker()->String:
 	return BOOK.CHAPTERS[current()][1]
 
 func destination()->String:
+	if plaza.Formation81.tracing(self):return "Площадь · Под мечами"
+	if witness.Palms80.tracing(self):return "Площадь · Тёплый мрамор"
 	if witness.Chrono.live(self) and not ready():return "Склеп · Две полуночи"
 	if witness.Trail192.live(self):return "Площадь · Тринадцатая статуя" if tracing else "Плато изваяний · Найти Стаса"
 	if witness.Lait193.live(self):return "Храм · Нулевая строка" if tracing else "Площадь · Помочь Лаиту"
@@ -1045,6 +1059,7 @@ func destination()->String:
 	return ""
 
 func instructions()->String:
+	if plaza.Formation81.tracing(self):return plaza.Formation81.instructions(self)
 	if witness.Collection251.live(self):return witness.Collection251.hint(self)
 	if witness.Letter260.live(self):return witness.Letter260.hint(self)
 	if witness.Tanya261.live(self):return witness.Tanya261.hint(self)
@@ -1250,6 +1265,8 @@ func instructions()->String:
 	if current()==28 and field.playing(self):return field.ribbon.hint(self)
 	if accounts.live(self):return accounts.hint(self)
 	if current()==22 and field.playing(self):return field.older.hint(self)
+	if witness.Palms80.tracing(self):return "Возьми воск и воду на площади. Сними слепок у памятника и остуди шов."
+	if plaza.verse.live(self):return plaza.Verse78.HINT
 	if plaza.live(self):return "Найди на площади «"+plaza.CASES[current()][1]+"». Осмотри знак и открой главу у памятника."
 	if fittings.enabled(self):return fittings.hint(self)
 	if witness.venue(self)!="":
@@ -1580,6 +1597,7 @@ func echo(i:int)->String:
 	if i==82 and witness.history.has(plaza.Formation81.KEY):return plaza.Formation81.WORDS[witness.history[plaza.Formation81.KEY][2]]
 	if i==81 and witness.history.has(witness.Palms80.KEY):return witness.Palms80.REPORT[witness.history[witness.Palms80.KEY][2]]
 	if i==80 and witness.history.has(witness.Parcel79.KEY):return witness.Parcel79.REPORT[witness.history[witness.Parcel79.KEY][2]]
+	if i==79 and used_paths.get(78)==1 and plaza.verse.ending>=0:return plaza.Verse78.AFTER[plaza.verse.ending]
 	if i==79 and witness.history.has(witness.Clutch78.KEY):return witness.Clutch78.NOTE[witness.history[witness.Clutch78.KEY][2]]
 	if i==78 and witness.history.has(witness.Bagh77.KEY):return witness.Bagh77.REPORT[witness.history[witness.Bagh77.KEY][2]]
 	if i==77 and witness.history.has(witness.Jade76.KEY):return witness.Jade76.REPORT[witness.history[witness.Jade76.KEY][2]]
@@ -1836,7 +1854,7 @@ func arrive(kind:String,region:int,extra:String):
 	if kind=="kill" and witness.Loom.live(self):return
 	if kind=="kill" and witness.Quiver.live(self):return
 	if kind=="gather" and (witness.Mirror75.ash(self) or witness.Stamp90.live(self) or witness.Courier98.tracing(self) or witness.Span99.live(self) or witness.Vein128.live(self) or witness.Bear129.bees(self)):return
-	if kind=="kill" and (fittings.Exit117.live(self) or fittings.Nerve106.live(self) or fittings.Spiral104.live(self) or witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self)):return
+	if kind=="kill" and (fittings.Exit117.live(self) or fittings.Nerve106.live(self) or fittings.Spiral104.live(self) or witness.Bell88.hunt(self) or fittings.Orcus95.live(self) or witness.Wedge96.tracing(self) or plaza.Formation81.tracing(self)):return
 	if kind=="meet" and (plaza.Clay86.tracing(self) or accounts.live(self) or (witness.Pledge100.live(self) and promise(100)==0)):return
 	if kind=="landmark" and witness.Copper.live(self):return
 	if kind=="landmark" and plaza.live(self):return
@@ -2106,6 +2124,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="dungeon" and witness.Order133.live(self) and not witness.history.has(witness.Order133.RECORD):return
 	if kind=="dungeon" and witness.Echo130.live(self) and not witness.history.has(witness.Echo130.RECORD):return
 	if kind=="dungeon" and witness.Glass119.live(self) and not witness.history.has(witness.Glass119.RECORD):return
+	if kind=="landmark" and plaza.verse.live(self) and plaza.verse.ending<0:return
 	if kind=="landmark" and witness.Edge.live(self) and not witness.history.has(witness.Edge.KEY):return
 	if kind=="room" and witness.key(self)==witness.Crutch.KEY and not witness.history.has(witness.Crutch.KEY):return
 	if kind=="room" and witness.key(self)==witness.Keyring.KEY and not witness.history.has(witness.Keyring.KEY):return
@@ -2133,6 +2152,7 @@ func signal_event(kind:String,region:int,extra:String):
 	if kind=="kill" and fittings.Exit117.live(self) and extra!=fittings.Exit117.TITLES[fittings.Exit117.side(self)]:return
 	if kind=="kill" and fittings.Nerve106.live(self) and extra!=fittings.Nerve106.TITLES[fittings.Nerve106.hand(self)]:return
 	if kind=="kill" and fittings.Spiral104.live(self) and extra!=fittings.Spiral104.TITLES[fittings.Spiral104.side(self)]:return
+	if kind=="kill" and plaza.Formation81.tracing(self) and extra not in plaza.Formation81.POSTS:return
 	if kind=="kill" and (plaza.Arena71.applies(self) or (witness.Wedge96.tracing(self) and extra not in witness.Wedge96.STANDARDS)):return
 	if kind=="gather" and witness.Well84.live(self) and not witness.history.has(witness.Well84.KEY):return
 	if kind in ["dungeon","boss","secret","chest"]:

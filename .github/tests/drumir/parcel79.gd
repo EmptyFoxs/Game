@@ -1,4 +1,4 @@
-extends "jade76.gd"
+extends "passage79.gd"
 
 const Parcel=preload("res://saga/parcel79.gd")
 var parcel_reports:=[]

@@ -260,7 +260,10 @@ func run():
 				await tap("saga_oath")
 			check(not s.ready(),"no early credit")
 			var key:String=l.saga_site()
-			await approach(key)
+			if i==78 and side==1 and s.plaza.here(s):
+				# The gate can already be within reach of the stone.
+				s.open()
+			else:await approach(key)
 			if key==s.witness.Pledge100.GUIDE:
 				check(s.witness.Pledge100.near(s) and not s.ready(),"guide before examining cable")
 				await tap("saga_sign_pulse")
@@ -268,6 +271,13 @@ func run():
 				check(not s.ready(),"cable does not decide the oath")
 				await tap("saga_sign_stone")
 				check(s.witness.Pledge100.record(s)==side,"guide response")
+			elif i==78 and side==1:
+				check(not s.ready() and s.plaza.here(s),"rhyme requires both clues")
+				if g.page=="district":await tap("guide_saga")
+				await tap("saga_plaza_chalk")
+				resume()
+				await tap("saga_plaza_echo")
+				await tap("saga_plaza_bridge")
 			elif i>=17 and s.goal()[0]=="room":
 				await evidence(key)
 			check(s.ready(),"arrival "+key)

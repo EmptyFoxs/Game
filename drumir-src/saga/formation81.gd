@@ -39,6 +39,7 @@ static func reflection(s)->String:
 static func install(l):
 	if not l.active or l.kind!="city" or l.region!=CITY:return
 	var s=l.g.saga
+	posts(l)
 	var opened:=live(s)
 	var result:int=s.witness.history.get(KEY,[CITY,"city",-1])[2] if s.answers.size()>ID else -1
 	var taken:Array[Vector2]=[]
@@ -66,6 +67,9 @@ static func install(l):
 		l.sites[key]={"key":key,"title":TITLES[i] if stage<2 else AFTER[i],"stage":stage,"pos":at,"node":prop}
 
 static func use(l,key:String)->bool:
+	if key in POSTS:
+		cross(l,key)
+		return true
 	var i:=SITES.find(key)
 	if i<0:return false
 	var s=l.g.saga
@@ -143,3 +147,99 @@ class Art extends "res://craft24/geometry.gd":
 			3:
 				rod(at-b,at+b,.018,tone,METAL,7)
 				rod(at-a-b*.35,at+a-b*.35,.011,tone,METAL,7)
+
+# Follow the moving shadow before crossing the swords. Crossing first
+# makes the blades fall, but never spends the mark or awards a kill.
+const SHADOW:=325
+const POSTS:=["formation81_decoy","formation81_chain","formation81_walk"]
+const POST_NAMES:=["Плащ на стойке","Цепь у мечей","Проход под клинками"]
+const GUARD_WORDS:=["Под мечами протянут шнур. Ночью по нему пройдут заблудившиеся.","На цепи висит плащ охотника. Теперь стражи бьют в сторону засады."]
+
+static func tracing(s)->bool:
+	return s.current()==ID and s.active and s.tracing and not s.receipt
+
+static func first(s)->int:
+	return s.traces.get(80,side(s))
+
+static func phase(s)->int:
+	var n:int=s.witness.progress.get(SHADOW,0)
+	return n if n in [1,2] else 0
+
+static func route(s)->String:
+	return POSTS[2] if phase(s)==2 or s.ready() else POSTS[first(s) if not phase(s) else 1-first(s)]
+
+static func instructions(s)->String:
+	if phase(s)==2:return "Клинки сошлись на плаще. Пройди под ними, пока цепь держит."
+	if phase(s)==1:return "Перекинь цепь через плащ у мечей." if first(s)==0 else "Отведи удар плащом на стойке."
+	return "Тень упала на плащ. Сначала сдвинь стойку, затем натяни цепь." if first(s)==0 else "Тень легла на цепь. Сперва зацепи её за мечи, затем набрось плащ."
+
+static func posts(l):
+	var s=l.g.saga
+	var result:int=s.traces.get(ID,s.decision if s.current()==ID else -1)
+	var open:bool=tracing(s)
+	var occupied:Array[Vector2]=[]
+	for i in 3:
+		var key:String=POSTS[i]
+		var keep:bool=open or (i==2 and result>=0)
+		var state:=3+result if result>=0 else (2 if s.ready() else phase(s))
+		if l.sites.has(key):
+			var old:Dictionary=l.sites[key]
+			if keep and old.phase==state:
+				occupied.append(old.pos)
+				continue
+			if l.target==key:l.stop()
+			old.node.queue_free()
+			l.sites.erase(key)
+		if not keep:continue
+		var pos:Vector2=s.witness.Palms80.place(l,l.sites.landmark.pos,i*2,occupied,POSTS)
+		occupied.append(pos)
+		var node:=MeshInstance3D.new()
+		node.name=key
+		node.mesh=Guard.new().make(i,state,first(s))
+		node.material_override=l.streets._material._material
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.position=Vector3(pos.x,0,pos.y)
+		l.root.add_child(node)
+		var caption:String=POST_NAMES[i] if result<0 else ["Путевой шнур","Плащ охотника"][result]
+		l.sites[key]={"key":key,"title":caption,"node":node,"pos":pos,"phase":state}
+
+static func cross(l,key:String):
+	if not l.sites.has(key) or not l.near(key):return
+	var s=l.g.saga
+	var state:int=l.sites[key].phase
+	if state>=3:
+		l.g.note(GUARD_WORDS[state-3],6.)
+		return
+	if not tracing(s) or s.ready():return
+	if key!=route(s):
+		l.g.note("Клинки преградили путь. "+instructions(s),6.)
+		return
+	if state==2:
+		s.witness.progress.erase(SHADOW)
+		s.signal_event("kill",CITY,key)
+		posts(l)
+		if s.ready():s.open()
+		return
+	s.witness.progress[SHADOW]=state+1
+	if state==0:s.signal_event("kill",CITY,key)
+	l.g.note(instructions(s),5.)
+	l.g.trail.speech.say(l.g.trail,instructions(s),"Анунах")
+	posts(l)
+	l.g.save_game()
+
+class Guard extends "res://craft24/geometry.gd":
+	func make(i:int,stage:int,lead:int)->Mesh:
+		rng.seed=818+i
+		var raised:=stage>=2 or (stage==1 and lead==i)
+		for sign_x:float in [-1.,1.]:
+			var x:=.61*sign_x
+			ashlar(Vector3(x,.36,0.),Vector3(.37,.72,.52),.048,Color("727887"),STONE)
+			rod(Vector3(x,.7,0),Vector3(x,1.13,0),.08,BRASS,METAL,8)
+			if i==2:
+				rod(Vector3(x,1.12,0),Vector3(-x*.37,1.72 if raised else .53,.06*sign_x),.079,IVORY,METAL,6)
+		if i==0 or stage==4:flag(-.61,1.33,0.,.68,.73,Color("ae5541") if raised else Color("79675e"))
+		if i==1 or stage==3:
+			for j in 10:
+				var t:=j/9.
+				stone(Vector3(lerpf(-.6,.6,t),1.-(.07 if raised else .46)*sin(PI*t),0),Vector3(.085,.057,.06),BRASS,METAL,6)
+		return finish()
