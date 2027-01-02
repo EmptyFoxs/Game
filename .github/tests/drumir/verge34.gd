@@ -85,7 +85,39 @@ func inspect_blossoms(bank,south:bool):
 	check(clearance>1.04,"blossoms across the trail "+name)
 	print("BLOSSOMS ",name," stems ",roots.size()," tips ",tips," petals ",petals," clear ",clearance)
 
+# Inspect the actual bent ribbons from each mesh builder in isolation.
+# Check both shoulder profiles against the full gust and the fork, not
+# just the distance from their roots to the main route.
+func inspect_runners(layer,bank:int,rich:bool):
+	var border=preload("res://bank34/brink34.gd")
+	var mesh=layer.new()
+	border._runners(mesh,bank,rich)
+	var leaves:int=mesh.runners.size()*(2 if rich else 1)
+	check(mesh.point.size()==leaves*5 and mesh.index.size()==leaves*9,"runner budget")
+	var wide:=[0,0]
+	var short:=[0,0]
+	var clear:=INF
+	for i in leaves:
+		var k:int=i*5
+		var p:Vector2=mesh.runners[i/2 if rich else i]
+		var side:=int(p.x>Trail.center_x(p.y))
+		var width:float=mesh.point[k+2].distance_to(mesh.point[k+3])
+		if width>.165 and mesh.point[k+4].y>.13:wide[side]+=1
+		if width<.11:short[side]+=1
+		check(mesh.style[k].y==0. and mesh.style[k+4].y>mesh.style[k+2].y,"fixed roots and moving tips")
+		for j in range(k,k+5):
+			var q:=Vector2(mesh.point[j].x,mesh.point[j].z)
+			var gust:float=.06*mesh.style[j].y
+			clear=minf(clear,Trail.distance_m(q)-gust)
+			check(absf(q.y)-gust>6.45 and q.distance_to(Vector2(border.PIT.x,border.PIT.z))-gust>.83,"deck and embers")
+	check(clear>.86 and wide.min()>=3 and short.min()>=3,"leaf groups on both sides of the clear path")
+	print("RUNNERS ",bank," rich=",rich," wide=",wide," short=",short," clear=",clear)
+	mesh.free()
+
 func run():
+	for side in [-1,1]:
+		inspect_runners(preload("res://bank34/brink34.gd"),side,false)
+		inspect_runners(preload("res://bank34/bank.gd"),side,true)
 	var g=load("res://preview34/bridge.tscn").instantiate()
 	root.add_child(g)
 	g.set_process(false)

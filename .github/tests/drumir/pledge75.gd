@@ -16,7 +16,7 @@ func taking75(side:int):
 	await press("saga_sign_fasten")
 	if not ok(not g.saga.ready(),"needs a rim and matching support"):return
 	await press("saga_sign_rim")
-	await portable67()
+	await transfer_arha()
 	await venue("witness34")
 	if not ok(g.saga.witness.progress.get(Pledge.KEY)==1 and g.saga.oath,"the uncovered rim survives a transfer"):return
 	var actions:=["saga_sign_fold","saga_sign_turn"]
@@ -31,7 +31,7 @@ func taking75(side:int):
 	await press("saga_next")
 	await press("saga_close")
 	if not ok(g.saga.current()==76 and g.saga.used_paths.get(75)==side,"different promises retained"):return
-	await portable67()
+	await transfer_arha()
 	await revisit("witness34")
 	if not ok(g.notice==Pledge.OUTCOMES[side] and g.saga.echo(76)==g.notice,"consequences remain in the same room"):return
 	await take("memory-lun-pledge75-result-"+str(side))

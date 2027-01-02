@@ -3,6 +3,7 @@ extends RefCounted
 # An old, open grille and an already paid chest remain open. A book adds
 # work beside them; neither a side entrance nor this work awards floor loot.
 const Winch=preload("res://saga/winch159.gd")
+const Burrow=preload("res://saga/burrow78.gd")
 const PLACE="fit34_work"
 const PASS="fit34_pass"
 const MARK="fit34_mark"
@@ -116,6 +117,7 @@ func applies(s,l)->bool:
 
 func bundle(s)->Array:
 	var a:Array=work.get(key(s),[0,0,0])
+	if key(s) in [Burrow.SCENT,Burrow.SHELL]:return a if Burrow.valid(a) else [a[0],0,0]
 	var k:=family(s)
 	var max_state:int=5 if key(s)==Cradle83.CORE else [2,3,7,7,3,2,5,3,3,3][k]
 	if key(s)==Wax149.FIT:return a if Wax149.valid(a) else [a[0],0,0]
@@ -135,9 +137,11 @@ func route(l)->String:
 	if not applies(s,l) or not l.sites.has(PLACE):return ""
 	var n:int=bundle(s)[0]
 	if n in [1,2]:return PASS
+	if key(s) in [Burrow.SCENT,Burrow.SHELL] and access(s,l):return Burrow.route(self,s)
 	return PLACE if access(s,l) else s.goal()[0]
 
 func hint(s)->String:
+	if key(s) in [Burrow.SCENT,Burrow.SHELL]:return Burrow.hint(self,s)
 	var d:="рычаг" if s.goal()[0]=="secret" else "сундук"
 	return "Первый ярус. Используй "+d+" или найди боковой лаз на плане. Затем осмотри «"+cargo(s)+"»."
 
@@ -167,7 +171,11 @@ func place(l,label:String,title:String,at:Vector2,id:int,kind:int,result:int):
 	var obj:MeshInstance3D=Hound.new() if kind==HOUND else MeshInstance3D.new()
 	obj.name=label
 	obj.position=Vector3(at.x,0.,at.y)
-	if id in [Scouts101.CORE,Scouts101.BELLS] and label!=PASS:
+	if id in [Burrow.SCENT,Burrow.SHELL] and label!=PASS:
+		var a:Array=work.get(id,[0,0,0])
+		var visible_mark:bool=a[1] in [8,9,10] if label==PLACE else (a[1] in [9,10] if label!=Burrow.HIDE else (a[1]==10 if id==Burrow.SCENT else a[2]==1))
+		obj.mesh=Burrow.Art.new().build_site(id,label,result/2 if label==MARK else 0 if visible_mark else -1)
+	elif id in [Scouts101.CORE,Scouts101.BELLS] and label!=PASS:
 		obj.mesh=Scouts101.Art.new().stand(id==Scouts101.BELLS,label==MARK)
 	elif id==Ratchet131.FIT and label!=PASS:
 		var code:int=l.g.saga.witness.history.get(Ratchet131.KEY,[13,"dungeon",-1])[2]
@@ -293,6 +301,7 @@ func install(l):
 		if id==43:result=archive.get(42,0)%2+2*s.traces.get(21,0)
 		var canine:=id in [42,43] and archive.has(42)
 		var title:="След Гончей" if canine else ("Знак обхода" if result%2 else "Метка улики")
+		if id in [Burrow.SCENT,Burrow.SHELL]:title=["Лежанка Багиры","Кошачья тропа","Гнездо во мху","Белый обход"][2*int(id==Burrow.SHELL)+mini(result/2,1)]
 		if id==Ratchet131.FIT:title="Привод Дроидов"
 		if id==Echo130.FIT:title="Часы под сводом"
 		if id==Wax149.FIT:title="Восковые ступени"
@@ -318,6 +327,7 @@ func install(l):
 		drop(l,PLACE)
 		place(l,PLACE,"Открыть клетку",position_at(l,l.sites.secret.pos),42,HOUND,4)
 		return
+	if l.region==13 and not (applies(s,l) and key(s) in [Burrow.SCENT,Burrow.SHELL]):Burrow.clear_sites(self,l)
 	if not applies(s,l):
 		drop(l,PLACE)
 		drop(l,PASS)
@@ -326,6 +336,7 @@ func install(l):
 	if l.sites.has(PLACE) and l.sites[PLACE].ticket==k and l.sites[PLACE].result==bundle(s)[0]:return
 	drop(l,PLACE)
 	drop(l,PASS)
+	if l.region==13:Burrow.clear_sites(self,l)
 	var origin:Vector2=l.sites[s.goal()[0]].pos
 	var through:bool=s.goal()[0]=="secret"
 	var other:Vector2=l.sites.chest2.pos if through else l.sites.secret.pos
@@ -333,6 +344,8 @@ func install(l):
 	place(l,PLACE,cargo(s),position_at(l,origin),k,family(s),bundle(s)[0])
 	if bundle(s)[0]!=3:
 		place(l,PASS,"Боковой лаз",position_at(l,other),k,-3,bundle(s)[0])
+
+	if k in [Burrow.SCENT,Burrow.SHELL]:Burrow.set_up(self,l,k)
 
 func echo(s)->String:
 	var chain:int=archive.get(42,-1)
@@ -350,6 +363,9 @@ func use(l,label:String):
 		var entry=l.sites[label]
 		var n:int=entry.ticket/2
 		var text:String=s.BOOK.CHAPTERS[n][0]
+		if entry.ticket in [Burrow.SCENT,Burrow.SHELL] and s.traces.has(n):
+			l.g.note(Burrow.REPORT[n-77][s.traces[n]],5.)
+			return
 		if entry.ticket==Ratchet131.FIT:
 			l.g.note(Ratchet131.REPLY[s.witness.history.get(Ratchet131.KEY,[13,"dungeon",0])[2]],6.)
 			return
@@ -427,6 +443,9 @@ func use(l,label:String):
 		s.open()
 		return
 	if not applies(s,l) or l.sites[label].ticket!=key(s):return
+	if key(s) in [Burrow.SCENT,Burrow.SHELL] and label!=PASS and (label!=PLACE or access(s,l)):
+		Burrow.use(self,l,label)
+		return
 	if key(s)==Nest.FIT and label==PLACE and access(s,l):
 		l.g.trail.speech.say(l.g.trail,Nest.VOICE,"Приблуда")
 	where=label
@@ -437,6 +456,7 @@ func use(l,label:String):
 func here(s)->bool:
 	if not enabled(s) or visiting!=key(s) or where not in [PASS,PLACE]:return false
 	var l=s.g.locals
+	if key(s) in [Burrow.SCENT,Burrow.SHELL] and where==PLACE and access(s,l):return false
 	return applies(s,l) and l.near(where) and l.sites[where].ticket==key(s) and not l.danger()
 
 func aim(s)->int:return 2+posmod(key(s)+s.goal()[1],4)

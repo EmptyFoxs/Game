@@ -81,11 +81,14 @@ func _blades(bank:int):
 			var mass:=clampf(.48+sway+_f(-.18,.18),0.,1.)
 			var dye:=moss.lerp(ripe,mass)
 			var h:=lerpf(.15,.235+mass*.12,smoothstep(1.12,1.96,d))
+			var clump:=understory(p,minf(d,fire))
+			h*=1.+.51*clump
+			dye=dye.lerp(Color("235032") if bank>0 else Color("72321b"),.52*clump)
 			var span:=minf(.32+.12*mass,minf(d-.90,fire-.83))
 			var head:=_f(-PI,PI)
 			var dir:=_rad(head+sway)
 			var across:=dir.cross(UP)
-			var width:=across*(.037+.028*mass)
+			var width:=across*(.037+.028*mass+.034*clump)
 			var top:=root+UP*h+dir*span*.42
 			var tip:=root+dir*span+UP*h*(.43+.31*mass)
 			var face:=(UP-dir*.6).normalized()
@@ -411,6 +414,13 @@ func _fans(bank:int):
 					lift*=1.58 if young else .78
 				_leaf(stem+d*.09,d,length,hue,.61,lift)
 
+# Patches of taller turf sweep across the hillside rather than following
+# the rows of the planting grid. Both meshes sample the same ground.
+static func understory(p:Vector2,clearance:float)->float:
+	if clearance<1.88:return 0.
+	var wave:=sin(p.x*1.45-p.y*.61+sin(p.y*1.13))+.66*cos(p.x*.77+p.y*1.79)
+	return smoothstep(.02,1.29,wave)*smoothstep(1.88,2.69,clearance)
+
 # Keep the approach sparse where the orchard fork and the cart track cross.
 # A runner is rooted in the same spot and bends in the same wind on every
 # phone. Its second leaf leans back across the first on the richer profiles.
@@ -430,25 +440,38 @@ static func _runners(mesh,bank:int,rich:bool):
 			var pocket:=shoulder_mass(z,sign_x)
 			var x:=Track.center_x(z)+sign_x*(1.31+.51*(1.-pocket)+sin(z*2.17+sign_x*1.71)*.19)
 			var p:=Vector2(x,z)
-			if Track.distance_m(p)<1.08 or p.distance_squared_to(Vector2(PIT.x,PIT.z))<PIT_GAP_SQ:continue
+			var lane:=Track.distance_m(p)
+			var fire:=p.distance_to(Vector2(PIT.x,PIT.z))
+			if lane<1.08 or fire*fire<PIT_GAP_SQ:continue
+			var span:=minf(absf(z)-6.46,minf(lane-.87,fire-.84))
 			mesh.runners.append(p)
-			var foot:=Vector3(x,-.012,z)
+			var foot:=Vector3(x,-.016,z)
 			var mass:=clampf(.44*pocket+.31+.15*sin(1.53*z+.76*x)+.13*cos(4.34*z-2.78*x),0.,1.)
-			var dye:=green.lerp(ripe,mass)
+			# Broken drifts of broad leaves at the wheel ruts. New leaves
+			# stand upright, older ones curl back across the shorter grass.
+			# The arch reuses the three faces of the old narrow blade.
+			var bud:=smoothstep(.24,.85,pocket+.24*cos(5.8*z+sign_x))*(.76+.24*sin(8.79*z+sign_x))
+			var sun:=Color("b1c954") if bank>0 else Color("cd8936")
+			var dye:=green.lerp(ripe,mass).lerp(sun,bud*.61)
 			for k in (2 if rich else 1):
 				var lean:=.64+.47*sin(j*2.387+sign_x+k*1.33)
 				var axis:=Vector3(sign_x*lean,0.,(1. if k==0 else -1.)*bank).normalized()
-				var width:=axis.cross(UP)*(.033+.013*mass)
-				var h:=(.08+.17*mass+.039*lean)*(1.-.19*k)
-				var curl:=foot+(UP*.89+axis*.39)*h
-				var tip:=foot+(UP*(.66-.21*lean)+axis*.89)*h
+				var across:=axis.cross(UP)
+				var width:=across*(.032+.019*mass+.082*bud)
+				var h:=(.11+.19*mass+.23*bud+.068*lean)*(1.-.19*k)
+				var twist:=(lean-.64)*.68
+				# Worst horizontal gust adds just under .06 times the flex.
+				h=minf(h,span/(.90+absf(twist)))
+				var curl:=foot+(UP*(.89-.29*lean)+axis*.36)*h
+				var tip:=foot+(UP*(.79-.56*lean)+axis*.84+across*twist)*h
 				var shade:=(UP-axis*.72).normalized()
 				var first:int=mesh.point.size()
-				mesh._v(foot-width,shade,dye.darkened(.63))
-				mesh._v(foot+width,shade,dye.darkened(.55))
-				mesh._v(curl-width*.71,UP,dye.darkened(.073),Vector2(0.,h*.43))
-				mesh._v(curl+width*.71,UP,dye,Vector2(0.,h*.43))
-				mesh._v(tip,(UP+axis*.48).normalized(),dye.lightened(.135),Vector2(0.,h))
+				var roll:=width+UP*twist*h*.31
+				mesh._v(foot-width*.45,shade,dye.darkened(.71))
+				mesh._v(foot+width*.45,shade,dye.darkened(.62))
+				mesh._v(curl-roll,(UP-across*.4).normalized(),dye.darkened(.23),Vector2(0.,h*.43))
+				mesh._v(curl+roll,(UP+across*.4).normalized(),dye,Vector2(0.,h*.43))
+				mesh._v(tip,(UP+axis*.48).normalized(),dye.lightened(.131),Vector2(0.,h))
 				mesh._face(first,first+2,first+1)
 				mesh._face(first+1,first+2,first+3)
 				mesh._face(first+2,first+4,first+3)

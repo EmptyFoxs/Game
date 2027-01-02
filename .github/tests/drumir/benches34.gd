@@ -32,6 +32,7 @@ func bench(i:int,k:String,trail_on:bool,steps:Array):
 		if not ok(l.kind==k and l.sites.has(key) and not l.sites[key].has("tool"),"restored "+k):return
 		await station151(key)
 		if not ok(g.notice==(Ash263.SIGNS[1] if trail_on else Window269.AFTER[0]) and g.saga.paid==i,"return "+k):return
+		await check_reply()
 		await view159("memory-"+k+"-return")
 		print("BENCHES34 ",i," ",k," restored")
 		return
@@ -51,6 +52,20 @@ func bench(i:int,k:String,trail_on:bool,steps:Array):
 	await reload_local()
 	ok(g.saga.ready() and not l.sites.has(ITEM) and g.saga.paid==i,"no repeated evidence")
 	print("BENCHES34 ",i," ",k," ",steps," clear")
+
+func check_reply():
+	var h=g.hud
+	h.queue_redraw()
+	for frame in 2:await process_frame
+	var display=l.display
+	var box:Rect2=display._notice_box
+	var lines:Array=display._notice_lines
+	if not ok(lines.size() in [2,3] and " ".join(lines)==g.notice,"complete reply on return"):return
+	if not ok(Rect2(Vector2.ZERO,h.size).encloses(box) and box.position.y>91 and box.end.y<200,"reply below header"):return
+	for line in lines:
+		if not ok(h.BODY.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,display._notice_px).x<=box.size.x-28.,"reply at full size"):return
+	for key in h.zones:
+		if not ok(not box.intersects(h.zones[key]),"reply overlaps "+key):return
 
 func go():
 	OS.set_environment("ECHO_QA","1")

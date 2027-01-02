@@ -5,6 +5,34 @@ const GOLD=Color("f6ca7d")
 const DARK=Color("09141bea")
 const ASH=Color("9ab7bf")
 var belfry=preload("res://belfry29/panel.gd").new()
+var _notice_text:=""
+var _notice_box:=Rect2()
+var _notice_lines:Array=[]
+var _notice_px:=20
+
+# Reserve the middle of the HUD between the journal and the guide. A
+# six-second reply should only need wrapping once, even during movement.
+func _notice(h,text:String)->Rect2:
+	var width:=minf(680.,h.size.x-716.)
+	if text!=_notice_text or width!=_notice_box.size.x:
+		_notice_text=text
+		_notice_px=20
+		_notice_lines=_lines(text,h.BODY,width-28.,_notice_px)
+		while _notice_lines.size()>3 and _notice_px>16:
+			_notice_px-=1
+			_notice_lines=_lines(text,h.BODY,width-28.,_notice_px)
+		if _notice_lines.size()>3:
+			_notice_lines.resize(3)
+			_notice_lines[2]+="…"
+	var spacing:=_notice_px+5.
+	_notice_box=Rect2((h.size.x-width)*.5,101.,width,13.+spacing*_notice_lines.size())
+	h.draw_colored_polygon(h.bevel(_notice_box,8),DARK)
+	h.rim(_notice_box,8,h.IVORY.darkened(.25),h.IVORY.darkened(.6))
+	for i in _notice_lines.size():
+		var p:=Vector2(_notice_box.get_center().x,_notice_box.position.y+6.5+(i+.5)*spacing)
+		h.game.wild.atlas._fit(h,_notice_lines[i],p,width-28.,_notice_px,h.IVORY)
+	return _notice_box
+
 func _tag(h,id:String,txt:String,p:Vector2,width:float,col:Color):
 	var box:=Rect2(p-Vector2(width*.5,19),Vector2(width,38))
 	h.draw_colored_polygon(h.bevel(box,8),DARK)
@@ -43,6 +71,7 @@ func hud(l,h):
 	if not nearby.is_empty():heading=nearby.title
 	var duel:bool=l.kind=="dungeon" and not nearby.is_empty() and nearby.kind=="boss" and fighting
 	if duel:heading=l.hollows.guardian.heading(heading if l.vault else l.Bestiary.DENS[l.region][0])
+	var notice_box:=Rect2()
 	if l.kind=="belfry":
 		belfry.banner(h,l,nearby)
 	else:
@@ -61,7 +90,7 @@ func hud(l,h):
 			atlas._fit(h,subheading,Vector2(mid,73),430,17,GOLD)
 		else:h.bar(Vector2(mid-169,68),338,float(nearby.hp)/nearby.maximum)
 		var warning:bool=duel and l.hollows.guardian.hud(l,h,nearby,mid)
-		if not warning and g.notice_time>0 and g.notice!=l.data.title:_tag(h,"",g.notice,Vector2(mid,123),542,h.IVORY)
+		if not warning and g.notice_time>0 and g.notice!=l.data.title:notice_box=_notice(h,g.notice)
 	var a:Vector2=g.camera.unproject_position(g.hero.position)
 	for point in l.trail:
 		var b:Vector2=g.camera.unproject_position(g.floor_pos(point,.1))
@@ -99,6 +128,9 @@ func hud(l,h):
 			p.y=170.
 			rect.position.y=150.
 		if p.y<156 or p.y>s.y-157 or rect.position.x<8 or rect.end.x>s.x-8:continue
+		if notice_box.grow(4).intersects(rect):
+			rect.position.y=notice_box.end.y+5.
+			p.y=rect.get_center().y
 		if l.hostile() and rect.end.x>s.x-456 and rect.end.y>216:continue
 		if l.kind=="belfry" and rect.position.y<164:continue
 		if rect.position.x<355 and p.y<302 or rect.end.x>s.x-261 and p.y<320:continue

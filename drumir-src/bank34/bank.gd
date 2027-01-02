@@ -345,6 +345,8 @@ func _meadow(side:int,bank:String)->void:
 	var cols:=ceili(width*2./.40)
 	var rows:=ceili((reach-6.52)/.40)
 	var accents:=PackedVector3Array()
+	var hearth:=Vector2(Border.PIT.x,Border.PIT.z)
+	var deep:=Color("255530") if side>0 else Color("88391e")
 	rng.seed=341960+side
 	for j in rows:
 		for i in cols:
@@ -353,7 +355,8 @@ func _meadow(side:int,bank:String)->void:
 			if j==0 and absf(x)<4.5:z+=side*.132
 			var p:=Vector2(x,z)
 			var d:=Trail.distance_m(p)
-			if d<1.05 or p.distance_squared_to(Vector2(Border.PIT.x,Border.PIT.z))<Border.PIT_GAP_SQ:continue
+			var fire:=p.distance_to(hearth)
+			if d<1.05 or fire*fire<Border.PIT_GAP_SQ:continue
 			# The shoulders stay low, including where the two footpaths fork.
 			# Wider variations farther from the path break up the terraces.
 			var rim:=smoothstep(1.05,1.86,d)
@@ -368,7 +371,8 @@ func _meadow(side:int,bank:String)->void:
 			var hue:=root.lerp(Color("99a544") if side>0 else Color("78883a"),.19+.56*patch)
 			hue=hue.lerp(Color("b88537") if side<0 else Color("ceaa4b"),gold*_f(.23,.87))
 			verge_points.append(p)
-			_sward(foot,h,hue)
+			var clump:=Border.understory(p,minf(d,fire))
+			_sward(foot,h*(1.+.51*clump),hue.lerp(deep,.58*clump),clump)
 			if d>=1.65 and patch>.48 and rng.randf()<.115 and safe:
 				# Small knolls are matted leaves above the floor, not obstacles.
 				_cushion(foot,hue,_f(.23,.47))
@@ -439,7 +443,7 @@ func _blossoms(side:int)->void:
 			for j in 3:
 				_petal(head,_rad(turn+j*TAU/3.),.057*scale,Color("ffc04d"),.98)
 
-func _sward(p:Vector3,height:float,col:Color)->void:
+func _sward(p:Vector3,height:float,col:Color,clump:=0.)->void:
 	var turn:=_f(0.,TAU)
 	var radius:=minf(height*.74,.135)
 	for i in 6:
@@ -447,7 +451,7 @@ func _sward(p:Vector3,height:float,col:Color)->void:
 		# upright blades break the silhouette without alpha cards or overdraw.
 		var axis:=_rad(turn+i*2.39996+_f(-.33,.33))
 		var side:=axis.cross(UP)
-		var width:=side*_f(.017,.036)
+		var width:=side*(_f(.017,.036)+.021*clump)
 		var h:=height*_f(.54,1.09)
 		var base:=p+axis*_f(.017,radius)
 		var n:=(UP-axis*.68).normalized()

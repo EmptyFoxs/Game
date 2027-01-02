@@ -189,7 +189,18 @@ func exercise(detour:bool):
 		l._mark(event)
 		verify(f.route(l)==Fit.PLACE,"old receipt")
 	at(Fit.PLACE)
-	var sequence:=actions()
+	if k in [Fit.Burrow.SCENT,Fit.Burrow.SHELL]:
+		s.command("saga_fit_focus")
+		verify(not s.ready(),"the old panel cannot complete a physical trail")
+		for place in ([Fit.PLACE,Fit.Burrow.EDGE,Fit.Burrow.HIDE,Fit.PLACE] if k==Fit.Burrow.SCENT else [Fit.Burrow.HIDE,Fit.PLACE,Fit.Burrow.PAW,Fit.PLACE]):
+			at(place)
+			f.use(l,place)
+			var checkpoint=ConfigFile.new()
+			f.write(checkpoint)
+			var stages=f.work.duplicate(true)
+			f.read_save(checkpoint)
+			verify(f.work==stages,"persist on the way to "+place)
+	var sequence:=[] if k in [Fit.Burrow.SCENT,Fit.Burrow.SHELL] else actions()
 	if f.key(s)==Fit.Wax149.FIT and detour:sequence=["warm149","warm149","rise149","rise149","warm149","warm149","pour149"]
 	for cmd in sequence:
 		s.command("saga_fit_"+cmd)
@@ -1907,7 +1918,11 @@ func run_plan(layout:int):
 	elif lock:
 		s.witness.Lock148.install(l)
 		labels=s.witness.Lock148.SITES
-	else:f.install(l)
+	else:
+		f.install(l)
+		if f.key(s) in [Fit.Burrow.SCENT,Fit.Burrow.SHELL]:
+			labels.append(Fit.Burrow.HIDE)
+			labels.append(Fit.Burrow.EDGE if f.key(s)==Fit.Burrow.SCENT else Fit.Burrow.PAW)
 	for label in labels:
 		if not l.sites.has(label):
 			verify(false,"missing "+label)
@@ -2133,6 +2148,6 @@ func run():
 	verify(peals==2*13,"both tides on all layouts")
 	verify(shafts264==26,"both shaft tools on all layouts")
 	verify(nets266==26 and nuts267==26,"nets and roots on all plans")
-	verify(styles.size()==10 and tried==105 and finished==212 and markers==(9+60*2+25*3+11*4)*13,"coverage")
+	verify(styles.size()==10 and tried==105 and finished==212 and markers==(9+58*2+25*3+13*4)*13,"coverage")
 	print("FITTINGMAP34 ",tried," leads ",styles," solutions ",finished," shoring runs ",rescues," bell runs ",peals," copper tags ",tags180," yellow passes ",passes184," vessels ",vessels214," roots ",eyes215," picks ",picks216," samples ",samples227," vents ",vents227," tribute ",tributes228," drives ",drives229," slabs ",slabs230," pencils ",pencils230," reserve ",reserve237," beads ",jewels246," wheels ",wheels248," rills ",channels249," roots250 ",roots250," sparks ",sparks252," pendulums ",pendulums253," braces ",braces255," plumbs ",plumbs255," gates ",gates259," slots ",slots259," catches ",catches243," cages ",cages240," bolts ",bolts239," clocks ",clocks233," ransom ",deals224," stairs ",doors222," stubs ",tickets219," coal ",coals208," souls ",souls206," locks ",locks201," slopes ",slopes198," crystal ",crystals194," chains ",chains189," hounds ",hounds187," plans ",plans," anchors ",markers," min ",nearest," max triangles ",farthest," failed ",failed.size()," ",failed.slice(0,8))
 	quit(int(not failed.is_empty()))

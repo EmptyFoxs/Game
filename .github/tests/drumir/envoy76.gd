@@ -41,26 +41,11 @@ func matte75(side:int):
 		seen|=1<<index
 		if not ok(Mirror.mask(g.saga)==seen,"saw the physical clue"):return
 		if seen!=3:
-			await reload_world84()
+			await transfer_arha()
 			if not ok(Mirror.mask(g.saga)==seen and g.saga.trace_count==1 and not g.saga.ready(),"restored ash or draft clue"):return
 	if not ok(g.saga.ready() and not g.saga.receipt,"two clues reveal separate choices"):return
 	await press("saga_watch" if side else "saga_care")
 	await press("saga_close")
-
-func reload_world84():
-	var at:Vector2=w.pos()
-	var data:=ConfigFile.new()
-	if not ok(data.load(save)==OK,"restorable world position"):return
-	var text:String=g.profiles.transfer.encode(data)
-	var rebuilt=g.profiles.transfer.decode(text)
-	if not ok(rebuilt!=null and rebuilt.save(save)==OK,"travel checkpoint transfer"):return
-	await press("pause")
-	await press("title")
-	await retire()
-	await launch()
-	await press("continue")
-	ok(w.active and at.distance_to(w.pos())<.48,"restored in the road between samples")
-	reloads+=1
 
 func leave75(side:int):
 	await matte75(side)
@@ -72,15 +57,20 @@ func leave75(side:int):
 	await press("saga_sign_right" if side==0 else "saga_sign_left")
 	if not ok(l.sites.has(Mirror.PASSAGE),"chalk passage after adjusting the shield"):return
 	var passage:Vector2=l.sites[Mirror.PASSAGE].pos
+	await transfer_arha()
+	if not failed.is_empty():return
 	await inside_walk(Mirror.PASSAGE)
-	if not ok(l._pos().distance_to(passage)<2.3 and g.saga.receipt,"walked out of the shield shadow"):return
+	if not ok(l._pos().distance_to(passage)<2.3 and g.saga.receipt and g.saga.awarded and g.saga.paid==76,"walked out of the shield shadow"):return
 	await press("saga_next")
 	await press("saga_close")
 	await inside_walk("exit")
 	if l.active:await venue("exit")
 	var key:String=Mirror.SAMPLES[side]
 	if not ok(w.objs.has(key) and g.saga.traces.get(75)==side,"matte shield result carried into 076"):return
+	# Combat on the way to the chalk mark has its own silver reward.
+	var due:int=g.town.data.silver
 	await road(w.objs[key].pos,"Matte shield on return",key)
+	if not ok(g.saga.paid==76 and g.town.data.silver==due,"one payment including the return to the clue"):return
 	ok(g.notice==Mirror.MAT_REPORT[side] and w.objs[key].title==Mirror.MAT_AFTER[side],"distinct visible consequence")
 
 func cross76(side:int):
@@ -103,18 +93,8 @@ func cross76(side:int):
 
 func resume76():
 	var at:Vector2=w.pos()
-	var prior:Dictionary=g.saga.witness.history.duplicate(true)
-	await press("pause")
-	await press("title")
-	var cfg:=ConfigFile.new()
-	if not ok(cfg.load(save)==OK,"save at sea"):return
-	var code:String=g.profiles.transfer.encode(cfg)
-	var restored=g.profiles.transfer.decode(code)
-	if not ok(code.begins_with("DR34") and restored!=null and restored.save(save)==OK,"transfer at sea"):return
-	await retire()
-	await launch()
-	await press("continue")
-	reloaded76=ok(w.active and w.sail() and at.distance_to(w.pos())<.47 and prior==g.saga.witness.history,"position and Arha record stay intact at sea")
+	await transfer_arha()
+	if failed.is_empty():reloaded76=ok(w.active and w.sail() and at.distance_to(w.pos())<.47,"same boat position")
 
 func go():
 	root.disable_3d=true
@@ -146,5 +126,5 @@ func go():
 	if failed.is_empty():
 		if legs76.size()!=2:failed.append("two routes")
 		if not capture_dir.is_empty() and DisplayServer.get_name()!="headless" and snapshots!=8:failed.append("eight frames")
-	print("ENVOY76 ",count," checks ",length_m," m ",sailing76," boat frames ",steps76," outdoor frames ",taps," taps ",legs76," ",failed.slice(0,3))
+	print("ENVOY76 ",count," checks ",length_m," m ",sailing76," boat frames ",steps76," outdoor frames ",taps," taps ",reloads," DR34 ",legs76," ",failed.slice(0,3))
 	quit(int(not failed.is_empty()))

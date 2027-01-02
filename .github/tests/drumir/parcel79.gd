@@ -21,7 +21,7 @@ func play79(side:int):
 	await press("saga_close")
 	await revisit(Parcel.STALLS[side])
 	if not ok(Parcel.phase(g.saga)==1<<side and not g.saga.ready(),"one genuine pickup"):return
-	await portable67()
+	await transfer_arha()
 	if not ok(l.sites[Parcel.STALLS[side]].served and Parcel.phase(g.saga)==1<<side,"the first stall remains served"):return
 	await revisit(Parcel.STALLS[side])
 	if not ok(Parcel.phase(g.saga)==1<<side,"repeat pickup has no credit"):return
@@ -41,7 +41,7 @@ func play79(side:int):
 	if not ok(g.saga.receipt and g.saga.paid==80,"receipt is final"):return
 	await press("saga_next")
 	await press("saga_close")
-	await portable67()
+	await transfer_arha()
 	if l.kind=="city":await venue("market")
 	await revisit("witness34")
 	if not ok(g.notice==Parcel.REPORT[side] and g.saga.traces.get(79)==side and g.saga.echo(80)==Parcel.REPORT[side],"the market retains the parcel and next route remembers"):return
@@ -63,7 +63,7 @@ func house79(side:int):
 	await press("saga_sign_handle")
 	if not ok(not g.saga.ready(),"check the other side of the handle"):return
 	await press("saga_sign_turn")
-	await portable67()
+	await transfer_arha()
 	await venue("witness34")
 	if not ok(g.saga.witness.progress.get(Parcel.JUG)==1,"jug turn survived"):return
 	await press("saga_sign_handle")
