@@ -108,6 +108,7 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 	var steppe:bool=s._area in [1,2]
 	var forest:bool=s._area in [5,8]
 	var quarry:bool=s._area in [12,13]
+	var scorched:bool=s._area in [19,26]
 	var space:=patches.space
 	var fill:=[]
 	var cuts:=[]
@@ -193,7 +194,7 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 		# Low branches spread along the ground in bands, without raising
 		# the canopy over the hero or consuming any more placement seeds.
 		# Keep both the road border and the steep shoulders untouched.
-		if (steppe or forest or quarry) and d>2.55 and up.y>.935 and not (kind=="shard" and s._area==1):
+		if (steppe or forest or quarry or (scorched and kind=="dry")) and d>2.55 and up.y>.935 and not (kind=="shard" and s._area==1):
 			var spread:=smoothstep(2.55,5.65,d)*smoothstep(.935,.992,up.y)
 			var drift:=smoothstep(-1.7,1.3,sweep)
 			var extra:=.41+.36*drift if kind=="shard" else .62+.49*drift
@@ -201,6 +202,9 @@ func _layout(s,seed_id:int,special:Array,blocks:Array,bridges:Array)->Dictionary
 			# smaller footprint so the surrounding shards stay distinct.
 			if forest:extra=.33+.48*drift
 			if quarry:extra=.23+.18*drift if kind=="shard" else .53+.31*drift
+			# Broad ashweed forks and washed-up kelp between the ribs
+			# and basalt. Keep the rocks themselves at their old scale.
+			if scorched:extra=(.57 if s._area==19 else .32)+.4*drift
 			# Fill thinner swaths with lower spreading leaves. Keep the
 			# densest patches and the shared road clearance unchanged.
 			if s._area==8 and kind=="fern":extra+=.28*(1.-drift)

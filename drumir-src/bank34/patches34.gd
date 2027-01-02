@@ -60,10 +60,16 @@ func plant(bed:Array,area:int,tile,origin:Vector2)->Transform3D:
 	var height:=scale*(.72 if d<3. else 1.)
 	# Preserve the height, slope and position of the old leaders. Flattened
 	# outer leaves meet the low sprays at the feet of nearby primaries.
-	if area in [1,2,13] and up.y>.935 and d>2.55:
+	if area in [1,2,13,19,26] and up.y>.935 and d>2.55:
 		var band:=smoothstep(2.55,5.65,d)*smoothstep(.935,.992,up.y)
 		var gain:=1.38 if area==1 else 1.72
-		scale=lerpf(scale,minf(2.12,scale*gain),band)
+		var cap:=2.12
+		if area in [19,26]:
+			# Wider fans in gaps between primary colonies. Keep the
+			# static footprint inside the 1.1 m clearance at landmarks.
+			gain=1.22+.43*(1.-smoothstep(-1.7,1.3,bed[4]))
+			cap=1.82
+		scale=lerpf(scale,minf(cap,scale*gain),band)
 	var point:=Vector3(p.x,tile.sample(origin+p),p.y)
 	return Transform3D(rot.scaled_local(Vector3(scale,height,scale)),point)
 

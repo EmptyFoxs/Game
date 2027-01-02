@@ -58,9 +58,16 @@ func _copse(id:int,q:int):
 			if q==3:_leaf(4,false)
 			for i in 3:_fan(i,18)
 		19:
+			# Use the same scour mask as the ribs in the ash. A fallen
+			# trunk may be half buried without sinking its seed heads.
+			_s.set_uv2(Vector2(9,2))
 			_log(true)
-			for i in q:_husk(i,19)
-			if q>1:_root(1,19)
+			for i in q:
+				_s.set_uv2(Vector2(8+i,0))
+				_ash_fan(i)
+			if q>1:
+				_s.set_uv2(Vector2(11,1))
+				_root(1,19)
 		20:
 			for i in q:_crust(i,Color("a19881"))
 			for i in mini(q,2):_rosette(i,20)
@@ -78,8 +85,11 @@ func _copse(id:int,q:int):
 			for i in mini(q,2):_rosette(i,25)
 			if q==3:_flake(2)
 		26:
+			_s.set_uv2(Vector2(11,1))
 			for i in q:_crust(i,Color("504750"))
-			for i in q:_arc(i,true)
+			for i in q:
+				_s.set_uv2(Vector2(8+i,0))
+				_cape_wrack(i)
 		27:
 			for i in q:_fan(i,27)
 			for i in q:_husk(i,27)
@@ -367,17 +377,52 @@ func _sprout(i:int,id:int):
 		_tri(top,top-w*.051+UP*.029,keel,Color("55457c"),12)
 		_tri(top,top+d*.054+UP*.033,keel,Color("8275bd"),12)
 
+# A spent seed head beside scorched wood. The papery valves split at
+# unequal heights, facing both sides of the log, with ash on the ridges.
+func _ash_fan(i:int):
+	var d:=_d(STEP*i+1.69)
+	var w:=d.cross(UP)
+	var p:=BED+d*.064
+	var joint:=p+d*.095+UP*(.354+.079*cos(i*3.5))
+	_tri(p-w*.047,p+w*.047,joint,Color("69493e"))
+	for j in 3:
+		var arm:=_d(STEP*i+1.54+(j-1)*1.92)
+		var side:=arm.cross(UP)
+		var end:=joint+arm*(.39+.036*cos(j*3.1+i))-UP*(.128+.066*j)
+		var rib:=joint.lerp(end,.52)+UP*(.102-.024*j)
+		var shell:=Color("9d6544").lerp(Color("867470"),.28*j)
+		_tri(joint,rib-side*.139-UP*.088,end,shell.darkened(.2))
+		_tri(joint,rib+side*.17,end,shell.lerp(Color("e4cd97"),.68-.16*j),12)
+
+# Stranded bladderwrack. A copper ribbon curls back over the basalt,
+# with two folded forks rising from the edges of its broadest section.
+func _cape_wrack(i:int):
+	var d:=_d(STEP*i+.46)
+	var w:=d.cross(UP)
+	var root:=BED+d*.042
+	var arch:=root+d*.173+UP*(.243+.057*sin(i*4.7))
+	var end:=root+d*.469-w*.127+UP*.076
+	var span:=w*.172
+	var tint:=Color("987345").lerp(Color("817741"),.5*i)
+	_blade(root,arch,end,w*.089,span,tint)
+	for sign34:float in [-1.,1.]:
+		var start:=arch+span*sign34
+		var fork:=start+w*.303*sign34-d*(.169+.104*sign34)+UP*(.06*sign34-.049)
+		var fold:=start.lerp(fork,.53)+UP*.096
+		_tri(start,fork,fold-d*.173-UP*.084,tint.darkened(.24))
+		_tri(start,fold+d*.162,fork,Color("c39756").lerp(tint,.39*i))
+
 func _husk(i:int,id:int):
 	var d:=_d(STEP*i+.33)
 	var w:=d.cross(UP)
 	var p:=BED+d*.078
 	var end:=p+d*.178+UP*(.302+.097*cos(3.7*i)+(0.145 if id==12 else .0))
-	var colour:=Color("db9747") if id==12 else Color("936243") if id==19 else Color("997044")
+	var colour:=Color("db9747") if id==12 else Color("997044")
 	_tri(p-w*.029,p+w*.029,end,colour.darkened(.29))
 	for j in 3:
 		var a:=_d(STEP*j+i*1.53)
 		var edge:=a.cross(UP)
-		var tip:=end+a*(.296 if id==12 else .274)+UP*(.12 if id==27 else -.099 if id==19 else .076*cos(i*2.9+j*1.67))
+		var tip:=end+a*(.296 if id==12 else .274)+UP*(.12 if id==27 else .076*cos(i*2.9+j*1.67))
 		var bend:=end.lerp(tip,.49)+UP*.076
 		edge*=1.33 if id==12 else 1.63
 		_tri(end,bend-edge*.059,tip,colour.darkened(.12))

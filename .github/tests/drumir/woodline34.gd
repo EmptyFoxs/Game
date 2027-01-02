@@ -248,6 +248,40 @@ func in_shot(foot:Vector3)->bool:
 	var uv:Vector2=g.camera.unproject_position(foot)/g.hud.size
 	return Rect2(.03,.04,.94,.92).has_point(uv)
 
+# DEV76, unique 2 cm cells at unit scale before the shader bends leaves.
+# Measure the actual live mesh once per tier. Its footprint is a geometry
+# regression check, independent of the photographs and of device timing.
+const SCORCHED_CELLS:={19:[526,855,1045],26:[335,667,947]}
+const SCORCHED_FACES:={19:[16,32,39],26:[12,24,36]}
+
+func check_dry_mesh(mesh:ArrayMesh,province:int,tier:int):
+	var arrays:=mesh.surface_get_arrays(0)
+	var points:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var tags:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV2]
+	var wind:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+	var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+	var cells:=canopy_cells(mesh)
+	verify(cells>SCORCHED_CELLS[province][tier-1]*1.2,"broader seed fans and wrack")
+	verify(mesh.get_surface_count()==1 and indices.size()<=3*SCORCHED_FACES[province][tier-1],"no added triangles or batches")
+	verify(tags.size()==points.size(),"piece markers")
+	if tags.size()!=points.size():return
+	var joints:={}
+	var solid:=false
+	var intact:=true
+	for i in indices.size():
+		var k:=indices[i]
+		var tag:=tags[k]
+		if tag!=tags[indices[i-i%3]]:intact=false
+		if Vector2(points[k].x,points[k].z).length()>=.57:intact=false
+		if tag.y==0.:
+			if wind[k].x<10. or not is_equal_approx(wind[k].y,maxf(0.,points[k].y)):intact=false
+			if points[k].y<0.:joints[tag.x]=true
+		else:
+			if wind[k].y!=0.:intact=false
+			if tag.y==(2. if province==19 else 1.):solid=true
+	verify(solid and intact and joints.size()==tier,"rooted wind groups separate from charred wood and basalt")
+	print("WOODLINE34 dry region ",province," tier ",tier," canopy cells ",cells," triangles ",indices.size()/3)
+
 func count_scene(tier:int,province:int)->Vector3i:
 	var tally:=Vector3i.ZERO
 	if province<0:
@@ -262,6 +296,9 @@ func count_scene(tier:int,province:int)->Vector3i:
 			if in_shot(Vector3(p.x,.16,p.y)):tally.z+=1
 		verify(tally.z>0,"shoulder in campaign view")
 		return tally
+	var measured:=false
+	var outlying:=0
+	var clearance:=INF
 	for k in w.chunks:
 		var key:int=w.SEED+(k.x+27)*901+(k.y+27)*82117
 		if not w.scenery.pasture.recent.has(key):continue
@@ -271,15 +308,29 @@ func count_scene(tier:int,province:int)->Vector3i:
 		rows.append_array(w.chunks[k].root.find_children("Outwash34","MultiMeshInstance3D",true,false))
 		for row in rows:
 			var extra:bool=row.name=="Outwash34"
+			var local_cover:bool=province in SCORCHED_CELLS and (extra or row.name=="Road34_dry")
+			if local_cover and extra and not measured:
+				check_dry_mesh(row.multimesh.mesh,province,tier)
+				measured=true
 			var group:Array=data.fill if extra else data.draw[String(row.name).trim_prefix("Road34_")]
 			var limit:int=row.multimesh.visible_instance_count
 			for i in limit:
 				var foot:Vector3=row.global_transform*group[i].origin
 				var distance:float=foot.distance_to(g.hero.position)
 				if distance>13. or not in_shot(foot):continue
+				if local_cover:
+					var width:float=group[i].basis.x.length()
+					var p:=Vector2(group[i].origin.x,group[i].origin.z)
+					var road:=Road.distance(p,data.key[7],data.key[8],data.key[5])
+					clearance=minf(clearance,road-width*(.57 if extra else .46))
+					if distance>6. and width>1.54:outlying+=1
 				tally.x+=1
 				if extra:tally.y+=1
 				if distance>6.:tally.z+=1
+	if province in SCORCHED_CELLS:
+		verify(measured and clearance>=.919,"free road in dry field "+str([province,tier,clearance]))
+		verify(outlying>0,"wide plants beyond six metres "+str([province,tier]))
+		print("WOODLINE34 dry region ",province," tier ",tier," wide beyond 6 m ",outlying," lane ",clearance)
 	return tally
 
 func compare(tag:String,province:int,clean:bool):

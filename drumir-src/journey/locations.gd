@@ -321,7 +321,7 @@ func enter(i:int,place:String,floor_id:=0,at:="",resume:=false,expedition:=false
 		for k in ["chest","secret","boss"]:
 			if k=="boss" and g.saga.witness.Leash.live(g.saga) and not g.saga.main_count and not vault and not annex and at!="draft" and i==10 and level==2:marks.erase(_tag(k))
 			if k=="secret" and g.saga.current() in [157,159,162,167,169,172,173,187,189,194,198,206,215,216,222,227,229,233,239,243,248,249,250]:continue
-			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230,237,240,246]:continue
+			if k=="chest" and g.saga.current() in [148,156,161,167,172,173,175,180,184,187,201,206,208,214,219,224,228,230,237,240,246,252]:continue
 			if k in ["chest","secret"] and g.saga.fittings.enabled(g.saga):continue
 			if k=="boss" and g.saga.current() in [199,231,243]:continue
 			if k=="boss" and g.saga.witness.Bear129.live(g.saga) and g.saga.witness.progress.has(g.saga.witness.Bear129.LOG):continue
@@ -1024,6 +1024,12 @@ func use(key:String):
 	if region==34 and key in g.saga.witness.Bead242.SITES:
 		g.saga.witness.Bead242.use(self,key)
 		return
+	if region==34 and key in g.saga.witness.Collection251.SITES:
+		g.saga.witness.Collection251.use(self,key)
+		return
+	if region==34 and key in g.saga.witness.Spark252.SITES:
+		g.saga.witness.Spark252.use(self,key)
+		return
 	if region==34 and key in g.saga.witness.Shad243.SITES:
 		g.saga.witness.Shad243.use(self,key)
 		return
@@ -1459,11 +1465,14 @@ const CAVE_GOALS=["secret","chest","boss","dungeon"]
 const FIELD_GOALS=["kill","gather"]
 
 # These local missions start behind the gate, even with a field or dungeon event in an old save.
-func _statue_gate()->bool:
+func _district_gate()->bool:
 	var s=g.saga
-	return s.witness.Gear247.live(s) or s.witness.Hunters248.live(s) or s.witness.Fairy249.live(s) or s.witness.Bloom250.live(s)
+	return s.witness.Collection251.live(s) or s.witness.Spark252.live(s) or s.witness.Gear247.live(s) or s.witness.Hunters248.live(s) or s.witness.Fairy249.live(s) or s.witness.Bloom250.live(s)
 
 func _saga_site(event:String,i:int,detail:String)->String:
+	if active and (annex or kind=="siege") and _district_gate():return "backdoor" if annex else "battle"
+	if active and region==34 and g.saga.witness.Collection251.live(g.saga):return g.saga.witness.Collection251.route(self)
+	if active and region==34 and g.saga.witness.Spark252.live(g.saga):return g.saga.witness.Spark252.route(self)
 	if active and region==34 and g.saga.witness.Shad243.live(g.saga):return g.saga.witness.Shad243.route(self)
 	if active and region==34 and g.saga.witness.Cage240.live(g.saga):return g.saga.witness.Cage240.route(self)
 	if active and region==34 and g.saga.witness.Bear241.live(g.saga):return g.saga.witness.Bear241.route(self)
@@ -1520,7 +1529,7 @@ func _saga_site(event:String,i:int,detail:String)->String:
 	if active and region==17:
 		for job in g.saga.witness.VALLEY_JOBS:
 			if job.live(g.saga):return job.route(self)
-	if w.active and _statue_gate():return "door"
+	if w.active and _district_gate():return "door"
 	if w.active and (g.saga.witness.Gate200.live(g.saga) or (g.saga.witness.Pass199.live(g.saga) and g.saga.tracing)):return "door"
 	if active and region==35:
 		for job in g.saga.witness.STATUE_JOBS:
@@ -1828,7 +1837,7 @@ func scout_saga(force:=false):
 	if s.witness.Evac238.live(s) and s.tracing and s.witness.Evac238.stage(s,953)>=2:return
 	if s.witness.Last239.live(s) and not s.tracing and s.witness.Last239.stage(s)>=3:return
 	if s.witness.Lash234.live(s) and not s.tracing and s.witness.Lash234.stage(s)>=2:return
-	if _statue_gate() or s.witness.Pass199.live(s) or s.witness.Gate200.live(s):return
+	if _district_gate() or s.witness.Pass199.live(s) or s.witness.Gate200.live(s):return
 	if (s.witness.Pier204.live(s) and s.tracing) or (s.witness.Tail203.live(s) and not s.tracing) or (s.witness.Wing201.live(s) and not s.tracing) or (s.witness.Trail192.live(s) and not s.tracing) or (s.witness.Snow186.live(s) and not s.tracing) or (s.witness.Unicorn188.live(s) and s.tracing) or (s.witness.Ray178.live(s) and not s.tracing) or s.witness.Sand176.live(s) or s.witness.Tide170.live(s) or s.witness.Flood169.live(s) or s.witness.Foam.live(s) or s.witness.Snare.live(s) or s.witness.Trail154.live(s) or s.witness.Sprout.live(s) or s.witness.Tackle.tracing(s) or s.witness.Slope.tracing(s) or s.witness.Loom.live(s) or s.witness.Quiver.live(s) or s.field.playing(s) or s.witness.Well84.live(s) or s.witness.Rain85.tracing(s) or s.witness.Mirror75.ash(s) or s.witness.Stamp90.live(s) or s.witness.Span99.live(s) or s.witness.Vein128.live(s) or s.witness.Bear129.bees(s):return
 	if not s.active or s.finished() or s.receipt or s.ready():return
 	if g.tracker.active()!=g.tracker.Pin.SAGA or g.page!="" or g.hp<=0:return
@@ -1856,7 +1865,7 @@ func saga_world_point():
 	if s.field.playing(s):return s.field.target(s)
 	if s.finished() or s.receipt or s.ready():return null
 	if s.witness.Bear129.bees(s):return w.center(13)+s.witness.Bear129.OFFSETS[s.witness.Bear129.next_hive(s)]
-	if _statue_gate():return w.center(35)+DOOR
+	if _district_gate():return w.center(s.goal()[1])+DOOR
 	if s.witness.Gate200.live(s) or (s.witness.Pass199.live(s) and s.tracing):return w.center(17)+DOOR
 	if s.witness.Pier204.live(s) and s.tracing:return s.witness.Pier204.target(w)
 	if s.witness.Evac238.live(s) and s.tracing:return s.witness.Evac238.target(w)
@@ -1937,7 +1946,7 @@ func route(event:String,i:int,detail:String):
 			return
 		scout_saga(true)
 		w.navigate(saga_world_point(),true)
-		if _statue_gate() or g.saga.witness.Pass199.live(g.saga) or g.saga.witness.Gate200.live(g.saga):return
+		if _district_gate() or g.saga.witness.Pass199.live(g.saga) or g.saga.witness.Gate200.live(g.saga):return
 		# The route is guidance only. The player chooses which bank to secure.
 		if (g.saga.witness.Pier204.live(g.saga) and g.saga.tracing) or (g.saga.witness.Tail203.live(g.saga) and not g.saga.tracing) or (g.saga.witness.Wing201.live(g.saga) and not g.saga.tracing) or (g.saga.witness.Trail192.live(g.saga) and not g.saga.tracing) or (g.saga.witness.Snow186.live(g.saga) and not g.saga.tracing) or (g.saga.witness.Unicorn188.live(g.saga) and g.saga.tracing) or (g.saga.witness.Ray178.live(g.saga) and not g.saga.tracing) or g.saga.witness.Sand176.live(g.saga) or g.saga.witness.Tide170.live(g.saga) or g.saga.witness.Flood169.live(g.saga) or g.saga.witness.Foam.live(g.saga) or g.saga.witness.Snare.live(g.saga) or g.saga.witness.Trail154.live(g.saga) or g.saga.witness.Sprout.live(g.saga) or g.saga.witness.Tackle.tracing(g.saga) or g.saga.witness.Slope.tracing(g.saga):return
 		if event=="gather" and _in_field(i):
