@@ -14,6 +14,25 @@ func meeting(i:int,side:int):
 	s.tracing=s.trace_goal(i)[0]=="meet"
 	var region:int=s.goal()[1]
 	l.enter(region,"city")
+	if i==254:
+		var job=s.witness.Wall254
+		var site:String=job.SITES[1]
+		s.signal_event("meet",region,s.speaker())
+		if not ok(region==34 and s.tracing and not s.accounts.live(s) and not s.ready() and l.saga_site()=="castle","the roll call belongs to the castle"):return
+		await venue("castle")
+		if not ok(l.saga_site()==site and l.sites.has(site) and not s.trace_count,"find the horns in the castle"):return
+		await revisit(site)
+		if not ok(job.stage(s,job.TRACE)==1 and not s.ready() and not s.accounts.told.has(i),"inspect the two horns before taking a side"):return
+		var checkpoint:=ConfigFile.new()
+		s.write(checkpoint)
+		s.read_save(checkpoint)
+		s.signal_event("meet",region,s.speaker())
+		if not ok(not s.ready() and not s.witness.history.has(job.TRACE) and job.stage(s,job.TRACE)==1 and not s.accounts.live(s),"no testimony from an ordinary conversation after reload"):return
+		await venue("exit")
+		if not ok(l.kind=="city" and l.saga_site()=="castle" and not s.ready(),"leave without losing the pending roll call"):return
+		visited_districts[region]=true
+		proofs+=1
+		return
 	if i in [232,235,241,244]:
 		var job=s.witness.Kids232 if i==232 else s.witness.Bench235 if i==235 else s.witness.Bear241 if i==241 else s.witness.Debt244
 		s.signal_event("meet",region,s.speaker())
