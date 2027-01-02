@@ -189,6 +189,8 @@ def test(browser, url, offline):
         wait_for("DEV34_DISTRICT 0 city true",160)
         p.wait_for_timeout(1700)
         shot("quarter-resumed")
+        if offline:
+            assert p.evaluate("() => window.drumirFile34.readSlot(0).startsWith('DR34.') && !document.getElementById('canvas').getContext('webgl2').isContextLost()")
         report(f"workers {len(workers)}, external HTTP {len(outside)}, errors {len(errors)}")
         assert not outside and not errors, (outside[:2],errors[:3])
     except Exception as failure:
