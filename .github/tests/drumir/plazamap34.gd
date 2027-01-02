@@ -66,13 +66,13 @@ func trial(i:int,extra:bool):
 	var a=s.plaza
 	a.decorate(l)
 	s.arrive("landmark",l.region,"")
-	if i in [224,225,231,233,236,244,245,253,256,261,262]:
-		check(extra==(i in [225,231,236,245,253,261]) and not a.live(s) and not a.here(s),"the object in the square replaces the rubbing")
+	if i in [224,225,231,233,236,244,245,253,256,261,262,269]:
+		check(extra==(i in [225,231,236,245,253,261,269]) and not a.live(s) and not a.here(s),"the object in the square replaces the rubbing")
 		var cfg:=ConfigFile.new()
 		cfg.set_value("saga","rubbing34",{i:1})
 		a.read_save(cfg)
 		s.signal_event("landmark",l.region,"")
-		check(not a.stages.has(i) and not s.ready() and not s.witness.history.has(896 if i==224 else 901 if i==225 else 925 if i==231 else 932 if i==233 else 945 if i==236 else 976 if i==244 else 981 if i==245 else 1013 if i==253 else 1024 if i==256 else 1045 if i==261 else 1048),"no credit for an old rubbing")
+		check(not a.stages.has(i) and not s.ready() and not s.witness.history.has(896 if i==224 else 901 if i==225 else 925 if i==231 else 932 if i==233 else 945 if i==236 else 976 if i==244 else 981 if i==245 else 1013 if i==253 else 1024 if i==256 else 1045 if i==261 else 1048 if i==262 else 1077),"no credit for an old rubbing")
 		return
 	if i in [212,213,217]:
 		check(extra==(i!=212) and not a.live(s) and not a.here(s),"use the basin or the woodpile")

@@ -83,7 +83,8 @@ func run():
 	if s.trace_goal(229)!=["room",12,"forge"]:errors.append("copper in the forge")
 	if s.trace_goal(263)!=["room",0,"inn"] or s.trace_goal(265)!=["room",0,"inn"]:errors.append("two separate tasks in the inn")
 	if s.trace_goal(264)!=["room",0,"castle"]:errors.append("music box comb in the castle")
-	if count!=187:errors.append(["expected 187 objectives",count])
+	if s.trace_goal(267)!=["room",0,"temple"] or s.BOOK.CHAPTERS[269][3]!=["room",0,"house"]:errors.append("prophecy and final channel")
+	if count!=188:errors.append(["expected 188 objectives",count])
 	print("WORKMAP34 ",count," objectives ",rooms.size()," venues ",floors," layouts ",smallest," entry ",site_gap," other site ",errors.size()," failures ",errors.slice(0,5))
 	quit(int(not errors.is_empty()))
 
